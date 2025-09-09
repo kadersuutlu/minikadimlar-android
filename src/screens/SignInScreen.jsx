@@ -1,0 +1,292 @@
+import React, { useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+} from "react-native";
+import { Colors } from "../constants/Colors";
+import { Typography } from "../constants/Typography";
+import { StatusBar } from "expo-status-bar";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import ArrowLeft from "../../assets/icons/arrow-left.png";
+import Logo from "../../assets/img/Vector.png";
+import { useNavigation } from "@react-navigation/native";
+import CustomInput from "../components/CustomInput";
+import CustomButton from "../components/CustomButton";
+
+const SignInScreen = () => {
+  const navigation = useNavigation();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+
+  const handleBackPress = () => {
+    navigation.goBack();
+  };
+
+  const handleSubmit = async () => {
+    if (!email.trim()) {
+      alert("Lütfen e-mail adresinizi girin");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      alert("Lütfen geçerli bir e-mail adresi girin");
+      return;
+    }
+    if (!password || password.length < 6) {
+      alert("Şifre en az 6 karakter olmalıdır");
+      return;
+    }
+    console.log("Login:", { email, password });
+  };
+
+  const isFormValid = () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const isEmailValid = email.trim() && emailRegex.test(email);
+    const isPasswordValid = password.length >= 6;
+    return isEmailValid && isPasswordValid;
+  };
+
+  return (
+    <LinearGradient
+      colors={["#FFFFFF", "#FCEDF0"]}
+      start={{ x: 0.5, y: 0 }}
+      end={{ x: 0.5, y: 1 }}
+      style={styles.container}
+    >
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
+
+        {/* Header with back button & centered logo */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={handleBackPress}
+            style={styles.backButton}
+            activeOpacity={0.7}
+          >
+            <Image source={ArrowLeft} style={styles.backIcon} />
+          </TouchableOpacity>
+
+          <View style={styles.logoContainer}>
+            <Image source={Logo} style={styles.logo} />
+          </View>
+        </View>
+
+        {/* Content */}
+        <ScrollView
+          style={styles.scrollContainer}
+          contentContainerStyle={{ paddingBottom: 160 }} // sabit buton için boşluk
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.content}>
+            <View style={styles.textContainer}>
+              <Text style={[Typography.styles.h1Bold, styles.title]}>
+                Giriş Yap
+              </Text>
+              <Text style={[Typography.styles.body1, styles.subtitle]}>
+                Tekrar Hoş Geldiniz!
+              </Text>
+            </View>
+
+            <View style={styles.formContainer}>
+              <CustomInput
+                label="E-Mail"
+                placeholder="Mail Adresinizi Girin"
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (touched.email) {
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!text.trim()) {
+                      setErrors((p) => ({ ...p, email: "Bu alan zorunludur" }));
+                    } else if (!emailRegex.test(text)) {
+                      setErrors((p) => ({
+                        ...p,
+                        email: "Lütfen geçerli bir e-mail adresi girin",
+                      }));
+                    } else {
+                      setErrors((p) => {
+                        const n = { ...p };
+                        delete n.email;
+                        return n;
+                      });
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  setTouched((p) => ({ ...p, email: true }));
+                  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                  if (!email.trim()) {
+                    setErrors((p) => ({ ...p, email: "Bu alan zorunludur" }));
+                  } else if (!emailRegex.test(email)) {
+                    setErrors((p) => ({
+                      ...p,
+                      email: "Lütfen geçerli bir e-mail adresi girin",
+                    }));
+                  }
+                }}
+                keyboardType="email-address"
+                errorMessage={touched.email ? errors.email : undefined}
+                required
+              />
+
+              <CustomInput
+                label="Şifre"
+                placeholder="Şifrenizi Belirleyin"
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  if (touched.password) {
+                    if (text.length < 6) {
+                      setErrors((p) => ({
+                        ...p,
+                        password: "Şifreniz hatalı veya eksik olabilir",
+                      }));
+                    } else {
+                      setErrors((p) => {
+                        const n = { ...p };
+                        delete n.password;
+                        return n;
+                      });
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  setTouched((p) => ({ ...p, password: true }));
+                  if (password.length < 6) {
+                    setErrors((p) => ({
+                      ...p,
+                      password: "Şifre en az 6 karakter olmalıdır",
+                    }));
+                  }
+                }}
+                secureTextEntry
+                showPasswordToggle
+                errorMessage={touched.password ? errors.password : undefined}
+                required
+              />
+              <Text style={[Typography.fonts.regular, styles.forgotpassword]}>
+                Şifremi unuttum
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+
+        {/* Fixed Bottom Button + inline link */}
+        <View style={styles.buttonWrapper}>
+          <CustomButton
+            title="Devam Et"
+            variant="primary"
+            onPress={handleSubmit}
+            disabled={!isFormValid()}
+            style={{ width: "100%" }}
+          />
+
+          <View style={styles.subContent}>
+            <Text style={styles.subText}>Hesabınız Yok Mu?</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
+              <Text style={styles.linkText}>Kayıt Ol!</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+};
+
+export default SignInScreen;
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollContainer: { flex: 1 },
+
+  // Header
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 16,
+    justifyContent: "center",
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 255, 255, 0.3)",
+    position: "absolute",
+    left: 24,
+  },
+  backIcon: {
+    width: 24,
+    height: 24,
+    tintColor: Colors.neutral[700],
+  },
+  logoContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -10,
+  },
+  logo: {
+    width: 100,
+    height: 120,
+    resizeMode: "contain",
+  },
+
+  // Content
+  content: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
+  textContainer: {
+    alignItems: "center",
+    marginBottom: 40,
+  },
+  title: {
+    textAlign: "center",
+    color: Colors.neutral[800],
+    marginBottom: 8,
+  },
+  subtitle: {
+    textAlign: "center",
+    color: Colors.neutral[600],
+    lineHeight: 22,
+  },
+  forgotpassword: {
+    color: Colors.neutral[400],
+    textAlign: "right",
+  },
+
+  // Fixed bottom
+  buttonWrapper: {
+    position: "absolute",
+    left: 24,
+    right: 24,
+    bottom: 80, // ekrandan 80px yukarıda
+    alignItems: "stretch",
+  },
+  subContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+  },
+  subText: {
+    fontSize: 14,
+    color: Colors.neutral[700],
+  },
+  linkText: {
+    fontSize: 14,
+    color: Colors.primary,
+    fontWeight: "600",
+    marginLeft: 6,
+  },
+});
