@@ -21,11 +21,8 @@ import CustomButton from "../components/CustomButton";
 const CreateNewPasswordScreen = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  // Hata & touched state
-  const [errors, setErrors] = useState({});
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [touched, setTouched] = useState({
-    password: false,
     confirmPassword: false,
   });
 
@@ -40,14 +37,8 @@ const CreateNewPasswordScreen = () => {
     return (
       password.trim() !== "" &&
       confirmPassword.trim() !== "" &&
-      password === confirmPassword &&
-      password.length >= 6 // Minimum şifre uzunluğu
+      password === confirmPassword
     );
-  };
-
-  // Şifre uyuşma kontrolü
-  const passwordsMatch = () => {
-    return password === confirmPassword;
   };
 
   // Button variant belirleme
@@ -60,9 +51,7 @@ const CreateNewPasswordScreen = () => {
 
   // Button title belirleme
   const getButtonTitle = () => {
-    if (password.trim() === "" && confirmPassword.trim() === "") {
-      return "Devam Et";
-    } else if (isFormValid()) {
+    if (password.trim() !== "" || confirmPassword.trim() !== "") {
       return "Yeni Şifre Oluştur";
     } else {
       return "Devam Et";
@@ -130,62 +119,22 @@ const CreateNewPasswordScreen = () => {
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
-                  if (touched.password) {
-                    if (!text.trim()) {
-                      setErrors((p) => ({
-                        ...p,
-                        password: "Bu alan zorunludur",
-                      }));
-                    } else if (text.length < 6) {
-                      setErrors((p) => ({
-                        ...p,
-                        password: "Şifre en az 6 karakter olmalıdır",
-                      }));
-                    } else {
-                      setErrors((p) => {
-                        const n = { ...p };
-                        delete n.password;
-                        return n;
-                      });
-                    }
-                  }
-                  // Confirm password kontrolü
+
+                  // Confirm password kontrolü - sadece şifre eşleşmesi
                   if (
                     confirmPassword.trim() !== "" &&
                     text !== confirmPassword
                   ) {
-                    setErrors((p) => ({
-                      ...p,
-                      confirmPassword: "Girdiğiniz şifreler eşleşmiyor.",
-                    }));
+                    setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
                   } else if (
                     text === confirmPassword &&
                     confirmPassword.trim() !== ""
                   ) {
-                    setErrors((p) => {
-                      const n = { ...p };
-                      delete n.confirmPassword;
-                      return n;
-                    });
-                  }
-                }}
-                onBlur={() => {
-                  setTouched((p) => ({ ...p, password: true }));
-                  if (!password.trim()) {
-                    setErrors((p) => ({
-                      ...p,
-                      password: "Bu alan zorunludur",
-                    }));
-                  } else if (password.length < 6) {
-                    setErrors((p) => ({
-                      ...p,
-                      password: "Şifre en az 6 karakter olmalıdır",
-                    }));
+                    setConfirmPasswordError("");
                   }
                 }}
                 secureTextEntry
                 showPasswordToggle
-                errorMessage={touched.password ? errors.password : undefined}
                 required={true}
                 style={{ marginBottom: 32 }}
               />
@@ -198,47 +147,30 @@ const CreateNewPasswordScreen = () => {
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
+
                   if (touched.confirmPassword) {
-                    if (!text.trim()) {
-                      setErrors((p) => ({
-                        ...p,
-                        confirmPassword: "Bu alan zorunludur",
-                      }));
-                    } else if (text !== password) {
-                      setErrors((p) => ({
-                        ...p,
-                        confirmPassword: "Girdiğiniz şifreler eşleşmiyor.",
-                      }));
+                    if (text !== password) {
+                      setConfirmPasswordError(
+                        "Girdiğiniz şifreler eşleşmiyor."
+                      );
                     } else {
-                      setErrors((p) => {
-                        const n = { ...p };
-                        delete n.confirmPassword;
-                        return n;
-                      });
+                      setConfirmPasswordError("");
                     }
                   }
                 }}
                 onBlur={() => {
                   setTouched((p) => ({ ...p, confirmPassword: true }));
-                  if (!confirmPassword.trim()) {
-                    setErrors((p) => ({
-                      ...p,
-                      confirmPassword: "Bu alan zorunludur",
-                    }));
-                  } else if (confirmPassword !== password) {
-                    setErrors((p) => ({
-                      ...p,
-                      confirmPassword: "Girdiğiniz şifreler eşleşmiyor.",
-                    }));
+                  if (confirmPassword !== password) {
+                    setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
                   }
                 }}
                 secureTextEntry
                 showPasswordToggle
                 errorMessage={
-                  touched.confirmPassword ? errors.confirmPassword : undefined
+                  touched.confirmPassword ? confirmPasswordError : undefined
                 }
                 required={true}
-                style={{ marginBottom: 78 }}
+                style={{ marginBottom: 20 }}
               />
 
               <View style={styles.buttonWrapper}>
@@ -291,7 +223,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     flexShrink: 0,
-    tintColor: Colors.neutral[700],
+    tintColor: Colors.neutral[500],
     marginLeft: 16,
   },
   logoContainer: { alignItems: "center", justifyContent: "center" },

@@ -107,7 +107,11 @@ const OnboardingScreen = ({ navigation }) => {
             </MaskedView>
 
             <Text
-              style={[Typography.styles.h5Regular, { textAlign: "center" }]}
+              style={[
+                Typography.styles.h5Regular,
+                { textAlign: "center" },
+                { color: "#4E4E4E" },
+              ]}
             >
               Bebeğiniz büyürken, biz de sizin{"\n"}yol arkadaşınız olalım
             </Text>

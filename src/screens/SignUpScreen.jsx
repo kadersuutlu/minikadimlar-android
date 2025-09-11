@@ -24,7 +24,7 @@ const SignUpScreen = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
-  const [kvkkAccepted, setKvkkAccepted] = useState(false);
+  const [kvkkAccepted, setKvkkAccepted] = useState(true); // İlk checkbox işaretli başlıyor
   const [userAgreement, setUserAgreement] = useState(false);
   const [privacyPolicy, setPrivacyPolicy] = useState(false);
 
@@ -49,16 +49,12 @@ const SignUpScreen = () => {
   const validateField = (field, value) => {
     switch (field) {
       case "name":
-        if (!value.trim()) return "Bu alan zorunludur";
         return undefined;
       case "email":
-        if (!value.trim()) return "Bu alan zorunludur";
         if (!emailRegex.test(value))
           return "Lütfen geçerli bir e-mail adresi giriniz";
         return undefined;
       case "password":
-        if (!value.trim()) return "Bu alan zorunludur";
-        if (value.length < 6) return "Şifre en az 6 karakter olmalıdır";
         return undefined;
       default:
         return undefined;
@@ -168,7 +164,7 @@ const SignUpScreen = () => {
             {/* Form */}
             <View style={styles.formContainer}>
               <CustomInput
-                label="Ad-Soyad"
+                label="Ad Soyad"
                 value={name}
                 onChangeText={(t) => handleChange("name", t)}
                 onBlur={() => handleBlur("name")}
@@ -191,7 +187,7 @@ const SignUpScreen = () => {
               />
 
               <CustomInput
-                label="Telefon numarası"
+                label="Telefon Numarası"
                 placeholder="+90 (5__) ___ __ __"
                 placeholderTextColor={Colors.neutral[300]}
                 value={number}
@@ -212,7 +208,7 @@ const SignUpScreen = () => {
                 required
                 labelStyle={[Typography.styles.labelMedium]}
                 placeholderTextColor={Colors.neutral[300]}
-                eyeIconStyle={styles.eyeIcon} // 👁️ ikon style eklendi
+                eyeIconStyle={styles.eyeIcon}
               />
 
               {/* Checkboxlar */}
@@ -329,7 +325,7 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 24,
     height: 24,
-    tintColor: Colors.neutral[700],
+    tintColor: Colors.neutral[500],
   },
   logoContainer: { alignItems: "center", justifyContent: "center" },
   logo: { width: 80, height: 100, resizeMode: "contain" },
@@ -343,23 +339,28 @@ const styles = StyleSheet.create({
   },
   title: { marginBottom: 8 },
 
-  formContainer: { gap: 12 },
+  formContainer: { gap: 6 }, // 12'den 6'ya düşürüldü - sıkışık spacing
 
-  checkboxContainer: { gap: 8, marginTop: 8 },
+  checkboxContainer: {
+    gap: 12, // 8'den 12'ye çıkarıldı - checkbox'lar arası biraz daha açık
+    marginTop: 16, // 8'den 16'ya çıkarıldı - form ile checkbox'lar arası daha açık
+  },
   agreementText: {
     flex: 1,
     fontSize: 14,
-    color: Colors.neutral[400],
+    color: "#868C91", // Figma'daki Neutral/300 rengi
     lineHeight: 20,
+    fontFamily: "Montserrat-Regular",
+    fontWeight: "400",
   },
   kvkkUnderlined: {
     textDecorationLine: "underline",
-    textDecorationColor: Colors.neutral[800],
-    fontWeight: "600",
-    color: Colors.neutral[400],
+    textDecorationColor: "#5E656D",
+    fontWeight: "400", // 600'den 400'e düştü
+    color: "#5E656D", // Aynı renk tutarlılığı için
   },
 
-  bottomButtonContainer: { marginTop: 28 },
+  bottomButtonContainer: { marginTop: 24 }, // 28'den 24'e düştü
   submitButton: { width: "100%" },
   subContent: {
     flexDirection: "row",
@@ -383,12 +384,11 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
 
-  // 👁️ göz ikonu style
   eyeIcon: {
     width: 18,
     height: 13,
     flexShrink: 0,
     aspectRatio: 18 / 13,
-    tintColor: Colors.neutral[500], // stroke gibi davranır
+    tintColor: Colors.neutral[500],
   },
 });

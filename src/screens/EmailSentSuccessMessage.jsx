@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     flexShrink: 0,
-    tintColor: Colors.neutral[700],
+    tintColor: Colors.neutral[500],
     marginLeft: 16,
   },
   logoContainer: { alignItems: "center", justifyContent: "center" },
@@ -150,6 +150,6 @@ const styles = StyleSheet.create({
     marginLeft: 16, // input + buton aynı hizadan başlıyor
   },
   buttonWrapper: {
-    marginTop: 24,
+    marginTop: 12,
   },
 });

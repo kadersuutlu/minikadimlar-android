@@ -119,6 +119,7 @@ const SignUpSignInScreen = ({ navigation }) => {
               alignSelf: "stretch",
               textAlign: "center",
             }}
+            textStyle={[Typography.styles.h5Medium, { color: "white" }]}
           />
           <View style={{ marginTop: 24, width: "100%", position: "relative" }}>
             <CustomButton

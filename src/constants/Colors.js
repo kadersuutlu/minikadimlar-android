@@ -37,17 +37,17 @@ export const Colors = {
 
   // Neutral Colors
   neutral: {
-    900: "#000000", // Black
-    800: "#1A1A1A", // Neutral-900
-    700: "#333333", // Neutral-800
-    600: "#4D4D4D", // Neutral-700
-    500: "#666666", // Neutral-600
-    400: "#808080", // Neutral-500
-    300: "#999999", // Neutral-400
-    200: "#CCCCCC", // Neutral-300
-    100: "#E6E6E6", // Neutral-200
-    50: "#F5F5F5", // Neutral-100
-    0: "#FFFFFF", // White
+    900: "#000000",
+    800: "#1A1A1A",
+    700: "#333333",
+    600: "#4D4D4D",
+    500: "#363F48",
+    400: "#5E656D",
+    300: "#868C91",
+    200: "#CCCCCC",
+    100: "#E6E6E6",
+    50: "#F5F5F5",
+    0: "#FFFFFF",
   },
 
   // Status Colors

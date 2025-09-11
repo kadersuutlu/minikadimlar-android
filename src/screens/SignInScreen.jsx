@@ -141,7 +141,11 @@ const SignInScreen = () => {
 
               <CustomInput
                 label="Şifre"
-                labelStyle={[Typography.styles.labelMedium]}
+                labelStyle={[
+                  Typography.styles.labelMedium,
+                  { marginBottom: 8 },
+                ]}
+                style={{ marginBottom: 4 }}
                 placeholder="Şifrenizi Belirleyin"
                 placeholderTextColor={Colors.neutral[300]}
                 value={password}
@@ -195,8 +199,8 @@ const SignInScreen = () => {
             onPress={handleSubmit}
             disabled={!isFormValid()}
             style={{ width: "100%" }}
+            textStyle={[Typography.styles.h5Medium, { color: "white" }]}
           />
-
           <View style={styles.subContent}>
             <Text style={styles.subText}>Hesabınız Yok Mu?</Text>
             <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
@@ -240,7 +244,7 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 24,
     height: 24,
-    tintColor: Colors.neutral[700],
+    tintColor: Colors.neutral[500],
   },
   logoContainer: {
     alignItems: "center",
@@ -269,12 +273,15 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     textAlign: "center",
-    color: Colors.neutral[600],
+    color: Colors.neutral[400],
     lineHeight: 22,
+  },
+  formContainer: {
+    gap: 16,
   },
   forgotpassword: {
     textDecorationLine: "underline",
-    color: Colors.neutral[400],
+    color: "#5E656D",
     textAlign: "right",
   },
 
@@ -283,7 +290,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 24,
     right: 24,
-    bottom: 80, // ekrandan 80px yukarıda
+    bottom: 40,
     alignItems: "stretch",
   },
   subContent: {

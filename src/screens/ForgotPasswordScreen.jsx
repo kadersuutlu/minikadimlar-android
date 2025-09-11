@@ -94,9 +94,12 @@ const ForgotPasswordScreen = () => {
             <View style={styles.formContainer}>
               <CustomInput
                 label="E-Mail"
-                labelStyle={{ color: Colors.neutral[400], fontSize: 14 }}
+                labelStyle={[
+                  Typography.styles.labelMedium,
+                  { marginBottom: 8 },
+                ]}
                 placeholder="E-Mail adresinizi girin"
-                placeholderTextColor={Colors.neutral[300]}
+                placeholderTextColor="#868C91" // bodyMediumRegular rengi
                 value={email}
                 onChangeText={handleEmailChange}
                 keyboardType="email-address"
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     flexShrink: 0,
-    tintColor: Colors.neutral[700],
+    tintColor: Colors.neutral[500],
     marginLeft: 16,
   },
   logoContainer: { alignItems: "center", justifyContent: "center" },

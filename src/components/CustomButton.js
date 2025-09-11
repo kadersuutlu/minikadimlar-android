@@ -82,20 +82,20 @@ const CustomButton = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 28,
+    borderRadius: 24, // 28'den 24'e (Figma'da border radius 24)
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 56,
+    height: 48, // minHeight yerine sabit height 48px
     overflow: "hidden",
   },
 
   gradientButton: {
     width: "100%",
-    paddingVertical: 18,
-    paddingHorizontal: 24,
+    height: 48, // Sabit yükseklik
+    paddingHorizontal: 10, // Figma'da horizontal padding 10px
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 28,
+    borderRadius: 24,
     flexDirection: "row",
   },
 
@@ -103,16 +103,14 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: "#E5E7EB",
-    paddingVertical: 18,
-    paddingHorizontal: 24,
+    paddingHorizontal: 10, // Consistent padding
   },
 
   variant4Button: {
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: "#E5E7EB",
-    paddingVertical: 18,
-    paddingHorizontal: 24,
+    paddingHorizontal: 10, // Consistent padding
   },
 
   buttonText: {

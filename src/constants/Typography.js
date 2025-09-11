@@ -46,7 +46,7 @@ export const Typography = {
     bold: "700",
   },
 
-  // Text Styles (Hazır kombinasyonlar)
+  // Text Styles (Düzeltilmiş kombinasyonlar)
   styles: {
     h1Bold: {
       fontFamily: "Montserrat-Bold",
@@ -56,7 +56,6 @@ export const Typography = {
     },
     h1Semibold: {
       fontFamily: "Montserrat-SemiBold",
-      fontWeight: 600,
       fontSize: 34,
       lineHeight: 42,
       letterSpacing: -0.68,
@@ -81,7 +80,7 @@ export const Typography = {
       color: Colors.neutral[900],
     },
     h4Semibold: {
-      fontFamily: "Montserrat-Semibold",
+      fontFamily: "Montserrat-SemiBold",
       fontSize: 24,
       lineHeight: 32,
       letterSpacing: -0.48,
@@ -89,16 +88,14 @@ export const Typography = {
     },
     h5Regular: {
       fontFamily: "Montserrat-Regular",
-      fontWeight: 400,
       fontSize: 20,
       lineHeight: 30,
       letterSpacing: -0.4,
-      color: Colors.neutral[700],
+      color: Colors.neutral[400],
     },
     h5Medium: {
       fontFamily: "Montserrat-Medium",
       fontSize: 20,
-      fontWeight: 500,
       lineHeight: 30,
       letterSpacing: -0.4,
       color: Colors.neutral[500],
@@ -119,7 +116,6 @@ export const Typography = {
     body3: {
       fontFamily: "Montserrat-Regular",
       fontSize: 14,
-      fontWeight: 400,
       lineHeight: 20,
       letterSpacing: -0.28,
       color: Colors.neutral[400],
@@ -137,9 +133,8 @@ export const Typography = {
       color: Colors.neutral[0],
     },
     labelMedium: {
-      fontFamily: "Montserrat",
+      fontFamily: "Montserrat-Medium", // Düzeltildi
       fontSize: 14,
-      fontWeight: "500",
       lineHeight: 20,
       letterSpacing: -0.28,
       color: Colors.neutral[400],
@@ -147,11 +142,19 @@ export const Typography = {
     bodyLargeSemibold: {
       fontFamily: "Montserrat-SemiBold",
       fontSize: 16,
-      fontWeight: "600",
       lineHeight: 24,
       letterSpacing: -0.32,
       textDecorationLine: "underline",
       textDecorationStyle: "solid",
+    },
+    bodyMediumRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 14,
+      fontStyle: "normal",
+      fontWeight: "400",
+      lineHeight: 20,
+      letterSpacing: -0.28,
+      color: "#868C91", // Neutral-300
     },
   },
 };
