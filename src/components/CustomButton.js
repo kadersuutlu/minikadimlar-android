@@ -7,43 +7,22 @@ import { Typography } from "../constants/Typography";
 const CustomButton = ({
   title,
   onPress,
-  variant = "primary",
+  variant = "active",
   disabled = false,
-  selected = false,
   style,
   textStyle,
 }) => {
-  // Gradient outline buton için özel render
-  if (variant === "outlineGradient") {
-    return (
-      <LinearGradient
-        colors={["#6781F5", "#54A2FE"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={[styles.gradientBorderContainer, style]}
-      >
-        <TouchableOpacity
-          style={styles.gradientOutlineButton}
-          onPress={onPress}
-          disabled={disabled}
-          activeOpacity={0.8}
-        >
-          <Text
-            style={[styles.buttonText, styles.gradientOutlineText, textStyle]}
-          >
-            {title}
-          </Text>
-        </TouchableOpacity>
-      </LinearGradient>
-    );
-  }
+  // Gradientli butonlar (desible, active, variant5)
+  if (variant === "desible" || variant === "active" || variant === "variant5") {
+    let gradientColors;
 
-  // Gradient butonlar için özel render
-  if (variant === "gradient1" || variant === "gradient2") {
-    const gradientColors =
-      variant === "gradient1"
-        ? ["#6781F5", "#54A2FE"] // Figma'dan alınan doğru renkler
-        : ["#A3C9F5", "#3B82F6"]; // İkinci gradient için
+    if (variant === "desible") {
+      gradientColors = ["#A3B2F5", "#A3C9F5"]; // Açık renk disabled
+    } else if (variant === "active") {
+      gradientColors = ["#6781F5", "#54A2FE"]; // Aktif
+    } else if (variant === "variant5") {
+      gradientColors = ["#5370F4", "#3E96FE"]; // Koyu mavi
+    }
 
     return (
       <TouchableOpacity
@@ -53,12 +32,12 @@ const CustomButton = ({
         activeOpacity={0.8}
       >
         <LinearGradient
-          colors={disabled ? ["#E5E7EB", "#E5E7EB"] : gradientColors}
+          colors={gradientColors}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.gradientButton}
         >
-          <Text style={[styles.buttonText, styles.primaryText, textStyle]}>
+          <Text style={[styles.buttonText, styles.gradientText, textStyle]}>
             {title}
           </Text>
         </LinearGradient>
@@ -66,60 +45,26 @@ const CustomButton = ({
     );
   }
 
+  // Normal beyaz butonlar (off, variant4)
   const getButtonStyle = () => {
     switch (variant) {
-      case "primary":
-        return [
-          styles.button,
-          styles.primaryButton,
-          disabled && styles.disabledButton,
-        ];
-      case "secondary":
-        return [
-          styles.button,
-          styles.secondaryButton,
-          disabled && styles.disabledButton,
-        ];
-      case "tertiary":
-        return [
-          styles.button,
-          styles.tertiaryButton,
-          disabled && styles.disabledButton,
-        ];
-      case "outline":
-        return [
-          styles.button,
-          selected ? styles.outlineSelectedButton : styles.outlineButton,
-          disabled && styles.disabledButton,
-        ];
-      case "ghost":
-        return [
-          styles.button,
-          styles.ghostButton,
-          disabled && styles.disabledButton,
-        ];
+      case "off":
+        return [styles.button, styles.offButton];
+      case "variant4":
+        return [styles.button, styles.variant4Button];
       default:
-        return [styles.button, styles.primaryButton];
+        return [styles.button];
     }
   };
 
   const getTextStyle = () => {
     switch (variant) {
-      case "primary":
-        return [styles.buttonText, styles.primaryText];
-      case "secondary":
-        return [styles.buttonText, styles.secondaryText];
-      case "tertiary":
-        return [styles.buttonText, styles.tertiaryText];
-      case "outline":
-        return [
-          styles.buttonText,
-          selected ? styles.outlineSelectedText : styles.outlineText,
-        ];
-      case "ghost":
-        return [styles.buttonText, styles.ghostText];
+      case "off":
+        return [styles.buttonText, styles.offText];
+      case "variant4":
+        return [styles.buttonText, styles.variant4Text];
       default:
-        return [styles.buttonText, styles.primaryText];
+        return [styles.buttonText];
     }
   };
 
@@ -137,124 +82,55 @@ const CustomButton = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 25,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 50,
+    minHeight: 56,
     overflow: "hidden",
   },
 
-  // Gradient Border Container
-  gradientBorderContainer: {
-    borderRadius: 25,
-    padding: 2, // Border kalınlığı
-  },
-
-  // Gradient Outline Button
-  gradientOutlineButton: {
-    backgroundColor: "white",
-    borderRadius: 23, // Container'dan 2px küçük
-    paddingVertical: 14,
-    paddingHorizontal: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  // Gradient Button Style
   gradientButton: {
-    flex: 1,
     width: "100%",
-    paddingVertical: 16,
+    paddingVertical: 18,
     paddingHorizontal: 24,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 25,
+    borderRadius: 28,
+    flexDirection: "row",
   },
 
-  // Primary Button - Ana mavi buton
-  primaryButton: {
-    backgroundColor: Colors.primary[500],
-    paddingVertical: 16,
+  offButton: {
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    paddingVertical: 18,
     paddingHorizontal: 24,
   },
 
-  // Secondary Button - İkincil buton
-  secondaryButton: {
-    backgroundColor: Colors.secondary[500],
-    paddingVertical: 16,
+  variant4Button: {
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    paddingVertical: 18,
     paddingHorizontal: 24,
   },
 
-  // Tertiary Button - Açık renkli buton
-  tertiaryButton: {
-    backgroundColor: Colors.primary[50],
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-  },
-
-  // Outline Button - Kenarlıklı buton (normal)
-  outlineButton: {
-    backgroundColor: "transparent",
-    borderWidth: 2,
-    borderColor: Colors.primary[500],
-    paddingVertical: 14, // Border için padding ayarı
-    paddingHorizontal: 22,
-  },
-
-  // Outline Button - Seçili durum (filled)
-  outlineSelectedButton: {
-    backgroundColor: Colors.primary[500],
-    borderWidth: 2,
-    borderColor: Colors.primary[500],
-    paddingVertical: 14,
-    paddingHorizontal: 22,
-  },
-
-  // Ghost Button - Şeffaf buton
-  ghostButton: {
-    backgroundColor: "transparent",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-  },
-
-  // Disabled state
-  disabledButton: {
-    opacity: 0.5,
-  },
-
-  // Text Styles - Typography sistemi kullanarak
   buttonText: {
-    ...Typography.styles.button, // Typography'den button style'ı al
     fontSize: 16,
     fontWeight: "600",
+    textAlign: "center",
   },
 
-  primaryText: {
-    color: Colors.neutral[0], // White
+  gradientText: {
+    color: "white",
   },
 
-  secondaryText: {
-    color: Colors.neutral[0], // White
+  offText: {
+    color: Colors.neutral[500],
   },
 
-  tertiaryText: {
-    color: Colors.primary[700], // Koyu mavi
-  },
-
-  outlineText: {
-    color: Colors.primary[500],
-  },
-
-  outlineSelectedText: {
-    color: Colors.neutral[0], // White
-  },
-
-  ghostText: {
-    color: Colors.primary[500],
-  },
-
-  gradientOutlineText: {
-    color: Colors.primary[500],
+  variant4Text: {
+    color: "#6781F5",
   },
 });
 

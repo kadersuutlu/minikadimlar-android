@@ -87,18 +87,20 @@ const SignInScreen = () => {
         >
           <View style={styles.content}>
             <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h1Bold, styles.title]}>
+              <Text style={[Typography.styles.h4Semibold, styles.title]}>
                 Giriş Yap
               </Text>
               <Text style={[Typography.styles.body1, styles.subtitle]}>
-                Tekrar Hoş Geldiniz!
+                Lütfen Üyelik Bilgilerinizi Girin
               </Text>
             </View>
 
             <View style={styles.formContainer}>
               <CustomInput
                 label="E-Mail"
-                placeholder="Mail Adresinizi Girin"
+                labelStyle={[Typography.styles.labelMedium]}
+                placeholder="E-Mail Adresinizi Girin"
+                placeholderTextColor={Colors.neutral[300]}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
@@ -139,7 +141,9 @@ const SignInScreen = () => {
 
               <CustomInput
                 label="Şifre"
+                labelStyle={[Typography.styles.labelMedium]}
                 placeholder="Şifrenizi Belirleyin"
+                placeholderTextColor={Colors.neutral[300]}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
@@ -147,7 +151,7 @@ const SignInScreen = () => {
                     if (text.length < 6) {
                       setErrors((p) => ({
                         ...p,
-                        password: "Şifreniz hatalı veya eksik olabilir",
+                        password: "Şifrenizi eksik ya da hatalı girdiniz.",
                       }));
                     } else {
                       setErrors((p) => {
@@ -163,7 +167,7 @@ const SignInScreen = () => {
                   if (password.length < 6) {
                     setErrors((p) => ({
                       ...p,
-                      password: "Şifre en az 6 karakter olmalıdır",
+                      password: "Şifrenizi eksik ya da hatalı girdiniz.",
                     }));
                   }
                 }}
@@ -172,9 +176,13 @@ const SignInScreen = () => {
                 errorMessage={touched.password ? errors.password : undefined}
                 required
               />
-              <Text style={[Typography.fonts.regular, styles.forgotpassword]}>
-                Şifremi unuttum
-              </Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("ForgotPassword")}
+              >
+                <Text style={[Typography.fonts.regular, styles.forgotpassword]}>
+                  Şifremi unuttum
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </ScrollView>
@@ -183,7 +191,7 @@ const SignInScreen = () => {
         <View style={styles.buttonWrapper}>
           <CustomButton
             title="Devam Et"
-            variant="primary"
+            variant={isFormValid() ? "active" : "desible"}
             onPress={handleSubmit}
             disabled={!isFormValid()}
             style={{ width: "100%" }}
@@ -192,7 +200,11 @@ const SignInScreen = () => {
           <View style={styles.subContent}>
             <Text style={styles.subText}>Hesabınız Yok Mu?</Text>
             <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
-              <Text style={styles.linkText}>Kayıt Ol!</Text>
+              <Text
+                style={[Typography.styles.bodyLargeSemibold, styles.linkText]}
+              >
+                Kayıt Ol
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -261,6 +273,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   forgotpassword: {
+    textDecorationLine: "underline",
     color: Colors.neutral[400],
     textAlign: "right",
   },
@@ -288,5 +301,34 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: "600",
     marginLeft: 6,
+  },
+  subContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 16,
+  },
+  subText: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 14,
+    fontWeight: "400",
+    lineHeight: 20,
+    letterSpacing: -0.28,
+    color: "#4A4849",
+  },
+  linkText: {
+    fontSize: 14,
+    textDecorationLine: "underline",
+    color: Colors.primary[500],
+    fontWeight: "600",
+    marginLeft: 6,
+  },
+  // 👁️ göz ikonu style
+  eyeIcon: {
+    width: 18,
+    height: 13,
+    flexShrink: 0,
+    aspectRatio: 18 / 13,
+    tintColor: Colors.neutral[500], // stroke gibi davranır
   },
 });

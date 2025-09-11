@@ -1,4 +1,3 @@
-import React from "react";
 import {
   View,
   StyleSheet,
@@ -44,11 +43,11 @@ const OnboardingScreen = ({ navigation }) => {
         {/* Decorative Images */}
         <View style={styles.decorativeContainer}>
           <Image
-            source={Flower1}
+            source={Flower2}
             style={[styles.flower, styles.topRightFlower]}
           />
           <Image
-            source={Flower2}
+            source={Flower1}
             style={[styles.flower, styles.bottomLeftFlower]}
           />
           <Image source={Bottle} style={[styles.bottle, styles.rightBottle]} />
@@ -62,6 +61,10 @@ const OnboardingScreen = ({ navigation }) => {
           <Image source={Star} style={[styles.star, styles.star6]} />
           <Image source={Star} style={[styles.star, styles.star7]} />
           <Image source={Star} style={[styles.star, styles.star8]} />
+
+          {/* Yeni eklenen yıldızlar - resimdeki pozisyonlara göre */}
+          <Image source={Star} style={[styles.star, styles.starBottomRight]} />
+          <Image source={Star} style={[styles.star, styles.starBottomLeft]} />
         </View>
 
         {/* Main Content */}
@@ -83,7 +86,12 @@ const OnboardingScreen = ({ navigation }) => {
                   }}
                 >
                   <Text
-                    style={[Typography.styles.h1Semibold, { color: "black" }]}
+                    style={[
+                      Typography.styles.h1Semibold,
+                      { color: "black" },
+                      { textAlign: "center" },
+                      { marginBottom: 16 },
+                    ]}
                   >
                     Minik Adımlar
                   </Text>
@@ -108,14 +116,22 @@ const OnboardingScreen = ({ navigation }) => {
           {/* Gradient Button */}
           <CustomButton
             title="Devam Et"
-            variant="gradient1"
+            variant="active"
             onPress={handleGetStarted}
             style={{
               marginTop: 24,
-              width: "100%",
-              alignSelf: "stretch",
-              textAlign: "center",
+              marginBottom: 55,
+              width: "100%", // Ekrana daha uyumlu
+              alignSelf: "center",
             }}
+            textStyle={[
+              Typography.styles.h5Medium,
+              {
+                color: "white",
+                textAlign: "center",
+                textAlignVertical: "center",
+              },
+            ]}
           />
         </View>
       </SafeAreaView>
@@ -137,23 +153,27 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   flower: {
-    width: 60,
-    height: 60,
+    width: 68,
+    height: 70,
     resizeMode: "contain",
   },
   topRightFlower: {
     position: "absolute",
+    marginRight: 30,
     top: height * 0.12,
     right: width * 0.08,
   },
   bottomLeftFlower: {
     position: "absolute",
+    marginLeft: 32,
     top: height * 0.35,
     left: width * 0.05,
   },
   bottle: {
-    width: 50,
-    height: 70,
+    width: 63,
+    height: 63,
+    flexShrink: 0,
+    aspectRatio: 1 / 1,
     resizeMode: "contain",
     position: "absolute",
     top: height * 0.42,
@@ -219,7 +239,22 @@ const styles = StyleSheet.create({
     height: 15,
   },
 
+  // Yeni eklenen yıldızlar - resimdeki pozisyonlara göre
+  starBottomRight: {
+    bottom: height * 0.25, // Butonun sağ üstü
+    right: width * 0.08,
+    width: 16,
+    height: 16,
+  },
+  starBottomLeft: {
+    bottom: height * 0.18, // Butonun sol alt yanı
+    left: width * 0.05,
+    width: 14,
+    height: 14,
+  },
+
   content: {
+    marginTop: 116,
     flex: 1,
     zIndex: 2,
     paddingHorizontal: 24,

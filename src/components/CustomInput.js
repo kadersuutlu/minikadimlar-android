@@ -5,8 +5,11 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  Image,
 } from "react-native";
 import { Colors } from "../constants/Colors";
+import EyeIcon from "../../assets/icons/Eye.png"; // Açık göz
+import EyeClosedIcon from "../../assets/icons/Non-categorized.png"; // Kapalı göz
 
 const CustomInput = ({
   label,
@@ -101,11 +104,13 @@ const CustomInput = ({
             onPress={
               showPasswordToggle ? togglePasswordVisibility : onRightIconPress
             }
+            activeOpacity={0.7}
           >
             {showPasswordToggle ? (
-              <Text style={styles.passwordToggle}>
-                {isPasswordVisible ? "🙈" : "👁️"}
-              </Text>
+              <Image
+                source={isPasswordVisible ? EyeClosedIcon : EyeIcon}
+                style={styles.eyeIcon}
+              />
             ) : (
               rightIcon
             )}
@@ -131,7 +136,7 @@ const styles = StyleSheet.create({
   },
 
   required: {
-    color: Colors.status.error,
+    color: Colors.neutral[400], // Gri renk
   },
 
   inputContainer: {
@@ -169,11 +174,16 @@ const styles = StyleSheet.create({
 
   rightIconContainer: {
     marginLeft: 12,
-    padding: 4,
+    padding: 8,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
-  passwordToggle: {
-    fontSize: 20,
+  eyeIcon: {
+    width: 24,
+    height: 24,
+    tintColor: Colors.neutral[400],
+    resizeMode: "contain",
   },
 
   errorText: {

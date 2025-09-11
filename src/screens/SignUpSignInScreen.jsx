@@ -103,15 +103,15 @@ const SignUpSignInScreen = ({ navigation }) => {
               </LinearGradient>
             </MaskedView>
             <Text style={[Typography.styles.body1, styles.subtitle]}>
-              Bebeğiniz büyürken, biz de sizin{"\n"}yol arkadaşınız olalım
+              Bebeğiniz büyürken, biz de sizin yol {"\n"} arkadaşınız olalım
             </Text>
           </View>
 
           {/* Buttons */}
           {/* Gradient Button */}
           <CustomButton
-            title="Devam Et"
-            variant="gradient1"
+            title="Kayıt Ol"
+            variant="active"
             onPress={handleSignUp}
             style={{
               marginTop: 24,
@@ -120,17 +120,75 @@ const SignUpSignInScreen = ({ navigation }) => {
               textAlign: "center",
             }}
           />
-          <CustomButton
-            title="Giriş Yap"
-            variant="outlineGradient"
-            onPress={handleSignIn}
-            style={{
-              marginTop: 24,
-              width: "100%",
-              alignSelf: "stretch",
-              textAlign: "center",
-            }}
-          />
+          <View style={{ marginTop: 24, width: "100%", position: "relative" }}>
+            <CustomButton
+              title="Giriş Yap"
+              variant="variant4"
+              onPress={handleSignIn}
+              style={{
+                width: "100%",
+                alignSelf: "stretch",
+              }}
+              textStyle={[
+                Typography.styles.h5Medium,
+                {
+                  color: "white",
+                  textAlign: "center",
+                  textAlignVertical: "center",
+                },
+              ]}
+            />
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                justifyContent: "center",
+                alignItems: "center",
+                pointerEvents: "none",
+              }}
+            >
+              <MaskedView
+                style={{ flexDirection: "row" }}
+                maskElement={
+                  <View style={{ backgroundColor: "transparent" }}>
+                    <Text
+                      style={[
+                        Typography.styles.h5Medium,
+                        {
+                          color: "black",
+                          textAlign: "center",
+                        },
+                      ]}
+                    >
+                      Giriş Yap
+                    </Text>
+                  </View>
+                }
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{ flex: 1 }}
+                >
+                  <Text
+                    style={[
+                      Typography.styles.h5Medium,
+                      {
+                        opacity: 0,
+                        textAlign: "center",
+                      },
+                    ]}
+                  >
+                    Giriş Yap
+                  </Text>
+                </LinearGradient>
+              </MaskedView>
+            </View>
+          </View>
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -145,7 +203,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    marginTop: 80, // Logoyu daha yukarı taşımak için azaltıldı (116'dan 80'e)
     flex: 1,
+    zIndex: 2,
     paddingHorizontal: 24,
     justifyContent: "center",
     alignItems: "center",
@@ -154,7 +214,7 @@ const styles = StyleSheet.create({
   // Logo
   logoContainer: {
     alignItems: "center",
-    marginBottom: height * 0.15,
+    marginBottom: 40, // Logo ile text arasındaki mesafeyi azalttık (62'den 40'a)
   },
   logo: {
     width: 180,
@@ -165,7 +225,7 @@ const styles = StyleSheet.create({
   // Text Content
   textContainer: {
     alignItems: "center",
-    marginBottom: height * 0.1,
+    marginBottom: height * 0.15, // Text ile butonlar arasındaki mesafeyi büyük ölçüde artırdık (0.01'den 0.15'e)
   },
   titleMask: {
     marginBottom: 16,

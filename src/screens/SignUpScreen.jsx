@@ -157,7 +157,7 @@ const SignUpScreen = () => {
           <View style={styles.content}>
             {/* Title */}
             <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h1Bold, styles.title]}>
+              <Text style={[Typography.styles.h4Semibold, styles.title]}>
                 Kayıt Ol
               </Text>
               <Text style={[Typography.styles.body1, styles.subtitle]}>
@@ -174,25 +174,30 @@ const SignUpScreen = () => {
                 onBlur={() => handleBlur("name")}
                 errorMessage={touched.name ? errors.name : undefined}
                 required
+                labelStyle={[Typography.styles.labelMedium]}
               />
 
               <CustomInput
                 label="E-Mail"
-                placeholder="Mail Adresinizi Girin"
+                placeholder="E-Mail Adresinizi Girin"
+                placeholderTextColor={Colors.neutral[300]}
                 value={email}
                 onChangeText={(t) => handleChange("email", t)}
                 onBlur={() => handleBlur("email")}
                 keyboardType="email-address"
                 errorMessage={touched.email ? errors.email : undefined}
                 required
+                labelStyle={[Typography.styles.labelMedium]}
               />
 
               <CustomInput
                 label="Telefon numarası"
                 placeholder="+90 (5__) ___ __ __"
+                placeholderTextColor={Colors.neutral[300]}
                 value={number}
                 onChangeText={(t) => handleChange("number", t)}
                 keyboardType="phone-pad"
+                labelStyle={[Typography.styles.labelMedium]}
               />
 
               <CustomInput
@@ -205,6 +210,9 @@ const SignUpScreen = () => {
                 showPasswordToggle
                 errorMessage={touched.password ? errors.password : undefined}
                 required
+                labelStyle={[Typography.styles.labelMedium]}
+                placeholderTextColor={Colors.neutral[300]}
+                eyeIconStyle={styles.eyeIcon} // 👁️ ikon style eklendi
               />
 
               {/* Checkboxlar */}
@@ -229,7 +237,7 @@ const SignUpScreen = () => {
                       <Text style={styles.kvkkUnderlined}>
                         Kullanıcı Sözleşmesi
                       </Text>
-                      'ni okudum, onaylıyorum.
+                      'ni okudum, onaylıyorum.*
                     </Text>
                   }
                   useGradient
@@ -243,7 +251,7 @@ const SignUpScreen = () => {
                       <Text style={styles.kvkkUnderlined}>
                         Gizlilik Sözleşmesi
                       </Text>
-                      'ni okudum, onaylıyorum.
+                      'ni okudum, onaylıyorum.*
                     </Text>
                   }
                   useGradient
@@ -255,16 +263,31 @@ const SignUpScreen = () => {
             <View style={styles.bottomButtonContainer}>
               <CustomButton
                 title="Devam Et"
-                variant={isFormValid() ? "gradient1" : "primary"}
+                variant={isFormValid() ? "active" : "desible"}
                 onPress={handleSubmit}
                 disabled={!isFormValid()}
                 style={styles.submitButton}
+                textStyle={[
+                  Typography.styles.h5Medium,
+                  {
+                    color: "white",
+                    textAlign: "center",
+                    textAlignVertical: "center",
+                  },
+                ]}
               />
 
               <View style={styles.subContent}>
-                <Text style={styles.subText}>Hesabınız Var Mı?</Text>
+                <Text style={styles.subText}>Zaten Hesabın Var Mı?</Text>
                 <TouchableOpacity onPress={() => navigation.navigate("SignIn")}>
-                  <Text style={styles.linkText}>Giriş Yap!</Text>
+                  <Text
+                    style={[
+                      Typography.styles.bodyLargeSemibold,
+                      styles.linkText,
+                    ]}
+                  >
+                    Giriş Yap
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -315,29 +338,28 @@ const styles = StyleSheet.create({
 
   textContainer: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 24,
     marginTop: 16,
   },
-  title: { textAlign: "center", color: Colors.neutral[800], marginBottom: 8 },
-  subtitle: { textAlign: "center", color: Colors.neutral[600], lineHeight: 22 },
+  title: { marginBottom: 8 },
 
-  formContainer: { gap: 20 },
+  formContainer: { gap: 12 },
 
-  checkboxContainer: { gap: 16, marginTop: 8 },
+  checkboxContainer: { gap: 8, marginTop: 8 },
   agreementText: {
     flex: 1,
     fontSize: 14,
-    color: Colors.neutral[600],
+    color: Colors.neutral[400],
     lineHeight: 20,
   },
   kvkkUnderlined: {
     textDecorationLine: "underline",
     textDecorationColor: Colors.neutral[800],
     fontWeight: "600",
-    color: Colors.neutral[800],
+    color: Colors.neutral[400],
   },
 
-  bottomButtonContainer: { marginTop: 32 },
+  bottomButtonContainer: { marginTop: 28 },
   submitButton: { width: "100%" },
   subContent: {
     flexDirection: "row",
@@ -345,11 +367,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 16,
   },
-  subText: { fontSize: 14, color: Colors.neutral[700] },
+  subText: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 14,
+    fontWeight: "400",
+    lineHeight: 20,
+    letterSpacing: -0.28,
+    color: "#4A4849",
+  },
   linkText: {
     fontSize: 14,
+    textDecorationLine: "underline",
     color: Colors.primary[500],
     fontWeight: "600",
     marginLeft: 6,
+  },
+
+  // 👁️ göz ikonu style
+  eyeIcon: {
+    width: 18,
+    height: 13,
+    flexShrink: 0,
+    aspectRatio: 18 / 13,
+    tintColor: Colors.neutral[500], // stroke gibi davranır
   },
 });
