@@ -52,7 +52,7 @@ export const Colors = {
 
   // Status Colors
   status: {
-    error: "#D32F2F", // Kırmızı
+    error: "#D03E3E", // Kırmızı
     success: "#388E3C", // Yeşil
     warning: "#F57C00", // Turuncu
     info: "#1976D2", // Mavi

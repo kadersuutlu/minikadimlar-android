@@ -15,6 +15,7 @@ import SignInScreen from "./src/screens/SignInScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
 import CreateNewPasswordScreen from "./src/screens/CreateNewPasswordScreen";
+import AddYourFirstBabyScreen from "./src/screens/AddYourFirstBabyScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -85,6 +86,10 @@ export default function App() {
           <Stack.Screen
             name="CreateNewPasswordScreen"
             component={CreateNewPasswordScreen}
+          />
+          <Stack.Screen
+            name="AddYourFirstBabyScreen"
+            component={AddYourFirstBabyScreen}
           />
         </Stack.Navigator>
       </NavigationContainer>

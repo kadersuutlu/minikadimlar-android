@@ -167,8 +167,14 @@ const CreateNewPasswordScreen = () => {
                 secureTextEntry
                 showPasswordToggle
                 errorMessage={
-                  touched.confirmPassword ? confirmPasswordError : undefined
+                  touched.confirmPassword && confirmPasswordError
+                    ? confirmPasswordError
+                    : " " // Boş string ekleyin
                 }
+                errorTextStyle={[
+                  Typography.styles.labelSmallRegular,
+                  { marginTop: 4 },
+                ]}
                 required={true}
                 style={{ marginBottom: 20 }}
               />

@@ -10,6 +10,7 @@ import {
 import { Colors } from "../constants/Colors";
 import EyeIcon from "../../assets/icons/Eye.png"; // Açık göz
 import EyeClosedIcon from "../../assets/icons/Non-categorized.png"; // Kapalı göz
+import { Typography } from "../constants/Typography";
 
 const CustomInput = ({
   label,
@@ -29,6 +30,7 @@ const CustomInput = ({
   style,
   inputStyle,
   labelStyle,
+  errorTextStyle, // Bu prop eksikti
   showPasswordToggle = false,
   required = false,
   onBlur,
@@ -38,8 +40,8 @@ const CustomInput = ({
   const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
 
   const getBorderColor = () => {
-    if (errorMessage) return Colors.status.error;
-    if (isFocused) return Colors.primary[500];
+    if (errorMessage && errorMessage.trim()) return Colors.status.error;
+    if (isFocused) return Colors.neutral[200];
     return Colors.neutral[200];
   };
 
@@ -55,7 +57,7 @@ const CustomInput = ({
   return (
     <View style={[styles.container, style]}>
       {label && (
-        <Text style={[styles.label, labelStyle]}>
+        <Text style={[Typography.styles.labelMediumMedium, labelStyle]}>
           {label}
           {required && <Text style={styles.required}> *</Text>}
         </Text>
@@ -75,13 +77,14 @@ const CustomInput = ({
         <TextInput
           style={[
             styles.input,
+            Typography.styles.bodyLargeRegular, // Ana input text stili
             inputStyle,
             leftIcon && styles.inputWithLeftIcon,
             (rightIcon || showPasswordToggle) && styles.inputWithRightIcon,
             multiline && styles.multilineInput,
           ]}
           placeholder={placeholder}
-          placeholderTextColor={Colors.neutral[400]}
+          placeholderTextColor={Typography.styles.bodyMediumRegular.color} // Typography'den placeholder rengi
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
@@ -118,7 +121,17 @@ const CustomInput = ({
         )}
       </View>
 
-      {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
+      {errorMessage && (
+        <Text
+          style={[
+            Typography.styles.errorText,
+            errorTextStyle,
+            styles.errorText,
+          ]}
+        >
+          {errorMessage}
+        </Text>
+      )}
     </View>
   );
 };
@@ -128,15 +141,8 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
 
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.neutral[400],
-    marginBottom: 8,
-  },
-
   required: {
-    color: Colors.neutral[400], // Gri renk
+    color: "#D03E3E", // Required asterisk kırmızı - direct color
   },
 
   inputContainer: {
@@ -150,8 +156,6 @@ const styles = StyleSheet.create({
 
   input: {
     flex: 1,
-    fontSize: 16,
-    color: Colors.neutral[800],
     paddingVertical: 12,
   },
 
@@ -187,8 +191,6 @@ const styles = StyleSheet.create({
   },
 
   errorText: {
-    fontSize: 12,
-    color: Colors.status.error,
     marginTop: 4,
     marginLeft: 4,
   },

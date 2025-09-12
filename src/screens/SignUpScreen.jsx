@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -8,7 +9,6 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import ArrowLeft from "../../assets/icons/arrow-left.png";
@@ -20,41 +20,28 @@ import CustomCheckbox from "../components/CustomCheckbox";
 import CustomButton from "../components/CustomButton";
 
 const SignUpScreen = () => {
+  const navigation = useNavigation();
+
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [number, setNumber] = useState("");
-  const [kvkkAccepted, setKvkkAccepted] = useState(true); // İlk checkbox işaretli başlıyor
+
+  const [kvkkAccepted, setKvkkAccepted] = useState(true);
   const [userAgreement, setUserAgreement] = useState(false);
   const [privacyPolicy, setPrivacyPolicy] = useState(false);
 
-  // Hata & touched state
   const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({
-    name: false,
-    email: false,
-    password: false,
-    number: false,
-  });
+  const [touched, setTouched] = useState({});
 
-  const navigation = useNavigation();
-
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
-
-  // Validation rules
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const validateField = (field, value) => {
     switch (field) {
-      case "name":
-        return undefined;
       case "email":
+        if (!value.trim()) return "Lütfen geçerli bir email adresi giriniz";
         if (!emailRegex.test(value))
-          return "Lütfen geçerli bir e-mail adresi giriniz";
-        return undefined;
-      case "password":
+          return "Lütfen geçerli bir email adresi giriniz";
         return undefined;
       default:
         return undefined;
@@ -75,25 +62,33 @@ const SignUpScreen = () => {
 
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    const value =
-      field === "name"
-        ? name
-        : field === "email"
-        ? email
-        : field === "password"
-        ? password
-        : number;
+
+    let value = "";
+    switch (field) {
+      case "name":
+        value = name;
+        break;
+      case "email":
+        value = email;
+        break;
+      case "password":
+        value = password;
+        break;
+      case "number":
+        value = number;
+        break;
+      default:
+        value = "";
+    }
 
     const error = validateField(field, value);
     setErrors((prev) => ({ ...prev, [field]: error }));
   };
 
   const isFormValid = () => {
-    const isNameValid = !validateField("name", name);
-    const isEmailValid = !validateField("email", email);
-    const isPasswordValid = !validateField("password", password);
-    const areTermsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
-    return isNameValid && isEmailValid && isPasswordValid && areTermsAccepted;
+    const emailError = validateField("email", email);
+    const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
+    return !emailError && termsAccepted;
   };
 
   const handleSubmit = () => {
@@ -101,20 +96,15 @@ const SignUpScreen = () => {
       alert("Lütfen formdaki hataları düzeltin.");
       return;
     }
-
-    const userData = {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password: password,
-      phone: number.trim(),
-      acceptedTerms: {
-        kvkk: kvkkAccepted,
-        userAgreement: userAgreement,
-        privacyPolicy: privacyPolicy,
-      },
-    };
-
-    console.log("Kayıt verisi:", userData);
+    console.log("Kayıt verisi:", {
+      name,
+      email,
+      password,
+      number,
+      kvkkAccepted,
+      userAgreement,
+      privacyPolicy,
+    });
     navigation.navigate("Dashboard");
   };
 
@@ -131,13 +121,12 @@ const SignUpScreen = () => {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={handleBackPress}
+            onPress={() => navigation.goBack()}
             style={styles.backButton}
             activeOpacity={0.7}
           >
             <Image source={ArrowLeft} style={styles.backIcon} />
           </TouchableOpacity>
-
           <View style={styles.logoContainer}>
             <Image source={Logo} style={styles.logo} />
           </View>
@@ -168,32 +157,50 @@ const SignUpScreen = () => {
                 value={name}
                 onChangeText={(t) => handleChange("name", t)}
                 onBlur={() => handleBlur("name")}
-                errorMessage={touched.name ? errors.name : undefined}
+                errorMessage={" "}
+                errorTextStyle={[
+                  Typography.styles.labelSmallRegular,
+                  { marginTop: 4 },
+                ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
+                inputContainerStyle={styles.defaultInputBorder}
               />
 
               <CustomInput
                 label="E-Mail"
                 placeholder="E-Mail Adresinizi Girin"
-                placeholderTextColor={Colors.neutral[300]}
+                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 value={email}
                 onChangeText={(t) => handleChange("email", t)}
                 onBlur={() => handleBlur("email")}
                 keyboardType="email-address"
-                errorMessage={touched.email ? errors.email : undefined}
+                errorMessage={
+                  touched.email && errors.email ? errors.email : " "
+                }
+                errorTextStyle={[
+                  Typography.styles.labelSmallRegular,
+                  { marginTop: 4 },
+                ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
+                inputContainerStyle={{
+                  borderColor:
+                    touched.email && errors.email
+                      ? "#D03E3E"
+                      : Colors.neutral?.[200] || "#CCCCCC",
+                }}
               />
 
               <CustomInput
                 label="Telefon Numarası"
                 placeholder="+90 (5__) ___ __ __"
-                placeholderTextColor={Colors.neutral[300]}
+                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 value={number}
                 onChangeText={(t) => handleChange("number", t)}
-                keyboardType="phone-pad"
                 labelStyle={[Typography.styles.labelMedium]}
+                inputContainerStyle={styles.defaultInputBorder}
+                errorMessage={" "}
               />
 
               <CustomInput
@@ -204,11 +211,16 @@ const SignUpScreen = () => {
                 onBlur={() => handleBlur("password")}
                 secureTextEntry
                 showPasswordToggle
-                errorMessage={touched.password ? errors.password : undefined}
+                errorMessage={" "}
+                errorTextStyle={[
+                  Typography.styles.labelSmallRegular,
+                  { marginTop: 4 },
+                ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
-                placeholderTextColor={Colors.neutral[300]}
+                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 eyeIconStyle={styles.eyeIcon}
+                inputContainerStyle={styles.defaultInputBorder}
               />
 
               {/* Checkboxlar */}
@@ -263,14 +275,7 @@ const SignUpScreen = () => {
                 onPress={handleSubmit}
                 disabled={!isFormValid()}
                 style={styles.submitButton}
-                textStyle={[
-                  Typography.styles.h5Medium,
-                  {
-                    color: "white",
-                    textAlign: "center",
-                    textAlignVertical: "center",
-                  },
-                ]}
+                textStyle={[Typography.styles.h5Medium, { color: "white" }]}
               />
 
               <View style={styles.subContent}>
@@ -325,30 +330,32 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 24,
     height: 24,
-    tintColor: Colors.neutral[500],
+    tintColor: Colors.neutral?.[500] || "#363F48",
   },
   logoContainer: { alignItems: "center", justifyContent: "center" },
   logo: { width: 80, height: 100, resizeMode: "contain" },
 
   content: { paddingHorizontal: 24 },
-
-  textContainer: {
-    alignItems: "center",
-    marginBottom: 24,
-    marginTop: 16,
-  },
+  textContainer: { alignItems: "center", marginBottom: 24, marginTop: 16 },
   title: { marginBottom: 8 },
-
-  formContainer: { gap: 6 }, // 12'den 6'ya düşürüldü - sıkışık spacing
-
-  checkboxContainer: {
-    gap: 12, // 8'den 12'ye çıkarıldı - checkbox'lar arası biraz daha açık
-    marginTop: 16, // 8'den 16'ya çıkarıldı - form ile checkbox'lar arası daha açık
+  subtitle: {
+    textAlign: "center",
+    color: Colors.neutral?.[400] || "#5E656D",
+    lineHeight: 22,
   },
+
+  formContainer: { gap: 6 },
+
+  // Default input border - sadece gri
+  defaultInputBorder: {
+    borderColor: Colors.neutral?.[200] || "#CCCCCC",
+  },
+
+  checkboxContainer: { gap: 12, marginTop: 16 },
   agreementText: {
     flex: 1,
     fontSize: 14,
-    color: "#868C91", // Figma'daki Neutral/300 rengi
+    color: "#868C91",
     lineHeight: 20,
     fontFamily: "Montserrat-Regular",
     fontWeight: "400",
@@ -356,11 +363,11 @@ const styles = StyleSheet.create({
   kvkkUnderlined: {
     textDecorationLine: "underline",
     textDecorationColor: "#5E656D",
-    fontWeight: "400", // 600'den 400'e düştü
-    color: "#5E656D", // Aynı renk tutarlılığı için
+    fontWeight: "400",
+    color: "#5E656D",
   },
 
-  bottomButtonContainer: { marginTop: 24 }, // 28'den 24'e düştü
+  bottomButtonContainer: { marginTop: 24 },
   submitButton: { width: "100%" },
   subContent: {
     flexDirection: "row",
@@ -379,7 +386,7 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
     textDecorationLine: "underline",
-    color: Colors.primary[500],
+    color: Colors.primary?.[500] || "#457BC0",
     fontWeight: "600",
     marginLeft: 6,
   },
@@ -389,6 +396,6 @@ const styles = StyleSheet.create({
     height: 13,
     flexShrink: 0,
     aspectRatio: 18 / 13,
-    tintColor: Colors.neutral[500],
+    tintColor: Colors.neutral?.[500] || "#363F48",
   },
 });

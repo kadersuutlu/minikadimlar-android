@@ -156,5 +156,46 @@ export const Typography = {
       letterSpacing: -0.28,
       color: "#868C91", // Neutral-300
     },
+    labelSmallRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 12,
+      fontStyle: "normal",
+      fontWeight: "400",
+      lineHeight: 16,
+      letterSpacing: -0.24,
+      color: "#D03E3E", // Error rengi
+    },
+    bodyLargeRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 16,
+      fontWeight: "400",
+      lineHeight: 24, // 150%
+      letterSpacing: -0.32,
+      color: Colors.neutral[400], // #5E656D
+    },
+    h6SemiBold: {
+      fontFamily: "Montserrat-SemiBold",
+      fontSize: 18,
+      fontWeight: "600",
+      lineHeight: 28, // 155.556%
+      letterSpacing: -0.36,
+      color: Colors.neutral[500], // #363F48
+    },
+    bodyMediumRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 14,
+      fontWeight: "400",
+      lineHeight: 20, // 142.857%
+      letterSpacing: -0.28,
+      color: Colors.neutral[300], // #868C91
+    },
+    errorText: {
+      fontFamily: "Montserrat",
+      fontSize: 12,
+      fontWeight: "400",
+      lineHeight: 16, // 133.333%
+      letterSpacing: -0.24,
+      color: "#D03E3E", // Error rengi
+    },
   },
 };
