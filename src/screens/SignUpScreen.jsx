@@ -6,8 +6,10 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
+  Dimensions,
+  Platform,
+  StatusBar,
 } from "react-native";
-import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -18,6 +20,13 @@ import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
 import CustomCheckbox from "../components/CustomCheckbox";
 import CustomButton from "../components/CustomButton";
+
+// Responsive helper functions
+const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const SignUpScreen = () => {
   const navigation = useNavigation();
@@ -36,12 +45,38 @@ const SignUpScreen = () => {
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  const formatPhoneNumber = (value) => {
+    // Sadece rakamları al
+    const numbers = value.replace(/\D/g, "");
+
+    // 90 ile başlıyorsa onu kaldır
+    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
+
+    // Formatla: +90 (5XX) XXX XX XX
+    if (cleanNumbers.length >= 10) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
+        3,
+        6
+      )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8, 10)}`;
+    } else if (cleanNumbers.length >= 6) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
+        3,
+        6
+      )} ${cleanNumbers.slice(6)}`;
+    } else if (cleanNumbers.length >= 3) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
+    } else if (cleanNumbers.length > 0) {
+      return `+90 (${cleanNumbers}`;
+    }
+    return "";
+  };
+
   const validateField = (field, value) => {
     switch (field) {
       case "email":
-        if (!value.trim()) return "Lütfen geçerli bir email adresi giriniz";
+        if (!value.trim()) return "Lütfen geçerli bir email adresi girin";
         if (!emailRegex.test(value))
-          return "Lütfen geçerli bir email adresi giriniz";
+          return "Lütfen geçerli bir email adresi girin";
         return undefined;
       default:
         return undefined;
@@ -58,6 +93,11 @@ const SignUpScreen = () => {
       const error = validateField(field, value);
       setErrors((prev) => ({ ...prev, [field]: error }));
     }
+  };
+
+  const handlePhoneChange = (value) => {
+    const formatted = formatPhoneNumber(value);
+    handleChange("number", formatted);
   };
 
   const handleBlur = (field) => {
@@ -109,15 +149,18 @@ const SignUpScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#FCEDF0"]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
+        barStyle="dark-content"
+      />
 
+      <LinearGradient
+        colors={["#FFFFFF", "#FCEDF0"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientContainer}
+      >
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -142,10 +185,28 @@ const SignUpScreen = () => {
           <View style={styles.content}>
             {/* Title */}
             <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h4Semibold, styles.title]}>
+              <Text
+                style={[
+                  Typography.styles.h4Semibold,
+                  {
+                    textAlign: "center",
+                    marginBottom: verticalScale(8),
+                  },
+                ]}
+              >
                 Kayıt Ol
               </Text>
-              <Text style={[Typography.styles.body1, styles.subtitle]}>
+              <Text
+                style={[
+                  Typography.styles.body1,
+                  {
+                    textAlign: "center",
+                    color: Colors.neutral?.[400] || "#5E656D",
+                    lineHeight: moderateScale(22),
+                    paddingHorizontal: moderateScale(20),
+                  },
+                ]}
+              >
                 Hesabınızı oluşturun ve hemen başlayın!
               </Text>
             </View>
@@ -160,7 +221,7 @@ const SignUpScreen = () => {
                 errorMessage={" "}
                 errorTextStyle={[
                   Typography.styles.labelSmallRegular,
-                  { marginTop: 4 },
+                  { marginTop: verticalScale(4) },
                 ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
@@ -180,7 +241,7 @@ const SignUpScreen = () => {
                 }
                 errorTextStyle={[
                   Typography.styles.labelSmallRegular,
-                  { marginTop: 4 },
+                  { marginTop: verticalScale(4) },
                 ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
@@ -197,7 +258,8 @@ const SignUpScreen = () => {
                 placeholder="+90 (5__) ___ __ __"
                 placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 value={number}
-                onChangeText={(t) => handleChange("number", t)}
+                onChangeText={handlePhoneChange}
+                keyboardType="numeric"
                 labelStyle={[Typography.styles.labelMedium]}
                 inputContainerStyle={styles.defaultInputBorder}
                 errorMessage={" "}
@@ -214,7 +276,7 @@ const SignUpScreen = () => {
                 errorMessage={" "}
                 errorTextStyle={[
                   Typography.styles.labelSmallRegular,
-                  { marginTop: 4 },
+                  { marginTop: verticalScale(4) },
                 ]}
                 required
                 labelStyle={[Typography.styles.labelMedium]}
@@ -230,8 +292,18 @@ const SignUpScreen = () => {
                   onPress={() => setKvkkAccepted(!kvkkAccepted)}
                   labelComponent={
                     <Text style={styles.agreementText}>
-                      <Text style={styles.kvkkUnderlined}>KVKK</Text> metnini
-                      okudum, onaylıyorum.*
+                      <Text
+                        style={[
+                          Typography.styles.bodyMedium,
+                          styles.kvkkUnderlined,
+                        ]}
+                      >
+                        KVKK
+                      </Text>
+                      <Text style={Typography.styles.bodyMediumRegular}>
+                        {" "}
+                        metnini okudum, onaylıyorum.*
+                      </Text>
                     </Text>
                   }
                   useGradient
@@ -242,10 +314,18 @@ const SignUpScreen = () => {
                   onPress={() => setUserAgreement(!userAgreement)}
                   labelComponent={
                     <Text style={styles.agreementText}>
-                      <Text style={styles.kvkkUnderlined}>
+                      <Text
+                        style={[
+                          Typography.styles.bodyMedium,
+                          styles.kvkkUnderlined,
+                        ]}
+                      >
                         Kullanıcı Sözleşmesi
                       </Text>
-                      'ni okudum, onaylıyorum.*
+                      <Text style={Typography.styles.bodyMediumRegular}>
+                        {" "}
+                        'ni okudum, onaylıyorum.*
+                      </Text>
                     </Text>
                   }
                   useGradient
@@ -256,10 +336,18 @@ const SignUpScreen = () => {
                   onPress={() => setPrivacyPolicy(!privacyPolicy)}
                   labelComponent={
                     <Text style={styles.agreementText}>
-                      <Text style={styles.kvkkUnderlined}>
+                      <Text
+                        style={[
+                          Typography.styles.bodyMedium,
+                          styles.kvkkUnderlined,
+                        ]}
+                      >
                         Gizlilik Sözleşmesi
                       </Text>
-                      'ni okudum, onaylıyorum.*
+                      <Text style={Typography.styles.bodyMediumRegular}>
+                        {" "}
+                        'ni okudum, onaylıyorum.*
+                      </Text>
                     </Text>
                   }
                   useGradient
@@ -275,16 +363,37 @@ const SignUpScreen = () => {
                 onPress={handleSubmit}
                 disabled={!isFormValid()}
                 style={styles.submitButton}
-                textStyle={[Typography.styles.h5Medium, { color: "white" }]}
+                textStyle={[
+                  Typography.styles.h5Medium,
+                  {
+                    color: "white",
+                    textAlign: "center",
+                  },
+                ]}
               />
 
               <View style={styles.subContent}>
-                <Text style={styles.subText}>Zaten Hesabın Var Mı?</Text>
+                <Text
+                  style={[
+                    Typography.styles.bodyMediumRegular,
+                    {
+                      color: "#4A4849",
+                      fontSize: moderateScale(14),
+                    },
+                  ]}
+                >
+                  Zaten Hesabın Var Mı?
+                </Text>
                 <TouchableOpacity onPress={() => navigation.navigate("SignIn")}>
                   <Text
                     style={[
                       Typography.styles.bodyLargeSemibold,
-                      styles.linkText,
+                      {
+                        fontSize: moderateScale(14),
+                        textDecorationLine: "underline",
+                        color: Colors.primary?.[500] || "#457BC0",
+                        marginLeft: moderateScale(6),
+                      },
                     ]}
                   >
                     Giriş Yap
@@ -294,69 +403,89 @@ const SignUpScreen = () => {
             </View>
           </View>
         </ScrollView>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
 
-export default SignUpScreen;
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1 },
-  scrollContainer: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: 40 },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  gradientContainer: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: verticalScale(40),
+  },
 
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingHorizontal: moderateScale(24),
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: moderateScale(40),
+    height: moderateScale(40),
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 20,
+    borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: 24,
+    left: moderateScale(24),
     zIndex: 1,
   },
   backIcon: {
-    width: 24,
-    height: 24,
+    width: moderateScale(24),
+    height: moderateScale(24),
     tintColor: Colors.neutral?.[500] || "#363F48",
   },
-  logoContainer: { alignItems: "center", justifyContent: "center" },
-  logo: { width: 80, height: 100, resizeMode: "contain" },
-
-  content: { paddingHorizontal: 24 },
-  textContainer: { alignItems: "center", marginBottom: 24, marginTop: 16 },
-  title: { marginBottom: 8 },
-  subtitle: {
-    textAlign: "center",
-    color: Colors.neutral?.[400] || "#5E656D",
-    lineHeight: 22,
+  logoContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logo: {
+    width: moderateScale(width < 360 ? 70 : 80),
+    height: moderateScale(width < 360 ? 90 : 100),
+    resizeMode: "contain",
   },
 
-  formContainer: { gap: 6 },
+  content: {
+    paddingHorizontal: moderateScale(24),
+  },
+  textContainer: {
+    alignItems: "center",
+    marginBottom: verticalScale(24),
+    marginTop: verticalScale(16),
+  },
+
+  formContainer: {
+    gap: verticalScale(6),
+  },
 
   // Default input border - sadece gri
   defaultInputBorder: {
     borderColor: Colors.neutral?.[200] || "#CCCCCC",
   },
 
-  checkboxContainer: { gap: 12, marginTop: 16 },
+  checkboxContainer: {
+    gap: verticalScale(12),
+    marginTop: verticalScale(16),
+  },
   agreementText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#868C91",
-    lineHeight: 20,
+    lineHeight: moderateScale(20),
     fontFamily: "Montserrat-Regular",
     fontWeight: "400",
   },
@@ -367,35 +496,26 @@ const styles = StyleSheet.create({
     color: "#5E656D",
   },
 
-  bottomButtonContainer: { marginTop: 24 },
-  submitButton: { width: "100%" },
+  bottomButtonContainer: {
+    marginTop: verticalScale(24),
+  },
+  submitButton: {
+    width: "100%",
+  },
   subContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 16,
-  },
-  subText: {
-    fontFamily: "Montserrat-Regular",
-    fontSize: 14,
-    fontWeight: "400",
-    lineHeight: 20,
-    letterSpacing: -0.28,
-    color: "#4A4849",
-  },
-  linkText: {
-    fontSize: 14,
-    textDecorationLine: "underline",
-    color: Colors.primary?.[500] || "#457BC0",
-    fontWeight: "600",
-    marginLeft: 6,
+    marginTop: verticalScale(16),
   },
 
   eyeIcon: {
-    width: 18,
-    height: 13,
+    width: moderateScale(18),
+    height: moderateScale(13),
     flexShrink: 0,
     aspectRatio: 18 / 13,
     tintColor: Colors.neutral?.[500] || "#363F48",
   },
 });
+
+export default SignUpScreen;

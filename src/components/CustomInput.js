@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
 
   required: {
-    color: "#D03E3E", // Required asterisk kırmızı - direct color
+    color: "#5E656D", // Siyah renk
   },
 
   inputContainer: {

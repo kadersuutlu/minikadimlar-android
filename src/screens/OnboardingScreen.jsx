@@ -1,12 +1,14 @@
+import React from "react";
 import {
   View,
   StyleSheet,
-  SafeAreaView,
   Text,
   Image,
   Dimensions,
+  Platform,
+  StatusBar,
 } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import Logo from "../../assets/img/Vector.png";
@@ -18,29 +20,40 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import CustomButton from "../components/CustomButton";
 
+// Responsive helper functions
 const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
+
+// Platform-specific safe area calculations
+const getTopSafeArea = () => {
+  if (Platform.OS === "android") {
+    return StatusBar.currentHeight || 0;
+  }
+  return 0; // SafeAreaView handles iOS
+};
 
 const OnboardingScreen = ({ navigation }) => {
-  //Colors değerlerini extract et
-  const bgPrimary = Colors.background.primary;
-  const textGray = Colors.neutral["600"];
-  const whiteColor = Colors.neutral["0"];
-
   const handleGetStarted = () => {
     navigation.navigate("SignUpSignIn");
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#FCEDF0"]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
+        barStyle="dark-content"
+      />
 
-        {/* Decorative Images */}
+      <LinearGradient
+        colors={["#FFFFFF", "#FCEDF0"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientContainer}
+      >
+        {/* Simplified Decorative Elements */}
         <View style={styles.decorativeContainer}>
           <Image
             source={Flower2}
@@ -52,19 +65,11 @@ const OnboardingScreen = ({ navigation }) => {
           />
           <Image source={Bottle} style={[styles.bottle, styles.rightBottle]} />
 
-          {/* Yıldızlar - farklı pozisyonlarda */}
+          {/* Reduced stars for cleaner look */}
           <Image source={Star} style={[styles.star, styles.star1]} />
           <Image source={Star} style={[styles.star, styles.star2]} />
           <Image source={Star} style={[styles.star, styles.star3]} />
           <Image source={Star} style={[styles.star, styles.star4]} />
-          <Image source={Star} style={[styles.star, styles.star5]} />
-          <Image source={Star} style={[styles.star, styles.star6]} />
-          <Image source={Star} style={[styles.star, styles.star7]} />
-          <Image source={Star} style={[styles.star, styles.star8]} />
-
-          {/* Yeni eklenen yıldızlar - resimdeki pozisyonlara göre */}
-          <Image source={Star} style={[styles.star, styles.starBottomRight]} />
-          <Image source={Star} style={[styles.star, styles.starBottomLeft]} />
         </View>
 
         {/* Main Content */}
@@ -79,18 +84,12 @@ const OnboardingScreen = ({ navigation }) => {
             {/* Gradient Title with MaskedView */}
             <MaskedView
               maskElement={
-                <View
-                  style={{
-                    backgroundColor: "transparent",
-                    alignItems: "center",
-                  }}
-                >
+                <View style={styles.maskContainer}>
                   <Text
                     style={[
                       Typography.styles.h1Semibold,
                       { color: "black" },
                       { textAlign: "center" },
-                      { marginBottom: 16 },
                     ]}
                   >
                     Minik Adımlar
@@ -102,52 +101,58 @@ const OnboardingScreen = ({ navigation }) => {
                 colors={["#6481F6", "#EA7589"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
-                style={{ width: 300, height: 50 }}
+                style={styles.titleGradient}
               />
             </MaskedView>
 
             <Text
               style={[
                 Typography.styles.h5Regular,
-                { textAlign: "center" },
-                { color: "#4E4E4E" },
+                {
+                  textAlign: "center",
+                  marginTop: verticalScale(16),
+                  paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
+                  color: "#4E4E4E",
+                  lineHeight: moderateScale(
+                    Typography.styles.h5Regular.lineHeight
+                  ),
+                },
               ]}
             >
-              Bebeğiniz büyürken, biz de sizin{"\n"}yol arkadaşınız olalım
+              {width < 360
+                ? "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"
+                : "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"}
             </Text>
           </View>
 
-          {/* Gradient Button */}
-          <CustomButton
-            title="Devam Et"
-            variant="active"
-            onPress={handleGetStarted}
-            style={{
-              marginTop: 24,
-              marginBottom: 55,
-              width: "100%", // Ekrana daha uyumlu
-              alignSelf: "center",
-            }}
-            textStyle={[
-              Typography.styles.h5Medium,
-              {
-                color: "white",
-                textAlign: "center",
-                textAlignVertical: "center",
-              },
-            ]}
-          />
+          {/* Button */}
+          <View style={styles.buttonContainer}>
+            <CustomButton
+              title="Devam Et"
+              variant="active"
+              onPress={handleGetStarted}
+              style={styles.button}
+              textStyle={[
+                Typography.styles.h5Medium,
+                {
+                  textAlign: "center",
+                  color: "#ffff",
+                },
+              ]}
+            />
+          </View>
         </View>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#FFFFFF",
   },
-  safeArea: {
+  gradientContainer: {
     flex: 1,
   },
   decorativeContainer: {
@@ -157,136 +162,118 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   flower: {
-    width: 68,
-    height: 70,
+    width: moderateScale(68),
+    height: moderateScale(70),
     resizeMode: "contain",
   },
   topRightFlower: {
     position: "absolute",
-    marginRight: 30,
-    top: height * 0.12,
-    right: width * 0.08,
+    top: verticalScale(80),
+    right: scale(30),
   },
   bottomLeftFlower: {
     position: "absolute",
-    marginLeft: 32,
-    top: height * 0.35,
-    left: width * 0.05,
+    top: verticalScale(280),
+    left: scale(20),
   },
   bottle: {
-    width: 63,
-    height: 63,
-    flexShrink: 0,
-    aspectRatio: 1 / 1,
+    width: moderateScale(63),
+    height: moderateScale(63),
     resizeMode: "contain",
     position: "absolute",
-    top: height * 0.42,
-    right: width * 0.12,
+    top: verticalScale(width < 360 ? 320 : 340),
+    right: scale(45),
   },
 
-  // Yıldız base style
+  // Simplified star positioning
   star: {
-    width: 20,
-    height: 20,
+    width: moderateScale(16),
+    height: moderateScale(16),
     resizeMode: "contain",
     position: "absolute",
-    opacity: 0.7,
+    opacity: 0.6,
   },
-
-  // Yıldız pozisyonları - ekranın her yerine dağıtılmış
   star1: {
-    top: height * 0.08,
-    left: width * 0.15,
-    width: 16,
-    height: 16,
+    top: verticalScale(60),
+    left: scale(60),
+    width: moderateScale(14),
+    height: moderateScale(14),
   },
   star2: {
-    top: height * 0.18,
-    right: width * 0.25,
-    width: 12,
-    height: 12,
+    top: verticalScale(140),
+    right: scale(100),
+    width: moderateScale(12),
+    height: moderateScale(12),
   },
   star3: {
-    top: height * 0.25,
-    left: width * 0.25,
-    width: 14,
-    height: 14,
+    top: verticalScale(500),
+    left: scale(40),
+    width: moderateScale(16),
+    height: moderateScale(16),
   },
   star4: {
-    top: height * 0.32,
-    right: width * 0.35,
-    width: 10,
-    height: 10,
-  },
-  star5: {
-    top: height * 0.45,
-    left: width * 0.08,
-    width: 18,
-    height: 18,
-  },
-  star6: {
-    top: height * 0.52,
-    right: width * 0.28,
-    width: 13,
-    height: 13,
-  },
-  star7: {
-    top: height * 0.65,
-    left: width * 0.12,
-    width: 11,
-    height: 11,
-  },
-  star8: {
-    top: height * 0.72,
-    right: width * 0.15,
-    width: 15,
-    height: 15,
-  },
-
-  // Yeni eklenen yıldızlar - resimdeki pozisyonlara göre
-  starBottomRight: {
-    bottom: height * 0.25, // Butonun sağ üstü
-    right: width * 0.08,
-    width: 16,
-    height: 16,
-  },
-  starBottomLeft: {
-    bottom: height * 0.18, // Butonun sol alt yanı
-    left: width * 0.05,
-    width: 14,
-    height: 14,
+    bottom: verticalScale(200),
+    right: scale(30),
+    width: moderateScale(14),
+    height: moderateScale(14),
   },
 
   content: {
-    marginTop: 116,
     flex: 1,
     zIndex: 2,
-    paddingHorizontal: 24,
-    justifyContent: "center",
+    paddingHorizontal: moderateScale(24),
+    paddingTop: verticalScale(60),
+    justifyContent: "space-between",
     alignItems: "center",
   },
   logoContainer: {
     alignItems: "center",
-    marginBottom: height * 0.15,
+    marginTop: verticalScale(width < 360 ? 20 : 40),
   },
   logo: {
-    width: 180,
-    height: 235,
+    width: moderateScale(160),
+    height: moderateScale(210),
     resizeMode: "contain",
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: height * 0.1,
-  },
-  centerMask: {
+    flex: 1,
     justifyContent: "center",
+    marginTop: verticalScale(-60),
+  },
+  maskContainer: {
+    backgroundColor: "transparent",
     alignItems: "center",
+  },
+  titleMask: {
+    fontSize: moderateScale(28),
+    fontWeight: "700",
+    textAlign: "center",
+    color: "black",
   },
   titleGradient: {
-    width: 260,
-    height: 50,
+    width: moderateScale(280),
+    height: moderateScale(50),
     justifyContent: "center",
     alignItems: "center",
+  },
+  subtitle: {
+    fontSize: moderateScale(16),
+    fontWeight: "400",
+    textAlign: "center",
+    color: "#4E4E4E",
+    lineHeight: moderateScale(24),
+    marginTop: verticalScale(16),
+    paddingHorizontal: moderateScale(20),
+  },
+  buttonContainer: {
+    width: "100%",
+    paddingBottom:
+      Platform.OS === "ios" ? verticalScale(20) : verticalScale(30),
+  },
+  button: {
+    width: "100%",
+    alignSelf: "center",
   },
 });
 

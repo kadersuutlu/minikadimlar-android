@@ -81,6 +81,7 @@ export const Typography = {
     },
     h4Semibold: {
       fontFamily: "Montserrat-SemiBold",
+      fontWeight: "600",
       fontSize: 24,
       lineHeight: 32,
       letterSpacing: -0.48,
@@ -146,6 +147,17 @@ export const Typography = {
       letterSpacing: -0.32,
       textDecorationLine: "underline",
       textDecorationStyle: "solid",
+    },
+    bodyMedium: {
+      color: "#5E656D", // var(--Neutral-400, #5E656D)
+      fontFamily: "Montserrat-Medium", // font-family: Montserrat + font-weight: 500
+      fontSize: 14, // font-size: 14px
+      fontWeight: "500", // font-weight: 500
+      lineHeight: 20, // line-height: 20px
+      letterSpacing: -0.28, // letter-spacing: -0.28px
+      textDecorationLine: "underline", // text-decoration-line: underline
+      textDecorationStyle: "solid", // text-decoration-style: solid (varsayılan)
+      textDecorationColor: "#5E656D",
     },
     bodyMediumRegular: {
       fontFamily: "Montserrat-Regular",

@@ -6,10 +6,12 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
+  Dimensions,
+  Platform,
+  StatusBar,
 } from "react-native";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
-import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ArrowLeft from "../../assets/icons/arrow-left.png";
@@ -17,6 +19,13 @@ import Logo from "../../assets/img/Vector.png";
 import { useNavigation } from "@react-navigation/native";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+
+// Responsive helper functions
+const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const SignInScreen = () => {
   const navigation = useNavigation();
@@ -49,15 +58,18 @@ const SignInScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#FCEDF0"]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
+        barStyle="dark-content"
+      />
 
+      <LinearGradient
+        colors={["#FFFFFF", "#FCEDF0"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientContainer}
+      >
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -76,16 +88,35 @@ const SignInScreen = () => {
         {/* Content */}
         <ScrollView
           style={styles.scrollContainer}
-          contentContainerStyle={{ paddingBottom: 160 }}
+          contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.content}>
             <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h4Semibold, styles.title]}>
+              <Text
+                style={[
+                  Typography.styles.h4Semibold,
+                  {
+                    textAlign: "center",
+                    color: Colors.neutral[800],
+                    marginBottom: verticalScale(8),
+                  },
+                ]}
+              >
                 Giriş Yap
               </Text>
-              <Text style={[Typography.styles.body1, styles.subtitle]}>
+              <Text
+                style={[
+                  Typography.styles.body1,
+                  {
+                    textAlign: "center",
+                    color: Colors.neutral[400],
+                    lineHeight: moderateScale(22),
+                    paddingHorizontal: moderateScale(20),
+                  },
+                ]}
+              >
                 Lütfen Üyelik Bilgilerinizi Girin
               </Text>
             </View>
@@ -110,9 +141,9 @@ const SignInScreen = () => {
                   label="Şifre"
                   labelStyle={[
                     Typography.styles.labelMedium,
-                    { marginBottom: 8 },
+                    { marginBottom: verticalScale(8) },
                   ]}
-                  style={{ marginBottom: 4 }}
+                  style={{ marginBottom: verticalScale(4) }}
                   placeholder="Şifrenizi Girin"
                   placeholderTextColor={Colors.neutral[300]}
                   value={password}
@@ -132,7 +163,12 @@ const SignInScreen = () => {
                   <Text
                     style={[
                       Typography.styles.labelSmallRegular,
-                      styles.errorText,
+                      {
+                        color: "#D03E3E",
+                        flex: 1,
+                        fontSize: moderateScale(12),
+                        lineHeight: moderateScale(18),
+                      },
                     ]}
                   >
                     {touched.password && !password.trim()
@@ -142,14 +178,26 @@ const SignInScreen = () => {
                   <TouchableOpacity
                     onPress={() => navigation.navigate("ForgotPassword")}
                   >
-                    <Text
-                      style={[
-                        Typography.styles.labelSmallRegular,
-                        styles.forgotpassword,
-                      ]}
+                    <View
+                      style={{
+                        borderBottomWidth: 1,
+                        borderBottomColor: Colors.neutral[500],
+                        paddingBottom: 1,
+                      }}
                     >
-                      Şifremi unuttum
-                    </Text>
+                      <Text
+                        style={[
+                          {
+                            color: Colors.neutral[500],
+                            fontSize: moderateScale(14),
+                            fontFamily: "Montserrat-Regular",
+                            fontWeight: "400",
+                          },
+                        ]}
+                      >
+                        Şifremi Unuttum
+                      </Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -165,85 +213,107 @@ const SignInScreen = () => {
             onPress={handleSubmit}
             disabled={!isFormValid()}
             style={{ width: "100%" }}
-            textStyle={[Typography.styles.h5Medium, { color: "white" }]}
+            textStyle={[
+              Typography.styles.h5Medium,
+              {
+                color: "white",
+                textAlign: "center",
+              },
+            ]}
           />
           <View style={styles.subContent}>
-            <Text style={styles.subText}>Hesabınız Yok Mu?</Text>
+            <Text
+              style={[
+                Typography.styles.bodyMediumRegular,
+                {
+                  color: "#4A4849",
+                  fontSize: moderateScale(14),
+                },
+              ]}
+            >
+              Hesabınız Yok Mu?
+            </Text>
             <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
               <Text
-                style={[Typography.styles.bodyLargeSemibold, styles.linkText]}
+                style={[
+                  Typography.styles.bodyLargeSemibold,
+                  {
+                    fontSize: moderateScale(14),
+                    textDecorationLine: "underline",
+                    color: Colors.primary[500],
+                    marginLeft: moderateScale(6),
+                  },
+                ]}
               >
                 Kayıt Ol
               </Text>
             </TouchableOpacity>
           </View>
         </View>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
 
-export default SignInScreen;
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1 },
-  scrollContainer: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  gradientContainer: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: verticalScale(160),
+  },
 
   // Header
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingHorizontal: moderateScale(24),
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
     justifyContent: "center",
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: moderateScale(40),
+    height: moderateScale(40),
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 20,
+    borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: 24,
+    left: moderateScale(24),
   },
   backIcon: {
-    width: 24,
-    height: 24,
+    width: moderateScale(24),
+    height: moderateScale(24),
     tintColor: Colors.neutral[500],
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -10,
+    marginTop: verticalScale(-10),
   },
   logo: {
-    width: 100,
-    height: 120,
+    width: moderateScale(width < 360 ? 85 : 100),
+    height: moderateScale(width < 360 ? 105 : 120),
     resizeMode: "contain",
   },
 
   // Content
   content: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
+    paddingHorizontal: moderateScale(24),
+    paddingBottom: verticalScale(40),
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: 40,
-  },
-  title: {
-    textAlign: "center",
-    color: Colors.neutral[800],
-    marginBottom: 8,
-  },
-  subtitle: {
-    textAlign: "center",
-    color: Colors.neutral[400],
-    lineHeight: 22,
+    marginBottom: verticalScale(40),
   },
   formContainer: {
-    gap: 16,
+    gap: verticalScale(16),
   },
 
   // Password footer
@@ -251,52 +321,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 8,
-    minHeight: 20,
-  },
-  errorText: {
-    color: "#D03E3E",
-  },
-  forgotpassword: {
-    color: Colors.neutral[500],
-    textDecorationLine: "underline",
-    fontSize: 14,
+    marginTop: verticalScale(8),
+    minHeight: moderateScale(20),
   },
 
   // Fixed bottom
   buttonWrapper: {
     position: "absolute",
-    left: 24,
-    right: 24,
-    bottom: 40,
+    left: moderateScale(24),
+    right: moderateScale(24),
+    bottom: Platform.OS === "ios" ? verticalScale(40) : verticalScale(50),
     alignItems: "stretch",
   },
   subContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 16,
-  },
-  subText: {
-    fontFamily: "Montserrat-Regular",
-    fontSize: 14,
-    fontWeight: "400",
-    lineHeight: 20,
-    letterSpacing: -0.28,
-    color: "#4A4849",
-  },
-  linkText: {
-    fontSize: 14,
-    textDecorationLine: "underline",
-    color: Colors.primary[500],
-    fontWeight: "600",
-    marginLeft: 6,
-  },
-  eyeIcon: {
-    width: 18,
-    height: 13,
-    flexShrink: 0,
-    aspectRatio: 18 / 13,
-    tintColor: Colors.neutral[500],
+    marginTop: verticalScale(16),
   },
 });
+
+export default SignInScreen;

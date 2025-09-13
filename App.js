@@ -5,6 +5,7 @@ import { AuthProvider } from "./src/contex/AuthContext";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet } from "react-native";
 import * as Font from "expo-font";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -56,43 +57,50 @@ export default function App() {
   }, [fontsLoaded]);
 
   if (showSplash) {
-    return <SplashScreen />;
+    return (
+      <SafeAreaProvider>
+        <SplashScreen />
+      </SafeAreaProvider>
+    );
   }
 
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <NavigationContainer>
-        <Stack.Navigator
-          initialRouteName="Onboarding"
-          screenOptions={{
-            headerShown: false,
-            gestureEnabled: true,
-            animation: "slide_from_right",
-          }}
-        >
-          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-          <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
-          <Stack.Screen name="SignUp" component={SignUpScreen} />
-          <Stack.Screen name="SignIn" component={SignInScreen} />
-          <Stack.Screen
-            name="ForgotPassword"
-            component={ForgotPasswordScreen}
-          />
-          <Stack.Screen
-            name="EmailSentSuccessMessage"
-            component={EmailSentSuccessMessage}
-          />
-          <Stack.Screen
-            name="CreateNewPasswordScreen"
-            component={CreateNewPasswordScreen}
-          />
-          <Stack.Screen
-            name="AddYourFirstBabyScreen"
-            component={AddYourFirstBabyScreen}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <NavigationContainer>
+          <Stack.Navigator
+            initialRouteName="Onboarding"
+            screenOptions={{
+              headerShown: false,
+              gestureEnabled: true,
+              animation: "slide_from_bottom",
+              animationDuration: 800,
+            }}
+          >
+            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+            <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
+            <Stack.Screen name="SignUp" component={SignUpScreen} />
+            <Stack.Screen name="SignIn" component={SignInScreen} />
+            <Stack.Screen
+              name="ForgotPassword"
+              component={ForgotPasswordScreen}
+            />
+            <Stack.Screen
+              name="EmailSentSuccessMessage"
+              component={EmailSentSuccessMessage}
+            />
+            <Stack.Screen
+              name="CreateNewPasswordScreen"
+              component={CreateNewPasswordScreen}
+            />
+            <Stack.Screen
+              name="AddYourFirstBabyScreen"
+              component={AddYourFirstBabyScreen}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }

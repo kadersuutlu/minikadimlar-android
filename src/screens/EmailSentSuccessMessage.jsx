@@ -5,18 +5,26 @@ import {
   TouchableOpacity,
   Image,
   ScrollView,
+  Dimensions,
+  Platform,
+  StatusBar,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import ArrowLeft from "../../assets/icons/arrow-left.png";
 import Logo from "../../assets/img/Vector.png";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
-import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+
+// Responsive helper functions
+const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const EmailSentSuccessMessage = () => {
   const navigation = useNavigation();
@@ -26,15 +34,18 @@ const EmailSentSuccessMessage = () => {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#FCEDF0"]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
+        barStyle="dark-content"
+      />
 
+      <LinearGradient
+        colors={["#FFFFFF", "#FCEDF0"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientContainer}
+      >
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -60,12 +71,38 @@ const EmailSentSuccessMessage = () => {
           <View style={styles.content}>
             {/* Title */}
             <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h5Medium, styles.title]}>
-                Şifre Yenileme Bağlantınızı {"\n"}Gönderdik
+              <Text
+                style={[
+                  Typography.styles.h5Medium,
+                  {
+                    marginBottom: verticalScale(8),
+                    color: Colors.neutral[900],
+                    textAlign: "left",
+                    lineHeight: moderateScale(
+                      Typography.styles.h5Medium.lineHeight
+                    ),
+                  },
+                ]}
+              >
+                {width < 360
+                  ? "Şifre Yenileme\nBağlantınızı Gönderdik"
+                  : "Şifre Yenileme Bağlantınızı\nGönderdik"}
               </Text>
-              <Text style={[Typography.styles.body3, styles.subtitle]}>
-                zynp@gmail.com mail adresinize şifre yenileme {"\n"}bağlantınızı
-                gönderdik.
+              <Text
+                style={[
+                  Typography.styles.body3,
+                  {
+                    marginBottom: verticalScale(108),
+                    paddingRight: moderateScale(20),
+                    lineHeight: moderateScale(
+                      Typography.styles.body3.lineHeight
+                    ),
+                  },
+                ]}
+              >
+                {width < 360
+                  ? "zynp@gmail.com mail adresinize\nşifre yenileme bağlantınızı\ngönderdik."
+                  : "zynp@gmail.com mail adresinize şifre yenileme\nbağlantınızı gönderdik."}
               </Text>
             </View>
 
@@ -76,80 +113,93 @@ const EmailSentSuccessMessage = () => {
                   title="Devam Et"
                   variant="active"
                   style={{ width: "100%" }}
-                  textStyle={[Typography.styles.h5Medium, { color: "white" }]}
+                  textStyle={[
+                    Typography.styles.h5Medium,
+                    {
+                      color: "white",
+                      textAlign: "center",
+                    },
+                  ]}
                   onPress={() => navigation.navigate("CreateNewPasswordScreen")}
                 />
               </View>
             </View>
           </View>
         </ScrollView>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
 
-export default EmailSentSuccessMessage;
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1 },
-  scrollContainer: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: 40 },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  gradientContainer: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: verticalScale(40),
+  },
 
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingHorizontal: moderateScale(24),
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: moderateScale(40),
+    height: moderateScale(40),
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 20,
+    borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: 24,
+    left: moderateScale(24),
     zIndex: 1,
   },
   backIcon: {
-    width: 24,
-    height: 24,
+    width: moderateScale(24),
+    height: moderateScale(24),
     flexShrink: 0,
     tintColor: Colors.neutral[500],
-    marginLeft: 16,
+    marginLeft: moderateScale(16),
   },
-  logoContainer: { alignItems: "center", justifyContent: "center" },
+  logoContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
   logo: {
-    width: 80,
-    height: 100,
+    width: moderateScale(width < 360 ? 70 : 80),
+    height: moderateScale(width < 360 ? 90 : 100),
     flexShrink: 0,
     resizeMode: "contain",
-    marginBottom: 42,
+    marginBottom: verticalScale(42),
   },
 
   // Content
   content: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
+    paddingHorizontal: moderateScale(24),
+    paddingBottom: verticalScale(40),
   },
   textContainer: {
-    marginLeft: 16,
-  },
-  title: {
-    marginBottom: 8,
-  },
-  subtitle: {
-    marginBottom: 108,
+    marginLeft: moderateScale(16),
   },
   formContainer: {
-    marginLeft: 16, // input + buton aynı hizadan başlıyor
+    marginLeft: moderateScale(16),
   },
   buttonWrapper: {
-    marginTop: 12,
+    marginTop: verticalScale(12),
   },
 });
+
+export default EmailSentSuccessMessage;

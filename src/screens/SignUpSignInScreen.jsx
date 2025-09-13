@@ -2,13 +2,14 @@ import React from "react";
 import {
   View,
   StyleSheet,
-  SafeAreaView,
   Text,
   Image,
   TouchableOpacity,
   Dimensions,
+  Platform,
+  StatusBar,
 } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { Colors } from "../constants/Colors";
@@ -17,246 +18,175 @@ import Logo from "../../assets/img/Vector.png";
 import CustomButton from "../components/CustomButton";
 
 const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const SignUpSignInScreen = ({ navigation }) => {
-  const bgPrimary = Colors.background.primary;
-  const textGray = Colors.neutral["600"];
-  const whiteColor = Colors.neutral["0"];
-
-  const handleSignUp = () => {
-    // Kayıt ol navigasyonu
-    navigation.navigate("SignUp");
-  };
-
-  const handleSignIn = () => {
-    // Giriş yap navigasyonu
-    navigation.navigate("SignIn");
-  };
+  const handleSignUp = () => navigation.navigate("SignUp");
+  const handleSignIn = () => navigation.navigate("SignIn");
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#FCEDF0"]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar
+        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
+        barStyle="dark-content"
+      />
 
-        {/* Main Content */}
+      <LinearGradient
+        colors={["#FFFFFF", "#FCEDF0"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientContainer}
+      >
         <View style={styles.content}>
           {/* Logo */}
           <View style={styles.logoContainer}>
             <Image source={Logo} style={styles.logo} />
           </View>
 
-          {/* Text Content */}
+          {/* Gradient Title */}
           <View style={styles.textContainer}>
-            {/* Gradient Title */}
             <MaskedView
-              style={{
-                width: "100%",
-                height: 50,
-                alignItems: "center",
-                marginBottom: 16,
-              }}
+              style={styles.maskedViewContainer}
               maskElement={
-                <View
-                  style={{
-                    backgroundColor: "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    height: 50,
-                  }}
-                >
-                  <Text
-                    style={[
-                      Typography.styles.h1Semibold,
-                      { textAlign: "center", color: "black" },
-                    ]}
-                  >
-                    Hoş Geldiniz
-                  </Text>
-                </View>
+                <Text style={[Typography.styles.h1Semibold, styles.maskText]}>
+                  Hoş Geldiniz
+                </Text>
               }
             >
               <LinearGradient
                 colors={["#6481F6", "#EA7589"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
-                style={{
-                  width: "100%",
-                  height: 50,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              >
-                <Text
-                  style={[
-                    Typography.styles.h1Semibold,
-                    { color: "black" },
-                    { opacity: 0 },
-                  ]}
-                >
-                  Hoş Geldiniz
-                </Text>
-              </LinearGradient>
+                style={styles.gradientFill}
+              />
             </MaskedView>
-            <Text style={[Typography.styles.body1, styles.subtitle]}>
-              Bebeğiniz büyürken, biz de sizin yol {"\n"} arkadaşınız olalım
+
+            <Text
+              style={[
+                Typography.styles.bodyLargeRegular,
+                {
+                  textAlign: "center",
+                  marginTop: verticalScale(16),
+                  paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
+                  color: "#4D4D4D",
+                },
+              ]}
+            >
+              Bebeğiniz büyürken, biz de sizin yol arkadaşınız olalım
             </Text>
           </View>
 
           {/* Buttons */}
-          {/* Gradient Button */}
-          <CustomButton
-            title="Kayıt Ol"
-            variant="active"
-            onPress={handleSignUp}
-            style={{
-              marginTop: 24,
-              width: "100%",
-              alignSelf: "stretch",
-              textAlign: "center",
-            }}
-            textStyle={[Typography.styles.h5Medium, { color: "white" }]}
-          />
-          <View style={{ marginTop: 24, width: "100%", position: "relative" }}>
+          <View style={styles.buttonsContainer}>
             <CustomButton
-              title="Giriş Yap"
-              variant="variant4"
-              onPress={handleSignIn}
-              style={{
-                width: "100%",
-                alignSelf: "stretch",
-              }}
-              textStyle={[
-                Typography.styles.h5Medium,
-                {
-                  color: "white",
-                  textAlign: "center",
-                  textAlignVertical: "center",
-                },
-              ]}
+              title="Kayıt Ol"
+              variant="active"
+              onPress={handleSignUp}
+              style={styles.signUpButton}
+              textStyle={[Typography.styles.h5Medium, { color: "white" }]}
             />
-            <View
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                justifyContent: "center",
-                alignItems: "center",
-                pointerEvents: "none",
-              }}
-            >
-              <MaskedView
-                style={{ flexDirection: "row" }}
-                maskElement={
-                  <View style={{ backgroundColor: "transparent" }}>
-                    <Text
-                      style={[
-                        Typography.styles.h5Medium,
-                        {
-                          color: "black",
-                          textAlign: "center",
-                        },
-                      ]}
-                    >
-                      Giriş Yap
-                    </Text>
-                  </View>
-                }
+
+            {/* Gradient Border Button */}
+            <View style={styles.gradientBorderContainer}>
+              <LinearGradient
+                colors={["#6781F5", "#54A2FE"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.gradientBorder}
               >
-                <LinearGradient
-                  colors={["#6781F5", "#54A2FE"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={{ flex: 1 }}
+                <TouchableOpacity
+                  style={styles.innerButton}
+                  onPress={handleSignIn}
+                  activeOpacity={0.8}
                 >
-                  <Text
-                    style={[
-                      Typography.styles.h5Medium,
-                      {
-                        opacity: 0,
-                        textAlign: "center",
-                      },
-                    ]}
+                  <MaskedView
+                    style={{ flexDirection: "row" }}
+                    maskElement={
+                      <View style={{ backgroundColor: "transparent" }}>
+                        <Text
+                          style={[
+                            Typography.styles.h5Medium,
+                            { color: "black", textAlign: "center" },
+                          ]}
+                        >
+                          Giriş Yap
+                        </Text>
+                      </View>
+                    }
                   >
-                    Giriş Yap
-                  </Text>
-                </LinearGradient>
-              </MaskedView>
+                    <LinearGradient
+                      colors={["#6781F5", "#54A2FE"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={{ flex: 1 }}
+                    >
+                      <Text
+                        style={[
+                          Typography.styles.h5Medium,
+                          { opacity: 0, textAlign: "center" },
+                        ]}
+                      >
+                        Giriş Yap
+                      </Text>
+                    </LinearGradient>
+                  </MaskedView>
+                </TouchableOpacity>
+              </LinearGradient>
             </View>
           </View>
         </View>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  gradientContainer: { flex: 1 },
   content: {
-    marginTop: 80, // Logoyu daha yukarı taşımak için azaltıldı (116'dan 80'e)
     flex: 1,
-    zIndex: 2,
-    paddingHorizontal: 24,
-    justifyContent: "center",
+    justifyContent: "space-between",
     alignItems: "center",
+    paddingHorizontal: moderateScale(24),
+    paddingVertical: verticalScale(40),
   },
-
-  // Logo
-  logoContainer: {
-    alignItems: "center",
-    marginBottom: 40, // Logo ile text arasındaki mesafeyi azalttık (62'den 40'a)
-  },
+  logoContainer: { alignItems: "center" },
   logo: {
-    width: 180,
-    height: 235,
+    width: moderateScale(160),
+    height: moderateScale(210),
     resizeMode: "contain",
   },
-
-  // Text Content
-  textContainer: {
-    alignItems: "center",
-    marginBottom: height * 0.15, // Text ile butonlar arasındaki mesafeyi büyük ölçüde artırdık (0.01'den 0.15'e)
-  },
-  titleMask: {
-    marginBottom: 16,
-    height: 50,
+  textContainer: { alignItems: "center" },
+  maskedViewContainer: {
+    width: "100%",
+    height: moderateScale(60),
     justifyContent: "center",
+    alignItems: "center",
   },
-  maskContainer: {
+  maskText: {
+    color: "#000",
+    textAlign: "center",
     backgroundColor: "transparent",
+  },
+  gradientFill: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+  buttonsContainer: { width: "100%", marginBottom: verticalScale(20) },
+  signUpButton: { width: "100%", marginBottom: verticalScale(16) },
+  gradientBorderContainer: { width: "100%" },
+  gradientBorder: { borderRadius: moderateScale(24), padding: 1 },
+  innerButton: {
+    backgroundColor: "#FFF",
+    borderRadius: moderateScale(23),
+    paddingVertical: verticalScale(12),
     justifyContent: "center",
     alignItems: "center",
-    height: 50,
-  },
-  titleText: {
-    fontSize: 32,
-    fontWeight: "700",
-    textAlign: "center",
-    color: "black",
-  },
-  titleGradient: {
-    width: "100%", // Mask ile aynı genişlik
-    height: 50,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  subtitle: {
-    fontSize: 16,
-    fontWeight: "400",
-    textAlign: "center",
-    lineHeight: 24,
-    color: "#4D4D4D",
+    minHeight: moderateScale(48),
   },
 });
 
