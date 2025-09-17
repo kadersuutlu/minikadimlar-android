@@ -1,4 +1,3 @@
-import React from "react";
 import {
   View,
   StyleSheet,
@@ -15,7 +14,8 @@ import Logo from "../../assets/img/Vector.png";
 import Flower1 from "../../assets/img/Flower1.png";
 import Flower2 from "../../assets/img/Flower2.png";
 import Bottle from "../../assets/img/streamline-cyber-color_baby-milk-bottle.png";
-import Star from "../../assets/img/Star.png";
+import StarLeft from "../../assets/icons/StarLeft.png";
+import StarRight from "../../assets/icons/StarRight.png";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import CustomButton from "../components/CustomButton";
@@ -41,14 +41,16 @@ const OnboardingScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
-        barStyle="dark-content"
-      />
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+
+      {/* Alt SafeArea - transparan (home indicator için) */}
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+      <StatusBar backgroundColor="transparent" barStyle="dark-content" />
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -66,10 +68,8 @@ const OnboardingScreen = ({ navigation }) => {
           <Image source={Bottle} style={[styles.bottle, styles.rightBottle]} />
 
           {/* Reduced stars for cleaner look */}
-          <Image source={Star} style={[styles.star, styles.star1]} />
-          <Image source={Star} style={[styles.star, styles.star2]} />
-          <Image source={Star} style={[styles.star, styles.star3]} />
-          <Image source={Star} style={[styles.star, styles.star4]} />
+          <Image source={StarLeft} style={[styles.star, styles.starLeft]} />
+          <Image source={StarRight} style={[styles.star, styles.starRight]} />
         </View>
 
         {/* Main Content */}
@@ -84,17 +84,15 @@ const OnboardingScreen = ({ navigation }) => {
             {/* Gradient Title with MaskedView */}
             <MaskedView
               maskElement={
-                <View style={styles.maskContainer}>
-                  <Text
-                    style={[
-                      Typography.styles.h1Semibold,
-                      { color: "black" },
-                      { textAlign: "center" },
-                    ]}
-                  >
-                    Minik Adımlar
-                  </Text>
-                </View>
+                <Text
+                  style={[
+                    Typography.styles.h1Semibold,
+                    { color: "black" },
+                    { textAlign: "center" },
+                  ]}
+                >
+                  Minik Adımlar
+                </Text>
               }
             >
               <LinearGradient
@@ -143,7 +141,7 @@ const OnboardingScreen = ({ navigation }) => {
           </View>
         </View>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -151,6 +149,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  // Alt SafeArea - transparan (home indicator)
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -168,21 +175,21 @@ const styles = StyleSheet.create({
   },
   topRightFlower: {
     position: "absolute",
-    top: verticalScale(80),
+    top: verticalScale(18), // Önce 80 idi, daha yukarı çekildi
     right: scale(30),
   },
   bottomLeftFlower: {
     position: "absolute",
-    top: verticalScale(280),
-    left: scale(20),
+    top: verticalScale(268), // Önce 280 idi, biraz yukarı
+    left: scale(33),
   },
   bottle: {
     width: moderateScale(63),
     height: moderateScale(63),
     resizeMode: "contain",
     position: "absolute",
-    top: verticalScale(width < 360 ? 320 : 340),
-    right: scale(45),
+    top: verticalScale(280), // Önce 320/340 idi
+    right: scale(56),
   },
 
   // Simplified star positioning
@@ -190,32 +197,20 @@ const styles = StyleSheet.create({
     width: moderateScale(16),
     height: moderateScale(16),
     resizeMode: "contain",
-    position: "absolute",
-    opacity: 0.6,
+    position: "relative",
+    opacity: 1,
   },
-  star1: {
-    top: verticalScale(60),
-    left: scale(60),
+  starLeft: {
+    top: verticalScale(590),
+    left: scale(3),
     width: moderateScale(14),
     height: moderateScale(14),
   },
-  star2: {
-    top: verticalScale(140),
-    right: scale(100),
+  starRight: {
+    top: verticalScale(380),
+    right: scale(6),
     width: moderateScale(12),
     height: moderateScale(12),
-  },
-  star3: {
-    top: verticalScale(500),
-    left: scale(40),
-    width: moderateScale(16),
-    height: moderateScale(16),
-  },
-  star4: {
-    bottom: verticalScale(200),
-    right: scale(30),
-    width: moderateScale(14),
-    height: moderateScale(14),
   },
 
   content: {
@@ -239,7 +234,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
-    marginTop: verticalScale(-60),
   },
   maskContainer: {
     backgroundColor: "transparent",
@@ -253,7 +247,7 @@ const styles = StyleSheet.create({
   },
   titleGradient: {
     width: moderateScale(280),
-    height: moderateScale(50),
+    height: moderateScale(Typography.styles.h1Semibold.lineHeight),
     justifyContent: "center",
     alignItems: "center",
   },
@@ -268,8 +262,8 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     width: "100%",
-    paddingBottom:
-      Platform.OS === "ios" ? verticalScale(20) : verticalScale(30),
+    paddingBottom: verticalScale(20),
+    marginBottom: 34,
   },
   button: {
     width: "100%",

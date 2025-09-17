@@ -30,18 +30,20 @@ const CustomInput = ({
   style,
   inputStyle,
   labelStyle,
-  errorTextStyle, // Bu prop eksikti
+  errorTextStyle,
   showPasswordToggle = false,
   required = false,
   onBlur,
+  disableErrorBorder = false,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
 
   const getBorderColor = () => {
-    if (errorMessage && errorMessage.trim()) return Colors.status.error;
-    if (isFocused) return Colors.neutral[200];
+    if (!disableErrorBorder && errorMessage && errorMessage.trim())
+      return Colors.status.error;
+    if (isFocused) return Colors.neutral[300];
     return Colors.neutral[200];
   };
 
@@ -56,13 +58,21 @@ const CustomInput = ({
 
   return (
     <View style={[styles.container, style]}>
+      {/* Label */}
       {label && (
-        <Text style={[Typography.styles.labelMediumMedium, labelStyle]}>
+        <Text
+          style={[
+            Typography.styles.labelMediumMedium,
+            labelStyle,
+            { marginBottom: 4 }, // 🔹 Label–input arası boşluk = 4px
+          ]}
+        >
           {label}
           {required && <Text style={styles.required}> *</Text>}
         </Text>
       )}
 
+      {/* Input Container */}
       <View
         style={[
           styles.inputContainer,
@@ -77,14 +87,14 @@ const CustomInput = ({
         <TextInput
           style={[
             styles.input,
-            Typography.styles.bodyLargeRegular, // Ana input text stili
             inputStyle,
+            Typography.styles.bodyLargeRegular,
             leftIcon && styles.inputWithLeftIcon,
             (rightIcon || showPasswordToggle) && styles.inputWithRightIcon,
             multiline && styles.multilineInput,
           ]}
           placeholder={placeholder}
-          placeholderTextColor={Typography.styles.bodyMediumRegular.color} // Typography'den placeholder rengi
+          placeholderTextColor={Typography.styles.bodyMediumRegular.color}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
@@ -121,6 +131,7 @@ const CustomInput = ({
         )}
       </View>
 
+      {/* Error Message */}
       {errorMessage && (
         <Text
           style={[
@@ -138,11 +149,11 @@ const CustomInput = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 0,
+    marginBottom: 0, // 🔹 spacing artık buradan değil, sayfadan yönetilecek
   },
 
   required: {
-    color: "#5E656D", // Siyah renk
+    color: "#5E656D",
   },
 
   inputContainer: {

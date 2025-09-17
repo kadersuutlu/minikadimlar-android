@@ -74,9 +74,18 @@ const SignUpScreen = () => {
   const validateField = (field, value) => {
     switch (field) {
       case "email":
-        if (!value.trim()) return "Lütfen geçerli bir email adresi girin";
+        if (!value.trim()) return "Lütfen geçerli bir email adresi girin.";
         if (!emailRegex.test(value))
-          return "Lütfen geçerli bir email adresi girin";
+          return "Lütfen geçerli bir email adresi girin.";
+        return undefined;
+      case "name":
+        if (!value.trim()) return "Ad Soyad boş bırakılamaz.";
+        return undefined;
+      case "password":
+        if (!value.trim()) return "Şifre boş bırakılamaz.";
+        return undefined;
+      case "number":
+        if (!value.trim()) return "Telefon numarası boş bırakılamaz.";
         return undefined;
       default:
         return undefined;
@@ -126,9 +135,19 @@ const SignUpScreen = () => {
   };
 
   const isFormValid = () => {
+    const nameError = validateField("name", name);
     const emailError = validateField("email", email);
+    const passwordError = validateField("password", password);
+    const numberError = validateField("number", number);
     const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
-    return !emailError && termsAccepted;
+
+    return (
+      !nameError &&
+      !emailError &&
+      !passwordError &&
+      !numberError &&
+      termsAccepted
+    );
   };
 
   const handleSubmit = () => {
@@ -149,7 +168,11 @@ const SignUpScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+
+      {/* Alt SafeArea - transparan (home indicator için) */}
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -157,6 +180,7 @@ const SignUpScreen = () => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -191,6 +215,7 @@ const SignUpScreen = () => {
                   {
                     textAlign: "center",
                     marginBottom: verticalScale(8),
+                    color: Colors.neutral?.[900] || "#1C1C1C",
                   },
                 ]}
               >
@@ -215,6 +240,8 @@ const SignUpScreen = () => {
             <View style={styles.formContainer}>
               <CustomInput
                 label="Ad Soyad"
+                placeholder="Ad ve Soyadınızı Girin"
+                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 value={name}
                 onChangeText={(t) => handleChange("name", t)}
                 onBlur={() => handleBlur("name")}
@@ -226,6 +253,7 @@ const SignUpScreen = () => {
                 required
                 labelStyle={[Typography.styles.labelMedium]}
                 inputContainerStyle={styles.defaultInputBorder}
+                style={styles.inputSpacing}
               />
 
               <CustomInput
@@ -251,6 +279,7 @@ const SignUpScreen = () => {
                       ? "#D03E3E"
                       : Colors.neutral?.[200] || "#CCCCCC",
                 }}
+                style={styles.inputSpacing}
               />
 
               <CustomInput
@@ -263,6 +292,7 @@ const SignUpScreen = () => {
                 labelStyle={[Typography.styles.labelMedium]}
                 inputContainerStyle={styles.defaultInputBorder}
                 errorMessage={" "}
+                style={styles.inputSpacing}
               />
 
               <CustomInput
@@ -283,10 +313,16 @@ const SignUpScreen = () => {
                 placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
                 eyeIconStyle={styles.eyeIcon}
                 inputContainerStyle={styles.defaultInputBorder}
+                style={styles.inputSpacing}
               />
 
               {/* Checkboxlar */}
-              <View style={styles.checkboxContainer}>
+              <View
+                style={[
+                  styles.checkboxContainer,
+                  { marginTop: verticalScale(30) },
+                ]}
+              >
                 <CustomCheckbox
                   checked={kvkkAccepted}
                   onPress={() => setKvkkAccepted(!kvkkAccepted)}
@@ -404,7 +440,7 @@ const SignUpScreen = () => {
           </View>
         </ScrollView>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -412,6 +448,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  // Alt SafeArea - transparan (home indicator)
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -421,13 +466,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: verticalScale(40),
+    paddingBottom: verticalScale(0),
   },
 
   header: {
-    paddingHorizontal: moderateScale(24),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
+    paddingHorizontal: moderateScale(16),
+    paddingTop: verticalScale(4),
+    paddingBottom: verticalScale(8),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -441,44 +486,44 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(24),
+    left: moderateScale(16),
     zIndex: 1,
   },
   backIcon: {
     width: moderateScale(24),
     height: moderateScale(24),
     tintColor: Colors.neutral?.[500] || "#363F48",
+    marginLeft: 0,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
+    marginTop: verticalScale(-32),
   },
   logo: {
-    width: moderateScale(width < 360 ? 70 : 80),
-    height: moderateScale(width < 360 ? 90 : 100),
+    width: moderateScale(width < 360 ? 40 : 60),
+    height: moderateScale(width < 360 ? 70 : 90),
     resizeMode: "contain",
   },
 
   content: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
   },
   textContainer: {
     alignItems: "center",
     marginBottom: verticalScale(24),
-    marginTop: verticalScale(16),
+    marginTop: verticalScale(12),
   },
-
-  formContainer: {
-    gap: verticalScale(6),
+  inputSpacing: {
+    marginBottom: verticalScale(0), // her inputun altına boşluk ekle
   },
-
   // Default input border - sadece gri
   defaultInputBorder: {
     borderColor: Colors.neutral?.[200] || "#CCCCCC",
   },
 
   checkboxContainer: {
-    gap: verticalScale(12),
+    gap: verticalScale(2),
     marginTop: verticalScale(16),
   },
   agreementText: {
@@ -507,6 +552,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: verticalScale(16),
+    marginBottom: 40,
   },
 
   eyeIcon: {

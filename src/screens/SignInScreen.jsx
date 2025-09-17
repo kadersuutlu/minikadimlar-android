@@ -58,7 +58,11 @@ const SignInScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+
+      {/* Alt SafeArea - transparan (home indicator için) */}
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -66,6 +70,7 @@ const SignInScreen = () => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -112,7 +117,8 @@ const SignInScreen = () => {
                   {
                     textAlign: "center",
                     color: Colors.neutral[400],
-                    lineHeight: moderateScale(22),
+                    lineHeight: moderateScale(16),
+                    marginBottom: -2,
                     paddingHorizontal: moderateScale(20),
                   },
                 ]}
@@ -133,6 +139,7 @@ const SignInScreen = () => {
                 inputContainerStyle={{
                   borderColor: Colors.neutral?.[200] || "#CCCCCC", // Email her zaman gri
                 }}
+                required
               />
 
               {/* Password input container */}
@@ -146,6 +153,7 @@ const SignInScreen = () => {
                   style={{ marginBottom: verticalScale(4) }}
                   placeholder="Şifrenizi Girin"
                   placeholderTextColor={Colors.neutral[300]}
+                  required
                   value={password}
                   onChangeText={setPassword}
                   onBlur={() =>
@@ -178,26 +186,21 @@ const SignInScreen = () => {
                   <TouchableOpacity
                     onPress={() => navigation.navigate("ForgotPassword")}
                   >
-                    <View
-                      style={{
-                        borderBottomWidth: 1,
-                        borderBottomColor: Colors.neutral[500],
-                        paddingBottom: 1,
-                      }}
+                    <Text
+                      style={[
+                        Typography.styles.labelSmallRegular,
+                        {
+                          color: Colors.neutral[400],
+                          fontSize: moderateScale(14),
+
+                          fontWeight: "400",
+                          textDecorationLine: "underline",
+                          textDecorationColor: Colors.neutral[400], // aynı renk olsun
+                        },
+                      ]}
                     >
-                      <Text
-                        style={[
-                          {
-                            color: Colors.neutral[500],
-                            fontSize: moderateScale(14),
-                            fontFamily: "Montserrat-Regular",
-                            fontWeight: "400",
-                          },
-                        ]}
-                      >
-                        Şifremi Unuttum
-                      </Text>
-                    </View>
+                      Şifremi Unuttum
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -251,7 +254,7 @@ const SignInScreen = () => {
           </View>
         </View>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -259,6 +262,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  // Alt SafeArea - transparan (home indicator)
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -272,7 +284,7 @@ const styles = StyleSheet.create({
 
   // Header
   header: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingTop: verticalScale(8),
     paddingBottom: verticalScale(16),
     justifyContent: "center",
@@ -285,27 +297,28 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(24),
+    left: moderateScale(16),
   },
   backIcon: {
     width: moderateScale(24),
     height: moderateScale(24),
     tintColor: Colors.neutral[500],
+    marginLeft: 0,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-10),
+    marginTop: verticalScale(-30),
   },
   logo: {
-    width: moderateScale(width < 360 ? 85 : 100),
-    height: moderateScale(width < 360 ? 105 : 120),
+    width: moderateScale(width < 360 ? 40 : 60),
+    height: moderateScale(width < 360 ? 70 : 90),
     resizeMode: "contain",
   },
 
   // Content
   content: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingBottom: verticalScale(40),
   },
   textContainer: {

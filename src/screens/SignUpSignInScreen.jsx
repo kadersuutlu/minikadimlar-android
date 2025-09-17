@@ -28,7 +28,11 @@ const SignUpSignInScreen = ({ navigation }) => {
   const handleSignIn = () => navigation.navigate("SignIn");
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+
+      {/* Alt SafeArea - transparan (home indicator için) */}
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -36,6 +40,7 @@ const SignUpSignInScreen = ({ navigation }) => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -69,7 +74,7 @@ const SignUpSignInScreen = ({ navigation }) => {
                 Typography.styles.bodyLargeRegular,
                 {
                   textAlign: "center",
-                  marginTop: verticalScale(16),
+
                   paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
                   color: "#4D4D4D",
                 },
@@ -103,35 +108,21 @@ const SignUpSignInScreen = ({ navigation }) => {
                   activeOpacity={0.8}
                 >
                   <MaskedView
-                    style={{ flexDirection: "row" }}
+                    style={styles.maskedViewButton}
                     maskElement={
-                      <View style={{ backgroundColor: "transparent" }}>
-                        <Text
-                          style={[
-                            Typography.styles.h5Medium,
-                            { color: "black", textAlign: "center" },
-                          ]}
-                        >
-                          Giriş Yap
-                        </Text>
-                      </View>
+                      <Text
+                        style={[Typography.styles.h5Medium, styles.maskedText]}
+                      >
+                        Giriş Yap
+                      </Text>
                     }
                   >
                     <LinearGradient
                       colors={["#6781F5", "#54A2FE"]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
-                      style={{ flex: 1 }}
-                    >
-                      <Text
-                        style={[
-                          Typography.styles.h5Medium,
-                          { opacity: 0, textAlign: "center" },
-                        ]}
-                      >
-                        Giriş Yap
-                      </Text>
-                    </LinearGradient>
+                      style={styles.maskedGradient}
+                    />
                   </MaskedView>
                 </TouchableOpacity>
               </LinearGradient>
@@ -139,24 +130,32 @@ const SignUpSignInScreen = ({ navigation }) => {
           </View>
         </View>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  // Alt SafeArea - transparan (home indicator)
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
+  },
   gradientContainer: { flex: 1 },
   content: {
     flex: 1,
     justifyContent: "space-between",
-    alignItems: "center",
     paddingHorizontal: moderateScale(24),
     paddingVertical: verticalScale(40),
   },
   logoContainer: { alignItems: "center" },
   logo: {
-    width: moderateScale(160),
-    height: moderateScale(210),
+    width: moderateScale(200),
+    height: moderateScale(260),
     resizeMode: "contain",
   },
   textContainer: { alignItems: "center" },
@@ -179,14 +178,32 @@ const styles = StyleSheet.create({
   buttonsContainer: { width: "100%", marginBottom: verticalScale(20) },
   signUpButton: { width: "100%", marginBottom: verticalScale(16) },
   gradientBorderContainer: { width: "100%" },
-  gradientBorder: { borderRadius: moderateScale(24), padding: 1 },
+  gradientBorder: { borderRadius: moderateScale(24), padding: 0.5 },
   innerButton: {
     backgroundColor: "#FFF",
     borderRadius: moderateScale(23),
-    paddingVertical: verticalScale(12),
+    paddingVertical: 0,
+    justifyContent: "center",
+    // alignItems: "center",
+    height: moderateScale(48),
+  },
+  maskedViewButton: {
+    flex: 1,
+    height: "100%",
+    justifyContent: "center",
+    // alignItems: "center",
+  },
+  maskedText: {
+    color: "black",
+    textAlign: "center",
+    backgroundColor: "transparent",
+    lineHeight: moderateScale(40),
+  },
+  maskedGradient: {
+    flex: 1,
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    minHeight: moderateScale(48),
   },
 });
 

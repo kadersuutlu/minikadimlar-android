@@ -76,7 +76,11 @@ const CreateNewPasswordScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+
+      {/* Alt SafeArea - transparan (home indicator için) */}
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -84,6 +88,7 @@ const CreateNewPasswordScreen = () => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -171,10 +176,7 @@ const CreateNewPasswordScreen = () => {
                 secureTextEntry
                 showPasswordToggle
                 required={true}
-                style={{ marginBottom: verticalScale(32) }}
-                inputContainerStyle={{
-                  borderColor: Colors.neutral?.[200] || "#CCCCCC",
-                }}
+                style={{ marginBottom: 32 }} // 🔹 Inputlar arası boşluk 32px
               />
 
               <CustomInput
@@ -210,23 +212,16 @@ const CreateNewPasswordScreen = () => {
                 errorMessage={
                   touched.confirmPassword && confirmPasswordError
                     ? confirmPasswordError
-                    : " " // Boş string ekleyin
+                    : ""
                 }
                 errorTextStyle={[
                   Typography.styles.labelSmallRegular,
                   {
-                    marginTop: verticalScale(4),
+                    marginTop: verticalScale(8),
                     lineHeight: moderateScale(18), // g harfi için
                   },
                 ]}
                 required={true}
-                style={{ marginBottom: verticalScale(20) }}
-                inputContainerStyle={{
-                  borderColor:
-                    touched.confirmPassword && confirmPasswordError
-                      ? "#D03E3E"
-                      : Colors.neutral?.[200] || "#CCCCCC",
-                }}
               />
 
               <View style={styles.buttonWrapper}>
@@ -249,7 +244,7 @@ const CreateNewPasswordScreen = () => {
           </View>
         </ScrollView>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -257,6 +252,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  // Alt SafeArea - transparan (home indicator)
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -286,7 +290,7 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(24),
+    left: moderateScale(12), // Burayı 16 yaptık
     zIndex: 1,
   },
   backIcon: {
@@ -294,33 +298,30 @@ const styles = StyleSheet.create({
     height: moderateScale(24),
     flexShrink: 0,
     tintColor: Colors.neutral[500],
-    marginLeft: moderateScale(16),
-  },
-  logoContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logo: {
-    width: moderateScale(width < 360 ? 70 : 80),
-    height: moderateScale(width < 360 ? 90 : 100),
-    flexShrink: 0,
-    resizeMode: "contain",
-    marginBottom: verticalScale(42),
+    marginLeft: 0, // marginLeft kaldırıldı
   },
 
-  // Content
+  logoContainer: {
+    alignItems: "flex-start",
+    justifyContent: "center",
+    paddingLeft: moderateScale(16),
+    marginTop: verticalScale(-40), // önceki -20 idi, biraz daha yukarı
+  },
+  logo: {
+    width: moderateScale(width < 360 ? 40 : 60),
+    height: moderateScale(width < 360 ? 70 : 90),
+    flexShrink: 0,
+    resizeMode: "contain",
+    marginBottom: verticalScale(32), // önceki 42 idi, biraz azaltıldı
+  },
   content: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingBottom: verticalScale(40),
+    marginTop: verticalScale(0), // yeni ekleme, içerikleri biraz yukarı çekiyor
   },
-  textContainer: {
-    marginLeft: moderateScale(16),
-  },
-  formContainer: {
-    marginLeft: moderateScale(16),
-  },
+
   buttonWrapper: {
-    marginTop: verticalScale(24),
+    marginTop: verticalScale(68),
   },
 });
 

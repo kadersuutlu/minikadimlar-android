@@ -9,7 +9,6 @@ import {
   Platform,
   StatusBar,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -34,7 +33,9 @@ const EmailSentSuccessMessage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -42,6 +43,7 @@ const EmailSentSuccessMessage = () => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -93,7 +95,6 @@ const EmailSentSuccessMessage = () => {
                   Typography.styles.body3,
                   {
                     marginBottom: verticalScale(108),
-                    paddingRight: moderateScale(20),
                     lineHeight: moderateScale(
                       Typography.styles.body3.lineHeight
                     ),
@@ -106,28 +107,23 @@ const EmailSentSuccessMessage = () => {
               </Text>
             </View>
 
-            {/* Form */}
-            <View style={styles.formContainer}>
-              <View style={styles.buttonWrapper}>
-                <CustomButton
-                  title="Devam Et"
-                  variant="active"
-                  style={{ width: "100%" }}
-                  textStyle={[
-                    Typography.styles.h5Medium,
-                    {
-                      color: "white",
-                      textAlign: "center",
-                    },
-                  ]}
-                  onPress={() => navigation.navigate("CreateNewPasswordScreen")}
-                />
-              </View>
+            {/* Button */}
+            <View style={styles.buttonWrapper}>
+              <CustomButton
+                title="Devam Et"
+                variant="active"
+                style={{ width: "100%" }}
+                textStyle={[
+                  Typography.styles.h5Medium,
+                  { color: "white", textAlign: "center" },
+                ]}
+                onPress={() => navigation.navigate("CreateNewPasswordScreen")}
+              />
             </View>
           </View>
         </ScrollView>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -135,6 +131,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  topSafeArea: {
+    flex: 0,
+    backgroundColor: "#FFFFFF",
+  },
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -144,11 +148,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: moderateScale(16), // 16 px boşluk sağ-sol
+    alignItems: "center", // içerikleri ortalar
     paddingBottom: verticalScale(40),
   },
 
   header: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingTop: verticalScale(8),
     paddingBottom: verticalScale(16),
     flexDirection: "row",
@@ -164,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(24),
+    left: moderateScale(16),
     zIndex: 1,
   },
   backIcon: {
@@ -172,32 +178,27 @@ const styles = StyleSheet.create({
     height: moderateScale(24),
     flexShrink: 0,
     tintColor: Colors.neutral[500],
-    marginLeft: moderateScale(16),
+    marginLeft: 0,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
+    marginTop: verticalScale(-20),
   },
   logo: {
-    width: moderateScale(width < 360 ? 70 : 80),
-    height: moderateScale(width < 360 ? 90 : 100),
+    width: moderateScale(width < 360 ? 40 : 60),
+    height: moderateScale(width < 360 ? 70 : 90),
     flexShrink: 0,
     resizeMode: "contain",
-    marginBottom: verticalScale(42),
   },
-
-  // Content
   content: {
-    paddingHorizontal: moderateScale(24),
-    paddingBottom: verticalScale(40),
+    width: "100%", // içerik scroll ortalansın
   },
   textContainer: {
-    marginLeft: moderateScale(16),
-  },
-  formContainer: {
-    marginLeft: moderateScale(16),
+    width: "100%",
   },
   buttonWrapper: {
+    width: "100%",
     marginTop: verticalScale(12),
   },
 });

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
+import { Platform } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as Font from "expo-font";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { AuthProvider } from "./src/contex/AuthContext";
-import { StatusBar } from "expo-status-bar";
-import { StyleSheet } from "react-native";
-import * as Font from "expo-font";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -17,6 +17,7 @@ import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
 import CreateNewPasswordScreen from "./src/screens/CreateNewPasswordScreen";
 import AddYourFirstBabyScreen from "./src/screens/AddYourFirstBabyScreen";
+import HomeScreen from "./src/screens/HomeScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -26,6 +27,7 @@ export default function App() {
 
   const loadFonts = async () => {
     try {
+      console.log("Font yükleme başladı...");
       await Font.loadAsync({
         "Montserrat-Regular": require("./assets/fonts/Montserrat-Regular.ttf"),
         "Montserrat-Medium": require("./assets/fonts/Montserrat-Medium.ttf"),
@@ -34,8 +36,9 @@ export default function App() {
         "Montserrat-ExtraBold": require("./assets/fonts/Montserrat-ExtraBold.ttf"),
         "Montserrat-Light": require("./assets/fonts/Montserrat-Light.ttf"),
         "Montserrat-Black": require("./assets/fonts/Montserrat-Black.ttf"),
+        "Gloria Hallelujah": require("./assets/fonts/GloriaHallelujah-Regular.ttf"),
       });
-      console.log("Fontlar başarıyla yüklendi!");
+      console.log("Tüm fontlar başarıyla yüklendi!");
       setFontsLoaded(true);
     } catch (error) {
       console.log("Font yükleme hatası:", error);
@@ -49,9 +52,7 @@ export default function App() {
 
   useEffect(() => {
     if (fontsLoaded) {
-      const timer = setTimeout(() => {
-        setShowSplash(false);
-      }, 2000);
+      const timer = setTimeout(() => setShowSplash(false), 2000);
       return () => clearTimeout(timer);
     }
   }, [fontsLoaded]);
@@ -67,7 +68,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        {/* StatusBar tüm ekranlarda transparan ve dark-content */}
+        <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
             initialRouteName="Onboarding"
@@ -98,6 +100,7 @@ export default function App() {
               name="AddYourFirstBabyScreen"
               component={AddYourFirstBabyScreen}
             />
+            <Stack.Screen name="Home" component={HomeScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </AuthProvider>

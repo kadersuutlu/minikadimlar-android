@@ -17,21 +17,22 @@ const CustomRadioButton = ({
   ...props
 }) => {
   const getBorderColor = (isSelected) => {
-    if (errorMessage && errorMessage.trim()) return Colors.status.error;
-    if (isSelected) return Colors.primary[500];
-    return Colors.neutral[200];
+    if (errorMessage && errorMessage.trim())
+      return Colors.status?.error || "#D03E3E";
+    if (isSelected) return Colors.primary?.[500] || "#457BC0";
+    return Colors.neutral?.[200] || "#CCCCCC";
   };
 
   const getBackgroundColor = (isSelected) => {
-    if (disabled) return Colors.neutral[50];
-    if (isSelected) return Colors.primary[500];
-    return Colors.background.primary;
+    if (disabled) return Colors.neutral?.[50] || "#F8F9FA";
+    if (isSelected) return Colors.primary?.[500] || "#457BC0";
+    return Colors.background?.primary || "#FFFFFF";
   };
 
   const getTextColor = (isSelected) => {
-    if (disabled) return Colors.neutral[300];
-    if (isSelected) return Colors.background.primary;
-    return Colors.neutral[800];
+    if (disabled) return Colors.neutral?.[300] || "#868C91";
+    if (isSelected) return Colors.background?.primary || "#FFFFFF";
+    return Colors.neutral?.[800] || "#1F2937";
   };
 
   const handleSelect = (value) => {
@@ -132,12 +133,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: "600",
-    color: Colors.neutral[400],
+    color: Colors.neutral?.[400] || "#5E656D",
     marginBottom: 8,
   },
 
   required: {
-    color: Colors.status.error,
+    color: "#5E656D",
   },
 
   optionsWrapper: {
@@ -182,12 +183,12 @@ const styles = StyleSheet.create({
   },
 
   disabledText: {
-    color: Colors.neutral[300],
+    color: Colors.neutral?.[300] || "#868C91",
   },
 
   errorText: {
     fontSize: 12,
-    color: Colors.status.error,
+    color: Colors.status?.error || "#D03E3E",
     marginTop: 4,
     marginLeft: 4,
   },

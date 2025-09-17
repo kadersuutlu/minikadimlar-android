@@ -1,5 +1,8 @@
 import { Colors } from "./Colors";
+import { StyleSheet, Dimensions } from "react-native";
 
+const { width } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
 export const Typography = {
   fonts: {
     regular: "Montserrat-Regular",
@@ -208,6 +211,42 @@ export const Typography = {
       lineHeight: 16, // 133.333%
       letterSpacing: -0.24,
       color: "#D03E3E", // Error rengi
+    },
+    h7SemiBold: {
+      color: "#2B323A",
+      fontFamily: "Montserrat-SemiBold", // React Native'de font weight ayrı font dosyası olarak tanımlanır
+      fontSize: 16,
+      fontWeight: "600",
+      lineHeight: 24,
+      letterSpacing: -0.32,
+    },
+    gloriaHallelujah: {
+      color: "#2B323A", // var(--Neutral-600, #2B323A)
+      fontFamily: "Gloria Hallelujah", // Font yüklü olmalı
+      fontSize: scale(24), // Responsive font size
+      fontWeight: "400", // normal
+      lineHeight: scale(24 * 1.16), // 116% of font size = 27.84px
+      fontStyle: "normal",
+    },
+    h7Bold: {
+      color: "#3C3C3C",
+      fontFamily: "Montserrat", // React Native'de font weight ayrı dosya olarak
+      fontSize: 16,
+      fontWeight: "700",
+      lineHeight: 24, // 150%
+      letterSpacing: -0.32,
+      textAlign: "center",
+      fontStyle: "normal",
+    },
+    labelXSmallMedium: {
+      color: "#3C3C3C",
+      fontFamily: "Montserrat-Medium", // React Native'de font weight ayrı dosya olarak
+      fontSize: 10,
+      fontWeight: "500",
+      lineHeight: 14, // 140%
+      letterSpacing: -0.2,
+      textAlign: "center",
+      fontStyle: "normal",
     },
   },
 };

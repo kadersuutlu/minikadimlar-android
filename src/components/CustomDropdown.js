@@ -4,227 +4,119 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  FlatList,
-  Modal,
-  Image,
+  ScrollView,
+  Dimensions,
+  Platform,
 } from "react-native";
 import { Colors } from "../constants/Colors";
-import ChevronDownIcon from "../../assets/icons/ChevronDown.png"; // Dropdown ok ikonu
-import ChevronUpIcon from "../../assets/icons/ChevronUp.png"; // Yukarı ok ikonu
+
+const { width, height } = Dimensions.get("window");
+
+// Responsive helper fonksiyonlar
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const CustomDropdown = ({
-  label,
-  placeholder = "Seçiniz...",
-  value,
-  onSelect,
   options = [],
-  required = false,
-  errorMessage,
-  style,
-  dropdownStyle,
-  labelStyle,
-  disabled = false,
-  maxHeight = 200,
-  ...props
+  value = "",
+  onSelect,
+  placeholder = "Seçiniz",
+  showPlaceholder = true,
+  direction = "down", // "down" veya "up"
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const getBorderColor = () => {
-    if (errorMessage && errorMessage.trim()) return Colors.status.error;
-    if (isOpen) return Colors.primary[500];
-    return Colors.neutral[200];
-  };
-
-  const getBackgroundColor = () => {
-    if (disabled) return Colors.neutral[50];
-    return Colors.background.primary;
-  };
+  const [open, setOpen] = useState(false);
 
   const handleSelect = (item) => {
-    onSelect && onSelect(item);
-    setIsOpen(false);
+    onSelect(item);
+    setOpen(false);
   };
-
-  const toggleDropdown = () => {
-    if (!disabled) {
-      setIsOpen(!isOpen);
-    }
-  };
-
-  const renderOption = ({ item }) => (
-    <TouchableOpacity
-      style={styles.option}
-      onPress={() => handleSelect(item)}
-      activeOpacity={0.7}
-    >
-      <Text style={styles.optionText}>{item.label || item}</Text>
-    </TouchableOpacity>
-  );
-
-  const displayValue = value
-    ? typeof value === "object"
-      ? value.label
-      : value
-    : placeholder;
 
   return (
-    <View style={[styles.container, style]}>
-      {label && (
-        <Text style={[styles.label, labelStyle]}>
-          {label}
-          {required && <Text style={styles.required}> *</Text>}
-        </Text>
-      )}
-
+    <View style={styles.wrapper}>
+      {/* Dropdown Trigger */}
       <TouchableOpacity
-        style={[
-          styles.dropdownContainer,
-          {
-            borderColor: getBorderColor(),
-            backgroundColor: getBackgroundColor(),
-          },
-          disabled && styles.disabled,
-        ]}
-        onPress={toggleDropdown}
+        style={styles.dropdownButton}
+        onPress={() => setOpen((prev) => !prev)}
         activeOpacity={0.7}
-        disabled={disabled}
       >
-        <Text
-          style={[
-            styles.dropdownText,
-            !value && styles.placeholderText,
-            disabled && styles.disabledText,
-          ]}
-        >
-          {displayValue}
+        <Text style={styles.dropdownText}>
+          {value
+            ? options.find((opt) => opt.value === value)?.label
+            : showPlaceholder
+            ? placeholder
+            : ""}
         </Text>
-
-        <Image
-          source={isOpen ? ChevronUpIcon : ChevronDownIcon}
-          style={[styles.chevronIcon, disabled && styles.disabledIcon]}
-        />
       </TouchableOpacity>
 
-      {isOpen && (
-        <View style={[styles.optionsContainer, dropdownStyle, { maxHeight }]}>
-          <FlatList
-            data={options}
-            renderItem={renderOption}
-            keyExtractor={(item, index) =>
-              (typeof item === "object"
-                ? item.value?.toString()
-                : item?.toString()) || index.toString()
-            }
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled={true}
-          />
+      {/* Açılır Liste */}
+      {open && (
+        <View
+          style={[
+            styles.dropdownList,
+            direction === "up" ? { bottom: "100%" } : { top: "100%" },
+          ]}
+        >
+          <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+            {options.map((item) => (
+              <TouchableOpacity
+                key={item.value}
+                style={styles.option}
+                onPress={() => handleSelect(item)}
+              >
+                <Text style={styles.optionText}>{item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
       )}
-
-      {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 0,
-    zIndex: 1000,
+  wrapper: {
+    position: "relative",
+    zIndex: Platform.OS === "ios" ? 9999 : 1,
+    elevation: Platform.OS === "android" ? 10 : 0,
   },
-
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.neutral[400],
-    marginBottom: 8,
-  },
-
-  required: {
-    color: Colors.status.error,
-  },
-
-  dropdownContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  dropdownButton: {
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    minHeight: 50,
-    paddingVertical: 12,
+    borderColor: Colors.neutral?.[300] || "#CCC",
+    borderRadius: moderateScale(12),
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: moderateScale(16),
+    backgroundColor: "#fff",
   },
-
   dropdownText: {
-    flex: 1,
-    fontSize: 16,
-    color: Colors.neutral[800],
+    fontSize: moderateScale(14),
+    color: Colors.neutral?.[800] || "#333",
   },
-
-  placeholderText: {
-    color: Colors.neutral[400],
-  },
-
-  disabledText: {
-    color: Colors.neutral[300],
-  },
-
-  chevronIcon: {
-    width: 20,
-    height: 20,
-    tintColor: Colors.neutral[400],
-    resizeMode: "contain",
-  },
-
-  disabledIcon: {
-    tintColor: Colors.neutral[300],
-  },
-
-  disabled: {
-    opacity: 0.6,
-  },
-
-  optionsContainer: {
+  dropdownList: {
     position: "absolute",
-    top: "100%",
     left: 0,
     right: 0,
-    backgroundColor: Colors.background.primary,
+    backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: Colors.neutral[200],
-    borderRadius: 12,
-    marginTop: 4,
-    zIndex: 1000,
+    borderColor: Colors.neutral?.[200] || "#DDD",
+    borderRadius: moderateScale(12),
+    marginTop: verticalScale(4),
+    maxHeight: verticalScale(160), // ✅ Liste en fazla bu kadar olur, sonra kayar
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
     elevation: 5,
+    overflow: "hidden",
   },
-
   option: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.neutral[100],
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: moderateScale(16),
   },
-
-  lastOption: {
-    borderBottomWidth: 0, // Son seçenek için alt border'ı kaldır
-  },
-
   optionText: {
-    fontSize: 16,
-    color: Colors.neutral[800],
-  },
-
-  errorText: {
-    fontSize: 12,
-    color: Colors.status.error,
-    marginTop: 4,
-    marginLeft: 4,
+    fontSize: moderateScale(14),
+    color: Colors.neutral?.[800] || "#333",
   },
 });
 

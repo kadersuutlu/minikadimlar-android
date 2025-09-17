@@ -20,7 +20,6 @@ import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 
-// Responsive helper functions
 const { width, height } = Dimensions.get("window");
 const scale = (size) => (width / 375) * size;
 const verticalScale = (size) => (height / 812) * size;
@@ -29,10 +28,6 @@ const moderateScale = (size, factor = 0.5) =>
 
 const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
-
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
 
   const [email, setEmail] = useState("");
   const [isEmailValid, setIsEmailValid] = useState(false);
@@ -55,8 +50,12 @@ const ForgotPasswordScreen = () => {
     }
   };
 
+  const handleBackPress = () => navigation.goBack();
+
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
@@ -64,6 +63,7 @@ const ForgotPasswordScreen = () => {
 
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
+        locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
@@ -93,26 +93,11 @@ const ForgotPasswordScreen = () => {
           <View style={styles.content}>
             {/* Title */}
             <View style={styles.textContainer}>
-              <Text
-                style={[
-                  Typography.styles.h5Medium,
-                  {
-                    marginBottom: verticalScale(8),
-                    color: Colors.neutral[900],
-                  },
-                ]}
-              >
+              <Text style={[Typography.styles.h5Medium, styles.title]}>
                 Şifremi Unuttum
               </Text>
               <Text
-                style={[
-                  Typography.styles.bodyMediumRegular,
-                  {
-                    marginBottom: verticalScale(32),
-                    paddingRight: moderateScale(20),
-                    lineHeight: moderateScale(20),
-                  },
-                ]}
+                style={[Typography.styles.bodyMediumRegular, styles.subtitle]}
               >
                 Şifre yenileme linkini gönderebilmemez için e-{"\n"}mail
                 adresinize ihtiyacımız var.
@@ -127,7 +112,7 @@ const ForgotPasswordScreen = () => {
                   Typography.styles.labelMedium,
                   { marginBottom: verticalScale(8) },
                 ]}
-                placeholder="E-Mail adresinizi girin"
+                placeholder="E-Mail Adresinizi Girin"
                 placeholderTextColor="#868C91"
                 value={email}
                 onChangeText={handleEmailChange}
@@ -146,10 +131,7 @@ const ForgotPasswordScreen = () => {
                   style={{ width: "100%" }}
                   textStyle={[
                     Typography.styles.h5Medium,
-                    {
-                      color: "white",
-                      textAlign: "center",
-                    },
+                    { color: "white", textAlign: "center" },
                   ]}
                 />
               </View>
@@ -157,7 +139,7 @@ const ForgotPasswordScreen = () => {
           </View>
         </ScrollView>
       </LinearGradient>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -166,24 +148,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-  gradientContainer: {
-    flex: 1,
-  },
-  scrollContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: verticalScale(40),
-  },
+  topSafeArea: { flex: 0, backgroundColor: "#FFFFFF" },
+  bottomSafeArea: { flex: 0, backgroundColor: "transparent" },
+  gradientContainer: { flex: 1 },
+  scrollContainer: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: verticalScale(40) },
 
   header: {
-    paddingHorizontal: moderateScale(24),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: moderateScale(16),
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
     position: "relative",
   },
   backButton: {
@@ -192,44 +169,38 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: moderateScale(20),
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
+    backgroundColor: "rgba(255,255,255,0.3)",
     position: "absolute",
-    left: moderateScale(24),
+    left: moderateScale(16),
     zIndex: 1,
   },
   backIcon: {
     width: moderateScale(24),
     height: moderateScale(24),
-    flexShrink: 0,
     tintColor: Colors.neutral[500],
-    marginLeft: moderateScale(16),
+    marginLeft: 0,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
+    marginTop: verticalScale(-20),
   },
   logo: {
-    width: moderateScale(width < 360 ? 70 : 80),
-    height: moderateScale(width < 360 ? 90 : 100),
-    flexShrink: 0,
+    width: moderateScale(width < 360 ? 40 : 60),
+    height: moderateScale(width < 360 ? 70 : 90),
     resizeMode: "contain",
-    marginBottom: verticalScale(42),
   },
 
-  // Content
   content: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingBottom: verticalScale(40),
   },
-  textContainer: {
-    marginLeft: moderateScale(16),
-  },
-  formContainer: {
-    marginLeft: moderateScale(16),
-  },
-  buttonWrapper: {
-    marginTop: verticalScale(24),
-  },
+  textContainer: { marginBottom: verticalScale(32) },
+  title: { marginBottom: verticalScale(8), color: Colors.neutral[900] },
+  subtitle: { marginBottom: verticalScale(4), lineHeight: moderateScale(20) },
+
+  formContainer: { gap: verticalScale(16) },
+  buttonWrapper: { marginTop: verticalScale(24) },
 });
 
 export default ForgotPasswordScreen;
