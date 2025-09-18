@@ -3,7 +3,6 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Image,
   ScrollView,
   Dimensions,
   Platform,
@@ -12,8 +11,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/arrow-left.png";
-import Logo from "../../assets/img/Vector.png";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import CustomButton from "../components/CustomButton";
@@ -55,11 +54,14 @@ const EmailSentSuccessMessage = () => {
             style={styles.backButton}
             activeOpacity={0.7}
           >
-            <Image source={ArrowLeft} style={styles.backIcon} />
+            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo
+              width={moderateScale(width < 360 ? 40 : 60)}
+              height={moderateScale(width < 360 ? 70 : 90)}
+            />
           </View>
         </View>
 
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-20),
+    marginTop: verticalScale(-30),
   },
   logo: {
     width: moderateScale(width < 360 ? 40 : 60),

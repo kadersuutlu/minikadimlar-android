@@ -3,7 +3,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Image,
   TouchableOpacity,
   ScrollView,
   Dimensions,
@@ -13,8 +12,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/arrow-left.png";
-import Logo from "../../assets/img/Vector.png";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
@@ -36,7 +35,7 @@ const SignUpScreen = () => {
   const [password, setPassword] = useState("");
   const [number, setNumber] = useState("");
 
-  const [kvkkAccepted, setKvkkAccepted] = useState(true);
+  const [kvkkAccepted, setKvkkAccepted] = useState(false);
   const [userAgreement, setUserAgreement] = useState(false);
   const [privacyPolicy, setPrivacyPolicy] = useState(false);
 
@@ -170,8 +169,6 @@ const SignUpScreen = () => {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
-      {/* Alt SafeArea - transparan (home indicator için) */}
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
@@ -192,10 +189,13 @@ const SignUpScreen = () => {
             style={styles.backButton}
             activeOpacity={0.7}
           >
-            <Image source={ArrowLeft} style={styles.backIcon} />
+            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
           </TouchableOpacity>
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo
+              width={moderateScale(width < 360 ? 40 : 60)}
+              height={moderateScale(width < 360 ? 70 : 90)}
+            />
           </View>
         </View>
 
@@ -311,7 +311,6 @@ const SignUpScreen = () => {
                 required
                 labelStyle={[Typography.styles.labelMedium]}
                 placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
-                eyeIconStyle={styles.eyeIcon}
                 inputContainerStyle={styles.defaultInputBorder}
                 style={styles.inputSpacing}
               />
@@ -453,7 +452,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: "#FFFFFF",
   },
-  // Alt SafeArea - transparan (home indicator)
   bottomSafeArea: {
     flex: 0,
     backgroundColor: "transparent",
@@ -489,21 +487,10 @@ const styles = StyleSheet.create({
     left: moderateScale(16),
     zIndex: 1,
   },
-  backIcon: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-    tintColor: Colors.neutral?.[500] || "#363F48",
-    marginLeft: 0,
-  },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-32),
-  },
-  logo: {
-    width: moderateScale(width < 360 ? 40 : 60),
-    height: moderateScale(width < 360 ? 70 : 90),
-    resizeMode: "contain",
+    marginTop: verticalScale(-30),
   },
 
   content: {
@@ -515,9 +502,8 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(12),
   },
   inputSpacing: {
-    marginBottom: verticalScale(0), // her inputun altına boşluk ekle
+    marginBottom: verticalScale(0),
   },
-  // Default input border - sadece gri
   defaultInputBorder: {
     borderColor: Colors.neutral?.[200] || "#CCCCCC",
   },
@@ -553,14 +539,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: verticalScale(16),
     marginBottom: 40,
-  },
-
-  eyeIcon: {
-    width: moderateScale(18),
-    height: moderateScale(13),
-    flexShrink: 0,
-    aspectRatio: 18 / 13,
-    tintColor: Colors.neutral?.[500] || "#363F48",
   },
 });
 

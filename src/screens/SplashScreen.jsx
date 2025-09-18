@@ -1,16 +1,12 @@
-import React from "react";
 import {
   View,
   StyleSheet,
-  Text,
-  Image,
   Dimensions,
   Platform,
   StatusBar,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Logo from "../../assets/img/Vector.png";
-
+import Logo from "../../assets/img/logo.svg";
 // Ekran boyutlarını al
 const { width, height } = Dimensions.get("window");
 
@@ -60,7 +56,11 @@ const SplashScreen = () => {
       />
 
       <View style={styles.contentContainer}>
-        <Image source={Logo} style={[styles.img, logoSize]} />
+        <Logo
+          width={logoSize.width}
+          height={logoSize.height}
+          style={styles.img}
+        />
       </View>
     </SafeAreaView>
   );

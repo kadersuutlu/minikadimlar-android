@@ -3,7 +3,6 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Image,
   ScrollView,
   Dimensions,
   Platform,
@@ -13,8 +12,8 @@ import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/arrow-left.png";
-import Logo from "../../assets/img/Vector.png";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
@@ -100,11 +99,14 @@ const CreateNewPasswordScreen = () => {
             style={styles.backButton}
             activeOpacity={0.7}
           >
-            <Image source={ArrowLeft} style={styles.backIcon} />
+            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo
+              width={moderateScale(width < 360 ? 40 : 60)}
+              height={moderateScale(width < 360 ? 70 : 90)}
+            />
           </View>
         </View>
 
@@ -290,7 +292,8 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(12), // Burayı 16 yaptık
+    left: moderateScale(16),
+    top: verticalScale(24),
     zIndex: 1,
   },
   backIcon: {
@@ -305,7 +308,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "center",
     paddingLeft: moderateScale(16),
-    marginTop: verticalScale(-40), // önceki -20 idi, biraz daha yukarı
+    marginTop: verticalScale(-30), // önceki -20 idi, biraz daha yukarı
   },
   logo: {
     width: moderateScale(width < 360 ? 40 : 60),

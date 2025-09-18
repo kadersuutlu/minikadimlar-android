@@ -5,11 +5,10 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Image,
 } from "react-native";
 import { Colors } from "../constants/Colors";
-import EyeIcon from "../../assets/icons/Eye.png"; // Açık göz
-import EyeClosedIcon from "../../assets/icons/Non-categorized.png"; // Kapalı göz
+import EyeIcon from "../../assets/icons/Eye.svg"; // Açık göz
+import EyeClosedIcon from "../../assets/icons/Noncategorized.svg"; // Kapalı göz
 import { Typography } from "../constants/Typography";
 
 const CustomInput = ({
@@ -64,7 +63,7 @@ const CustomInput = ({
           style={[
             Typography.styles.labelMediumMedium,
             labelStyle,
-            { marginBottom: 4 }, // 🔹 Label–input arası boşluk = 4px
+            { marginBottom: 4 },
           ]}
         >
           {label}
@@ -120,10 +119,16 @@ const CustomInput = ({
             activeOpacity={0.7}
           >
             {showPasswordToggle ? (
-              <Image
-                source={isPasswordVisible ? EyeClosedIcon : EyeIcon}
-                style={styles.eyeIcon}
-              />
+              // SVG komponenti direkt kullanıyoruz - Image wrapper'ı yok
+              isPasswordVisible ? (
+                <EyeClosedIcon
+                  width={24}
+                  height={24}
+                  fill={Colors.neutral[400]}
+                />
+              ) : (
+                <EyeIcon width={24} height={24} fill={Colors.neutral[400]} />
+              )
             ) : (
               rightIcon
             )}
@@ -149,7 +154,7 @@ const CustomInput = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 0, // 🔹 spacing artık buradan değil, sayfadan yönetilecek
+    marginBottom: 0,
   },
 
   required: {
@@ -194,12 +199,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  eyeIcon: {
-    width: 24,
-    height: 24,
-    tintColor: Colors.neutral[400],
-    resizeMode: "contain",
-  },
+  // eyeIcon stilini kaldırdık - artık gerek yok
 
   errorText: {
     marginTop: 4,

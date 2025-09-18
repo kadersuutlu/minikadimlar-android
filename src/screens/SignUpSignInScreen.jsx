@@ -1,9 +1,7 @@
-import React from "react";
 import {
   View,
   StyleSheet,
   Text,
-  Image,
   TouchableOpacity,
   Dimensions,
   Platform,
@@ -14,7 +12,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
-import Logo from "../../assets/img/Vector.png";
+import Logo from "../../assets/img/logo.svg";
+import Star from "../../assets/img/star.svg";
+import StarFull from "../../assets/img/StarFull.svg";
 import CustomButton from "../components/CustomButton";
 
 const { width, height } = Dimensions.get("window");
@@ -30,8 +30,6 @@ const SignUpSignInScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
-      {/* Alt SafeArea - transparan (home indicator için) */}
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
@@ -45,10 +43,21 @@ const SignUpSignInScreen = ({ navigation }) => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
+        {/* Decorative Elements - Yıldızlar */}
+        <View style={styles.decorativeContainer}>
+          <View style={styles.starLeftContainer}>
+            <Star width={moderateScale(70)} height={moderateScale(68)} />
+          </View>
+
+          <View style={styles.starRightContainer}>
+            <StarFull width={moderateScale(70)} height={moderateScale(68)} />
+          </View>
+        </View>
+
         <View style={styles.content}>
-          {/* Logo */}
+          {/* Logo - SVG prop'ları ile */}
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo width={moderateScale(200)} height={moderateScale(260)} />
           </View>
 
           {/* Gradient Title */}
@@ -74,7 +83,6 @@ const SignUpSignInScreen = ({ navigation }) => {
                 Typography.styles.bodyLargeRegular,
                 {
                   textAlign: "center",
-
                   paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
                   color: "#4D4D4D",
                 },
@@ -140,24 +148,26 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: "#FFFFFF",
   },
-  // Alt SafeArea - transparan (home indicator)
   bottomSafeArea: {
     flex: 0,
     backgroundColor: "transparent",
   },
   gradientContainer: { flex: 1 },
+  decorativeContainer: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    zIndex: 1,
+  },
   content: {
     flex: 1,
+    zIndex: 2,
     justifyContent: "space-between",
     paddingHorizontal: moderateScale(24),
     paddingVertical: verticalScale(40),
   },
   logoContainer: { alignItems: "center" },
-  logo: {
-    width: moderateScale(200),
-    height: moderateScale(260),
-    resizeMode: "contain",
-  },
+  // logo style'ı kaldırıldı - artık gerek yok
   textContainer: { alignItems: "center" },
   maskedViewContainer: {
     width: "100%",
@@ -184,14 +194,12 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(23),
     paddingVertical: 0,
     justifyContent: "center",
-    // alignItems: "center",
     height: moderateScale(48),
   },
   maskedViewButton: {
     flex: 1,
     height: "100%",
     justifyContent: "center",
-    // alignItems: "center",
   },
   maskedText: {
     color: "black",
@@ -204,6 +212,21 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  // Yıldız pozisyonları
+  starLeftContainer: {
+    position: "absolute",
+    bottom: verticalScale(200),
+    left: scale(30),
+    zIndex: 1,
+  },
+  starRightContainer: {
+    position: "absolute",
+    top: verticalScale(280),
+    right: scale(18),
+
+    zIndex: 1,
   },
 });
 

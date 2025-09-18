@@ -2,7 +2,6 @@ import {
   View,
   StyleSheet,
   Text,
-  Image,
   Dimensions,
   Platform,
   StatusBar,
@@ -10,12 +9,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
-import Logo from "../../assets/img/Vector.png";
-import Flower1 from "../../assets/img/Flower1.png";
-import Flower2 from "../../assets/img/Flower2.png";
-import Bottle from "../../assets/img/streamline-cyber-color_baby-milk-bottle.png";
-import StarLeft from "../../assets/icons/StarLeft.png";
-import StarRight from "../../assets/icons/StarRight.png";
+import Logo from "../../assets/img/logo.svg";
+import Flower1 from "../../assets/img/flower1.svg";
+import Flower2 from "../../assets/img/flower2.svg";
+import Bottle from "../../assets/img/streamline-cyber-color_baby-milk-bottle.svg";
+import Star from "../../assets/img/star.svg";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import CustomButton from "../components/CustomButton";
@@ -43,8 +41,6 @@ const OnboardingScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
-      {/* Alt SafeArea - transparan (home indicator için) */}
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar backgroundColor="transparent" barStyle="dark-content" />
 
@@ -55,28 +51,36 @@ const OnboardingScreen = ({ navigation }) => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Simplified Decorative Elements */}
+        {/* Decorative Elements */}
         <View style={styles.decorativeContainer}>
-          <Image
-            source={Flower2}
-            style={[styles.flower, styles.topRightFlower]}
-          />
-          <Image
-            source={Flower1}
-            style={[styles.flower, styles.bottomLeftFlower]}
-          />
-          <Image source={Bottle} style={[styles.bottle, styles.rightBottle]} />
+          {/* SVG'ler için width/height prop'ları + position style'ları */}
+          <View style={styles.topRightFlowerContainer}>
+            <Flower2 width={moderateScale(68)} height={moderateScale(70)} />
+          </View>
 
-          {/* Reduced stars for cleaner look */}
-          <Image source={StarLeft} style={[styles.star, styles.starLeft]} />
-          <Image source={StarRight} style={[styles.star, styles.starRight]} />
+          <View style={styles.bottomLeftFlowerContainer}>
+            <Flower1 width={moderateScale(68)} height={moderateScale(70)} />
+          </View>
+
+          <View style={styles.rightBottleContainer}>
+            <Bottle width={moderateScale(63)} height={moderateScale(63)} />
+          </View>
+
+          {/* Stars */}
+          <View style={styles.starLeftContainer}>
+            <Star width={moderateScale(70)} height={moderateScale(68)} />
+          </View>
+
+          <View style={styles.starRightContainer}>
+            <Star width={moderateScale(70)} height={moderateScale(68)} />
+          </View>
         </View>
 
         {/* Main Content */}
         <View style={styles.content}>
           {/* Logo */}
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo width={moderateScale(160)} height={moderateScale(210)} />
           </View>
 
           {/* Text Content */}
@@ -154,7 +158,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: "#FFFFFF",
   },
-  // Alt SafeArea - transparan (home indicator)
   bottomSafeArea: {
     flex: 0,
     backgroundColor: "transparent",
@@ -168,49 +171,32 @@ const styles = StyleSheet.create({
     height: "100%",
     zIndex: 1,
   },
-  flower: {
-    width: moderateScale(68),
-    height: moderateScale(70),
-    resizeMode: "contain",
-  },
-  topRightFlower: {
+
+  // SVG container'ları için position style'ları
+  topRightFlowerContainer: {
     position: "absolute",
-    top: verticalScale(18), // Önce 80 idi, daha yukarı çekildi
+    top: verticalScale(18),
     right: scale(30),
   },
-  bottomLeftFlower: {
+  bottomLeftFlowerContainer: {
     position: "absolute",
-    top: verticalScale(268), // Önce 280 idi, biraz yukarı
+    top: verticalScale(268),
     left: scale(33),
   },
-  bottle: {
-    width: moderateScale(63),
-    height: moderateScale(63),
-    resizeMode: "contain",
+  rightBottleContainer: {
     position: "absolute",
-    top: verticalScale(280), // Önce 320/340 idi
+    top: verticalScale(280),
     right: scale(56),
   },
-
-  // Simplified star positioning
-  star: {
-    width: moderateScale(16),
-    height: moderateScale(16),
-    resizeMode: "contain",
-    position: "relative",
-    opacity: 1,
+  starLeftContainer: {
+    position: "absolute",
+    top: verticalScale(560), // Figma'daki Y değeri
+    left: scale(6), // Figma'daki X değeri
   },
-  starLeft: {
-    top: verticalScale(590),
-    left: scale(3),
-    width: moderateScale(14),
-    height: moderateScale(14),
-  },
-  starRight: {
-    top: verticalScale(380),
-    right: scale(6),
-    width: moderateScale(12),
-    height: moderateScale(12),
+  starRightContainer: {
+    position: "absolute",
+    top: verticalScale(380), // Bu değeri ayarlaman gerekebilir
+    right: scale(12),
   },
 
   content: {
@@ -225,40 +211,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: verticalScale(width < 360 ? 20 : 40),
   },
-  logo: {
-    width: moderateScale(160),
-    height: moderateScale(210),
-    resizeMode: "contain",
-  },
   textContainer: {
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
-  },
-  maskContainer: {
-    backgroundColor: "transparent",
-    alignItems: "center",
-  },
-  titleMask: {
-    fontSize: moderateScale(28),
-    fontWeight: "700",
-    textAlign: "center",
-    color: "black",
   },
   titleGradient: {
     width: moderateScale(280),
     height: moderateScale(Typography.styles.h1Semibold.lineHeight),
     justifyContent: "center",
     alignItems: "center",
-  },
-  subtitle: {
-    fontSize: moderateScale(16),
-    fontWeight: "400",
-    textAlign: "center",
-    color: "#4E4E4E",
-    lineHeight: moderateScale(24),
-    marginTop: verticalScale(16),
-    paddingHorizontal: moderateScale(20),
   },
   buttonContainer: {
     width: "100%",

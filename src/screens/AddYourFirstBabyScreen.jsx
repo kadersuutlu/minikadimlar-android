@@ -3,7 +3,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Image,
   ScrollView,
   TouchableOpacity,
   StatusBar as RNStatusBar,
@@ -21,7 +20,7 @@ import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import CustomDropdown from "../components/CustomDropdown";
 
-import Baby from "../../assets/icons/Add_BabyProfile.png";
+import AddBaby from "../../assets/icons/AddBabyProfile.svg";
 
 // Responsive helpers
 const { width, height } = Dimensions.get("window");
@@ -175,7 +174,7 @@ const AddYourFirstBabyScreen = () => {
               style={styles.avatarCircle}
             >
               <TouchableOpacity onPress={handlePhotoSelect}>
-                <Image source={Baby} style={styles.babyImage} />
+                <AddBaby source={Baby} style={styles.babyImage} />
               </TouchableOpacity>
             </LinearGradient>
           </View>

@@ -3,7 +3,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Image,
   TouchableOpacity,
   ScrollView,
   Dimensions,
@@ -14,8 +13,8 @@ import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import ArrowLeft from "../../assets/icons/arrow-left.png";
-import Logo from "../../assets/img/Vector.png";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 import { useNavigation } from "@react-navigation/native";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
@@ -82,11 +81,14 @@ const SignInScreen = () => {
             style={styles.backButton}
             activeOpacity={0.7}
           >
-            <Image source={ArrowLeft} style={styles.backIcon} />
+            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
-            <Image source={Logo} style={styles.logo} />
+            <Logo
+              width={moderateScale(width < 360 ? 40 : 60)}
+              height={moderateScale(width < 360 ? 70 : 90)}
+            />
           </View>
         </View>
 

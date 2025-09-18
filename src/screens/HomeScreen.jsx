@@ -30,6 +30,10 @@ import Save from "../../assets/icons/Save.png";
 import EmptySave from "../../assets/icons/EmptySave.png";
 import Bathroom from "../../assets/icons/Bathroom.png";
 import BabyCare from "../../assets/icons/BabyCare.png";
+import MultyStar from "../../assets/icons/MultyStar.png";
+import SmallHeart from "../../assets/icons/SmallHeart.png";
+import BigHeart from "../../assets/icons/BigHeart.png";
+import WaveBackground from "../../assets/icons/WaveBackground.png"; // PNG resmi import edin
 
 // Responsive helpers
 const { width, height } = Dimensions.get("window");
@@ -52,6 +56,21 @@ const HomeScreen = () => {
   ];
 
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
+
+  // Bookmark state'leri
+  const [bookmarks, setBookmarks] = React.useState({
+    story1: true, // Kırmızı Başlıklı Kız başta kayıtlı
+    story2: false, // Rapunzel başta kayıtsız
+    bathroom: true, // İlk Banyo başta kayıtlı
+    babyCare: false, // Bebek Bakımı başta kayıtsız
+  });
+
+  const toggleBookmark = (itemId) => {
+    setBookmarks((prev) => ({
+      ...prev,
+      [itemId]: !prev[itemId],
+    }));
+  };
 
   const renderBabyCard = () => {
     if (babies.length === 0) {
@@ -79,24 +98,65 @@ const HomeScreen = () => {
 
     return (
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={["#6B75C7", "#394396"]}
+        locations={[0, 1]}
         start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 0.5 }}
-        style={[styles.babyCard, { padding: 0, overflow: "hidden" }]}
+        end={{ x: 0, y: 1 }}
+        style={styles.babyCard}
       >
-        <LinearGradient
-          colors={["#6B75C7", "#394396"]}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        <View
           style={{
-            flex: 1,
             borderRadius: moderateScale(16),
             padding: moderateScale(20),
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
+            position: "relative",
           }}
         >
+          {/* Dekoratif Elementler */}
+          <Image
+            source={MultyStar}
+            style={[
+              styles.decorativeStar,
+              {
+                position: "absolute",
+                top: moderateScale(10),
+                left: moderateScale(200),
+                fontSize: moderateScale(12),
+                opacity: 1,
+              },
+            ]}
+          />
+
+          <Image
+            source={SmallHeart}
+            style={[
+              styles.decorativeStar,
+              {
+                position: "absolute",
+                top: moderateScale(20),
+                right: moderateScale(40),
+                fontSize: moderateScale(8),
+                opacity: 1,
+              },
+            ]}
+          />
+
+          <Image
+            source={BigHeart}
+            style={[
+              styles.decorativeStar,
+              {
+                position: "absolute",
+                bottom: moderateScale(30),
+                right: moderateScale(80),
+                fontSize: moderateScale(10),
+                opacity: 1,
+              },
+            ]}
+          />
+
           <View style={styles.babyInfo}>
             <View style={styles.babyAvatar}>
               <Image source={currentBaby.image} style={styles.babyImage} />
@@ -104,9 +164,6 @@ const HomeScreen = () => {
             <View style={styles.babyDetails}>
               <View style={styles.babyNameContainer}>
                 <Text style={styles.babyName}>{currentBaby.name}</Text>
-                <View style={styles.starIcon}>
-                  <Text style={styles.star}>⭐</Text>
-                </View>
               </View>
               <Text style={styles.babyAge}>{currentBaby.age}</Text>
               <View style={styles.babyStats}>
@@ -118,7 +175,7 @@ const HomeScreen = () => {
           <TouchableOpacity style={styles.addButton}>
             <Text style={styles.addButtonText}>+</Text>
           </TouchableOpacity>
-        </LinearGradient>
+        </View>
       </LinearGradient>
     );
   };
@@ -140,47 +197,74 @@ const HomeScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      {/* Wave Background PNG - Organik dalga şekli */}
+
       <RNStatusBar
-        backgroundColor={Platform.OS === "android" ? "#404A9D" : "transparent"}
+        translucent
+        backgroundColor="transparent"
         barStyle="light-content"
       />
 
+      {/* Header Section - Sabit */}
+      <View style={styles.headerContainer}>
+        <ImageBackground
+          source={WaveBackground}
+          style={styles.waveBackground}
+          resizeMode="stretch"
+          imageStyle={styles.waveBackgroundImage}
+        />
+        <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
+
+        {/* User Info */}
+        <View style={styles.userInfo}>
+          <View style={styles.userSection}>
+            <View style={styles.userAvatar}>
+              <LinearGradient
+                colors={["#6781F5", "#54A2FE"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.userAvatarGradient}
+              >
+                <Image source={User} style={styles.userImage} />
+              </LinearGradient>
+            </View>
+
+            <View style={styles.userTextContainer}>
+              <Text
+                style={[Typography.styles.bodyMediumRegular, styles.greeting]}
+              >
+                Merhaba
+              </Text>
+              <Text style={[Typography.styles.h7SemiBold, styles.userName]}>
+                Zeynep
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity style={styles.notificationContainer}>
+            <Image source={Notification} style={styles.notificationImage} />
+            <LinearGradient
+              colors={["#6781F5", "#54A2FE"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.notificationBadge}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Baby Info Card */}
+        {renderBabyCard()}
+
+        {/* Dots Indicator */}
+        {renderDots()}
+      </View>
+
+      {/* Scrollable Content */}
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header Section with Gradient */}
-        <LinearGradient
-          colors={["#E3E3FF", "#EFE2FF"]}
-          start={[0.5, 0]}
-          end={[0.5, 1]}
-          style={styles.headerGradient}
-        >
-          {/* User Info */}
-          <View style={styles.userInfo}>
-            <View style={styles.userSection}>
-              <View style={styles.userAvatar}>
-                <Image source={User} style={styles.userImage} />
-              </View>
-              <View style={styles.userTextContainer}>
-                <Text style={styles.greeting}>Merhaba</Text>
-                <Text style={styles.userName}>Zeynep</Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.notificationContainer}>
-              <Image source={Notification} style={styles.notificationImage} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Baby Info Card */}
-          {renderBabyCard()}
-
-          {/* Dots Indicator */}
-          {renderDots()}
-        </LinearGradient>
-
         {/* Günlük Aktiviteler Kartı */}
         <View style={styles.activityCardContainer}>
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
@@ -188,7 +272,9 @@ const HomeScreen = () => {
             <View style={styles.activityIcon}>
               <Image source={FluentEmoji} style={styles.emojiImage} />
             </View>
-            <Text style={styles.activityText}>Bebeğiniz Bugün Nasıl?</Text>
+            <Text style={[Typography.styles.bodyMedium, styles.activityText]}>
+              Bebeğiniz Bugün Nasıl?
+            </Text>
             <Image source={ArrowRight} style={styles.chevron} />
           </TouchableOpacity>
         </View>
@@ -214,11 +300,13 @@ const HomeScreen = () => {
             <TouchableOpacity style={styles.storyCard}>
               <View style={styles.contentImageContainer}>
                 <Image source={Story1} style={styles.storyImage} />
-                <View style={styles.bookmarkIcon}>
-                  <Image source={Save} />
-                </View>
+                <TouchableOpacity
+                  style={styles.bookmarkIcon}
+                  onPress={() => toggleBookmark("story1")}
+                >
+                  <Image source={bookmarks.story1 ? Save : EmptySave} />
+                </TouchableOpacity>
               </View>
-              {/* Sadece text alanına renk */}
               <View style={styles.redTextArea}>
                 <Text style={styles.contentTitle}>Kırmızı Başlıklı Kız</Text>
               </View>
@@ -227,11 +315,13 @@ const HomeScreen = () => {
             <TouchableOpacity style={styles.storyCard}>
               <View style={styles.contentImageContainer}>
                 <Image source={Story2} style={styles.storyImage} />
-                <View style={styles.bookmarkIcon}>
-                  <Image source={EmptySave} />
-                </View>
+                <TouchableOpacity
+                  style={styles.bookmarkIcon}
+                  onPress={() => toggleBookmark("story2")}
+                >
+                  <Image source={bookmarks.story2 ? Save : EmptySave} />
+                </TouchableOpacity>
               </View>
-              {/* Sadece text alanına renk */}
               <View style={styles.purpleTextArea}>
                 <Text style={styles.contentTitle}>Rapunzel Masalı</Text>
               </View>
@@ -254,32 +344,41 @@ const HomeScreen = () => {
             contentContainerStyle={styles.horizontalScrollContent}
             style={styles.horizontalScroll}
           >
-            <TouchableOpacity style={styles.parentContentCard}>
+            <View style={styles.parentContentCard}>
               <ImageBackground
                 source={Bathroom}
                 style={styles.parentContentImage}
                 imageStyle={styles.parentContentImageStyle}
               >
-                <View style={styles.parentContentOverlay}>
-                  <View style={styles.bookmarkIcon}>
-                    <Image source={Save} />
-                  </View>
-                  <Text style={styles.parentContentTitle}>İlk Banyo</Text>
-                </View>
+                <TouchableOpacity
+                  style={styles.parentBookmarkIcon}
+                  onPress={() => toggleBookmark("bathroom")}
+                >
+                  <Image source={bookmarks.bathroom ? Save : EmptySave} />
+                </TouchableOpacity>
               </ImageBackground>
-            </TouchableOpacity>
+              <View style={styles.parentContentTitleContainer}>
+                <Text style={styles.parentContentTitle}>İlk Banyo</Text>
+              </View>
+            </View>
 
-            <TouchableOpacity style={styles.parentContentCard}>
+            <View style={styles.parentContentCard}>
               <ImageBackground
                 source={BabyCare}
                 style={styles.parentContentImage}
                 imageStyle={styles.parentContentImageStyle}
               >
-                <View style={styles.parentContentOverlay}>
-                  <Text style={styles.parentContentTitle}>Uyku Düzeni</Text>
-                </View>
+                <TouchableOpacity
+                  style={styles.parentBookmarkIcon}
+                  onPress={() => toggleBookmark("babyCare")}
+                >
+                  <Image source={bookmarks.babyCare ? Save : EmptySave} />
+                </TouchableOpacity>
               </ImageBackground>
-            </TouchableOpacity>
+              <View style={styles.parentContentTitleContainer}>
+                <Text style={styles.parentContentTitle}>Bebek Bakımı</Text>
+              </View>
+            </View>
           </ScrollView>
         </View>
 
@@ -342,7 +441,9 @@ const HomeScreen = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+
+      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+    </View>
   );
 };
 
@@ -353,9 +454,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F5F5F5",
   },
+
+  // SafeArea Styles
+  safeAreaTop: {
+    flex: 0,
+  },
+
+  bottomSafeArea: {
+    flex: 0,
+    backgroundColor: "#F5F5F5",
+  },
+
   scrollContainer: {
     flex: 1,
   },
+
   scrollContent: {
     flexGrow: 1,
     paddingBottom: verticalScale(100),
@@ -364,19 +477,47 @@ const styles = StyleSheet.create({
   // Header Gradient Styles
   headerGradient: {
     paddingHorizontal: moderateScale(20),
-    paddingTop: verticalScale(15),
-    paddingBottom: verticalScale(25),
-    borderBottomLeftRadius: moderateScale(20),
-    borderBottomRightRadius: moderateScale(20),
-    overflow: "hidden",
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(40),
   },
 
-  // User Info Styles
+  // Wave Background PNG - Organik dalga şekli
+  waveBackground: {
+    position: "absolute",
+    top: 0,
+    left: -moderateScale(10), // soldan biraz taşır
+    right: -moderateScale(10), // sağdan da taşır
+    width: width + moderateScale(20), // ekran genişliğini biraz aş
+    height: verticalScale(240),
+    zIndex: 0, // -1 yerine 0 yapın
+  },
+
+  // ImageBackground için imageStyle ekleyin
+  waveBackgroundImage: {
+    resizeMode: "stretch",
+  },
+
+  // headerContainer'a backgroundColor ekleyin (fallback için)
+  headerContainer: {
+    position: "relative",
+    paddingHorizontal: moderateScale(16), // scroll içindeki card’larla aynı hizaya getirmek için
+    paddingTop: verticalScale(16), // üstten boşluk
+    paddingBottom: verticalScale(12),
+  },
+
+  // SafeAreaTop'a zIndex ekleyin
+  safeAreaTop: {
+    flex: 0,
+    zIndex: 1, // İçeriğin üstte görünmesi için
+  },
+
+  // userInfo'ya da zIndex ekleyin
   userInfo: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: verticalScale(25),
+    marginBottom: verticalScale(20),
+    zIndex: 1, // İçeriğin üstte görünmesi için
   },
   userSection: {
     flexDirection: "row",
@@ -386,43 +527,61 @@ const styles = StyleSheet.create({
     width: moderateScale(52),
     height: moderateScale(52),
     borderRadius: moderateScale(26),
-    backgroundColor: "#6B82F6",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    overflow: "hidden",
+    marginRight: moderateScale(12),
+  },
+  userAvatarGradient: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: moderateScale(12),
+    borderRadius: moderateScale(26),
   },
   userImage: {
     width: moderateScale(28),
     height: moderateScale(28),
     tintColor: "#FFFFFF",
   },
+
   userTextContainer: {
     justifyContent: "center",
+    marginLeft: moderateScale(8), // gerekirse ayarlayın
   },
   greeting: {
-    fontSize: moderateScale(14),
-    color: "rgba(255, 255, 255, 0.8)",
+    color: Colors.neutral[300],
     marginBottom: verticalScale(2),
   },
   userName: {
-    fontSize: moderateScale(20),
-    fontWeight: "bold",
-    color: "#FFFFFF",
+    color: Colors.neutral[500],
   },
   notificationContainer: {
     padding: moderateScale(8),
+    tintColor: Colors.neutral[500],
+    position: "relative",
+    justifyContent: "center", // dikey ortalama için
   },
   notificationImage: {
     width: moderateScale(24),
     height: moderateScale(24),
-    tintColor: "#FFFFFF",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: moderateScale(6),
+    right: moderateScale(6),
+    width: moderateScale(12),
+    height: moderateScale(12),
+    borderRadius: moderateScale(6),
+    elevation: 4,
   },
 
   // Baby Card Styles
   babyCard: {
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
     borderRadius: moderateScale(16),
-    marginBottom: verticalScale(15),
+    marginBottom: verticalScale(12),
+    overflow: "hidden",
+    padding: moderateScale(20), // eğer padding yoksa ekleyin veya artırın
+    height: verticalScale(135),
   },
   babyInfo: {
     flexDirection: "row",
@@ -430,9 +589,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyAvatar: {
-    width: moderateScale(80),
-    height: moderateScale(80),
-    borderRadius: moderateScale(40),
+    width: moderateScale(70),
+    height: moderateScale(70),
+    borderRadius: moderateScale(35),
+    borderWidth: 3,
+    borderColor: "white",
     marginRight: moderateScale(16),
     overflow: "hidden",
     backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -440,9 +601,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   babyImage: {
-    width: moderateScale(70),
-    height: moderateScale(70),
-    borderRadius: moderateScale(35),
+    width: moderateScale(80),
+    height: moderateScale(80),
+    borderRadius: moderateScale(40),
   },
   babyDetails: {
     flex: 1,
@@ -467,7 +628,7 @@ const styles = StyleSheet.create({
   babyAge: {
     fontSize: moderateScale(16),
     color: "rgba(255, 255, 255, 0.9)",
-    marginBottom: verticalScale(12),
+    marginBottom: verticalScale(10),
   },
   babyStats: {
     flexDirection: "row",
@@ -480,8 +641,9 @@ const styles = StyleSheet.create({
 
   // Add Baby Card
   addBabyCard: {
-    borderRadius: moderateScale(16),
-    marginBottom: verticalScale(15),
+    width: 340,
+    height: 140,
+    borderRadius: moderateScale(12),
     borderWidth: 2,
     borderColor: "rgba(255, 255, 255, 0.3)",
     borderStyle: "dashed",
@@ -489,7 +651,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     padding: moderateScale(20),
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
   },
   addBabyContent: {
     flexDirection: "row",
@@ -497,11 +658,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   addBabyAvatar: {
-    width: moderateScale(80),
-    height: moderateScale(80),
     borderRadius: moderateScale(40),
     marginRight: moderateScale(16),
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -515,7 +673,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(20),
     fontWeight: "bold",
     color: "#FFFFFF",
-    marginBottom: verticalScale(4),
   },
   addBabySubtitle: {
     fontSize: moderateScale(14),
@@ -575,7 +732,7 @@ const styles = StyleSheet.create({
   contentCardContainer: {
     backgroundColor: "#FFFFFF",
     marginHorizontal: moderateScale(16),
-    marginTop: verticalScale(12),
+    marginTop: verticalScale(16),
     borderRadius: moderateScale(16),
     padding: moderateScale(16),
     shadowColor: "#000",
@@ -609,12 +766,16 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: moderateScale(14),
     fontWeight: "500",
+    color: "#8B5CF6",
   },
 
   activityCard: {
     backgroundColor: "#FEF6F7",
     borderRadius: moderateScale(12),
-    padding: moderateScale(16),
+    paddingRight: moderateScale(16),
+    paddingLeft: moderateScale(16),
+    paddingTop: 8,
+    paddingBottom: 8,
     flexDirection: "row",
     alignItems: "center",
     shadowColor: "#000",
@@ -640,13 +801,13 @@ const styles = StyleSheet.create({
   activityText: {
     flex: 1,
     fontSize: moderateScale(16),
-    color: "#4A5568",
-    fontWeight: "500",
+    color: Colors.neutral[500],
+    textDecorationLine: "none",
   },
   chevron: {
-    width: moderateScale(16),
-    height: moderateScale(16),
-    tintColor: "#CBD5E0",
+    width: moderateScale(24),
+    height: moderateScale(24),
+    color: Colors.neutral[500],
   },
 
   // Horizontal Scroll Styles
@@ -689,13 +850,21 @@ const styles = StyleSheet.create({
     height: verticalScale(120),
     resizeMode: "cover",
   },
+
+  // Bookmark Icon
   bookmarkIcon: {
     position: "absolute",
     top: moderateScale(12),
     right: moderateScale(12),
     backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: moderateScale(6),
-    padding: moderateScale(4),
+    borderRadius: moderateScale(8),
+    padding: moderateScale(6),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 3,
+    zIndex: 10,
   },
   contentTitle: {
     fontSize: moderateScale(14),
@@ -719,34 +888,63 @@ const styles = StyleSheet.create({
     height: verticalScale(118),
     borderRadius: moderateScale(12),
     overflow: "hidden",
+    position: "relative",
+    backgroundColor: "#FFF",
   },
   parentContentImage: {
     width: "100%",
-    height: "100%",
-    justifyContent: "space-between",
-    padding: moderateScale(12),
+    flex: 1,
+    position: "relative",
   },
   parentContentImageStyle: {
-    borderRadius: moderateScale(12),
+    borderTopLeftRadius: moderateScale(12),
+    borderTopRightRadius: moderateScale(12),
     resizeMode: "cover",
   },
-  parentContentOverlay: {
-    flex: 1,
-    justifyContent: "space-between",
+
+  // Parent için özel bookmark stili
+  parentBookmarkIcon: {
+    position: "absolute",
+    top: moderateScale(12),
+    right: moderateScale(12),
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    borderRadius: moderateScale(8),
+    padding: moderateScale(6),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 3,
+    zIndex: 10,
   },
+
+  // Title container - Beyaz container (soldaki tasarım gibi)
+  parentContentTitleContainer: {
+    position: "absolute",
+    bottom: moderateScale(8),
+    left: moderateScale(8),
+    backgroundColor: "rgba(255, 255, 255, 0.9)", // Beyaz arka plan
+    paddingHorizontal: moderateScale(12),
+    paddingVertical: moderateScale(6),
+    borderRadius: moderateScale(16), // Yuvarlak köşeler
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+
   parentContentTitle: {
-    fontSize: moderateScale(14),
-    color: "#FFFFFF",
+    fontSize: moderateScale(12),
+    color: "#4A5568", // Koyu gri renk
     fontWeight: "600",
-    textAlign: "left",
-    alignSelf: "flex-start",
-    marginTop: "auto",
+    textAlign: "center",
   },
 
   // Discount Card
   discountCard: {
     marginHorizontal: moderateScale(16),
-    marginTop: verticalScale(12),
+    marginTop: verticalScale(20), // Üst boşluk artırıldı
     borderRadius: moderateScale(16),
     overflow: "hidden",
     shadowColor: "#000",
@@ -828,5 +1026,9 @@ const styles = StyleSheet.create({
   premiumButtonText: {
     color: "#2B323A",
     textDecorationLine: "none",
+  },
+  decorativeStar: {
+    color: "rgba(255, 255, 255, 0.7)",
+    zIndex: 1,
   },
 });
