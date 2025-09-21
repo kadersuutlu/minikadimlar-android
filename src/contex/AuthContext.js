@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // Initial State
 const initialState = {
   user: null,
+  babies: [],
   isAuthenticated: false,
   loading: true,
   error: null,
@@ -19,6 +20,10 @@ const AUTH_ACTIONS = {
   REGISTER_FAILURE: "REGISTER_FAILURE",
   CLEAR_ERROR: "CLEAR_ERROR",
   SET_USER: "SET_USER",
+  ADD_BABY: "ADD_BABY",
+  UPDATE_BABY: "UPDATE_BABY",
+  DELETE_BABY: "DELETE_BABY",
+  SET_BABIES: "SET_BABIES",
 };
 
 // Reducer
@@ -54,6 +59,7 @@ const authReducer = (state, action) => {
       return {
         ...state,
         user: null,
+        babies: [], // Logout olurken babies'i de temizle
         isAuthenticated: false,
         loading: false,
         error: null,
@@ -71,6 +77,32 @@ const authReducer = (state, action) => {
         user: action.payload,
         isAuthenticated: !!action.payload,
         loading: false,
+      };
+
+    case AUTH_ACTIONS.SET_BABIES:
+      return {
+        ...state,
+        babies: action.payload,
+      };
+
+    case AUTH_ACTIONS.ADD_BABY:
+      return {
+        ...state,
+        babies: [...state.babies, action.payload],
+      };
+
+    case AUTH_ACTIONS.UPDATE_BABY:
+      return {
+        ...state,
+        babies: state.babies.map((baby) =>
+          baby.id === action.payload.id ? action.payload : baby
+        ),
+      };
+
+    case AUTH_ACTIONS.DELETE_BABY:
+      return {
+        ...state,
+        babies: state.babies.filter((baby) => baby.id !== action.payload),
       };
 
     default:
@@ -96,6 +128,7 @@ export const AuthProvider = ({ children }) => {
 
       const userToken = await AsyncStorage.getItem("userToken");
       const userData = await AsyncStorage.getItem("userData");
+      const babiesData = await AsyncStorage.getItem("babiesData");
 
       if (userToken && userData) {
         const user = JSON.parse(userData);
@@ -103,6 +136,15 @@ export const AuthProvider = ({ children }) => {
           type: AUTH_ACTIONS.SET_USER,
           payload: user,
         });
+
+        // Babies data varsa yükle
+        if (babiesData) {
+          const babies = JSON.parse(babiesData);
+          dispatch({
+            type: AUTH_ACTIONS.SET_BABIES,
+            payload: babies,
+          });
+        }
       } else {
         dispatch({
           type: AUTH_ACTIONS.SET_USER,
@@ -118,21 +160,12 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Register function - Bebek uygulaması için
+  // Register function
   const register = async (userData) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
       // Simulated API call - gerçek API ile değiştirin
-      // const response = await fetch('YOUR_API_ENDPOINT/register', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify(userData),
-      // });
-
-      // Simulated success response
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
       const mockUser = {
@@ -213,6 +246,7 @@ export const AuthProvider = ({ children }) => {
     try {
       await AsyncStorage.removeItem("userToken");
       await AsyncStorage.removeItem("userData");
+      await AsyncStorage.removeItem("babiesData");
 
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
     } catch (error) {
@@ -235,9 +269,148 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Change password function
+  const changePassword = async (currentPassword, newPassword) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+      // Mock validation for testing - gerçek API ile değiştirin
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Test için: mevcut şifre "123456" olarak kabul edilsin
+      if (currentPassword !== "123456") {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: "Mevcut şifre hatalı" };
+      }
+
+      // Gerçek API call için:
+      /*
+      const token = await AsyncStorage.getItem("userToken");
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: true };
+      } else {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: result.message };
+      }
+      */
+
+      // Mock success response
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return { success: true };
+    } catch (error) {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return { success: false, error: "Şifre değiştirme hatası" };
+    }
+  };
+
+  // Baby functions
+  const fetchBabies = async () => {
+    try {
+      // Mock data for testing - Gerçek API ile değiştirin
+      const mockBabies = [
+        {
+          id: "baby_1",
+          name: "Azra",
+          birthDate: "2024-06-20",
+          gender: "female",
+          photo: "https://via.placeholder.com/60",
+          parentId: state.user?.id,
+          createdAt: "2024-01-15T10:00:00Z",
+        },
+        {
+          id: "baby_2",
+          name: "Kaan",
+          birthDate: "2023-03-15",
+          gender: "male",
+          photo: "https://via.placeholder.com/60",
+          parentId: state.user?.id,
+          createdAt: "2024-01-15T10:00:00Z",
+        },
+      ];
+
+      // AsyncStorage'a kaydet
+      await AsyncStorage.setItem("babiesData", JSON.stringify(mockBabies));
+
+      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: mockBabies });
+    } catch (error) {
+      console.error("Fetch babies error:", error);
+    }
+  };
+
+  const addBaby = async (babyData) => {
+    try {
+      // Mock baby creation
+      const newBaby = {
+        id: "baby_" + Date.now(),
+        ...babyData,
+        parentId: state.user?.id,
+        createdAt: new Date().toISOString(),
+      };
+
+      dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+
+      // AsyncStorage'a kaydet
+      const updatedBabies = [...state.babies, newBaby];
+      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+
+      return { success: true, baby: newBaby };
+    } catch (error) {
+      console.error("Add baby error:", error);
+      return { success: false, error: "Bebek eklenirken hata oluştu" };
+    }
+  };
+
+  const updateBaby = async (babyData) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: babyData });
+
+      // AsyncStorage'a kaydet
+      const updatedBabies = state.babies.map((baby) =>
+        baby.id === babyData.id ? babyData : baby
+      );
+      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+
+      return { success: true, baby: babyData };
+    } catch (error) {
+      console.error("Update baby error:", error);
+      return { success: false, error: "Bebek güncellenirken hata oluştu" };
+    }
+  };
+
+  const deleteBaby = async (babyId) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.DELETE_BABY, payload: babyId });
+
+      // AsyncStorage'a kaydet
+      const updatedBabies = state.babies.filter((baby) => baby.id !== babyId);
+      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+
+      return { success: true };
+    } catch (error) {
+      console.error("Delete baby error:", error);
+      return { success: false, error: "Bebek silinirken hata oluştu" };
+    }
+  };
+
   const value = {
     // State
     user: state.user,
+    babies: state.babies,
     isAuthenticated: state.isAuthenticated,
     loading: state.loading,
     error: state.error,
@@ -248,6 +421,13 @@ export const AuthProvider = ({ children }) => {
     logout,
     clearError,
     updateUser,
+    changePassword, // Bu satır eksikti!
+
+    // Baby actions
+    fetchBabies,
+    addBaby,
+    updateBaby,
+    deleteBaby,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

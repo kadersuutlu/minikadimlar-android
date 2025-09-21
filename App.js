@@ -18,6 +18,11 @@ import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
 import CreateNewPasswordScreen from "./src/screens/CreateNewPasswordScreen";
 import AddYourFirstBabyScreen from "./src/screens/AddYourFirstBabyScreen";
 import HomeScreen from "./src/screens/HomeScreen";
+import ProfileScreen from "./src/screens/ProfileScreen";
+import PersonalInfoScreen from "./src/screens/PersonalInfoScreen";
+import BabiesScreen from "./src/screens/BabiesScreen";
+import ReadingListScreen from "./src/screens/ReadingListScreen";
+import ChangePasswordScreen from "./src/screens/ChangePasswordScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -72,7 +77,7 @@ export default function App() {
         <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Onboarding"
+            initialRouteName="Profile"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,
@@ -100,7 +105,15 @@ export default function App() {
               name="AddYourFirstBabyScreen"
               component={AddYourFirstBabyScreen}
             />
-            <Stack.Screen name="Home" component={HomeScreen} />
+            {/* <Stack.Screen name="Home" component={HomeScreen} /> */}
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
+            <Stack.Screen name="Babies" component={BabiesScreen} />
+            <Stack.Screen name="ReadingList" component={ReadingListScreen} />
+            <Stack.Screen
+              name="ChangePassword"
+              component={ChangePasswordScreen}
+            />
           </Stack.Navigator>
         </NavigationContainer>
       </AuthProvider>

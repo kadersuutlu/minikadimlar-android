@@ -5,11 +5,19 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  Dimensions,
 } from "react-native";
 import { Colors } from "../constants/Colors";
 import EyeIcon from "../../assets/icons/Eye.svg"; // Açık göz
 import EyeClosedIcon from "../../assets/icons/Noncategorized.svg"; // Kapalı göz
 import { Typography } from "../constants/Typography";
+
+// Responsive helpers
+const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const CustomInput = ({
   label,
@@ -28,21 +36,35 @@ const CustomInput = ({
   onRightIconPress,
   style,
   inputStyle,
+  inputContainerStyle, // Eklenen prop
+  textStyle, // Eklenen prop
   labelStyle,
   errorTextStyle,
   showPasswordToggle = false,
   required = false,
   onBlur,
   disableErrorBorder = false,
+  focusedBorderColor, // Eklenen prop
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
 
   const getBorderColor = () => {
+    // Eğer inputContainerStyle'da borderColor varsa onu kullan
+    if (inputContainerStyle?.borderColor) {
+      return inputContainerStyle.borderColor;
+    }
+
+    // Error durumu
     if (!disableErrorBorder && errorMessage && errorMessage.trim())
       return Colors.status.error;
-    if (isFocused) return Colors.neutral[300];
+
+    // Focus durumu - focusedBorderColor prop'u varsa onu kullan
+    if (isFocused) {
+      return focusedBorderColor || Colors.neutral[300];
+    }
+
     return Colors.neutral[200];
   };
 
@@ -63,7 +85,7 @@ const CustomInput = ({
           style={[
             Typography.styles.labelMediumMedium,
             labelStyle,
-            { marginBottom: 4 },
+            { marginBottom: verticalScale(4) }, // Responsive 4 birim
           ]}
         >
           {label}
@@ -79,6 +101,7 @@ const CustomInput = ({
             borderColor: getBorderColor(),
             backgroundColor: getBackgroundColor(),
           },
+          inputContainerStyle, // inputContainerStyle'ı en sona ekle
         ]}
       >
         {leftIcon && <View style={styles.leftIconContainer}>{leftIcon}</View>}
@@ -91,6 +114,7 @@ const CustomInput = ({
             leftIcon && styles.inputWithLeftIcon,
             (rightIcon || showPasswordToggle) && styles.inputWithRightIcon,
             multiline && styles.multilineInput,
+            textStyle, // textStyle prop'unu ekle
           ]}
           placeholder={placeholder}
           placeholderTextColor={Typography.styles.bodyMediumRegular.color}
@@ -165,45 +189,43 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    minHeight: 50,
+    borderRadius: moderateScale(12),
+    paddingHorizontal: moderateScale(16), // Geri eklendi
+    minHeight: verticalScale(44),
   },
 
   input: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: verticalScale(8), // Üstten-alttan 8
   },
 
   inputWithLeftIcon: {
-    paddingLeft: 12,
+    paddingLeft: 0, // Left icon varsa extra padding kaldır
   },
 
   inputWithRightIcon: {
-    paddingRight: 12,
+    paddingRight: 0, // Right icon varsa extra padding kaldır
   },
 
   multilineInput: {
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
     textAlignVertical: "top",
   },
 
   leftIconContainer: {
-    marginRight: 12,
+    marginRight: moderateScale(12),
   },
 
   rightIconContainer: {
-    marginLeft: 12,
-    padding: 8,
+    marginLeft: moderateScale(12),
+    padding: moderateScale(8),
     justifyContent: "center",
     alignItems: "center",
   },
 
-  // eyeIcon stilini kaldırdık - artık gerek yok
-
   errorText: {
-    marginTop: 4,
-    marginLeft: 4,
+    marginTop: verticalScale(4),
+    marginLeft: moderateScale(4),
   },
 });
 

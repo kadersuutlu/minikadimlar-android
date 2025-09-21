@@ -49,6 +49,13 @@ const SignInScreen = () => {
     return password.trim().length > 0;
   };
 
+  const getEmailBorderColor = () => {
+    if (touched.email && !email.trim()) {
+      return "#D03E3E"; // Kırmızı - email boş
+    }
+    return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
+  };
+
   const getPasswordBorderColor = () => {
     if (touched.password && !password.trim()) {
       return "#D03E3E"; // Kırmızı - şifre boş
@@ -130,19 +137,58 @@ const SignInScreen = () => {
             </View>
 
             <View style={styles.formContainer}>
-              <CustomInput
-                label="E-Mail"
-                labelStyle={[Typography.styles.labelMedium]}
-                placeholder="E-Mail Adresinizi Girin"
-                placeholderTextColor={Colors.neutral[300]}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                inputContainerStyle={{
-                  borderColor: Colors.neutral?.[200] || "#CCCCCC", // Email her zaman gri
-                }}
-                required
-              />
+              {/* Email input container */}
+              <View
+                style={[
+                  styles.inputWrapper,
+                  {
+                    marginBottom:
+                      touched.email && !email.trim()
+                        ? verticalScale(4)
+                        : verticalScale(16),
+                  },
+                ]}
+              >
+                <CustomInput
+                  label="E-Mail"
+                  labelStyle={[
+                    Typography.styles.labelMedium,
+                    { marginBottom: verticalScale(8) },
+                  ]}
+                  style={{ marginBottom: verticalScale(4) }}
+                  placeholder="E-Mail Adresinizi Girin"
+                  placeholderTextColor={Colors.neutral[300]}
+                  value={email}
+                  onChangeText={setEmail}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, email: true }))
+                  }
+                  keyboardType="email-address"
+                  inputContainerStyle={{
+                    borderColor: getEmailBorderColor(), // Email için border kontrolü
+                  }}
+                  required
+                />
+
+                {/* Hata mesajı - sadece hata varsa göster */}
+                {touched.email && !email.trim() && (
+                  <View style={styles.emailFooter}>
+                    <Text
+                      style={[
+                        Typography.styles.labelSmallRegular,
+                        {
+                          color: "#D03E3E",
+                          flex: 1,
+                          fontSize: moderateScale(12),
+                          lineHeight: moderateScale(18),
+                        },
+                      ]}
+                    >
+                      Bu e-mail adresi kayıtlı değil.
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               {/* Password input container */}
               <View>
@@ -328,7 +374,21 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(40),
   },
   formContainer: {
-    gap: verticalScale(16),
+    // gap kaldırıldı, her input kendi margin'ını yönetiyor
+  },
+
+  // Input wrapper
+  inputWrapper: {
+    // dinamik margin bottom email wrapper'ında ayarlanıyor
+  },
+
+  // Email footer
+  emailFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: verticalScale(8),
+    minHeight: moderateScale(20),
   },
 
   // Password footer

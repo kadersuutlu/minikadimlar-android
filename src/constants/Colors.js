@@ -30,7 +30,7 @@ export const Colors = {
   // Gradients
   gradients: {
     primary: ["#6781F5", "#54A2FE"], // Gradient/1
-    secondary: ["#457BC0", "#C76374"], // Gradient/2
+    secondary: ["#6481F6", "#EA7589"], // Gradient/2
     whilePressed: ["#54A2FE", "#90C0FF"], // Gradient/WhilePressed
     tertiary: ["#F0F8FF", "#E8F4FD"], // Gradient/3
   },

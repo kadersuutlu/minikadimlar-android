@@ -137,7 +137,8 @@ export const Typography = {
       color: Colors.neutral[0],
     },
     labelMedium: {
-      fontFamily: "Montserrat-Medium", // Düzeltildi
+      fontFamily: "Montserrat-Medium",
+      fontWeight: "500", // Düzeltildi
       fontSize: 14,
       lineHeight: 20,
       letterSpacing: -0.28,
@@ -247,6 +248,42 @@ export const Typography = {
       letterSpacing: -0.2,
       textAlign: "center",
       fontStyle: "normal",
+    },
+    h7Regular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 16,
+      fontWeight: "400",
+      lineHeight: 24,
+      letterSpacing: -0.32,
+      color: "#363F48",
+    },
+
+    h5Semibold: {
+      fontFamily: "Montserrat-SemiBold",
+      fontSize: 20,
+      fontStyle: "normal",
+      fontWeight: "600",
+      lineHeight: 30 /* 150% */,
+      letterSpacing: -0.4,
+      color: Colors.neutral[500],
+    },
+    h6Medium: {
+      fontFamily: "Montserrat-Medium",
+      fontSize: 18,
+      fontStyle: "normal",
+      fontWeight: "500",
+      lineHeight: 28 /* 155.556% */,
+      letterSpacing: -0.36,
+      color: "#464646",
+    },
+    h7Medium: {
+      fontFamily: "Montserrat-Medium",
+      fontSize: 16,
+      fontStyle: "normal",
+      fontWeight: "500",
+      lineHeight: 24 /* 150% */,
+      letterSpacing: -0.32,
+      color: "#D03E3E",
     },
   },
 };

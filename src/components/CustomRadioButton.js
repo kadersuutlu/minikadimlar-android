@@ -1,6 +1,24 @@
-import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Colors } from "../constants/Colors";
+
+import Man from "../../assets/icons/Man.svg";
+import ManWhite from "../../assets/icons/ManWhite.svg";
+import Women from "../../assets/icons/Woman.svg";
+import WomenWhite from "../../assets/icons/WomanWhite.svg";
+
+// Responsive helpers
+const { width, height } = Dimensions.get("window");
+const scale = (size) => (width / 375) * size;
+const verticalScale = (size) => (height / 812) * size;
+const moderateScale = (size, factor = 0.5) =>
+  size + (scale(size) - size) * factor;
 
 const CustomRadioButton = ({
   label,
@@ -16,88 +34,91 @@ const CustomRadioButton = ({
   horizontal = true,
   ...props
 }) => {
-  const getBorderColor = (isSelected) => {
-    if (errorMessage && errorMessage.trim())
-      return Colors.status?.error || "#D03E3E";
-    if (isSelected) return Colors.primary?.[500] || "#457BC0";
-    return Colors.neutral?.[200] || "#CCCCCC";
+  const getGradientColors = (value) => {
+    // Hem eski hem yeni değerleri destekle
+    if (value === "kiz" || value === "female") {
+      return ["#6481F6", "#EA7589"]; // Kız için gradient
+    }
+    if (value === "erkek" || value === "male") {
+      return ["#6781F5", "#54A2FE"]; // Erkek için gradient
+    }
+    return ["#CCCCCC", "#AAAAAA"];
   };
 
-  const getBackgroundColor = (isSelected) => {
-    if (disabled) return Colors.neutral?.[50] || "#F8F9FA";
-    if (isSelected) return Colors.primary?.[500] || "#457BC0";
-    return Colors.background?.primary || "#FFFFFF";
-  };
-
-  const getTextColor = (isSelected) => {
-    if (disabled) return Colors.neutral?.[300] || "#868C91";
-    if (isSelected) return Colors.background?.primary || "#FFFFFF";
-    return Colors.neutral?.[800] || "#1F2937";
+  const getBackgroundColors = (value, isSelected) => {
+    if (!isSelected) return ["#FFFFFF", "#FFFFFF"]; // Seçilmediğinde beyaz
+    // Seçildiğinde aynı gradient'leri kullan
+    return getGradientColors(value);
   };
 
   const handleSelect = (value) => {
-    if (!disabled && onSelect) {
-      onSelect(value);
-    }
+    if (!disabled && onSelect) onSelect(value);
   };
 
   const renderOption = (option, index) => {
     const isSelected = selectedValue === option.value;
-    const gradientColors = getGradientColors(option, isSelected);
 
-    const OptionContainer =
-      isSelected && gradientColors ? LinearGradient : View;
+    // Icon seçimi - hem eski hem yeni değerleri destekle
+    let IconComponent;
+    if (option.value === "kiz" || option.value === "female") {
+      IconComponent = isSelected ? WomenWhite : Women;
+    } else if (option.value === "erkek" || option.value === "male") {
+      IconComponent = isSelected ? ManWhite : Man;
+    } else {
+      IconComponent = null;
+    }
 
-    const containerProps =
-      isSelected && gradientColors
-        ? {
-            colors: gradientColors,
-            start: { x: 0, y: 0 },
-            end: { x: 1, y: 0 },
-            style: [
-              styles.optionContainer,
-              {
-                borderColor: getBorderColor(isSelected),
-              },
-              disabled && styles.disabled,
-              optionStyle,
-            ],
-          }
-        : {
-            style: [
-              styles.optionContainer,
-              {
-                borderColor: getBorderColor(isSelected),
-                backgroundColor: getBackgroundColor(isSelected),
-              },
-              disabled && styles.disabled,
-              optionStyle,
-            ],
-          };
+    // Text rengi
+    const textColor = isSelected ? "#FFFFFF" : Colors.neutral?.[800] || "#333";
 
     return (
       <TouchableOpacity
         key={index}
         onPress={() => handleSelect(option.value)}
-        activeOpacity={0.7}
+        activeOpacity={0.75}
+        style={{ flex: 1 }}
         disabled={disabled}
       >
-        <OptionContainer {...containerProps}>
-          <View style={styles.iconContainer}>
-            <Text style={[styles.icon, { color: getTextColor(isSelected) }]}>
-              {option.icon}
-            </Text>
-          </View>
-          <Text
+        {/* gradient border */}
+        <LinearGradient
+          colors={getGradientColors(option.value)}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.borderWrapper}
+        >
+          {/* inner background */}
+          <LinearGradient
+            colors={getBackgroundColors(option.value, isSelected)}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
             style={[
-              styles.optionText,
-              { color: getTextColor(isSelected) },
-              disabled && styles.disabledText,
+              styles.optionContainer,
+              disabled && styles.disabled,
+              optionStyle,
             ]}
           >
-            {option.label}
-          </Text>
-        </OptionContainer>
+            {/* Icon */}
+            {IconComponent && (
+              <View style={styles.iconContainer}>
+                <IconComponent width={24} height={24} />
+              </View>
+            )}
+
+            {/* Label */}
+            <Text
+              style={[
+                styles.optionText,
+                disabled && styles.disabledText,
+                option.labelStyle,
+                { color: textColor },
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {option.label}
+            </Text>
+          </LinearGradient>
+        </LinearGradient>
       </TouchableOpacity>
     );
   };
@@ -105,7 +126,9 @@ const CustomRadioButton = ({
   return (
     <View style={[styles.container, style]}>
       {label && (
-        <Text style={[styles.label, labelStyle]}>
+        <Text
+          style={[styles.label, labelStyle, { marginBottom: verticalScale(4) }]}
+        >
           {label}
           {required && <Text style={styles.required}> *</Text>}
         </Text>
@@ -126,71 +149,70 @@ const CustomRadioButton = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 0,
-  },
+  container: { marginBottom: 0 },
 
   label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.neutral?.[400] || "#5E656D",
-    marginBottom: 8,
+    fontSize: moderateScale(16),
+    fontWeight: "500",
+    color: Colors.neutral?.[700] || "#333",
+    marginBottom: verticalScale(8),
   },
 
-  required: {
-    color: "#5E656D",
-  },
+  required: { color: Colors.neutral?.[400] || "#999" },
 
   optionsWrapper: {
-    gap: 12,
+    gap: moderateScale(12),
+    flex: 1,
   },
+  horizontal: { flexDirection: "row" },
+  vertical: { flexDirection: "column" },
 
-  horizontal: {
-    flexDirection: "row",
-  },
-
-  vertical: {
-    flexDirection: "column",
+  borderWrapper: {
+    borderRadius: moderateScale(12),
+    padding: 2, // Border kalınlığı
+    marginVertical: verticalScale(4),
   },
 
   optionContainer: {
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 50,
-    flex: 1,
     justifyContent: "center",
+    borderRadius: moderateScale(10), // Biraz daha küçük - border'dan ayırmak için
+    paddingHorizontal: moderateScale(16),
+    paddingVertical: verticalScale(12),
+    flex: 1,
+    position: "relative",
+    backgroundColor: "transparent",
+    minHeight: verticalScale(48), // Daha yüksek
   },
 
   iconContainer: {
-    marginRight: 8,
-  },
-
-  icon: {
-    fontSize: 18,
+    position: "absolute",
+    left: moderateScale(16),
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   optionText: {
-    fontSize: 16,
+    flex: 1,
+    textAlign: "center",
+    fontSize: moderateScale(16),
     fontWeight: "500",
   },
 
-  disabled: {
-    opacity: 0.6,
-  },
+  disabled: { opacity: 0.6 },
 
   disabledText: {
-    color: Colors.neutral?.[300] || "#868C91",
+    color: Colors.neutral?.[400] || "#999",
   },
 
   errorText: {
-    fontSize: 12,
+    fontSize: moderateScale(12),
     color: Colors.status?.error || "#D03E3E",
-    marginTop: 4,
-    marginLeft: 4,
+    marginTop: verticalScale(4),
+    marginLeft: moderateScale(4),
   },
 });
 
