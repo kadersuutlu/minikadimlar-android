@@ -408,26 +408,23 @@ const styles = StyleSheet.create({
   // Overlay
   darkOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.2)",
   },
 
-  // Popup
-  // Popup container'ı sağa kaydır ve yüksekliği azalt
-  // Popup container'ı daha geniş yap
   photoOptionsContainer: {
     position: "absolute",
     top: height / 3.2,
-    right: moderateScale(40),
+    right: moderateScale(30),
     backgroundColor: "white",
     borderWidth: 1,
-    bordrColor: "#D7D9DA",
+    borderColor: "#D7D9DA",
     borderRadius: moderateScale(12),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 6,
-    minWidth: moderateScale(216), // 200'den 260'a artır
+    minWidth: moderateScale(230), // 200'den 260'a artır
     overflow: "hidden",
     zIndex: 30,
   },
@@ -440,7 +437,7 @@ const styles = StyleSheet.create({
     paddingVertical: moderateScale(10), // 12'den 10'a azalt
     paddingHorizontal: moderateScale(18), // 16'dan 18'e artır
     borderBottomWidth: 0.5, // Border'ı ince yap
-    borderBottomColor: "#eee",
+    borderBottomColor: "#D7D9DA",
   },
   lastPhotoOption: {
     borderBottomWidth: 0,

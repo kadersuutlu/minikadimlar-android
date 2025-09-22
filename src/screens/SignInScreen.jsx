@@ -31,27 +31,59 @@ const SignInScreen = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState({});
+  const [emailError, setEmailError] = useState("");
 
   const handleBackPress = () => {
     navigation.goBack();
   };
 
+  // Email validation helper function
+  // Daha katı regex - domain extension en az 2 karakter
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    return emailRegex.test(email);
+  };
+  // Düzeltilmiş email change handler
+  const handleEmailChange = (text) => {
+    setEmail(text);
+
+    // Gerçek zamanlı email validasyonu
+    if (!text.trim()) {
+      setEmailError("");
+    } else if (!isValidEmail(text)) {
+      setEmailError("Bu e-mail adresi kayıtlı değil.");
+    } else {
+      setEmailError("");
+    }
+  };
+
   const handleSubmit = () => {
     if (!password.trim()) {
-      setTouched({ password: true });
+      setTouched((prev) => ({ ...prev, password: true }));
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setTouched((prev) => ({ ...prev, email: true }));
       return;
     }
     console.log("Login:", { email, password });
     navigation.navigate("AddYourFirstBabyScreen");
   };
 
+  // Düzeltilmiş form validation
   const isFormValid = () => {
-    return password.trim().length > 0;
+    return (
+      password.trim().length > 0 &&
+      email.trim().length > 0 &&
+      isValidEmail(email) &&
+      !emailError
+    );
   };
 
+  // Düzeltilmiş border color functions
   const getEmailBorderColor = () => {
-    if (touched.email && !email.trim()) {
-      return "#D03E3E"; // Kırmızı - email boş
+    if (emailError && touched.email) {
+      return "#D03E3E"; // Kırmızı - validation hatası
     }
     return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
   };
@@ -66,8 +98,6 @@ const SignInScreen = () => {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
-      {/* Alt SafeArea - transparan (home indicator için) */}
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
@@ -137,13 +167,13 @@ const SignInScreen = () => {
             </View>
 
             <View style={styles.formContainer}>
-              {/* Email input container */}
+              {/* Email input container - Düzeltilmiş */}
               <View
                 style={[
                   styles.inputWrapper,
                   {
                     marginBottom:
-                      touched.email && !email.trim()
+                      touched.email && emailError
                         ? verticalScale(4)
                         : verticalScale(16),
                   },
@@ -159,19 +189,19 @@ const SignInScreen = () => {
                   placeholder="E-Mail Adresinizi Girin"
                   placeholderTextColor={Colors.neutral[300]}
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={handleEmailChange}
                   onBlur={() =>
                     setTouched((prev) => ({ ...prev, email: true }))
                   }
                   keyboardType="email-address"
                   inputContainerStyle={{
-                    borderColor: getEmailBorderColor(), // Email için border kontrolü
+                    borderColor: getEmailBorderColor(),
                   }}
                   required
                 />
 
-                {/* Hata mesajı - sadece hata varsa göster */}
-                {touched.email && !email.trim() && (
+                {/* Düzeltilmiş hata mesajı koşulu */}
+                {touched.email && emailError && (
                   <View style={styles.emailFooter}>
                     <Text
                       style={[
@@ -184,7 +214,7 @@ const SignInScreen = () => {
                         },
                       ]}
                     >
-                      Bu e-mail adresi kayıtlı değil.
+                      {emailError}
                     </Text>
                   </View>
                 )}
@@ -210,7 +240,7 @@ const SignInScreen = () => {
                   secureTextEntry
                   showPasswordToggle
                   inputContainerStyle={{
-                    borderColor: getPasswordBorderColor(), // Sadece şifre için border kontrolü
+                    borderColor: getPasswordBorderColor(),
                   }}
                 />
 
@@ -240,10 +270,9 @@ const SignInScreen = () => {
                         {
                           color: Colors.neutral[400],
                           fontSize: moderateScale(14),
-
                           fontWeight: "400",
                           textDecorationLine: "underline",
-                          textDecorationColor: Colors.neutral[400], // aynı renk olsun
+                          textDecorationColor: Colors.neutral[400],
                         },
                       ]}
                     >
@@ -315,7 +344,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: "#FFFFFF",
   },
-  // Alt SafeArea - transparan (home indicator)
   bottomSafeArea: {
     flex: 0,
     backgroundColor: "transparent",
@@ -347,21 +375,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: moderateScale(16),
   },
-  backIcon: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-    tintColor: Colors.neutral[500],
-    marginLeft: 0,
-  },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
     marginTop: verticalScale(-30),
-  },
-  logo: {
-    width: moderateScale(width < 360 ? 40 : 60),
-    height: moderateScale(width < 360 ? 70 : 90),
-    resizeMode: "contain",
   },
 
   // Content

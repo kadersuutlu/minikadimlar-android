@@ -60,6 +60,14 @@ const HomeScreen = () => {
       weight: "6,5 kg",
       image: CardBaby,
     },
+    {
+      id: 2,
+      name: "Azra",
+      age: "3 Ay 25 Günlük",
+      height: "54 cm",
+      weight: "6,5 kg",
+      image: CardBaby,
+    },
   ];
   // Yaş formatı için dinamik fonksiyon
   const formatAge = (ageString) => {
@@ -152,13 +160,13 @@ const HomeScreen = () => {
         <View style={styles.babyCardInner}>
           {/* Dekoratif Elementler */}
           <MultyStar
-            width={12}
-            height={12}
+            width={50}
+            height={47}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                top: 16,
+                top: 8,
                 left: 200,
                 opacity: 1,
               },
@@ -166,28 +174,28 @@ const HomeScreen = () => {
           />
 
           <SmallHeart
-            width={8}
-            height={8}
+            width={14}
+            height={14}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
                 top: 20,
-                right: 40,
+                right: 20,
                 opacity: 1,
               },
             ]}
           />
 
           <BigHeart
-            width={10}
-            height={10}
+            width={41}
+            height={37}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                bottom: 30,
-                right: 80,
+                bottom: 20,
+                right: 70,
                 opacity: 1,
               },
             ]}
@@ -648,22 +656,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 16, // Screen 10'a göre daha küçük
+    marginBottom: 16,
     zIndex: 1,
   },
   userSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 0,
   },
   userAvatar: {
     width: 52,
     height: 52,
-    marginLeft: 16,
+    marginLeft: 8,
   },
   userTextContainer: {
     justifyContent: "center",
-    gap: 2, // Daha küçük gap
+    gap: 0,
   },
   greeting: {
     color: Colors.neutral[300],
@@ -840,13 +848,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     gap: 8,
-    marginTop: 8, // Baby card ile dots arası boşluk
+    // 8'den 12'ye artırın
+    position: "relative", // Pozisyonu sabitlemek için
+    zIndex: 2, // Header içinde kalması için
   },
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: "rgba(255, 255, 255, 0.4)",
+    marginTop: -36,
   },
   activeDot: {
     backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -973,22 +984,23 @@ const styles = StyleSheet.create({
     ...Typography.styles.bodyMedium,
     backgroundColor: "#E6E0DE",
     color: "#363F48",
+
     paddingHorizontal: 12,
-    paddingVertical: 16,
+    paddingVertical: 12,
     borderBottomLeftRadius: 24, // Sol alt köşe
     borderBottomRightRadius: 24,
   },
   purpleTextArea: {
-    backgroundColor: "#E3E2FF",
+    backgroundColor: "#ECDCEF",
     paddingHorizontal: 12,
-    paddingVertical: 16,
+    paddingVertical: 12,
     borderBottomLeftRadius: 24, // Sol alt köşe
     borderBottomRightRadius: 24,
   },
   blueTextArea: {
     backgroundColor: "#E0F2FE",
     paddingHorizontal: 12,
-    paddingVertical: 16,
+    paddingVertical: 12,
     borderBottomLeftRadius: 24, // Sol alt köşe
     borderBottomRightRadius: 24,
   },
@@ -1021,10 +1033,9 @@ const styles = StyleSheet.create({
     height: moderateScale(16),
   },
   contentTitle: {
-    fontSize: moderateScale(14),
-    color: "#4A5568",
-    textAlign: "center",
-    fontWeight: "600",
+    ...Typography.styles.bodyMedium,
+    color: "#363F48",
+    textDecorationLine: "none",
   },
 
   // Parent Section Header

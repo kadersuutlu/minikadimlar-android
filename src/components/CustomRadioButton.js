@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
 
   borderWrapper: {
     borderRadius: moderateScale(12),
-    padding: 2, // Border kalınlığı
+    padding: 1.5, // Border kalınlığı
     marginVertical: verticalScale(4),
   },
 

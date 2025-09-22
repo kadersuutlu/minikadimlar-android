@@ -29,16 +29,21 @@ const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
 
   const [email, setEmail] = useState("");
-  const [isEmailValid, setIsEmailValid] = useState(false);
+  // Katı email validation - domain extension kontrolü ile
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    return emailRegex.test(email);
+  };
 
   const handleEmailChange = (text) => {
     setEmail(text);
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    setIsEmailValid(emailRegex.test(text));
+    // Sadece email değerini set ediyoruz, hata mesajı yok
   };
 
   const handleSubmit = async () => {
-    if (!isEmailValid) return;
+    if (!isValidEmail(email)) {
+      return; // Sadece işlemi durdur, hata mesajı gösterme
+    }
 
     try {
       console.log("Şifre sıfırlama e-postası gönderildi:", email);
@@ -50,6 +55,10 @@ const ForgotPasswordScreen = () => {
   };
 
   const handleBackPress = () => navigation.goBack();
+
+  const isFormValid = () => {
+    return email.trim().length > 0 && isValidEmail(email);
+  };
 
   return (
     <View style={styles.container}>
@@ -127,9 +136,9 @@ const ForgotPasswordScreen = () => {
               <View style={styles.buttonWrapper}>
                 <CustomButton
                   title="Link Gönder"
-                  variant={isEmailValid ? "active" : "desible"}
+                  variant={isFormValid() ? "active" : "desible"}
                   onPress={handleSubmit}
-                  disabled={!isEmailValid}
+                  disabled={!isFormValid()}
                   style={{ width: "100%" }}
                   textStyle={[
                     Typography.styles.h5Medium,
@@ -176,21 +185,10 @@ const styles = StyleSheet.create({
     left: moderateScale(16),
     zIndex: 1,
   },
-  backIcon: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-    tintColor: Colors.neutral[500],
-    marginLeft: 0,
-  },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
     marginTop: verticalScale(-30),
-  },
-  logo: {
-    width: moderateScale(width < 360 ? 40 : 60),
-    height: moderateScale(width < 360 ? 70 : 90),
-    resizeMode: "contain",
   },
 
   content: {
@@ -202,6 +200,19 @@ const styles = StyleSheet.create({
   subtitle: { marginBottom: verticalScale(4), lineHeight: moderateScale(20) },
 
   formContainer: { gap: verticalScale(16) },
+  inputWrapper: {
+    // Email input wrapper
+  },
+  errorContainer: {
+    marginTop: verticalScale(8),
+    minHeight: moderateScale(20),
+  },
+  errorText: {
+    ...Typography.styles.labelSmallRegular,
+    color: "#D03E3E",
+    fontSize: moderateScale(12),
+    lineHeight: moderateScale(18),
+  },
   buttonWrapper: { marginTop: verticalScale(24) },
 });
 

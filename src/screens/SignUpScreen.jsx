@@ -42,7 +42,8 @@ const SignUpScreen = () => {
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // Katı email validation - domain extension en az 2 karakter
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
   const formatPhoneNumber = (value) => {
     // Sadece rakamları al
@@ -97,7 +98,11 @@ const SignUpScreen = () => {
     if (field === "password") setPassword(value);
     if (field === "number") setNumber(value);
 
-    if (touched[field]) {
+    // Gerçek zamanlı email validasyonu için
+    if (field === "email" && touched.email) {
+      const error = validateField(field, value);
+      setErrors((prev) => ({ ...prev, [field]: error }));
+    } else if (touched[field]) {
       const error = validateField(field, value);
       setErrors((prev) => ({ ...prev, [field]: error }));
     }
@@ -150,10 +155,32 @@ const SignUpScreen = () => {
   };
 
   const handleSubmit = () => {
+    // Tüm alanları touched olarak işaretle
+    setTouched({
+      name: true,
+      email: true,
+      password: true,
+      number: true,
+    });
+
+    // Tüm hataları kontrol et
+    const nameError = validateField("name", name);
+    const emailError = validateField("email", email);
+    const passwordError = validateField("password", password);
+    const numberError = validateField("number", number);
+
+    setErrors({
+      name: nameError,
+      email: emailError,
+      password: passwordError,
+      number: numberError,
+    });
+
     if (!isFormValid()) {
       alert("Lütfen formdaki hataları düzeltin.");
       return;
     }
+
     console.log("Kayıt verisi:", {
       name,
       email,
@@ -281,7 +308,6 @@ const SignUpScreen = () => {
                 }}
                 style={styles.inputSpacing}
               />
-
               <CustomInput
                 label="Telefon Numarası"
                 placeholder="+90 (5__) ___ __ __"

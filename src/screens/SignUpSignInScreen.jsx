@@ -188,10 +188,10 @@ const styles = StyleSheet.create({
   buttonsContainer: { width: "100%", marginBottom: verticalScale(20) },
   signUpButton: { width: "100%", marginBottom: verticalScale(16) },
   gradientBorderContainer: { width: "100%" },
-  gradientBorder: { borderRadius: moderateScale(24), padding: 0.5 },
+  gradientBorder: { borderRadius: moderateScale(24), padding: 1 },
   innerButton: {
     backgroundColor: "#FFF",
-    borderRadius: moderateScale(23),
+    borderRadius: moderateScale(22),
     paddingVertical: 0,
     justifyContent: "center",
     height: moderateScale(48),
