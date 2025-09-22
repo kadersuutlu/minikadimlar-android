@@ -176,15 +176,13 @@ const AddYourFirstBabyScreen = () => {
 
       if (result.success) {
         console.log("Bebek başarıyla eklendi:", result.baby);
-        alert("Bebek başarıyla eklendi!");
-        navigation.navigate("BabiesScreen");
+
+        navigation.navigate("Main", { screen: "HomeTab" });
       } else {
         console.error("Bebek ekleme hatası:", result.error);
-        alert(result.error || "Bebek eklenirken bir hata oluştu.");
       }
     } catch (error) {
       console.error("Bebek ekleme hatası:", error);
-      alert("Bebek eklenirken beklenmeyen bir hata oluştu.");
     } finally {
       setLoading(false);
     }
@@ -312,7 +310,7 @@ const AddYourFirstBabyScreen = () => {
 
               <View style={styles.buttonContainer}>
                 <CustomButton
-                  title={loading ? "Ekleniyor..." : "Bebeğimi Ekle"}
+                  title="Bebeğimi Ekle"
                   variant={isFormValid() && !loading ? "active" : "desible"}
                   onPress={handleSubmit}
                   disabled={!isFormValid() || loading}
@@ -414,37 +412,43 @@ const styles = StyleSheet.create({
   },
 
   // Popup
+  // Popup container'ı sağa kaydır ve yüksekliği azalt
+  // Popup container'ı daha geniş yap
   photoOptionsContainer: {
     position: "absolute",
-    top: height / 3,
-    alignSelf: "center",
+    top: height / 3.2,
+    right: moderateScale(40),
     backgroundColor: "white",
+    borderWidth: 1,
+    bordrColor: "#D7D9DA",
     borderRadius: moderateScale(12),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 6,
-    minWidth: moderateScale(220),
+    minWidth: moderateScale(216), // 200'den 260'a artır
     overflow: "hidden",
     zIndex: 30,
   },
+
+  // Seçenekler arası boşluğu azalt
   photoOption: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: moderateScale(16),
-    paddingHorizontal: moderateScale(20),
-    borderBottomWidth: 1,
+    paddingVertical: moderateScale(10), // 12'den 10'a azalt
+    paddingHorizontal: moderateScale(18), // 16'dan 18'e artır
+    borderBottomWidth: 0.5, // Border'ı ince yap
     borderBottomColor: "#eee",
   },
   lastPhotoOption: {
     borderBottomWidth: 0,
   },
   photoOptionText: {
-    fontSize: moderateScale(15),
-    color: "#333",
-    fontWeight: "500",
+    ...Typography.styles.bodyMedium,
+    color: "#5E656D",
+    textDecorationLine: "none",
   },
   photoOptionIcon: {
     tintColor: "#666",

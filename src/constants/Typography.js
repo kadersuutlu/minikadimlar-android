@@ -127,6 +127,9 @@ export const Typography = {
     caption: {
       fontFamily: "Montserrat-Regular",
       fontSize: 12,
+      fontStyle: "normal",
+      fontWeight: "400",
+      letterSpacing: -0.24,
       lineHeight: 16,
       color: Colors.neutral[500],
     },
@@ -231,7 +234,7 @@ export const Typography = {
     },
     h7Bold: {
       color: "#3C3C3C",
-      fontFamily: "Montserrat", // React Native'de font weight ayrı dosya olarak
+      fontFamily: "Montserrat-Bold", // React Native'de font weight ayrı dosya olarak
       fontSize: 16,
       fontWeight: "700",
       lineHeight: 24, // 150%
@@ -284,6 +287,43 @@ export const Typography = {
       lineHeight: 24 /* 150% */,
       letterSpacing: -0.32,
       color: "#D03E3E",
+    },
+    labelSmallMedium: {
+      /* Label Small/Medium */
+      fontFamily: "Montserrat-Medium",
+      fontSize: 12,
+      fontStyle: "normal",
+      fontWeight: "500",
+      lineHeight: 16 /* 133.333% */,
+      letterSpacing: -0.24,
+    },
+    labelXSmallRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 10,
+      fontStyle: "normal",
+      fontWeight: "400",
+      lineHeight: 14 /* 140% */,
+      letterSpacing: -0.2,
+      color: "#D7D9DA",
+    },
+    bodySmallSemibold: {
+      fontFamily: "Montserrat-SemiBold",
+      fontSize: 12,
+      fontStyle: "normal",
+      fontWeight: "600",
+      lineHeight: 16,
+      letterSpacing: -0.24,
+      color: "#20262B",
+    },
+
+    bodySmallRegular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 12,
+      fontStyle: "normal",
+      fontWeight: "400",
+      lineHeight: 16 /* 133.333% */,
+      letterSpacing: -0.24,
+      color: "#464646",
     },
   },
 };

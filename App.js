@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, View, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Font from "expo-font";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider } from "./src/contex/AuthContext";
 
 // Screens
@@ -24,7 +25,62 @@ import BabiesScreen from "./src/screens/BabiesScreen";
 import ReadingListScreen from "./src/screens/ReadingListScreen";
 import ChangePasswordScreen from "./src/screens/ChangePasswordScreen";
 
+// Components
+import TabBar from "./src/components/TabBar";
+
 const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+
+// Calendar Screen (geçici - sonra ayrı dosya yapabilirsin)
+function CalendarScreen() {
+  return (
+    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <Text>Takvim Sayfası</Text>
+    </View>
+  );
+}
+
+// Tab Navigator Component
+function TabNavigator() {
+  return (
+    <Tab.Navigator
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+      }}
+      initialRouteName="HomeTab"
+    >
+      <Tab.Screen
+        name="HomeTab"
+        component={HomeScreen}
+        options={{
+          tabBarLabel: "Ana Sayfa",
+        }}
+      />
+      <Tab.Screen
+        name="BabyTab"
+        component={BabiesScreen}
+        options={{
+          tabBarLabel: "Bebeğim",
+        }}
+      />
+      <Tab.Screen
+        name="SavedTab"
+        component={ReadingListScreen}
+        options={{
+          tabBarLabel: "İçerikler",
+        }}
+      />
+      <Tab.Screen
+        name="CalendarTab"
+        component={CalendarScreen}
+        options={{
+          tabBarLabel: "Takvim",
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -73,11 +129,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        {/* StatusBar tüm ekranlarda transparan ve dark-content */}
         <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Profile"
+            initialRouteName="Onboarding"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,
@@ -105,11 +160,13 @@ export default function App() {
               name="AddYourFirstBabyScreen"
               component={AddYourFirstBabyScreen}
             />
-            {/* <Stack.Screen name="Home" component={HomeScreen} /> */}
+
+            {/* Ana tab navigator */}
+            <Stack.Screen name="Main" component={TabNavigator} />
+
+            {/* Stack-only sayfalar (tabbar olmadan) */}
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
-            <Stack.Screen name="Babies" component={BabiesScreen} />
-            <Stack.Screen name="ReadingList" component={ReadingListScreen} />
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}
