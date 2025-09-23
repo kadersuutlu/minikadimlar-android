@@ -84,15 +84,6 @@ const styles = StyleSheet.create({
   },
   img: {
     resizeMode: "contain",
-    // Shadow efekti ekleyelim
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: moderateScale(2),
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: moderateScale(4),
-    elevation: 3, // Android için
   },
 });
 

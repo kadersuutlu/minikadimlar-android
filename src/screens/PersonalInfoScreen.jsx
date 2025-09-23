@@ -42,7 +42,7 @@ const PersonalInfoScreen = () => {
     if (user) {
       setName(user.name || "");
       setEmail(user.email || "");
-      setNumber(user.phone || "+90");
+      setNumber(user.phone || "+90"); // Boşsa +90 default
     }
   }, [user]);
 
@@ -81,8 +81,8 @@ const PersonalInfoScreen = () => {
 
   const isFormValid = () => {
     return name.trim() && email.trim() && emailRegex.test(email);
+    // telefon kontrol edilmiyor
   };
-
   const handleSubmit = async () => {
     if (!isFormValid()) {
       alert("Lütfen formdaki hataları düzeltin.");
@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderRadius: 23.5, // Ana border'dan 0.5px daha az
     margin: 0,
-    borderWidth: 0,
+    borderTopWidth: 2,
+    borderBottomWidth: 1,
   },
 });

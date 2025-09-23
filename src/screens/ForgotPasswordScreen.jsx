@@ -12,6 +12,7 @@ import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
 import { Colors } from "../constants/Colors";
@@ -29,22 +30,92 @@ const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
 
   const [email, setEmail] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [emailError, setEmailError] = useState("");
+
   // Katı email validation - domain extension kontrolü ile
   const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
     return emailRegex.test(email);
+  };
+
+  // Email kayıtlı mı kontrol et
+  const checkEmailExists = async (email) => {
+    try {
+      const userData = await AsyncStorage.getItem("userData");
+      if (userData) {
+        const user = JSON.parse(userData);
+        return user.email.toLowerCase() === email.toLowerCase();
+      }
+      return false;
+    } catch (error) {
+      console.error("Error checking email:", error);
+      return false;
+    }
   };
 
   const handleEmailChange = (text) => {
     setEmail(text);
-    // Sadece email değerini set ediyoruz, hata mesajı yok
+
+    // Real-time validation
+    if (touched) {
+      if (!text.trim()) {
+        setEmailError("");
+      } else if (!isValidEmail(text)) {
+        setEmailError("Bu e-mail adresi kayıtlı değil.");
+      } else {
+        setEmailError("");
+      }
+    }
+  };
+
+  const handleEmailBlur = async () => {
+    setTouched(true);
+
+    if (!email.trim()) {
+      setEmailError("");
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      return;
+    }
+
+    // Email format doğruysa, kayıtlı olup olmadığını kontrol et
+    const emailExists = await checkEmailExists(email);
+    if (!emailExists) {
+      setEmailError("Bu e-mail adresi kayıtlı değil.");
+    } else {
+      setEmailError("");
+    }
   };
 
   const handleSubmit = async () => {
-    if (!isValidEmail(email)) {
-      return; // Sadece işlemi durdur, hata mesajı gösterme
+    if (!touched) {
+      setTouched(true);
     }
 
+    // Email boşsa
+    if (!email.trim()) {
+      setEmailError("");
+      return;
+    }
+
+    // Email format hatalıysa
+    if (!isValidEmail(email)) {
+      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      return;
+    }
+
+    // Email kayıtlı değilse
+    const emailExists = await checkEmailExists(email);
+    if (!emailExists) {
+      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      return;
+    }
+
+    // Her şey uygunsa devam et
     try {
       console.log("Şifre sıfırlama e-postası gönderildi:", email);
       navigation.navigate("EmailSentSuccessMessage");
@@ -57,7 +128,15 @@ const ForgotPasswordScreen = () => {
   const handleBackPress = () => navigation.goBack();
 
   const isFormValid = () => {
-    return email.trim().length > 0 && isValidEmail(email);
+    return email.trim().length > 0 && isValidEmail(email) && !emailError;
+  };
+
+  // Border color helper
+  const getEmailBorderColor = () => {
+    if (touched && emailError) {
+      return "#D03E3E"; // Kırmızı - hata varsa
+    }
+    return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
   };
 
   return (
@@ -117,21 +196,31 @@ const ForgotPasswordScreen = () => {
 
             {/* Form */}
             <View style={styles.formContainer}>
-              <CustomInput
-                label="E-Mail"
-                labelStyle={[
-                  Typography.styles.labelMedium,
-                  { marginBottom: verticalScale(8) },
-                ]}
-                placeholder="E-Mail Adresinizi Girin"
-                placeholderTextColor="#868C91"
-                value={email}
-                onChangeText={handleEmailChange}
-                keyboardType="email-address"
-                inputContainerStyle={{
-                  borderColor: Colors.neutral?.[200] || "#CCCCCC",
-                }}
-              />
+              <View style={styles.inputWrapper}>
+                <CustomInput
+                  label="E-Mail"
+                  labelStyle={[
+                    Typography.styles.labelMedium,
+                    { marginBottom: verticalScale(8) },
+                  ]}
+                  placeholder="E-Mail Adresinizi Girin"
+                  placeholderTextColor="#868C91"
+                  value={email}
+                  onChangeText={handleEmailChange}
+                  onBlur={handleEmailBlur}
+                  keyboardType="email-address"
+                  inputContainerStyle={{
+                    borderColor: getEmailBorderColor(),
+                  }}
+                />
+
+                {/* Error message */}
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>
+                    {touched && emailError ? emailError : " "}
+                  </Text>
+                </View>
+              </View>
 
               <View style={styles.buttonWrapper}>
                 <CustomButton

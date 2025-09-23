@@ -362,13 +362,12 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: moderateScale(120),
+    marginTop: 170,
     gap: moderateScale(12),
   },
   linkText: {
     ...Typography.styles.bodyMediumRegular,
     color: Colors.neutral?.[500] || "#666",
-    fontSize: moderateScale(14),
   },
   // Modal Styles
   modalOverlay: {

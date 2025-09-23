@@ -124,6 +124,10 @@ export const AuthProvider = ({ children }) => {
 
   const checkAuthStatus = async () => {
     try {
+      // Geçici cache temizleme
+      // await AsyncStorage.removeItem("babiesData");
+      // console.log("Cache temizlendi");
+
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
       const userToken = await AsyncStorage.getItem("userToken");
@@ -137,12 +141,17 @@ export const AuthProvider = ({ children }) => {
           payload: user,
         });
 
-        // Babies data varsa yükle
+        // Babies data varsa yükle, yoksa boş array
         if (babiesData) {
           const babies = JSON.parse(babiesData);
           dispatch({
             type: AUTH_ACTIONS.SET_BABIES,
             payload: babies,
+          });
+        } else {
+          dispatch({
+            type: AUTH_ACTIONS.SET_BABIES,
+            payload: [],
           });
         }
       } else {
@@ -172,7 +181,7 @@ export const AuthProvider = ({ children }) => {
         id: Date.now().toString(),
         name: userData.name,
         email: userData.email,
-        phone: userData.phone,
+        phone: userData.phone || "", // Telefon yoksa boş string
         createdAt: new Date().toISOString(),
       };
 
@@ -196,26 +205,46 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Kayıt başarısız" };
     }
   };
-
-  // Login function
+  //login function
   const login = async (email, password) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-
-      // Simulated API call
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // Mock validation
-      if (email && password.length >= 6) {
+      if (email.trim() && password.trim()) {
+        // Önce AsyncStorage'da bu email ile kayıtlı kullanıcı var mı kontrol et
+        try {
+          const existingUserData = await AsyncStorage.getItem("userData");
+          if (existingUserData) {
+            const existingUser = JSON.parse(existingUserData);
+
+            // Eğer aynı email ile kayıtlı kullanıcı varsa onu kullan
+            if (existingUser.email === email) {
+              const mockToken = "mock_token_" + Date.now();
+              await AsyncStorage.setItem("userToken", mockToken);
+
+              dispatch({
+                type: AUTH_ACTIONS.LOGIN_SUCCESS,
+                payload: { user: existingUser, token: mockToken },
+              });
+
+              return { success: true, user: existingUser };
+            }
+          }
+        } catch (storageError) {
+          console.log("Storage okuma hatası:", storageError);
+        }
+
+        // Eğer kayıtlı kullanıcı yoksa varsayılan kullanıcı oluştur
         const mockUser = {
           id: "user_123",
-          name: "Test User",
+          name: "Yeni Kullanıcı",
           email: email,
+          phone: "", // ✅ Boş string - telefon yok
           createdAt: new Date().toISOString(),
         };
 
         const mockToken = "mock_token_" + Date.now();
-
         await AsyncStorage.setItem("userToken", mockToken);
         await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
 
@@ -228,9 +257,9 @@ export const AuthProvider = ({ children }) => {
       } else {
         dispatch({
           type: AUTH_ACTIONS.LOGIN_FAILURE,
-          payload: "Geçersiz email veya şifre",
+          payload: "Email ve şifre boş bırakılamaz",
         });
-        return { success: false, error: "Geçersiz bilgiler" };
+        return { success: false, error: "Email ve şifre gerekli" };
       }
     } catch (error) {
       dispatch({
@@ -240,7 +269,6 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Giriş başarısız" };
     }
   };
-
   // Logout function
   const logout = async () => {
     try {
@@ -319,39 +347,25 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Baby functions
+  // AuthContext.js - fetchBabies düzeltilmiş versiyon
   const fetchBabies = async () => {
     try {
-      // Mock data for testing - Gerçek API ile değiştirin
-      const mockBabies = [
-        {
-          id: "baby_1",
-          name: "Azra",
-          birthDate: "2024-06-20",
-          gender: "female",
-          photo: "https://via.placeholder.com/60",
-          parentId: state.user?.id,
-          createdAt: "2024-01-15T10:00:00Z",
-        },
-        {
-          id: "baby_2",
-          name: "Kaan",
-          birthDate: "2023-03-15",
-          gender: "male",
-          photo: "https://via.placeholder.com/60",
-          parentId: state.user?.id,
-          createdAt: "2024-01-15T10:00:00Z",
-        },
-      ];
+      // Önce AsyncStorage'dan gerçek veriyi oku
+      const babiesData = await AsyncStorage.getItem("babiesData");
 
-      // AsyncStorage'a kaydet
-      await AsyncStorage.setItem("babiesData", JSON.stringify(mockBabies));
-
-      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: mockBabies });
+      if (babiesData) {
+        // AsyncStorage'da bebek verisi varsa onu kullan
+        const babies = JSON.parse(babiesData);
+        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
+      } else {
+        // Hiç veri yoksa boş array döndür
+        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      }
     } catch (error) {
       console.error("Fetch babies error:", error);
+      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
     }
   };
-
   const addBaby = async (babyData) => {
     try {
       // Mock baby creation

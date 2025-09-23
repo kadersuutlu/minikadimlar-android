@@ -191,7 +191,6 @@ const AddYourFirstBabyScreen = () => {
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
 
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FCEDF0" : "transparent"}
@@ -205,6 +204,7 @@ const AddYourFirstBabyScreen = () => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
+        <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
         <ScrollView
           style={styles.scrollContainer}
           contentContainerStyle={styles.scrollContent}
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 6,
-    minWidth: moderateScale(230), // 200'den 260'a artır
+    minWidth: moderateScale(225), // 200'den 260'a artır
     overflow: "hidden",
     zIndex: 30,
   },

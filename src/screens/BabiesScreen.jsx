@@ -20,13 +20,14 @@ import Notification from "../../assets/icons/Notification.svg";
 import CustomButton from "../components/CustomButton";
 import { useAuth } from "../contex/AuthContext";
 import Edit from "../../assets/icons/Edit.svg";
-import Babies1 from "../../assets/icons/Babies1.svg";
-import Babies2 from "../../assets/icons/Babies2.svg";
+
 import Cloud1 from "../../assets/icons/Vector.svg";
 import Cloud2 from "../../assets/icons/Vector-1.svg";
 import Cloud3 from "../../assets/icons/Vector-2.svg";
 import Cloud4 from "../../assets/icons/Vector-3.svg";
 import Cloud5 from "../../assets/icons/Vector-4.svg";
+import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
+import { useFocusEffect } from "@react-navigation/native";
 
 // Responsive helper functions
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
@@ -44,6 +45,12 @@ const BabiesScreen = () => {
   useEffect(() => {
     loadBabies();
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadBabies();
+    }, [])
+  );
 
   const loadBabies = async () => {
     setLoading(true);
@@ -67,13 +74,48 @@ const BabiesScreen = () => {
     const months = Math.floor((diffDays % 365) / 30);
     const days = diffDays % 30;
 
+    return { years, months, days };
+  };
+
+  const renderAge = (ageData) => {
+    const { years, months, days } = ageData;
+    const elements = [];
+
     if (years > 0) {
-      return `${years} Yıl ${months} Ay ${days} Günlük`;
-    } else if (months > 0) {
-      return `${months} Ay ${days} Günlük`;
-    } else {
-      return `${days} Günlük`;
+      elements.push(
+        <Text key="years-num" style={styles.ageNumber}>
+          {years}
+        </Text>,
+        <Text key="years-unit" style={styles.ageUnit}>
+          {" "}
+          Yıl{" "}
+        </Text>
+      );
     }
+
+    if (years > 0 || months > 0) {
+      elements.push(
+        <Text key="months-num" style={styles.ageNumber}>
+          {months}
+        </Text>,
+        <Text key="months-unit" style={styles.ageUnit}>
+          {" "}
+          Ay{" "}
+        </Text>
+      );
+    }
+
+    elements.push(
+      <Text key="days-num" style={styles.ageNumber}>
+        {days}
+      </Text>,
+      <Text key="days-unit" style={styles.ageUnit}>
+        {" "}
+        Günlük
+      </Text>
+    );
+
+    return elements;
   };
 
   const handleEditBaby = (baby) => {
@@ -86,20 +128,25 @@ const BabiesScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
+  // renderBabyItem'da değişiklik
   const renderBabyItem = ({ item, index }) => (
     <View style={styles.babyItem}>
       <View style={styles.babyInfo}>
-        <Image
-          source={{ uri: item.photo || "https://via.placeholder.com/60" }}
-          style={styles.babyPhoto}
-        />
+        {/* ✅ Fotoğraf kontrolü */}
+        {item.photo && item.photo !== "" ? (
+          <Image source={{ uri: item.photo }} style={styles.babyPhoto} />
+        ) : (
+          <View style={styles.babyPhotoContainer}>
+            <DefaultBabyProfil width={60} height={60} />
+          </View>
+        )}
         <View style={styles.babyDetails}>
-          <Text style={[Typography.styles.h6Medium, styles.babyName]}>
+          <Text style={[Typography.styles.h6SemiBold, styles.babyName]}>
             {item.name}
           </Text>
-          <Text style={[Typography.styles.bodyMediumRegular, styles.babyAge]}>
-            {calculateAge(item.birthDate)}
-          </Text>
+          <View style={styles.ageContainer}>
+            {renderAge(calculateAge(item.birthDate))}
+          </View>
         </View>
       </View>
       <TouchableOpacity
@@ -131,39 +178,13 @@ const BabiesScreen = () => {
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
-        {/* Bulut SVG'leri - Arka planda dekoratif */}
+        {/* Bulut SVG'leri - Resimdeki konumlara göre düzenlendi */}
         <View style={styles.cloudsContainer}>
-          <Cloud1
-            width={moderateScale(80)}
-            height={moderateScale(50)}
-            style={styles.cloud1}
-            stroke="red"
-            fill="none"
-          />
-          <Cloud2
-            width={moderateScale(60)}
-            height={moderateScale(40)}
-            style={styles.cloud2}
-            fill="green"
-          />
-          <Cloud3
-            width={moderateScale(70)}
-            height={moderateScale(45)}
-            style={styles.cloud3}
-            fill="yellow"
-          />
-          <Cloud4
-            width={moderateScale(55)}
-            height={moderateScale(35)}
-            style={styles.cloud4}
-            fill="blue"
-          />
-          <Cloud5
-            width={moderateScale(65)}
-            height={moderateScale(42)}
-            style={styles.cloud5}
-            fill="purple"
-          />
+          <Cloud1 width={220} height={140} style={styles.cloud1} />
+          <Cloud2 width={220} height={140} style={styles.cloud2} />
+          <Cloud3 width={220} height={140} style={styles.cloud3} />
+          <Cloud4 width={220} height={140} style={styles.cloud4} />
+          <Cloud5 width={220} height={140} style={styles.cloud5} />
         </View>
 
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -239,47 +260,42 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
-  // Bulut stilleri
+  // Bulut stilleri - Resimdeki konumlara göre güncellendi (5 bulut)
   cloudsContainer: {
     position: "absolute",
     width: "100%",
     height: "100%",
-    zIndex: 1, // arkada kaybolmasın diye artırıldı
+    zIndex: 1,
   },
   cloud1: {
     position: "absolute",
-    top: moderateScale(10),
-    right: moderateScale(20),
-    opacity: 1,
-    transform: [{ rotate: "15deg" }],
+    top: moderateScale(-20),
+    left: moderateScale(-80),
+    opacity: 0.7,
   },
   cloud2: {
     position: "absolute",
-    top: moderateScale(35),
-    left: moderateScale(15),
-    opacity: 1,
-    transform: [{ rotate: "-10deg" }],
+    top: moderateScale(-5),
+    left: moderateScale(40),
+    opacity: 0.8,
   },
   cloud3: {
     position: "absolute",
-    top: moderateScale(5),
-    left: moderateScale(100),
-    opacity: 1,
-    transform: [{ rotate: "25deg" }],
+    top: moderateScale(-15),
+    left: moderateScale(140),
+    opacity: 0.9,
   },
   cloud4: {
     position: "absolute",
-    top: moderateScale(50),
-    right: moderateScale(80),
-    opacity: 1,
-    transform: [{ rotate: "-20deg" }],
+    top: moderateScale(-25),
+    right: moderateScale(-30),
+    opacity: 0.6,
   },
   cloud5: {
     position: "absolute",
-    top: moderateScale(25),
-    left: moderateScale(200),
-    opacity: 1,
-    transform: [{ rotate: "8deg" }],
+    top: moderateScale(-10),
+    right: moderateScale(70),
+    opacity: 0.75,
   },
   safeArea: {
     flex: 1,
@@ -337,6 +353,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
   },
+  babyPhotoContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#F0F0F0",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 16,
+  },
   babyPhoto: {
     width: 60,
     height: 60,
@@ -347,11 +372,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyName: {
-    color: "#2B323A",
+    color: "#595858",
     marginBottom: 4,
   },
   babyAge: {
     color: "#5E656D",
+  },
+  ageContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+  },
+  ageNumber: {
+    ...Typography.styles.h7SemiBold,
+    color: "#606060",
+  },
+  ageUnit: {
+    color: "#606060",
+    ...Typography.styles.bodyMedium,
+    textDecorationLine: "none",
   },
   editButton: {
     padding: 8,

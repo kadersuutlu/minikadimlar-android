@@ -132,11 +132,10 @@ export default function App() {
         <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Onboarding"
+            initialRouteName="Main"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,
-              animation: "slide_from_bottom",
               animationDuration: 800,
             }}
           >
@@ -167,6 +166,7 @@ export default function App() {
             {/* Stack-only sayfalar (tabbar olmadan) */}
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
+            <Stack.Screen name="Babies" component={BabiesScreen} />
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}

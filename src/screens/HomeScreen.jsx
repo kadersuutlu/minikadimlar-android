@@ -16,30 +16,34 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Typography } from "../constants/Typography";
 import { Colors } from "../constants/Colors";
+import BabyModal from "./BabyModal";
 
 // PNG/SVG Icons
 import Profil from "../../assets/icons/Profil.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import NotificationEmpty from "../../assets/icons/NotificationEmpty.svg";
-import CardBaby from "../../assets/icons/CardBaby.svg";
+
 import Story1 from "../../assets/icons/Story1.png";
 import Story2 from "../../assets/icons/Story2.png";
-import Story3 from "../../assets/icons/Story3.png"; // Çocuk Hikayeleri için
+import Story3 from "../../assets/icons/Story3.png";
 import FluentEmoji from "../../assets/icons/FluentEmoji.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Discount from "../../assets/icons/Discount.png";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
 import BookmarksEmpty from "../../assets/icons/BookmarksEmpty.svg";
-import Img1 from "../../assets/icons/Img1.png"; // İlk Banyo
-import Img2 from "../../assets/icons/Img2.png"; // Bebek Bakımı
-import Img3 from "../../assets/icons/Img3.png"; // Uyku Rutini
-import Img4 from "../../assets/icons/Img4.png"; // Banyoyu Sevdirme
-import Img5 from "../../assets/icons/Img5.png"; // Emzirme Hakkında
+import Img1 from "../../assets/icons/Img1.png";
+import Img2 from "../../assets/icons/Img2.png";
+import Img3 from "../../assets/icons/Img3.png";
+import Img4 from "../../assets/icons/Img4.png";
+import Img5 from "../../assets/icons/Img5.png";
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
 import BigHeart from "../../assets/icons/BigHeart.svg";
 import HomeRectangle from "../../assets/icons/HomeRectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
+import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
+import { useAuth } from "../contex/AuthContext";
+import { useFocusEffect } from "@react-navigation/native";
 
 // Responsive helpers
 const { width, height } = Dimensions.get("window");
@@ -49,45 +53,81 @@ const moderateScale = (size, factor = 0.5) =>
   size + (scale(size) - size) * factor;
 
 const HomeScreen = () => {
+  // ✅ TÜM HOOK'LARI COMPONENT'İN EN ÜSTÜNDE TANIMLAYIN
   const navigation = useNavigation();
-  // Bebek verilerini burada tanımlayın - API'den gelecek
-  const babies = [
-    {
-      id: 1,
-      name: "Azra",
-      age: "3 Ay 25 Günlük",
-      height: "54 cm",
-      weight: "6,5 kg",
-      image: CardBaby,
-    },
-    {
-      id: 2,
-      name: "Azra",
-      age: "3 Ay 25 Günlük",
-      height: "54 cm",
-      weight: "6,5 kg",
-      image: CardBaby,
-    },
-  ];
-  // Yaş formatı için dinamik fonksiyon
-  const formatAge = (ageString) => {
-    const words = ageString.split(" ");
+  const { babies, user, fetchBabies } = useAuth();
 
-    return words.map((word, index) => {
-      // Sayı kontrolü (virgüllü sayılar da dahil: 6,5)
-      const isNumber = /^[\d,\.]+$/.test(word);
+  // ✅ Tüm useState hook'ları
+  const [showBabyModal, setShowBabyModal] = React.useState(false);
+  const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
+  const [bookmarks, setBookmarks] = React.useState({
+    story1: true,
+    story2: false,
+    story3: false,
+    img1: true,
+    img2: false,
+    img3: false,
+    img4: false,
+    img5: false,
+  });
 
-      return (
-        <Text key={index} style={isNumber ? styles.ageNumber : styles.ageText}>
-          {word}
-          {index < words.length - 1 ? " " : ""}
-        </Text>
-      );
-    });
-  };
+  // ✅ useFocusEffect - koşulsuz çalışmalı
+  useFocusEffect(
+    React.useCallback(() => {
+      if (user) {
+        fetchBabies();
+      }
+    }, [user, fetchBabies]) // ✅ Dependencies'i ekleyin
+  );
 
-  // Boy-kilo formatı için dinamik fonksiyon
-  const formatMeasurement = (measurementString) => {
+  // ✅ useEffect'ler - koşulsuz çalışmalı
+  React.useEffect(() => {
+    if (babies.length > 0) {
+      // Eğer current index geçerli değilse, son bebeği göster
+      if (currentBabyIndex >= babies.length) {
+        setCurrentBabyIndex(babies.length - 1);
+      }
+    } else {
+      setCurrentBabyIndex(0);
+    }
+  }, [babies.length]); // ✅ Sadece babies.length'e bağlı
+
+  // ✅ FUNCTİON'LARI HOOK'LARDAN SONRA TANIMLAYIN
+  const calculateAge = React.useCallback((birthDate) => {
+    if (!birthDate) return "Yaş bilinmiyor";
+
+    const birth = new Date(birthDate);
+    const now = new Date();
+
+    let years = now.getFullYear() - birth.getFullYear();
+    let months = now.getMonth() - birth.getMonth();
+    let days = now.getDate() - birth.getDate();
+
+    if (days < 0) {
+      months--;
+      const daysInPreviousMonth = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        0
+      ).getDate();
+      days += daysInPreviousMonth;
+    }
+
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    if (years > 0) {
+      return `${years} Yıl ${months} Ay ${days} Günlük`;
+    } else if (months > 0) {
+      return `${months} Ay ${days} Günlük`;
+    } else {
+      return `${days} Günlük`;
+    }
+  }, []);
+
+  const formatMeasurement = React.useCallback((measurementString) => {
     const words = measurementString.split(" ");
 
     return words.map((word, index) => {
@@ -96,39 +136,43 @@ const HomeScreen = () => {
       return (
         <Text
           key={index}
-          style={isNumber ? styles.measurementNumber : styles.measurementText} // ✅ Doğru stil isimleri
+          style={isNumber ? styles.measurementNumber : styles.measurementText}
         >
           {word}
           {index < words.length - 1 ? " " : ""}
         </Text>
       );
     });
-  };
-  const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
+  }, []);
 
-  // Bookmark state'leri
-  const [bookmarks, setBookmarks] = React.useState({
-    story1: true, // Kırmızı Başlıklı Kız başta kayıtlı
-    story2: false, // Rapunzel başta kayıtsız
-    story3: false, // Çocuk Hikayeleri başta kayıtsız
-    img1: true, // İlk Banyo başta kayıtlı
-    img2: false, // Bebek Bakımı başta kayıtsız
-    img3: false, // Uyku Rutini başta kayıtsız
-    img4: false, // Banyoyu Sevdirme başta kayıtsız
-    img5: false, // Emzirme Hakkında başta kayıtsız
-  });
+  const formatAge = React.useCallback((ageString) => {
+    const words = ageString.split(" ");
 
-  const toggleBookmark = (itemId) => {
+    return words.map((word, index) => {
+      const isNumber = /^[\d,\.]+$/.test(word);
+      return (
+        <Text key={index} style={isNumber ? styles.ageNumber : styles.ageText}>
+          {word}
+          {index < words.length - 1 ? " " : ""}
+        </Text>
+      );
+    });
+  }, []);
+
+  const toggleBookmark = React.useCallback((itemId) => {
     setBookmarks((prev) => ({
       ...prev,
       [itemId]: !prev[itemId],
     }));
-  };
+  }, []);
 
-  const renderBabyCard = () => {
+  const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
       return (
-        <TouchableOpacity style={styles.addBabyCard}>
+        <TouchableOpacity
+          style={styles.addBabyCard}
+          onPress={() => setShowBabyModal(true)}
+        >
           <View style={styles.addBabyContent}>
             <View style={styles.addBabyAvatar}>
               <Text style={styles.addBabyIcon}>👶</Text>
@@ -140,14 +184,24 @@ const HomeScreen = () => {
               </Text>
             </View>
           </View>
-          <View style={styles.addButton}>
-            <BabyCardButton width={32} height={32} />
-          </View>
         </TouchableOpacity>
       );
     }
 
-    const currentBaby = babies[currentBabyIndex];
+    // ✅ Güvenli index kontrolü
+    const safeIndex = Math.min(
+      Math.max(0, currentBabyIndex),
+      babies.length - 1
+    );
+    const currentBaby = babies[safeIndex];
+
+    if (!currentBaby) {
+      return (
+        <View style={styles.babyCard}>
+          <Text style={styles.babyName}>Bebek bilgisi yükleniyor...</Text>
+        </View>
+      );
+    }
 
     return (
       <LinearGradient
@@ -203,48 +257,86 @@ const HomeScreen = () => {
 
           <View style={styles.babyInfo}>
             <View style={styles.babyAvatar}>
-              <CardBaby width={60} height={60} style={styles.babyImage} />
+              {currentBaby.photo ? (
+                <Image
+                  source={{ uri: currentBaby.photo }}
+                  style={styles.babyImage}
+                />
+              ) : (
+                <DefaultBabyProfil
+                  width={60}
+                  height={60}
+                  style={styles.babyImage}
+                />
+              )}
             </View>
             <View style={styles.babyDetails}>
-              <View style={styles.babyNameContainer}>
-                <Text style={styles.babyName}>{currentBaby.name}</Text>
-              </View>
-              <Text style={styles.babyAge}>{formatAge(currentBaby.age)}</Text>
-              <View style={styles.babyStats}>
-                <Text style={styles.statContainer}>
-                  <Text style={styles.statLabel}>Boy: </Text>
-                  {formatMeasurement(currentBaby.height)}
-                </Text>
-                <Text style={styles.statContainer}>
-                  <Text style={styles.statLabel}>Kilo: </Text>
-                  {formatMeasurement(currentBaby.weight)}
-                </Text>
-              </View>
+              <Text style={styles.babyName}>{currentBaby.name}</Text>
+              <Text style={styles.babyAge}>
+                {formatAge(calculateAge(currentBaby.birthDate))}
+              </Text>
+              {(currentBaby.height || currentBaby.weight) && (
+                <View style={styles.babyStats}>
+                  {currentBaby.height && (
+                    <Text style={styles.statContainer}>
+                      <Text style={styles.statLabel}>Boy: </Text>
+                      {formatMeasurement(currentBaby.height)}
+                    </Text>
+                  )}
+                  {currentBaby.weight && (
+                    <Text style={styles.statContainer}>
+                      <Text style={styles.statLabel}>Kilo: </Text>
+                      {formatMeasurement(currentBaby.weight)}
+                    </Text>
+                  )}
+                </View>
+              )}
             </View>
           </View>
-          <TouchableOpacity style={styles.addButton}>
+
+          <TouchableOpacity
+            style={styles.babyCardButton}
+            onPress={() => setShowBabyModal(true)}
+            activeOpacity={0.8}
+          >
             <BabyCardButton width={32} height={32} />
           </TouchableOpacity>
         </View>
       </LinearGradient>
     );
-  };
+  }, [babies, currentBabyIndex, calculateAge, formatAge, formatMeasurement]);
 
-  const renderDots = () => {
+  const renderDots = React.useCallback(() => {
     if (babies.length <= 1) return null;
 
     return (
       <View style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
-            key={index}
+            key={`dot-${index}`}
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
-            onPress={() => setCurrentBabyIndex(index)}
+            onPress={() => {
+              console.log(`Dot ${index} tıklandı`);
+              setCurrentBabyIndex(index);
+            }}
+            activeOpacity={0.7}
           />
         ))}
       </View>
     );
-  };
+  }, [babies.length, currentBabyIndex]);
+
+  const handleBabyModalSave = React.useCallback(
+    (babyData) => {
+      console.log("Bebek kaydedildi:", babyData);
+      setShowBabyModal(false);
+      // Yeni bebek eklendikten sonra babies'i yeniden yükle
+      if (fetchBabies) {
+        fetchBabies();
+      }
+    },
+    [fetchBabies]
+  );
 
   return (
     <View style={styles.container}>
@@ -269,9 +361,7 @@ const HomeScreen = () => {
           <View style={styles.userSection}>
             <TouchableOpacity
               style={styles.userAvatar}
-              onPress={() => {
-                navigation.navigate("Profile");
-              }}
+              onPress={() => navigation.navigate("Profile")}
             >
               <Profil width={40} height={40} />
             </TouchableOpacity>
@@ -283,14 +373,15 @@ const HomeScreen = () => {
                 Merhaba
               </Text>
               <Text style={[Typography.styles.h7SemiBold, styles.userName]}>
-                Zeynep
+                {user?.name || "Kullanıcı"}
               </Text>
             </View>
           </View>
+
           <TouchableOpacity style={styles.notificationContainer}>
             <Notification
-              width={24}
-              height={24}
+              width={32}
+              height={32}
               style={styles.notificationImage}
             />
             <LinearGradient
@@ -331,7 +422,7 @@ const HomeScreen = () => {
 
         {/* Birleşik İçerikler Kartı */}
         <View style={styles.contentCardContainer}>
-          {/* Bebeğiniz İçin İçerikler - Kaydırılabilir */}
+          {/* Bebeğiniz İçin İçerikler */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Bebeğiniz İçin İçerikler</Text>
             <TouchableOpacity>
@@ -356,14 +447,14 @@ const HomeScreen = () => {
                 >
                   {bookmarks.story1 ? (
                     <BookmarksFull
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   ) : (
                     <BookmarksEmpty
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   )}
@@ -383,14 +474,14 @@ const HomeScreen = () => {
                 >
                   {bookmarks.story2 ? (
                     <BookmarksFull
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   ) : (
                     <BookmarksEmpty
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   )}
@@ -410,14 +501,14 @@ const HomeScreen = () => {
                 >
                   {bookmarks.story3 ? (
                     <BookmarksFull
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   ) : (
                     <BookmarksEmpty
-                      width={16}
-                      height={16}
+                      width={24}
+                      height={24}
                       style={styles.bookmarkImage}
                     />
                   )}
@@ -429,7 +520,7 @@ const HomeScreen = () => {
             </TouchableOpacity>
           </ScrollView>
 
-          {/* Sizin İçin İçerikler - Çizgi olmadan */}
+          {/* Sizin İçin İçerikler */}
           <View style={styles.parentSectionHeader}>
             <Text style={styles.sectionTitle}>Sizin İçin İçerikler</Text>
             <TouchableOpacity>
@@ -445,140 +536,43 @@ const HomeScreen = () => {
             contentContainerStyle={styles.horizontalScrollContent}
             style={styles.horizontalScroll}
           >
-            <TouchableOpacity style={styles.parentContentCard}>
-              <View style={styles.parentContentImageContainer}>
-                <Image source={Img1} style={styles.parentContentImage} />
-                <TouchableOpacity
-                  style={styles.parentBookmarkIcon}
-                  onPress={() => toggleBookmark("img1")}
-                >
-                  {bookmarks.img1 ? (
-                    <BookmarksFull
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.parentContentTitleContainer}>
-                <Text style={styles.parentContentTitle}>İlk Banyo</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.parentContentCard}>
-              <View style={styles.parentContentImageContainer}>
-                <Image source={Img2} style={styles.parentContentImage} />
-                <TouchableOpacity
-                  style={styles.parentBookmarkIcon}
-                  onPress={() => toggleBookmark("img2")}
-                >
-                  {bookmarks.img2 ? (
-                    <BookmarksFull
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.parentContentTitleContainer}>
-                <Text style={styles.parentContentTitle}>Bebek Bakımı</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.parentContentCard}>
-              <View style={styles.parentContentImageContainer}>
-                <Image source={Img3} style={styles.parentContentImage} />
-                <TouchableOpacity
-                  style={styles.parentBookmarkIcon}
-                  onPress={() => toggleBookmark("img3")}
-                >
-                  {bookmarks.img3 ? (
-                    <BookmarksFull
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.parentContentTitleContainer}>
-                <Text style={styles.parentContentTitle}>Uyku Rutini</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.parentContentCard}>
-              <View style={styles.parentContentImageContainer}>
-                <Image source={Img4} style={styles.parentContentImage} />
-                <TouchableOpacity
-                  style={styles.parentBookmarkIcon}
-                  onPress={() => toggleBookmark("img4")}
-                >
-                  {bookmarks.img4 ? (
-                    <BookmarksFull
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.parentContentTitleContainer}>
-                <Text style={styles.parentContentTitle}>Banyoyu Sevdirme</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.parentContentCard}>
-              <View style={styles.parentContentImageContainer}>
-                <Image source={Img5} style={styles.parentContentImage} />
-                <TouchableOpacity
-                  style={styles.parentBookmarkIcon}
-                  onPress={() => toggleBookmark("img5")}
-                >
-                  {bookmarks.img5 ? (
-                    <BookmarksFull
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={16}
-                      height={16}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.parentContentTitleContainer}>
-                <Text style={styles.parentContentTitle}>Emzirme Hakkında</Text>
-              </View>
-            </TouchableOpacity>
+            {[
+              { source: Img1, key: "img1", title: "İlk Banyo" },
+              { source: Img2, key: "img2", title: "Bebek Bakımı" },
+              { source: Img3, key: "img3", title: "Uyku Rutini" },
+              { source: Img4, key: "img4", title: "Banyoyu Sevdirme" },
+              { source: Img5, key: "img5", title: "Emzirme Hakkında" },
+            ].map((item) => (
+              <TouchableOpacity key={item.key} style={styles.parentContentCard}>
+                <View style={styles.parentContentImageContainer}>
+                  <Image
+                    source={item.source}
+                    style={styles.parentContentImage}
+                  />
+                  <TouchableOpacity
+                    style={styles.parentBookmarkIcon}
+                    onPress={() => toggleBookmark(item.key)}
+                  >
+                    {bookmarks[item.key] ? (
+                      <BookmarksFull
+                        width={24}
+                        height={24}
+                        style={styles.bookmarkImage}
+                      />
+                    ) : (
+                      <BookmarksEmpty
+                        width={24}
+                        height={24}
+                        style={styles.bookmarkImage}
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.parentContentTitleContainer}>
+                  <Text style={styles.parentContentTitle}>{item.title}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
         </View>
 
@@ -603,12 +597,20 @@ const HomeScreen = () => {
         </TouchableOpacity>
       </ScrollView>
 
+      <BabyModal
+        visible={showBabyModal}
+        onClose={() => setShowBabyModal(false)}
+        onSave={handleBabyModalSave}
+      />
+
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
 };
 
 export default HomeScreen;
+
+// ✅ Styles aynı kalacak, sadece component yapısını düzelttik
 
 const styles = StyleSheet.create({
   container: {
@@ -711,7 +713,11 @@ const styles = StyleSheet.create({
     zIndex: 1,
     marginHorizontal: 0, // Yanlarda 16'lık margin
   },
-
+  babyImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+  },
   babyCardInner: {
     borderRadius: 16,
     padding: 20,
@@ -789,7 +795,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
   },
-
+  babyCardButton: {
+    marginBottom: -72,
+  },
   // Add Baby Card
   addBabyCard: {
     height: 135,
@@ -1018,7 +1026,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: moderateScale(12),
     right: moderateScale(12),
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
+
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
     shadowColor: "#000",
@@ -1029,8 +1037,8 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   bookmarkImage: {
-    width: moderateScale(16),
-    height: moderateScale(16),
+    width: moderateScale(24),
+    height: moderateScale(24),
   },
   contentTitle: {
     ...Typography.styles.bodyMedium,
@@ -1076,7 +1084,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: moderateScale(12),
     right: moderateScale(12),
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
+
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
     shadowColor: "#000",

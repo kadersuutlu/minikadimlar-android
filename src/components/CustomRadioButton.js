@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Colors } from "../constants/Colors";
-
+import { Typography } from "../constants/Typography";
 import Man from "../../assets/icons/Man.svg";
 import ManWhite from "../../assets/icons/ManWhite.svg";
 import Women from "../../assets/icons/Woman.svg";
@@ -69,7 +69,7 @@ const CustomRadioButton = ({
     }
 
     // Text rengi
-    const textColor = isSelected ? "#FFFFFF" : Colors.neutral?.[800] || "#333";
+    const textColor = isSelected ? "#FFFFFF" : "#363F48";
 
     return (
       <TouchableOpacity
@@ -149,12 +149,15 @@ const CustomRadioButton = ({
 };
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 0 },
+  container: {
+    marginBottom: 0,
+    zIndex: 1, // Z-index ekledik
+  },
 
   label: {
     fontSize: moderateScale(16),
     fontWeight: "500",
-    color: Colors.neutral?.[700] || "#333",
+    color: "#5E656D",
     marginBottom: verticalScale(8),
   },
 
@@ -163,27 +166,29 @@ const styles = StyleSheet.create({
   optionsWrapper: {
     gap: moderateScale(12),
     flex: 1,
+    zIndex: 1, // Z-index ekledik
   },
   horizontal: { flexDirection: "row" },
   vertical: { flexDirection: "column" },
 
   borderWrapper: {
     borderRadius: moderateScale(12),
-    padding: 1.5, // Border kalınlığı
-    marginVertical: verticalScale(4),
+    padding: 2, // Border kalınlığını 1.5'den 2'ye çıkardık
+    marginVertical: verticalScale(2), // Margin'i azalttık
+    overflow: "visible", // Overflow visible yaptık
   },
 
   optionContainer: {
-    flexDirection: "row",
-    alignItems: "center",
     justifyContent: "center",
-    borderRadius: moderateScale(10), // Biraz daha küçük - border'dan ayırmak için
+    alignItems: "center",
+    borderRadius: moderateScale(10), // İç border radius'u biraz azalttık
     paddingHorizontal: moderateScale(16),
     paddingVertical: verticalScale(12),
     flex: 1,
     position: "relative",
     backgroundColor: "transparent",
-    minHeight: verticalScale(48), // Daha yüksek
+    minHeight: verticalScale(40),
+    overflow: "visible", // Overflow visible yaptık
   },
 
   iconContainer: {
@@ -193,13 +198,16 @@ const styles = StyleSheet.create({
     height: 24,
     alignItems: "center",
     justifyContent: "center",
+    zIndex: 2, // Z-index ekledik
   },
 
   optionText: {
-    flex: 1,
+    position: "absolute",
+    left: 0,
+    right: 0,
     textAlign: "center",
-    fontSize: moderateScale(16),
-    fontWeight: "500",
+    ...Typography.styles.h7Regular,
+    zIndex: 2, // Z-index ekledik
   },
 
   disabled: { opacity: 0.6 },

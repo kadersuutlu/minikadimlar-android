@@ -19,6 +19,7 @@ import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
 import CustomCheckbox from "../components/CustomCheckbox";
 import CustomButton from "../components/CustomButton";
+import { useAuth } from "../contex/AuthContext";
 
 // Responsive helper functions
 const { width, height } = Dimensions.get("window");
@@ -29,6 +30,7 @@ const moderateScale = (size, factor = 0.5) =>
 
 const SignUpScreen = () => {
   const navigation = useNavigation();
+  const { register } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -43,7 +45,7 @@ const SignUpScreen = () => {
   const [touched, setTouched] = useState({});
 
   // Katı email validation - domain extension en az 2 karakter
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
 
   const formatPhoneNumber = (value) => {
     // Sadece rakamları al
@@ -82,10 +84,7 @@ const SignUpScreen = () => {
         if (!value.trim()) return "Ad Soyad boş bırakılamaz.";
         return undefined;
       case "password":
-        if (!value.trim()) return "Şifre boş bırakılamaz.";
-        return undefined;
-      case "number":
-        if (!value.trim()) return "Telefon numarası boş bırakılamaz.";
+        if (!value.trim()) return "Şifre boş bırakılamaz."; // Sadece boş kontrolü
         return undefined;
       default:
         return undefined;
@@ -153,8 +152,7 @@ const SignUpScreen = () => {
       termsAccepted
     );
   };
-
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     // Tüm alanları touched olarak işaretle
     setTouched({
       name: true,
@@ -163,34 +161,46 @@ const SignUpScreen = () => {
       number: true,
     });
 
-    // Tüm hataları kontrol et
+    // Tüm hataları kontrol et - ÖNCE validation
     const nameError = validateField("name", name);
     const emailError = validateField("email", email);
     const passwordError = validateField("password", password);
-    const numberError = validateField("number", number);
+    // Telefon opsiyonel olduğu için number validation yok
 
     setErrors({
       name: nameError,
       email: emailError,
       password: passwordError,
-      number: numberError,
+      number: undefined, // Telefon opsiyonel
     });
 
-    if (!isFormValid()) {
+    // Form validation - ÖNCE kontrol et
+    if (
+      nameError ||
+      emailError ||
+      passwordError ||
+      !kvkkAccepted ||
+      !userAgreement ||
+      !privacyPolicy
+    ) {
       alert("Lütfen formdaki hataları düzeltin.");
       return;
     }
 
-    console.log("Kayıt verisi:", {
+    // Validation başarılıysa register çağır
+    const result = await register({
       name,
       email,
       password,
-      number,
-      kvkkAccepted,
-      userAgreement,
-      privacyPolicy,
+      phone: number || "", // Boşsa boş string gönder
     });
-    navigation.navigate("Dashboard");
+
+    if (result.success) {
+      console.log("Kayıt başarılı:", result.user);
+      navigation.navigate("SignIn");
+    } else {
+      alert(result.error || "Kayıt sırasında bir hata oluştu.");
+    }
   };
 
   return (

@@ -18,6 +18,7 @@ import Logo from "../../assets/img/logo.svg";
 import { useNavigation } from "@react-navigation/native";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+import { useAuth } from "../contex/AuthContext";
 
 // Responsive helper functions
 const { width, height } = Dimensions.get("window");
@@ -28,6 +29,8 @@ const moderateScale = (size, factor = 0.5) =>
 
 const SignInScreen = () => {
   const navigation = useNavigation();
+  const { login } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState({});
@@ -40,7 +43,7 @@ const SignInScreen = () => {
   // Email validation helper function
   // Daha katı regex - domain extension en az 2 karakter
   const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
     return emailRegex.test(email);
   };
   // Düzeltilmiş email change handler
@@ -56,41 +59,54 @@ const SignInScreen = () => {
       setEmailError("");
     }
   };
-
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    // Sadece boş kontrolü
     if (!password.trim()) {
       setTouched((prev) => ({ ...prev, password: true }));
       return;
     }
-    if (!isValidEmail(email)) {
+    if (!email.trim() || !isValidEmail(email)) {
       setTouched((prev) => ({ ...prev, email: true }));
       return;
     }
-    console.log("Login:", { email, password });
-    navigation.navigate("AddYourFirstBabyScreen");
+
+    try {
+      const result = await login(email, password);
+
+      if (result.success) {
+        console.log("Giriş başarılı:", result.user);
+        navigation.navigate("AddYourFirstBabyScreen");
+      } else {
+        alert(result.error || "Giriş sırasında bir hata oluştu.");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      alert("Giriş sırasında bir hata oluştu.");
+    }
   };
 
-  // Düzeltilmiş form validation
+  // Form validation da güncellensin
   const isFormValid = () => {
     return (
-      password.trim().length > 0 &&
+      password.trim().length > 0 && // Sadece boş olmasın, uzunluk kontrolü yok
       email.trim().length > 0 &&
       isValidEmail(email) &&
       !emailError
     );
   };
 
+  // Password border color
+  const getPasswordBorderColor = () => {
+    if (touched.password && !password.trim()) {
+      return "#D03E3E"; // Sadece boşsa kırmızı
+    }
+    return Colors.neutral?.[200] || "#CCCCCC";
+  };
+
   // Düzeltilmiş border color functions
   const getEmailBorderColor = () => {
     if (emailError && touched.email) {
       return "#D03E3E"; // Kırmızı - validation hatası
-    }
-    return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
-  };
-
-  const getPasswordBorderColor = () => {
-    if (touched.password && !password.trim()) {
-      return "#D03E3E"; // Kırmızı - şifre boş
     }
     return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
   };
