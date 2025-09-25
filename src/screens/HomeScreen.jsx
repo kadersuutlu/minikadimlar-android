@@ -53,12 +53,13 @@ const moderateScale = (size, factor = 0.5) =>
   size + (scale(size) - size) * factor;
 
 const HomeScreen = () => {
-  // ✅ TÜM HOOK'LARI COMPONENT'İN EN ÜSTÜNDE TANIMLAYIN
+  // TÜM HOOK'LARI COMPONENT'İN EN ÜSTÜNDE TANIMLAYIN
   const navigation = useNavigation();
-  const { babies, user, fetchBabies } = useAuth();
+  const { babies, user, fetchBabies, updateBaby, addBaby } = useAuth();
 
-  // ✅ Tüm useState hook'ları
+  // Tüm useState hook'ları
   const [showBabyModal, setShowBabyModal] = React.useState(false);
+  const [selectedBaby, setSelectedBaby] = React.useState(null);
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
   const [bookmarks, setBookmarks] = React.useState({
     story1: true,
@@ -71,28 +72,96 @@ const HomeScreen = () => {
     img5: false,
   });
 
-  // ✅ useFocusEffect - koşulsuz çalışmalı
+  // useFocusEffect - koşulsuz çalışmalı
   useFocusEffect(
     React.useCallback(() => {
       if (user) {
         fetchBabies();
       }
-    }, [user, fetchBabies]) // ✅ Dependencies'i ekleyin
+    }, [user, fetchBabies])
   );
 
-  // ✅ useEffect'ler - koşulsuz çalışmalı
+  // useEffect'ler - koşulsuz çalışmalı
   React.useEffect(() => {
     if (babies.length > 0) {
-      // Eğer current index geçerli değilse, son bebeği göster
       if (currentBabyIndex >= babies.length) {
         setCurrentBabyIndex(babies.length - 1);
       }
     } else {
       setCurrentBabyIndex(0);
     }
-  }, [babies.length]); // ✅ Sadece babies.length'e bağlı
+  }, [babies.length, currentBabyIndex]);
 
-  // ✅ FUNCTİON'LARI HOOK'LARDAN SONRA TANIMLAYIN
+  // Yeni bebek eklendiğinde son bebeğe git
+  const [previousBabiesLength, setPreviousBabiesLength] = React.useState(0);
+
+  React.useEffect(() => {
+    if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
+      // Yeni bebek eklendi, son bebeğe geç
+      setCurrentBabyIndex(babies.length - 1);
+    }
+    setPreviousBabiesLength(babies.length);
+  }, [babies.length, previousBabiesLength]);
+
+  // MODAL HANDLER FONKSIYONLARI - COMPONENT SEVİYESİNDE
+  const handleEditBaby = React.useCallback(() => {
+    const safeIndex = Math.min(
+      Math.max(0, currentBabyIndex),
+      babies.length - 1
+    );
+    const currentBaby = babies[safeIndex];
+
+    if (currentBaby) {
+      setSelectedBaby(currentBaby);
+      setShowBabyModal(true);
+    }
+  }, [babies, currentBabyIndex]);
+
+  const handleAddBaby = React.useCallback(() => {
+    setSelectedBaby(null);
+    setShowBabyModal(true);
+  }, []);
+
+  const handleModalClose = React.useCallback(() => {
+    setShowBabyModal(false);
+    setSelectedBaby(null);
+  }, []);
+
+  const handleBabyModalSave = React.useCallback(
+    async (babyData) => {
+      try {
+        console.log("Bebek kaydedildi:", babyData);
+
+        let result;
+        if (babyData.id && selectedBaby) {
+          // Güncelleme işlemi
+          result = await updateBaby(babyData);
+        } else {
+          // Yeni bebek ekleme
+          result = await addBaby(babyData);
+        }
+
+        if (result.success) {
+          // İşlem başarılı olduğunda babies'i yenile
+          await fetchBabies();
+
+          // Modal'ı kapat
+          setShowBabyModal(false);
+          setSelectedBaby(null);
+
+          console.log("Baby saved successfully!");
+        } else {
+          console.error("Baby save failed:", result.error);
+          alert(result.error || "Bebek kaydedilirken bir hata oluştu");
+        }
+      } catch (error) {
+        console.error("Baby save error:", error);
+        alert("Beklenmeyen bir hata oluştu");
+      }
+    },
+    [updateBaby, addBaby, fetchBabies, selectedBaby]
+  );
+  // DİĞER YARDIMCI FONKSIYONLAR
   const calculateAge = React.useCallback((birthDate) => {
     if (!birthDate) return "Yaş bilinmiyor";
 
@@ -169,10 +238,7 @@ const HomeScreen = () => {
   const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
       return (
-        <TouchableOpacity
-          style={styles.addBabyCard}
-          onPress={() => setShowBabyModal(true)}
-        >
+        <TouchableOpacity style={styles.addBabyCard} onPress={handleAddBaby}>
           <View style={styles.addBabyContent}>
             <View style={styles.addBabyAvatar}>
               <Text style={styles.addBabyIcon}>👶</Text>
@@ -188,7 +254,7 @@ const HomeScreen = () => {
       );
     }
 
-    // ✅ Güvenli index kontrolü
+    // Güvenli index kontrolü
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
       babies.length - 1
@@ -296,7 +362,7 @@ const HomeScreen = () => {
 
           <TouchableOpacity
             style={styles.babyCardButton}
-            onPress={() => setShowBabyModal(true)}
+            onPress={handleEditBaby}
             activeOpacity={0.8}
           >
             <BabyCardButton width={32} height={32} />
@@ -304,7 +370,15 @@ const HomeScreen = () => {
         </View>
       </LinearGradient>
     );
-  }, [babies, currentBabyIndex, calculateAge, formatAge, formatMeasurement]);
+  }, [
+    babies,
+    currentBabyIndex,
+    calculateAge,
+    formatAge,
+    formatMeasurement,
+    handleAddBaby,
+    handleEditBaby,
+  ]);
 
   const renderDots = React.useCallback(() => {
     if (babies.length <= 1) return null;
@@ -325,18 +399,6 @@ const HomeScreen = () => {
       </View>
     );
   }, [babies.length, currentBabyIndex]);
-
-  const handleBabyModalSave = React.useCallback(
-    (babyData) => {
-      console.log("Bebek kaydedildi:", babyData);
-      setShowBabyModal(false);
-      // Yeni bebek eklendikten sonra babies'i yeniden yükle
-      if (fetchBabies) {
-        fetchBabies();
-      }
-    },
-    [fetchBabies]
-  );
 
   return (
     <View style={styles.container}>
@@ -599,8 +661,9 @@ const HomeScreen = () => {
 
       <BabyModal
         visible={showBabyModal}
-        onClose={() => setShowBabyModal(false)}
+        onClose={handleModalClose}
         onSave={handleBabyModalSave}
+        initialData={selectedBaby}
       />
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
@@ -609,8 +672,6 @@ const HomeScreen = () => {
 };
 
 export default HomeScreen;
-
-// ✅ Styles aynı kalacak, sadece component yapısını düzelttik
 
 const styles = StyleSheet.create({
   container: {
@@ -688,7 +749,7 @@ const styles = StyleSheet.create({
     tintColor: Colors.neutral[500],
     position: "relative",
     justifyContent: "center",
-    marginRight: 11, // Sağdan boşluk
+    marginRight: 11,
   },
   notificationImage: {
     width: 24,
@@ -707,11 +768,11 @@ const styles = StyleSheet.create({
   // Baby Card Styles
   babyCard: {
     borderRadius: 12,
-    marginBottom: 16, // Screen 10'a göre ayarlandı
+    marginBottom: 16,
     overflow: "hidden",
     height: 135,
     zIndex: 1,
-    marginHorizontal: 0, // Yanlarda 16'lık margin
+    marginHorizontal: 0,
   },
   babyImage: {
     width: 60,
@@ -756,31 +817,26 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  // 3, 25 sayıları için => H6/SemiBold
   ageNumber: {
     ...Typography.styles.h6SemiBold,
     color: "#FFFFFF",
   },
 
-  // Günlük, Ay kelimeleri için => H7/Medium
   ageText: {
     ...Typography.styles.h7Medium,
     color: "white",
   },
 
-  // Boy, Kilo label'ları için => Label XSmall/Regular
   statLabel: {
     ...Typography.styles.labelXSmallRegular,
     color: "#D7D9DA",
   },
 
-  // 54 cm, 6,5 kg değerleri için => Label Small/Medium
   measurementNumber: {
     ...Typography.styles.labelSmallMedium,
     color: "#FFFFFF",
   },
 
-  // cm, kg birimleri için => Label Small/Medium
   measurementText: {
     ...Typography.styles.labelSmallMedium,
     color: "rgba(255, 255, 255, 0.9)",
@@ -809,7 +865,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     padding: 20,
-    marginHorizontal: 16,
+    marginHorizontal: 0,
   },
   addBabyContent: {
     flexDirection: "row",
@@ -838,27 +894,13 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.8)",
   },
 
-  // Add Button
-  addButton: {
-    borderRadius: 22,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    marginBottom: -72,
-    zIndex: 2,
-  },
-  addButtonText: {
-    fontSize: 24,
-    color: "#404A9D",
-    fontWeight: "300",
-  },
-
   // Dots Indicator
   dotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 8,
-    // 8'den 12'ye artırın
-    position: "relative", // Pozisyonu sabitlemek için
-    zIndex: 2, // Header içinde kalması için
+    position: "relative",
+    zIndex: 2,
   },
   dot: {
     width: 8,
@@ -871,15 +913,15 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
-  // Activity Card Container - yeni padding değerleri
+  // Activity Card Container
   activityCardContainer: {
     backgroundColor: "#FFFFFF",
     marginHorizontal: 16,
     marginTop: 0,
     marginBottom: -4,
     borderRadius: 12,
-    paddingHorizontal: 16, // Sol-sağ 16
-    paddingVertical: 13, // Üst-alt 13
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     shadowColor: "#7B7B7B",
     shadowOffset: {
       width: 0,
@@ -927,7 +969,6 @@ const styles = StyleSheet.create({
   seeAllText: {
     color: "#363F48",
   },
-
   activityCard: {
     backgroundColor: "#FEF6F7",
     borderWidth: 1,

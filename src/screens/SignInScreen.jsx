@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
+import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -35,81 +36,88 @@ const SignInScreen = () => {
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState({});
   const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
+  const handleBackPress = () => navigation.goBack();
 
-  // Email validation helper function
-  // Daha katı regex - domain extension en az 2 karakter
   const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
     return emailRegex.test(email);
   };
-  // Düzeltilmiş email change handler
+
   const handleEmailChange = (text) => {
     setEmail(text);
-
-    // Gerçek zamanlı email validasyonu
     if (!text.trim()) {
-      setEmailError("");
+      setEmailError("E-mail boş bırakılamaz.");
     } else if (!isValidEmail(text)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      setEmailError("Geçersiz e-mail formatı.");
     } else {
-      setEmailError("");
+      setEmailError(""); // format doğru ise hata temizle
     }
   };
-  const handleSubmit = async () => {
-    // Sadece boş kontrolü
-    if (!password.trim()) {
-      setTouched((prev) => ({ ...prev, password: true }));
-      return;
+
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    if (!text.trim()) {
+      setPasswordError("Şifre boş bırakılamaz.");
+    } else {
+      setPasswordError(""); // dolu ise hata temizle
     }
+  };
+
+  const handleSubmit = async () => {
+    let hasError = false;
+
     if (!email.trim() || !isValidEmail(email)) {
       setTouched((prev) => ({ ...prev, email: true }));
-      return;
+      setEmailError(
+        email.trim() ? "Geçersiz e-mail formatı." : "E-mail boş bırakılamaz."
+      );
+      hasError = true;
     }
+
+    if (!password.trim()) {
+      setTouched((prev) => ({ ...prev, password: true }));
+      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+      hasError = true;
+    }
+
+    if (hasError) return;
 
     try {
       const result = await login(email, password);
 
       if (result.success) {
-        console.log("Giriş başarılı:", result.user);
         navigation.navigate("AddYourFirstBabyScreen");
       } else {
-        alert(result.error || "Giriş sırasında bir hata oluştu.");
+        if (result.error === "WRONG_PASSWORD") {
+          setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+          setTouched((prev) => ({ ...prev, password: true }));
+        }
+        if (result.error === "USER_NOT_FOUND") {
+          setEmailError("Bu e-mail adresi kayıtlı değil.");
+          setTouched((prev) => ({ ...prev, email: true }));
+        }
       }
     } catch (error) {
       console.error("Login error:", error);
-      alert("Giriş sırasında bir hata oluştu.");
     }
   };
 
-  // Form validation da güncellensin
-  const isFormValid = () => {
-    return (
-      password.trim().length > 0 && // Sadece boş olmasın, uzunluk kontrolü yok
-      email.trim().length > 0 &&
-      isValidEmail(email) &&
-      !emailError
-    );
-  };
+  const isFormValid = () =>
+    email.trim().length > 0 &&
+    password.trim().length > 0 &&
+    !emailError &&
+    !passwordError;
 
-  // Password border color
-  const getPasswordBorderColor = () => {
-    if (touched.password && !password.trim()) {
-      return "#D03E3E"; // Sadece boşsa kırmızı
-    }
-    return Colors.neutral?.[200] || "#CCCCCC";
-  };
-
-  // Düzeltilmiş border color functions
-  const getEmailBorderColor = () => {
-    if (emailError && touched.email) {
-      return "#D03E3E"; // Kırmızı - validation hatası
-    }
-    return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
-  };
+  const getEmailBorderColor = () =>
+    touched.email && emailError
+      ? "#D03E3E"
+      : Colors.neutral?.[200] || "#CCCCCC";
+  const getPasswordBorderColor = () =>
+    touched.password && passwordError
+      ? "#D03E3E"
+      : Colors.neutral?.[200] || "#CCCCCC";
 
   return (
     <View style={styles.container}>
@@ -119,7 +127,6 @@ const SignInScreen = () => {
         backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
       />
-
       <LinearGradient
         colors={["#FFFFFF", "#FCEDF0"]}
         locations={[0.38, 0.89]}
@@ -127,7 +134,6 @@ const SignInScreen = () => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
             onPress={handleBackPress}
@@ -136,7 +142,6 @@ const SignInScreen = () => {
           >
             <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
           </TouchableOpacity>
-
           <View style={styles.logoContainer}>
             <Logo
               width={moderateScale(width < 360 ? 40 : 60)}
@@ -144,8 +149,6 @@ const SignInScreen = () => {
             />
           </View>
         </View>
-
-        {/* Content */}
         <ScrollView
           style={styles.scrollContainer}
           contentContainerStyle={styles.scrollContent}
@@ -183,7 +186,7 @@ const SignInScreen = () => {
             </View>
 
             <View style={styles.formContainer}>
-              {/* Email input container - Düzeltilmiş */}
+              {/* Email input */}
               <View
                 style={[
                   styles.inputWrapper,
@@ -201,7 +204,6 @@ const SignInScreen = () => {
                     Typography.styles.labelMedium,
                     { marginBottom: verticalScale(8) },
                   ]}
-                  style={{ marginBottom: verticalScale(4) }}
                   placeholder="E-Mail Adresinizi Girin"
                   placeholderTextColor={Colors.neutral[300]}
                   value={email}
@@ -210,33 +212,26 @@ const SignInScreen = () => {
                     setTouched((prev) => ({ ...prev, email: true }))
                   }
                   keyboardType="email-address"
-                  inputContainerStyle={{
-                    borderColor: getEmailBorderColor(),
-                  }}
+                  inputContainerStyle={{ borderColor: getEmailBorderColor() }}
                   required
                 />
-
-                {/* Düzeltilmiş hata mesajı koşulu */}
                 {touched.email && emailError && (
-                  <View style={styles.emailFooter}>
-                    <Text
-                      style={[
-                        Typography.styles.labelSmallRegular,
-                        {
-                          color: "#D03E3E",
-                          flex: 1,
-                          fontSize: moderateScale(12),
-                          lineHeight: moderateScale(18),
-                        },
-                      ]}
-                    >
-                      {emailError}
-                    </Text>
-                  </View>
+                  <Text
+                    style={[
+                      Typography.styles.labelSmallRegular,
+                      {
+                        color: "#D03E3E",
+                        fontSize: moderateScale(12),
+                        lineHeight: moderateScale(18),
+                        marginTop: verticalScale(4),
+                      },
+                    ]}
+                  >
+                    {emailError}
+                  </Text>
                 )}
               </View>
-
-              {/* Password input container */}
+              {/* Password input */}
               <View>
                 <CustomInput
                   label="Şifre"
@@ -244,12 +239,11 @@ const SignInScreen = () => {
                     Typography.styles.labelMedium,
                     { marginBottom: verticalScale(8) },
                   ]}
-                  style={{ marginBottom: verticalScale(4) }}
                   placeholder="Şifrenizi Girin"
                   placeholderTextColor={Colors.neutral[300]}
                   required
                   value={password}
-                  onChangeText={setPassword}
+                  onChangeText={handlePasswordChange}
                   onBlur={() =>
                     setTouched((prev) => ({ ...prev, password: true }))
                   }
@@ -260,37 +254,46 @@ const SignInScreen = () => {
                   }}
                 />
 
-                {/* Hata mesajı ve Forgot Password aynı satırda */}
-                <View style={styles.passwordFooter}>
-                  <Text
-                    style={[
-                      Typography.styles.labelSmallRegular,
-                      {
-                        color: "#D03E3E",
-                        flex: 1,
-                        fontSize: moderateScale(12),
-                        lineHeight: moderateScale(18),
-                      },
-                    ]}
-                  >
-                    {touched.password && !password.trim()
-                      ? "Şifrenizi eksik ya da hatalı girdiniz."
-                      : " "}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate("ForgotPassword")}
-                  >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginTop: verticalScale(4),
+                  }}
+                >
+                  {touched.password && passwordError ? (
                     <Text
                       style={[
                         Typography.styles.labelSmallRegular,
                         {
-                          color: Colors.neutral[400],
-                          fontSize: moderateScale(14),
-                          fontWeight: "400",
-                          textDecorationLine: "underline",
-                          textDecorationColor: Colors.neutral[400],
+                          color: "#D03E3E",
+                          fontSize: moderateScale(12),
+                          lineHeight: moderateScale(18),
+                          flex: 1,
                         },
                       ]}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      {passwordError}
+                    </Text>
+                  ) : (
+                    <View style={{ flex: 1 }} /> // boşluk bırak, link sağda kalır
+                  )}
+
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate("ForgotPassword")}
+                    style={{ marginLeft: moderateScale(8) }}
+                  >
+                    <Text
+                      style={{
+                        ...Typography.styles.labelSmallRegular,
+                        color: "#5E656D",
+                        textDecorationLine: "underline",
+                        fontSize: moderateScale(12),
+                        lineHeight: moderateScale(18),
+                      }}
                     >
                       Şifremi Unuttum
                     </Text>
@@ -300,8 +303,7 @@ const SignInScreen = () => {
             </View>
           </View>
         </ScrollView>
-
-        {/* Fixed Bottom Button + inline link */}
+        {/* Fixed Bottom Button */}
         <View style={styles.buttonWrapper}>
           <CustomButton
             title="Devam Et"
@@ -311,10 +313,7 @@ const SignInScreen = () => {
             style={{ width: "100%" }}
             textStyle={[
               Typography.styles.h5Medium,
-              {
-                color: "white",
-                textAlign: "center",
-              },
+              { color: "white", textAlign: "center" },
             ]}
           />
           <View style={styles.subContent}>
@@ -329,20 +328,44 @@ const SignInScreen = () => {
             >
               Hesabınız Yok Mu?
             </Text>
+
             <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
-              <Text
-                style={[
-                  Typography.styles.bodyLargeSemibold,
-                  {
-                    fontSize: moderateScale(14),
-                    textDecorationLine: "underline",
-                    color: Colors.primary[500],
-                    marginLeft: moderateScale(6),
-                  },
-                ]}
+              <MaskedView
+                maskElement={
+                  <Text
+                    style={[
+                      Typography.styles.bodyLargeSemibold,
+                      {
+                        fontSize: moderateScale(14),
+                        textDecorationLine: "underline",
+                        marginLeft: moderateScale(6),
+                      },
+                    ]}
+                  >
+                    Kayıt Ol
+                  </Text>
+                }
               >
-                Kayıt Ol
-              </Text>
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                >
+                  <Text
+                    style={[
+                      Typography.styles.bodyLargeSemibold,
+                      {
+                        fontSize: moderateScale(14),
+                        opacity: 0, // görünmez, sadece mask
+                        textDecorationLine: "underline",
+                        marginLeft: moderateScale(6),
+                      },
+                    ]}
+                  >
+                    Kayıt Ol
+                  </Text>
+                </LinearGradient>
+              </MaskedView>
             </TouchableOpacity>
           </View>
         </View>
@@ -352,29 +375,12 @@ const SignInScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  topSafeArea: {
-    flex: 0,
-    backgroundColor: "#FFFFFF",
-  },
-  bottomSafeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
-  },
-  gradientContainer: {
-    flex: 1,
-  },
-  scrollContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: verticalScale(160),
-  },
-
-  // Header
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  topSafeArea: { flex: 0, backgroundColor: "#FFFFFF" },
+  bottomSafeArea: { flex: 0, backgroundColor: "transparent" },
+  gradientContainer: { flex: 1 },
+  scrollContainer: { flex: 1 },
+  scrollContent: { paddingBottom: verticalScale(160) },
   header: {
     paddingHorizontal: moderateScale(16),
     paddingTop: verticalScale(8),
@@ -396,44 +402,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: verticalScale(-30),
   },
-
-  // Content
   content: {
     paddingHorizontal: moderateScale(16),
     paddingBottom: verticalScale(40),
   },
-  textContainer: {
-    alignItems: "center",
-    marginBottom: verticalScale(40),
-  },
-  formContainer: {
-    // gap kaldırıldı, her input kendi margin'ını yönetiyor
-  },
-
-  // Input wrapper
-  inputWrapper: {
-    // dinamik margin bottom email wrapper'ında ayarlanıyor
-  },
-
-  // Email footer
-  emailFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: verticalScale(8),
-    minHeight: moderateScale(20),
-  },
-
-  // Password footer
-  passwordFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: verticalScale(8),
-    minHeight: moderateScale(20),
-  },
-
-  // Fixed bottom
+  textContainer: { alignItems: "center", marginBottom: verticalScale(40) },
+  formContainer: {},
+  inputWrapper: {},
   buttonWrapper: {
     position: "absolute",
     left: moderateScale(24),
@@ -448,5 +423,4 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(16),
   },
 });
-
 export default SignInScreen;

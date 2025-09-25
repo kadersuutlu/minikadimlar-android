@@ -20,12 +20,9 @@ import Notification from "../../assets/icons/Notification.svg";
 import CustomButton from "../components/CustomButton";
 import { useAuth } from "../contex/AuthContext";
 import Edit from "../../assets/icons/Edit.svg";
+import BabyModal from "./BabyModal";
 
-import Cloud1 from "../../assets/icons/Vector.svg";
-import Cloud2 from "../../assets/icons/Vector-1.svg";
-import Cloud3 from "../../assets/icons/Vector-2.svg";
-import Cloud4 from "../../assets/icons/Vector-3.svg";
-import Cloud5 from "../../assets/icons/Vector-4.svg";
+import Clouds from "../../assets/icons/Clouds.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -39,8 +36,12 @@ const moderateScale = (size, factor = 0.5) =>
 
 const BabiesScreen = () => {
   const navigation = useNavigation();
-  const { user, babies, fetchBabies } = useAuth();
+  const { user, babies, fetchBabies, updateBaby, addBaby } = useAuth();
   const [loading, setLoading] = useState(false);
+
+  // Modal state'leri
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedBaby, setSelectedBaby] = useState(null);
 
   useEffect(() => {
     loadBabies();
@@ -118,21 +119,62 @@ const BabiesScreen = () => {
     return elements;
   };
 
+  // Edit butonu için popup modal açma
   const handleEditBaby = (baby) => {
-    navigation.navigate("EditBaby", { baby });
+    setSelectedBaby(baby);
+    setModalVisible(true);
+  };
+
+  // Modal'ı kapatma
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSelectedBaby(null);
+  };
+
+  // Bebek bilgilerini kaydetme - BabyModal kendi notification'ını yönetecek
+  const handleSaveBaby = async (babyData) => {
+    try {
+      console.log("Saving baby data:", babyData);
+
+      let result;
+
+      if (babyData.id && selectedBaby) {
+        // Güncelleme işlemi
+        result = await updateBaby(babyData);
+        console.log("Update result:", result);
+      } else {
+        // Yeni bebek ekleme
+        result = await addBaby(babyData);
+        console.log("Add result:", result);
+      }
+
+      if (result.success) {
+        // İşlem başarılı olduğunda babies'i yenile
+        await fetchBabies();
+        console.log("Baby saved successfully!");
+
+        // BabyModal kendi notification'ını gösterecek ve modal'ı kapatacak
+        // Bu fonksiyon sadece veri kaydetme işlemini yapıyor
+      } else {
+        console.error("Baby save failed:", result.error);
+        alert(result.error || "Bebek kaydedilirken bir hata oluştu");
+      }
+    } catch (error) {
+      console.error("Baby save error:", error);
+      alert("Beklenmeyen bir hata oluştu");
+    }
   };
 
   const handleAddBaby = () => {
-    navigation.navigate("AddBaby");
+    setSelectedBaby(null);
+    setModalVisible(true);
   };
 
   const handleBackPress = () => navigation.goBack();
 
-  // renderBabyItem'da değişiklik
   const renderBabyItem = ({ item, index }) => (
     <View style={styles.babyItem}>
       <View style={styles.babyInfo}>
-        {/* ✅ Fotoğraf kontrolü */}
         {item.photo && item.photo !== "" ? (
           <Image source={{ uri: item.photo }} style={styles.babyPhoto} />
         ) : (
@@ -178,13 +220,13 @@ const BabiesScreen = () => {
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
-        {/* Bulut SVG'leri - Resimdeki konumlara göre düzenlendi */}
         <View style={styles.cloudsContainer}>
-          <Cloud1 width={220} height={140} style={styles.cloud1} />
-          <Cloud2 width={220} height={140} style={styles.cloud2} />
-          <Cloud3 width={220} height={140} style={styles.cloud3} />
-          <Cloud4 width={220} height={140} style={styles.cloud4} />
-          <Cloud5 width={220} height={140} style={styles.cloud5} />
+          <Clouds
+            width={screenWidth + scale(50)}
+            height={verticalScale(350)}
+            preserveAspectRatio="xMidYMid slice"
+            style={styles.cloudsImage}
+          />
         </View>
 
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -236,6 +278,14 @@ const BabiesScreen = () => {
         />
       </SafeAreaView>
 
+      {/* BabyModal Popup */}
+      <BabyModal
+        visible={modalVisible}
+        onClose={handleCloseModal}
+        onSave={handleSaveBaby}
+        initialData={selectedBaby}
+      />
+
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"
@@ -252,54 +302,35 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FAFAFA",
   },
+
   gradientContainer: {
     width: screenWidth,
-    height: moderateScale(150) + (Platform.OS === "ios" ? 44 : 24),
+    height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24),
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
     position: "relative",
     overflow: "hidden",
   },
-  // Bulut stilleri - Resimdeki konumlara göre güncellendi (5 bulut)
+  // Responsive bulut stilleri - her ekran boyutuna uyum sağlar
   cloudsContainer: {
     position: "absolute",
-    width: "100%",
-    height: "100%",
+    top: verticalScale(-150), // Responsive top position
+    left: scale(-15), // Responsive left position
+    width: screenWidth + scale(50), // Ekran genişliğinden biraz daha geniş
+    height: verticalScale(400), // Responsive height
     zIndex: 1,
+    overflow: "hidden",
   },
-  cloud1: {
+  cloudsImage: {
     position: "absolute",
-    top: moderateScale(-20),
-    left: moderateScale(-80),
-    opacity: 0.7,
-  },
-  cloud2: {
-    position: "absolute",
-    top: moderateScale(-5),
-    left: moderateScale(40),
-    opacity: 0.8,
-  },
-  cloud3: {
-    position: "absolute",
-    top: moderateScale(-15),
-    left: moderateScale(140),
-    opacity: 0.9,
-  },
-  cloud4: {
-    position: "absolute",
-    top: moderateScale(-25),
-    right: moderateScale(-30),
-    opacity: 0.6,
-  },
-  cloud5: {
-    position: "absolute",
-    top: moderateScale(-10),
-    right: moderateScale(70),
-    opacity: 0.75,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: moderateScale(16),
     zIndex: 2,
   },
   header: {
@@ -308,7 +339,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginHorizontal: moderateScale(16),
-    marginTop: moderateScale(-24),
+    marginTop: moderateScale(-60),
   },
   title: {
     color: "#3A3A3A",
@@ -321,7 +352,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: moderateScale(16),
     paddingTop: moderateScale(24),
   },
   sectionTitle: {
@@ -337,8 +368,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: "white",
-    padding: 16,
-    borderRadius: 12,
+    padding: moderateScale(16),
+    borderRadius: moderateScale(12),
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -354,26 +385,26 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyPhotoContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: moderateScale(60),
+    height: moderateScale(60),
+    borderRadius: moderateScale(30),
     backgroundColor: "#F0F0F0",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 16,
+    marginRight: moderateScale(16),
   },
   babyPhoto: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    marginRight: 16,
+    width: moderateScale(60),
+    height: moderateScale(60),
+    borderRadius: moderateScale(30),
+    marginRight: moderateScale(16),
   },
   babyDetails: {
     flex: 1,
   },
   babyName: {
     color: "#595858",
-    marginBottom: 4,
+    marginBottom: verticalScale(4),
   },
   babyAge: {
     color: "#5E656D",
@@ -393,7 +424,7 @@ const styles = StyleSheet.create({
     textDecorationLine: "none",
   },
   editButton: {
-    padding: 8,
+    padding: moderateScale(8),
   },
   editIcon: {
     fill: Colors.neutral?.[500] || "#666",
@@ -409,16 +440,16 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: "#464646",
-    marginBottom: 8,
+    marginBottom: verticalScale(8),
   },
   emptySubtitle: {
     color: "#5E656D",
     textAlign: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: moderateScale(32),
   },
   bottomContainer: {
     backgroundColor: "#FAFAFA",
-    paddingHorizontal: 16,
+    paddingHorizontal: moderateScale(16),
     paddingVertical: moderateScale(16),
   },
   addButton: {

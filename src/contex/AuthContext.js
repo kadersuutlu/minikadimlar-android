@@ -182,6 +182,7 @@ export const AuthProvider = ({ children }) => {
         name: userData.name,
         email: userData.email,
         phone: userData.phone || "", // Telefon yoksa boş string
+        password: userData.password, // şifreyi kaydediyoruz
         createdAt: new Date().toISOString(),
       };
 
@@ -209,58 +210,27 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((r) => setTimeout(r, 1000));
 
-      if (email.trim() && password.trim()) {
-        // Önce AsyncStorage'da bu email ile kayıtlı kullanıcı var mı kontrol et
-        try {
-          const existingUserData = await AsyncStorage.getItem("userData");
-          if (existingUserData) {
-            const existingUser = JSON.parse(existingUserData);
+      const existingUserData = await AsyncStorage.getItem("userData");
+      if (!existingUserData) return { success: false, error: "USER_NOT_FOUND" };
 
-            // Eğer aynı email ile kayıtlı kullanıcı varsa onu kullan
-            if (existingUser.email === email) {
-              const mockToken = "mock_token_" + Date.now();
-              await AsyncStorage.setItem("userToken", mockToken);
+      const existingUser = JSON.parse(existingUserData);
 
-              dispatch({
-                type: AUTH_ACTIONS.LOGIN_SUCCESS,
-                payload: { user: existingUser, token: mockToken },
-              });
+      if (existingUser.email !== email)
+        return { success: false, error: "USER_NOT_FOUND" };
+      if (existingUser.password !== password)
+        return { success: false, error: "WRONG_PASSWORD" };
 
-              return { success: true, user: existingUser };
-            }
-          }
-        } catch (storageError) {
-          console.log("Storage okuma hatası:", storageError);
-        }
+      const mockToken = "mock_token_" + Date.now();
+      await AsyncStorage.setItem("userToken", mockToken);
 
-        // Eğer kayıtlı kullanıcı yoksa varsayılan kullanıcı oluştur
-        const mockUser = {
-          id: "user_123",
-          name: "Yeni Kullanıcı",
-          email: email,
-          phone: "", // ✅ Boş string - telefon yok
-          createdAt: new Date().toISOString(),
-        };
+      dispatch({
+        type: AUTH_ACTIONS.LOGIN_SUCCESS,
+        payload: { user: existingUser, token: mockToken },
+      });
 
-        const mockToken = "mock_token_" + Date.now();
-        await AsyncStorage.setItem("userToken", mockToken);
-        await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
-
-        dispatch({
-          type: AUTH_ACTIONS.LOGIN_SUCCESS,
-          payload: { user: mockUser, token: mockToken },
-        });
-
-        return { success: true, user: mockUser };
-      } else {
-        dispatch({
-          type: AUTH_ACTIONS.LOGIN_FAILURE,
-          payload: "Email ve şifre boş bırakılamaz",
-        });
-        return { success: false, error: "Email ve şifre gerekli" };
-      }
+      return { success: true, user: existingUser };
     } catch (error) {
       dispatch({
         type: AUTH_ACTIONS.LOGIN_FAILURE,
@@ -269,17 +239,12 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Giriş başarısız" };
     }
   };
-  // Logout function
-  const logout = async () => {
-    try {
-      await AsyncStorage.removeItem("userToken");
-      await AsyncStorage.removeItem("userData");
-      await AsyncStorage.removeItem("babiesData");
 
-      dispatch({ type: AUTH_ACTIONS.LOGOUT });
-    } catch (error) {
-      console.error("Error during logout:", error);
-    }
+  const logout = async () => {
+    await AsyncStorage.removeItem("userToken");
+    await AsyncStorage.removeItem("userData");
+    await AsyncStorage.removeItem("babiesData");
+    dispatch({ type: AUTH_ACTIONS.LOGOUT });
   };
 
   // Clear error function
@@ -297,47 +262,27 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Change password function
   const changePassword = async (currentPassword, newPassword) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
-      // Mock validation for testing - gerçek API ile değiştirin
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const userDataStr = await AsyncStorage.getItem("userData");
+      if (!userDataStr) {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: "Kullanıcı bulunamadı" };
+      }
 
-      // Test için: mevcut şifre "123456" olarak kabul edilsin
-      if (currentPassword !== "123456") {
+      const userData = JSON.parse(userDataStr);
+
+      if (currentPassword !== userData.password) {
         dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
         return { success: false, error: "Mevcut şifre hatalı" };
       }
 
-      // Gerçek API call için:
-      /*
-      const token = await AsyncStorage.getItem("userToken");
-      const response = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
-      });
+      const updatedUser = { ...userData, password: newPassword };
+      await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
+      dispatch({ type: AUTH_ACTIONS.SET_USER, payload: updatedUser });
 
-      const result = await response.json();
-
-      if (response.ok) {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: true };
-      } else {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: false, error: result.message };
-      }
-      */
-
-      // Mock success response
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
       return { success: true };
     } catch (error) {
@@ -376,12 +321,24 @@ export const AuthProvider = ({ children }) => {
         createdAt: new Date().toISOString(),
       };
 
-      dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+      // Önce AsyncStorage'dan güncel veriyi oku
+      const babiesData = await AsyncStorage.getItem("babiesData");
+      let currentBabies = [];
+
+      if (babiesData) {
+        currentBabies = JSON.parse(babiesData);
+      }
+
+      // Yeni bebeği listeye ekle
+      const updatedBabies = [...currentBabies, newBaby];
 
       // AsyncStorage'a kaydet
-      const updatedBabies = [...state.babies, newBaby];
       await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
 
+      // State'i güncelle
+      dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+
+      console.log("Baby added successfully:", newBaby);
       return { success: true, baby: newBaby };
     } catch (error) {
       console.error("Add baby error:", error);
@@ -391,14 +348,26 @@ export const AuthProvider = ({ children }) => {
 
   const updateBaby = async (babyData) => {
     try {
-      dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: babyData });
+      // Önce AsyncStorage'dan güncel veriyi oku
+      const babiesData = await AsyncStorage.getItem("babiesData");
+      let currentBabies = [];
 
-      // AsyncStorage'a kaydet
-      const updatedBabies = state.babies.map((baby) =>
+      if (babiesData) {
+        currentBabies = JSON.parse(babiesData);
+      }
+
+      // Güncellenmiş bebek listesini oluştur
+      const updatedBabies = currentBabies.map((baby) =>
         baby.id === babyData.id ? babyData : baby
       );
+
+      // AsyncStorage'a kaydet
       await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
 
+      // State'i güncelle
+      dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: babyData });
+
+      console.log("Baby updated successfully:", babyData);
       return { success: true, baby: babyData };
     } catch (error) {
       console.error("Update baby error:", error);

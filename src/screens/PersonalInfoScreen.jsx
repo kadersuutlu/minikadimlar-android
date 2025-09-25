@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   },
   gradientContainer: {
     width: screenWidth,
-    height: moderateScale(150) + (Platform.OS === "ios" ? 44 : 24),
+    height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24),
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
   },
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginHorizontal: moderateScale(16),
-    marginTop: moderateScale(-24),
+    marginTop: moderateScale(-60),
   },
   title: {
     color: "#3A3A3A",

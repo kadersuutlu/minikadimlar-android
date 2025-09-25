@@ -24,6 +24,8 @@ import PersonalInfoScreen from "./src/screens/PersonalInfoScreen";
 import BabiesScreen from "./src/screens/BabiesScreen";
 import ReadingListScreen from "./src/screens/ReadingListScreen";
 import ChangePasswordScreen from "./src/screens/ChangePasswordScreen";
+import UserAgreementScreen from "./src/screens/UserAgreementScreen";
+import PrivacyPolicyScreen from "./src/screens/PrivacyPolicyScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -170,6 +172,14 @@ export default function App() {
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}
+            />
+            <Stack.Screen
+              name="UserAgreement"
+              component={UserAgreementScreen}
+            />
+            <Stack.Screen
+              name="PrivacyPolicy"
+              component={PrivacyPolicyScreen}
             />
           </Stack.Navigator>
         </NavigationContainer>

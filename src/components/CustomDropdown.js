@@ -168,14 +168,14 @@ const CustomDropdown = ({
 const styles = StyleSheet.create({
   wrapper: {
     position: "relative",
-    zIndex: 1,
-    elevation: 1,
+    zIndex: 1000,
+    elevation: 1000,
   },
 
-  // Dropdown açıkken wrapper'a yüksek zIndex ver
+  // Dropdown açıkken wrapper'a çok yüksek zIndex ver
   wrapperOpen: {
-    zIndex: 99999,
-    elevation: 99999,
+    zIndex: 999999,
+    elevation: 999999,
   },
 
   label: {
@@ -214,9 +214,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 15, // Android için yüksek elevation
+    elevation: 999999, // Maksimum elevation
     overflow: "hidden",
-    zIndex: 99999, // Liste için yüksek zIndex
+    zIndex: 999999, // Maksimum zIndex
   },
   option: {
     paddingVertical: verticalScale(12), // 16'dan 12'ye düştü

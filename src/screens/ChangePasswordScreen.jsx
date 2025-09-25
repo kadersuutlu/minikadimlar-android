@@ -30,8 +30,7 @@ const moderateScale = (size, factor = 0.5) =>
 
 const ChangePasswordScreen = () => {
   const navigation = useNavigation();
-  const { user, updateUser } = useAuth();
-  const { changePassword } = useAuth();
+  const { user, updateUser, changePassword } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -41,7 +40,7 @@ const ChangePasswordScreen = () => {
   // Mevcut şifre doğrulama - gerçek uygulamada API'den kontrol edilecek
   const isCurrentPasswordCorrect = () => {
     // Şimdilik basit bir kontrol - gerçek uygulamada API call yapılacak
-    return currentPassword === "123456"; // Test için
+    return currentPassword === user?.password;
   };
 
   const getCurrentPasswordBorderColor = () => {
@@ -140,7 +139,6 @@ const ChangePasswordScreen = () => {
     // Diğer durumlar (resim 3)
     return "desible";
   };
-
   const isFormValid = () => {
     return (
       currentPassword.trim() &&
@@ -151,9 +149,7 @@ const ChangePasswordScreen = () => {
   };
 
   const handleSubmit = async () => {
-    // Validasyon kontrolü
     if (!isFormValid()) {
-      // Tüm alanları touched yap
       setTouched({
         currentPassword: true,
         newPassword: true,
@@ -168,6 +164,10 @@ const ChangePasswordScreen = () => {
 
       if (result.success) {
         alert("Şifreniz başarıyla değiştirildi!");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setTouched({});
         navigation.goBack();
       } else {
         alert(result.error);
@@ -177,6 +177,7 @@ const ChangePasswordScreen = () => {
       alert("Şifre değiştirilirken bir hata oluştu.");
     }
   };
+
   const handleBackPress = () => navigation.goBack();
 
   return (

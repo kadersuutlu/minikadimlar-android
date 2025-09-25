@@ -325,5 +325,12 @@ export const Typography = {
       letterSpacing: -0.24,
       color: "#464646",
     },
+    bodyLargeMedium: {
+      fontFamily: "Montserrat-Medium",
+      fontWeight: "500", // Medium weight
+      fontSize: 16,
+      lineHeight: 24,
+      letterSpacing: -0.32, // -2% letter spacing (16 * -0.02 = -0.32)
+    },
   },
 };
