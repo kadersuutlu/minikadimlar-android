@@ -23,7 +23,7 @@ const moderateScale = (size, factor = 0.5) =>
 
 const SuccessNotification = ({
   visible,
-  message = "Bebeğinizin bilgileri başarı ile\n güncellendi",
+  message = "Bebeğinizin bilgileri başarı ile güncellendi",
   onHide,
   duration = 5000,
 }) => {
@@ -123,7 +123,9 @@ const SuccessNotification = ({
           </View>
 
           {/* Mesaj - sola hizalı */}
-          <Text style={styles.message}>{message}</Text>
+          <Text style={styles.message}>
+            {message.replace("başarı ile", "başarı ile\n")}
+          </Text>
         </View>
       </TouchableOpacity>
     </Animated.View>
@@ -146,8 +148,9 @@ const styles = StyleSheet.create({
   notification: {
     backgroundColor: "#4CAF50",
     borderRadius: moderateScale(16),
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(16),
     paddingVertical: moderateScale(18),
+    marginBottom: 8,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -158,8 +161,8 @@ const styles = StyleSheet.create({
     elevation: 8,
     position: "relative",
     overflow: "hidden",
-    minWidth: moderateScale(300),
-    maxWidth: moderateScale(340),
+    minWidth: moderateScale(360),
+    minHeight: moderateScale(93),
   },
   decorativeStars: {
     position: "absolute",
@@ -170,24 +173,23 @@ const styles = StyleSheet.create({
   },
   starTopLeft: {
     position: "absolute",
-    top: moderateScale(8),
+    top: moderateScale(12),
     left: moderateScale(12),
   },
   starMiddleLeft: {
     position: "absolute",
-    top: moderateScale(32),
-    left: moderateScale(62),
+    top: moderateScale(72),
+    left: moderateScale(48),
   },
   starBottomLeft: {
     position: "absolute",
-    bottom: moderateScale(12),
+    bottom: moderateScale(24),
     left: moderateScale(16),
   },
   starTopRight: {
-    // Eski sağ alt yıldızı sağ üste aldık
     position: "absolute",
-    top: moderateScale(12),
-    left: moderateScale(32), // Sola kaydırdık
+    top: moderateScale(20),
+    left: moderateScale(48), // Sola kaydırdık
   },
   content: {
     flexDirection: "row",
@@ -205,6 +207,6 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(24),
     flex: 1,
     flexWrap: "wrap", // Bu satırı ekle
-    maxWidth: moderateScale(200), // Genişliği sınırla
+    minWidth: moderateScale(400), // Genişliği sınırla
   },
 });

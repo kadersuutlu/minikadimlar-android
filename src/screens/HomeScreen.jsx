@@ -42,7 +42,7 @@ import HomeRectangle from "../../assets/icons/HomeRectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 
 // Responsive helpers

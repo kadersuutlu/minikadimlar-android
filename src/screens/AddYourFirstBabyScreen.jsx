@@ -20,7 +20,7 @@ import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import CustomDropdown from "../components/CustomDropdown";
 import CustomRadioButton from "../components/CustomRadioButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 import AddBaby from "../../assets/icons/AddBabyProfile.svg";
 import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";

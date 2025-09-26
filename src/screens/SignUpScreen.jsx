@@ -22,7 +22,7 @@ import { Typography } from "../constants/Typography";
 import CustomInput from "../components/CustomInput";
 import CustomCheckbox from "../components/CustomCheckbox";
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 
 // Responsive helper functions
 const { width, height } = Dimensions.get("window");

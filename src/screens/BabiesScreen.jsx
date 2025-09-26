@@ -18,7 +18,7 @@ import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
 import Notification from "../../assets/icons/Notification.svg";
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 import Edit from "../../assets/icons/Edit.svg";
 import BabyModal from "./BabyModal";
 
@@ -241,8 +241,8 @@ const BabiesScreen = () => {
             </View>
             <View>
               <Notification
-                width={24}
-                height={24}
+                width={32}
+                height={32}
                 style={styles.notificationfillIcon}
               />
             </View>

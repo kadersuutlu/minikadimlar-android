@@ -6,7 +6,7 @@ import * as Font from "expo-font";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { AuthProvider } from "./src/contex/AuthContext";
+import { AuthProvider } from "./src/context/AuthContext";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -26,9 +26,12 @@ import ReadingListScreen from "./src/screens/ReadingListScreen";
 import ChangePasswordScreen from "./src/screens/ChangePasswordScreen";
 import UserAgreementScreen from "./src/screens/UserAgreementScreen";
 import PrivacyPolicyScreen from "./src/screens/PrivacyPolicyScreen";
+import ReadingListSavedScreen from "./src/screens/ReadingListSavedScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
+import RestoreComponent from "./src/components/RestoreComponent";
+import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -61,7 +64,7 @@ function TabNavigator() {
       />
       <Tab.Screen
         name="BabyTab"
-        component={BabiesScreen}
+        component={MyBabyMainScreen}
         options={{
           tabBarLabel: "Bebeğim",
         }}
@@ -181,6 +184,16 @@ export default function App() {
               name="PrivacyPolicy"
               component={PrivacyPolicyScreen}
             />
+            <Stack.Screen
+              name="ReadingListSaved"
+              component={ReadingListSavedScreen}
+              options={{
+                headerShown: false,
+              }}
+            />
+            {/*Geçici dev aşamasında sonra kaldırılacak*/}
+            <Stack.Screen name="Restore" component={RestoreComponent} />
+            <Stack.Screen name="MyBabyMain" component={MyBabyMainScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </AuthProvider>

@@ -18,7 +18,7 @@ import { Typography } from "../constants/Typography";
 import Notification from "../../assets/icons/Notification.svg";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 
 // Responsive helper functions
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
@@ -200,8 +200,8 @@ const ChangePasswordScreen = () => {
             </View>
             <View>
               <Notification
-                width={24}
-                height={24}
+                width={32}
+                height={32}
                 style={styles.notificationfillIcon}
               />
             </View>

@@ -19,7 +19,7 @@ import Logo from "../../assets/img/logo.svg";
 import { useNavigation } from "@react-navigation/native";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 
 // Responsive helper functions
 const { width, height } = Dimensions.get("window");

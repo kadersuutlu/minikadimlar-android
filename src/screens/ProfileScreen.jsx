@@ -20,7 +20,7 @@ import { Typography } from "../constants/Typography";
 import Notification from "../../assets/icons/Notification.svg";
 import Logout from "../../assets/icons/Logout.svg";
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../contex/AuthContext";
+import { useAuth } from "../context/AuthContext";
 
 // Responsive helper functions
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
@@ -117,8 +117,8 @@ const ProfileScreen = () => {
             </View>
             <View>
               <Notification
-                width={24}
-                height={24}
+                width={32}
+                height={32}
                 style={styles.notificationfillIcon}
               />
             </View>
