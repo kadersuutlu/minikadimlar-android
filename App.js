@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Platform, View, Text } from "react-native";
+import { View, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Font from "expo-font";
@@ -27,16 +27,18 @@ import ChangePasswordScreen from "./src/screens/ChangePasswordScreen";
 import UserAgreementScreen from "./src/screens/UserAgreementScreen";
 import PrivacyPolicyScreen from "./src/screens/PrivacyPolicyScreen";
 import ReadingListSavedScreen from "./src/screens/ReadingListSavedScreen";
+import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingStartSleepScreen";
+import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
 import RestoreComponent from "./src/components/RestoreComponent";
-import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
+import MyBabySleepTrackingLoginSleepScreen from "./src/screens/MyBabySleepTrackingLoginSleepScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Calendar Screen (geçici - sonra ayrı dosya yapabilirsin)
+// Calendar Screen Placeholder
 function CalendarScreen() {
   return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -45,48 +47,79 @@ function CalendarScreen() {
   );
 }
 
-// Tab Navigator Component
+// Baby Tab Stack Navigator
+function BabyStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="MyBabyMain" component={MyBabyMainScreen} />
+      <Stack.Screen
+        name="BabySleepTrackingStartSleep"
+        component={BabySleepTrackingStartSleepScreen}
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Home Tab Stack Navigator
+function HomeStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
+    </Stack.Navigator>
+  );
+}
+
+// Saved Tab Stack Navigator
+function SavedStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="SavedMain" component={ReadingListScreen} />
+    </Stack.Navigator>
+  );
+}
+
+// Calendar Tab Stack Navigator
+function CalendarStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="CalendarMain" component={CalendarScreen} />
+    </Stack.Navigator>
+  );
+}
+
+// Main Tab Navigator
 function TabNavigator() {
   return (
     <Tab.Navigator
       tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-      }}
-      initialRouteName="HomeTab"
+      screenOptions={{ headerShown: false }}
+      initialRouteName="Home"
     >
       <Tab.Screen
-        name="HomeTab"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: "Ana Sayfa",
-        }}
+        name="Home"
+        component={HomeStack}
+        options={{ tabBarLabel: "Ana Sayfa" }}
       />
       <Tab.Screen
-        name="BabyTab"
-        component={MyBabyMainScreen}
-        options={{
-          tabBarLabel: "Bebeğim",
-        }}
+        name="Baby"
+        component={BabyStack}
+        options={{ tabBarLabel: "Bebeğim" }}
       />
       <Tab.Screen
-        name="SavedTab"
-        component={ReadingListScreen}
-        options={{
-          tabBarLabel: "İçerikler",
-        }}
+        name="Saved"
+        component={SavedStack}
+        options={{ tabBarLabel: "İçerikler" }}
       />
       <Tab.Screen
-        name="CalendarTab"
-        component={CalendarScreen}
-        options={{
-          tabBarLabel: "Takvim",
-        }}
+        name="Calendar"
+        component={CalendarStack}
+        options={{ tabBarLabel: "Takvim" }}
       />
     </Tab.Navigator>
   );
 }
 
+// Main App Component
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -144,6 +177,7 @@ export default function App() {
               animationDuration: 800,
             }}
           >
+            {/* Auth Screens */}
             <Stack.Screen name="Onboarding" component={OnboardingScreen} />
             <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
             <Stack.Screen name="SignUp" component={SignUpScreen} />
@@ -165,11 +199,15 @@ export default function App() {
               component={AddYourFirstBabyScreen}
             />
 
-            {/* Ana tab navigator */}
+            {/* Main Tab Navigator */}
             <Stack.Screen name="Main" component={TabNavigator} />
 
-            {/* Stack-only sayfalar (tabbar olmadan) */}
-            <Stack.Screen name="Profile" component={ProfileScreen} />
+            {/* Modal/Full Screen Pages (TabBar olmadan) */}
+            <Stack.Screen
+              name="Profile"
+              component={ProfileScreen}
+              options={{ presentation: "modal" }}
+            />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
             <Stack.Screen name="Babies" component={BabiesScreen} />
             <Stack.Screen
@@ -187,13 +225,12 @@ export default function App() {
             <Stack.Screen
               name="ReadingListSaved"
               component={ReadingListSavedScreen}
-              options={{
-                headerShown: false,
-              }}
             />
-            {/*Geçici dev aşamasında sonra kaldırılacak*/}
             <Stack.Screen name="Restore" component={RestoreComponent} />
-            <Stack.Screen name="MyBabyMain" component={MyBabyMainScreen} />
+            <Stack.Screen
+              name="MyBabySleepTrackingLoginSleep"
+              component={MyBabySleepTrackingLoginSleepScreen}
+            />
           </Stack.Navigator>
         </NavigationContainer>
       </AuthProvider>

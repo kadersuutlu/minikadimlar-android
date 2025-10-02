@@ -196,7 +196,7 @@ const BabiesScreen = () => {
         onPress={() => handleEditBaby(item)}
         activeOpacity={0.7}
       >
-        <Edit width={20} height={20} style={styles.editIcon} />
+        <Edit width={24} height={24} style={styles.editIcon} />
       </TouchableOpacity>
     </View>
   );
@@ -424,7 +424,8 @@ const styles = StyleSheet.create({
     textDecorationLine: "none",
   },
   editButton: {
-    padding: moderateScale(8),
+    padding: moderateScale(0),
+    marginTop: -36,
   },
   editIcon: {
     fill: Colors.neutral?.[500] || "#666",

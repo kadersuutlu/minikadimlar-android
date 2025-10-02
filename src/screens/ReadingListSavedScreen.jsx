@@ -200,10 +200,7 @@ const ReadingListSavedScreen = () => {
       {/* Tab Navigation */}
       <View style={styles.tabContainer}>
         <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === "baby" ? styles.activeTab : styles.inactiveTab,
-          ]}
+          style={styles.tab}
           onPress={() => setActiveTab("baby")}
           activeOpacity={0.7}
         >
@@ -217,14 +214,15 @@ const ReadingListSavedScreen = () => {
           >
             Bebeğim İçin
           </Text>
-          {activeTab === "baby" && <View style={styles.activeTabIndicator} />}
+          {/* Her zaman gri çizgi göster, aktif ise mavi */}
+          <View style={styles.tabIndicatorContainer}>
+            <View style={styles.inactiveTabIndicator} />
+            {activeTab === "baby" && <View style={styles.activeTabIndicator} />}
+          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === "parent" ? styles.activeTab : styles.inactiveTab,
-          ]}
+          style={styles.tab}
           onPress={() => setActiveTab("parent")}
           activeOpacity={0.7}
         >
@@ -238,7 +236,13 @@ const ReadingListSavedScreen = () => {
           >
             Kendim İçin
           </Text>
-          {activeTab === "parent" && <View style={styles.activeTabIndicator} />}
+          {/* Her zaman gri çizgi göster, aktif ise mavi */}
+          <View style={styles.tabIndicatorContainer}>
+            <View style={styles.inactiveTabIndicator} />
+            {activeTab === "parent" && (
+              <View style={styles.activeTabIndicator} />
+            )}
+          </View>
         </TouchableOpacity>
       </View>
       {/* Content */}
@@ -337,7 +341,7 @@ const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: 20,
+    marginTop: 10,
     marginBottom: 24,
   },
 
@@ -352,6 +356,15 @@ const styles = StyleSheet.create({
     ...Typography.styles.h7SemiBold,
     color: "#2B323A",
     textDecorationLine: "none",
+  },
+
+  // Tab indicator container to hold both gray and blue lines
+  tabIndicatorContainer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 2,
   },
 
   activeTabIndicator: {

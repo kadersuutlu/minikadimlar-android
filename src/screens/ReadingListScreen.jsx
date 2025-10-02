@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: 20,
+    marginTop: 10,
     marginBottom: 24,
   },
 

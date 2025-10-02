@@ -332,5 +332,20 @@ export const Typography = {
       lineHeight: 24,
       letterSpacing: -0.32, // -2% letter spacing (16 * -0.02 = -0.32)
     },
+    bodyMediumSemibold: {
+      fontFamily: "Montserrat-SemiBold",
+      fontWeight: "600",
+      fontSize: 14,
+      lineHeight: 20,
+      letterSpacing: -0.28, // 14 * -0.02 = -0.28
+      color: "#363F48",
+    },
+    h3Medium: {
+      fontFamily: "Montserrat-Medium",
+      fontSize: 28,
+      lineHeight: 36,
+      letterSpacing: -0.56, // 28 * -0.02 = -0.56
+      color: "#FFFFFF", // veya dinamik olarak ayarlayabilirsiniz
+    },
   },
 };
