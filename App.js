@@ -34,6 +34,10 @@ import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import TabBar from "./src/components/TabBar";
 import RestoreComponent from "./src/components/RestoreComponent";
 import MyBabySleepTrackingLoginSleepScreen from "./src/screens/MyBabySleepTrackingLoginSleepScreen";
+import MyBabyNutritionTrackingBreastfeedingLoginScreen from "./src/screens/MyBabyNutritionTrackingBreastfeedingLoginScreen";
+import MyBabyNutritionTrackingManualEntryScreen from "./src/screens/MyBabyNutritionTrackingManualEntryScreen";
+import MyBabyDiaperTrackingEnterDiaperScreen from "./src/screens/MyBabyDiaperTrackingEnterDiaperScreen";
+import MyBabyGrowthTrackingScreen from "./src/screens/MyBabyGrowthTrackingScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -47,7 +51,7 @@ function CalendarScreen() {
   );
 }
 
-// Baby Tab Stack Navigator
+// 🧩 Baby Tab Stack Navigator
 function BabyStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -55,6 +59,16 @@ function BabyStack() {
       <Stack.Screen
         name="BabySleepTrackingStartSleep"
         component={BabySleepTrackingStartSleepScreen}
+      />
+      {/* ✅ AddYourFirstBabyScreen modal olarak tanımlandı */}
+      <Stack.Screen
+        name="AddYourFirstBaby"
+        component={AddYourFirstBabyScreen}
+        options={{
+          presentation: "modal",
+          headerShown: false,
+          gestureEnabled: true,
+        }}
       />
     </Stack.Navigator>
   );
@@ -194,10 +208,6 @@ export default function App() {
               name="CreateNewPasswordScreen"
               component={CreateNewPasswordScreen}
             />
-            <Stack.Screen
-              name="AddYourFirstBabyScreen"
-              component={AddYourFirstBabyScreen}
-            />
 
             {/* Main Tab Navigator */}
             <Stack.Screen name="Main" component={TabNavigator} />
@@ -230,6 +240,22 @@ export default function App() {
             <Stack.Screen
               name="MyBabySleepTrackingLoginSleep"
               component={MyBabySleepTrackingLoginSleepScreen}
+            />
+            <Stack.Screen
+              name="NutritionTracking"
+              component={MyBabyNutritionTrackingBreastfeedingLoginScreen}
+            />
+            <Stack.Screen
+              name="MyBabyNutritionTrackingManualEntry"
+              component={MyBabyNutritionTrackingManualEntryScreen}
+            />
+            <Stack.Screen
+              name="DiaperTracking"
+              component={MyBabyDiaperTrackingEnterDiaperScreen}
+            />
+            <Stack.Screen
+              name="GrowthTracking"
+              component={MyBabyGrowthTrackingScreen}
             />
           </Stack.Navigator>
         </NavigationContainer>

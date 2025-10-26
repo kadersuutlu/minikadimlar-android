@@ -45,7 +45,7 @@ const moderateScale = (size, factor = 0.5) =>
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
   const { toggleBookmark, getBookmarkedContentsByCategory } = useAuth();
-  const [activeTab, setActiveTab] = useState("parent");
+  const [activeTab, setActiveTab] = useState("baby");
 
   const backgroundColors = [
     "#EDE9E8",

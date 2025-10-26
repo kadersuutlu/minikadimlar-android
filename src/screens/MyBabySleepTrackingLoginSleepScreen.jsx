@@ -19,6 +19,7 @@ import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import { useState, useRef, useEffect } from "react";
 import Modal from "react-native-modal";
+import { useAuth } from "../context/AuthContext";
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
@@ -27,17 +28,38 @@ const VISIBLE_ITEMS = 3;
 
 const MyBabySleepTrackingLoginSleepScreen = () => {
   const navigation = useNavigation();
+  const { addSleepRecord } = useAuth();
 
+  const [isFormValid, setIsFormValid] = useState(false);
   const [isStartPickerVisible, setStartPickerVisible] = useState(false);
   const [isEndPickerVisible, setEndPickerVisible] = useState(false);
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(new Date());
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
 
   // Temp values for picker
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
+
+  useEffect(() => {
+    const isValid = startDate && endDate && endDate > startDate;
+    setIsFormValid(isValid);
+  }, [startDate, endDate]);
+
+  const handleSave = async () => {
+    if (!isFormValid) return;
+
+    const result = await addSleepRecord({
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+      type: "manual",
+    });
+
+    if (result.success) {
+      navigation.goBack();
+    }
+  };
 
   const handleBackPress = () => navigation.goBack();
 
@@ -87,6 +109,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const minutes = generateArray(0, 59);
 
   const formatDateTime = (date) => {
+    if (!date) return "";
     const day = date.getDate().toString().padStart(2, "0");
     const month = (date.getMonth() + 1).toString().padStart(2, "0");
     const year = date.getFullYear();
@@ -96,14 +119,16 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   };
 
   const calculateSleepDuration = () => {
+    if (!startDate || !endDate) return "0 Saat 0 Dakika";
     const diff = endDate - startDate;
+    if (diff < 0) return "0 Saat 0 Dakika";
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     return `${hours} Saat ${minutes} Dakika`;
   };
 
   const openStartPicker = () => {
-    const current = startDate;
+    const current = startDate || new Date();
     setTempDay(current.getDate());
     setTempMonth(current.getMonth());
     setTempHour(current.getHours());
@@ -112,7 +137,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   };
 
   const openEndPicker = () => {
-    const current = endDate;
+    const current = endDate || new Date();
     setTempDay(current.getDate());
     setTempMonth(current.getMonth());
     setTempHour(current.getHours());
@@ -232,10 +257,11 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     return (
       <Modal
         isVisible={visible}
+        statusBarTranslucent
         onBackdropPress={onCancel}
         onBackButtonPress={onCancel}
         style={styles.modal}
-        backdropOpacity={0.5}
+        backdropOpacity={0.56}
         animationIn="slideInUp"
         animationOut="slideOutDown"
         useNativeDriver
@@ -374,10 +400,12 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       <View style={styles.buttonWrapper}>
         <CustomButton
           title="Kaydet"
-          style={styles.submitButton}
+          onPress={handleSave}
+          style={[styles.submitButton, !isFormValid && styles.disabledButton]}
+          disabled={!isFormValid}
           textStyle={[
             Typography.styles.h6Medium,
-            { color: "white", textAlign: "center" },
+            { color: isFormValid ? "white" : "white" },
           ]}
         />
       </View>
@@ -453,8 +481,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   submitButton: {},
+  disabledButton: {
+    opacity: 0.5,
+  },
 
-  // Modal Styles
   modal: {
     justifyContent: "flex-end",
     margin: 0,
@@ -483,7 +513,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-    borderBottomEndRadius: "none",
   },
   pickerContainer: {
     position: "relative",

@@ -305,22 +305,24 @@ const styles = StyleSheet.create({
 
   gradientContainer: {
     width: screenWidth,
-    height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24),
+    height: moderateScale(220) + (Platform.OS === "ios" ? 44 : 24),
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
     position: "relative",
     overflow: "hidden",
   },
+
   // Responsive bulut stilleri - her ekran boyutuna uyum sağlar
   cloudsContainer: {
     position: "absolute",
-    top: verticalScale(-150), // Responsive top position
-    left: scale(-15), // Responsive left position
-    width: screenWidth + scale(50), // Ekran genişliğinden biraz daha geniş
-    height: verticalScale(400), // Responsive height
+    top: verticalScale(-100), // Bulutları biraz aşağı indiriyoruz
+    left: scale(-20),
+    width: screenWidth + scale(40),
+    height: verticalScale(320),
     zIndex: 1,
-    overflow: "hidden",
+    opacity: 0.9, // bulutlar daha yumuşak görünür
   },
+
   cloudsImage: {
     position: "absolute",
     top: 0,
@@ -334,13 +336,13 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   header: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginHorizontal: moderateScale(16),
-    marginTop: moderateScale(-60),
+    marginTop: moderateScale(5), // aşağı alıyoruz
   },
+
   title: {
     color: "#3A3A3A",
   },

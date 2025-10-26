@@ -16,7 +16,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Typography } from "../constants/Typography";
 import { Colors } from "../constants/Colors";
-import BabyModal from "./BabyModal";
 
 // PNG/SVG Icons
 
@@ -37,6 +36,9 @@ import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
+import BabyModalTwo from "./BabyModalTwo";
+
+
 
 // Responsive helpers
 const { width, height } = Dimensions.get("window");
@@ -382,8 +384,8 @@ const MyBabyMainScreen = () => {
           </View>
 
           <TouchableOpacity
-            style={styles.babyCardButton}
-            onPress={handleEditBaby}
+            style={styles.addButton}
+            onPress={handleAddBaby}
             activeOpacity={0.8}
           >
             <BabyCardButton width={32} height={32} />
@@ -511,12 +513,14 @@ const MyBabyMainScreen = () => {
           </View>
         </View>
       </ScrollView>
-      <BabyModal
-        visible={showBabyModal}
-        onClose={handleModalClose}
-        onSave={handleBabyModalSave}
-        initialData={selectedBaby}
-      />
+      {
+        <BabyModalTwo
+          visible={showBabyModal}
+          onClose={handleModalClose}
+          onSave={handleBabyModalSave}
+          initialData={selectedBaby}
+        />
+      }
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
@@ -698,8 +702,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
   },
-  babyCardButton: {
-    marginBottom: -72,
+  addButton: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    zIndex: 9999,
+    elevation: 10,
   },
   // Add Baby Card
   addBabyCard: {
@@ -767,7 +775,7 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: -4,
     borderRadius: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: -16,
     paddingVertical: 13,
   },
 
@@ -783,8 +791,9 @@ const styles = StyleSheet.create({
   cardTitle: {
     ...Typography.styles.h6SemiBold,
     color: "#363F48",
+    marginTop: 16,
     marginBottom: 8,
-    marginLeft: -8,
+    marginLeft: 4,
   },
 
   sectionTitle: {

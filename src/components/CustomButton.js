@@ -1,5 +1,5 @@
 import React from "react";
-import { TouchableOpacity, Text, StyleSheet } from "react-native";
+import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Colors } from "../constants/Colors";
 import { Typography } from "../constants/Typography";
@@ -11,6 +11,8 @@ const CustomButton = ({
   disabled = false,
   style,
   textStyle,
+  icon, // Yeni prop
+  iconPosition = "left",
 }) => {
   // Gradientli butonlar (desible, active, variant5)
   if (variant === "desible" || variant === "active" || variant === "variant5") {
@@ -75,7 +77,15 @@ const CustomButton = ({
       disabled={disabled}
       activeOpacity={0.8}
     >
-      <Text style={[getTextStyle(), textStyle]}>{title}</Text>
+      <View style={styles.buttonContentWithIcon}>
+        {icon && iconPosition === "left" && (
+          <View style={styles.iconLeft}>{icon}</View>
+        )}
+        <Text style={[getTextStyle(), textStyle]}>{title}</Text>
+        {icon && iconPosition === "right" && (
+          <View style={styles.iconRight}>{icon}</View>
+        )}
+      </View>
     </TouchableOpacity>
   );
 };
@@ -97,6 +107,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 24,
     flexDirection: "row",
+  },
+  buttonContentWithIcon: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  iconLeft: {
+    marginRight: 10,
+  },
+
+  iconRight: {
+    marginLeft: 10,
   },
 
   offButton: {

@@ -59,19 +59,22 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
 
   // Initial data'yı form'a doldur
   useEffect(() => {
-    if (initialData && visible) {
-      setName(initialData.name || "");
-      setBirthDate(
-        initialData.birthDate ? formatDateForDisplay(initialData.birthDate) : ""
-      );
-      setGender(initialData.gender || null);
-      setRelationship(initialData.relationship || "");
-      setPhoto(initialData.photo || null);
-    } else if (visible && !initialData) {
-      // Modal açıldığında ve initialData yoksa formu temizle
+    // if (initialData && visible) {
+    //   setName(initialData.name || "");
+    //   setBirthDate(
+    //     initialData.birthDate ? formatDateForDisplay(initialData.birthDate) : ""
+    //   );
+    //   setGender(initialData.gender || null);
+    //   setRelationship(initialData.relationship || "");
+    //   setPhoto(initialData.photo || null);
+    // } else if (visible && !initialData) {
+    //   // Modal açıldığında ve initialData yoksa formu temizle
+    //   resetForm();
+    // }
+    if (visible) {
       resetForm();
     }
-  }, [visible, initialData]);
+  }, [visible]);
 
   // Tarih formatını GG/AA/YYYY formatına çevir
   const formatDateForDisplay = (dateString) => {

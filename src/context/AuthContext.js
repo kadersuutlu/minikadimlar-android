@@ -1,18 +1,25 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Initial State
+// Başlangıç state'i
 const initialState = {
   user: null,
   babies: [],
-  bookmarks: {}, // Bookmark state'i
-  contents: [], // İçerik state'i eklendi
+  bookmarks: {},
+  contents: [],
+  sleepRecords: [],
+  nutritionRecords: [],
+  diaperRecords: [],
+  growthRecords: {
+    boy: [],
+    kilo: [],
+    bas: [],
+  },
   isAuthenticated: false,
   loading: true,
   error: null,
 };
 
-// Action Types
 const AUTH_ACTIONS = {
   SET_LOADING: "SET_LOADING",
   LOGIN_SUCCESS: "LOGIN_SUCCESS",
@@ -28,17 +35,51 @@ const AUTH_ACTIONS = {
   SET_BABIES: "SET_BABIES",
   SET_BOOKMARKS: "SET_BOOKMARKS",
   TOGGLE_BOOKMARK: "TOGGLE_BOOKMARK",
-  SET_CONTENTS: "SET_CONTENTS", // İçerik action'ı eklendi
+  SET_CONTENTS: "SET_CONTENTS",
+  SET_SLEEP_RECORDS: "SET_SLEEP_RECORDS",
+  ADD_SLEEP_RECORD: "ADD_SLEEP_RECORD",
+  SET_NUTRITION_RECORDS: "SET_NUTRITION_RECORDS",
+  ADD_NUTRITION_RECORD: "ADD_NUTRITION_RECORD",
+  SET_DIAPER_RECORDS: "SET_DIAPER_RECORDS",
+  ADD_DIAPER_RECORD: "ADD_DIAPER_RECORD",
+  ADD_GROWTH_RECORD: "ADD_GROWTH_RECORD",
+  SET_GROWTH_RECORDS: "SET_GROWTH_RECORDS",
+  CLEAR_GROWTH_RECORDS: "CLEAR_GROWTH_RECORDS",
+  CLEAR_SLEEP_RECORDS: "CLEAR_SLEEP_RECORDS",
+  CLEAR_NUTRITION_RECORDS: "CLEAR_NUTRITION_RECORDS",
+  CLEAR_DIAPER_RECORDS: "CLEAR_DIAPER_RECORDS",
 };
 
-// Reducer
+// Yardımcı fonksiyon: growthRecords'un geçerli olduğundan emin ol
+const validateGrowthRecords = (records) => {
+  const validRecords = { boy: [], kilo: [], bas: [] };
+
+  if (!records || typeof records !== "object") {
+    return validRecords;
+  }
+
+  ["boy", "kilo", "bas"].forEach((type) => {
+    if (Array.isArray(records[type])) {
+      validRecords[type] = records[type].filter(
+        (record) =>
+          record &&
+          typeof record === "object" &&
+          "value" in record &&
+          record.value !== undefined &&
+          record.value !== null
+      );
+    } else {
+      validRecords[type] = [];
+    }
+  });
+
+  return validRecords;
+};
+
 const authReducer = (state, action) => {
   switch (action.type) {
     case AUTH_ACTIONS.SET_LOADING:
-      return {
-        ...state,
-        loading: action.payload,
-      };
+      return { ...state, loading: action.payload };
 
     case AUTH_ACTIONS.LOGIN_SUCCESS:
     case AUTH_ACTIONS.REGISTER_SUCCESS:
@@ -61,22 +102,10 @@ const authReducer = (state, action) => {
       };
 
     case AUTH_ACTIONS.LOGOUT:
-      return {
-        ...state,
-        user: null,
-        babies: [], // Logout olurken babies'i de temizle
-        bookmarks: {}, // Logout olurken bookmark'ları da temizle
-        contents: [], // Logout olurken contents'i de temizle
-        isAuthenticated: false,
-        loading: false,
-        error: null,
-      };
+      return { ...initialState, loading: false };
 
     case AUTH_ACTIONS.CLEAR_ERROR:
-      return {
-        ...state,
-        error: null,
-      };
+      return { ...state, error: null };
 
     case AUTH_ACTIONS.SET_USER:
       return {
@@ -87,16 +116,10 @@ const authReducer = (state, action) => {
       };
 
     case AUTH_ACTIONS.SET_BABIES:
-      return {
-        ...state,
-        babies: action.payload,
-      };
+      return { ...state, babies: action.payload };
 
     case AUTH_ACTIONS.ADD_BABY:
-      return {
-        ...state,
-        babies: [...state.babies, action.payload],
-      };
+      return { ...state, babies: [...state.babies, action.payload] };
 
     case AUTH_ACTIONS.UPDATE_BABY:
       return {
@@ -113,10 +136,7 @@ const authReducer = (state, action) => {
       };
 
     case AUTH_ACTIONS.SET_BOOKMARKS:
-      return {
-        ...state,
-        bookmarks: action.payload,
-      };
+      return { ...state, bookmarks: action.payload };
 
     case AUTH_ACTIONS.TOGGLE_BOOKMARK:
       return {
@@ -128,9 +148,88 @@ const authReducer = (state, action) => {
       };
 
     case AUTH_ACTIONS.SET_CONTENTS:
+      return { ...state, contents: action.payload };
+
+    // Sleep Records
+    case AUTH_ACTIONS.SET_SLEEP_RECORDS:
+      return { ...state, sleepRecords: action.payload };
+
+    case AUTH_ACTIONS.ADD_SLEEP_RECORD:
       return {
         ...state,
-        contents: action.payload,
+        sleepRecords: [...state.sleepRecords, action.payload],
+      };
+
+    case AUTH_ACTIONS.CLEAR_SLEEP_RECORDS:
+      return { ...state, sleepRecords: [] };
+
+    // Nutrition Records
+    case AUTH_ACTIONS.SET_NUTRITION_RECORDS:
+      return { ...state, nutritionRecords: action.payload };
+
+    case AUTH_ACTIONS.ADD_NUTRITION_RECORD:
+      return {
+        ...state,
+        nutritionRecords: [...state.nutritionRecords, action.payload],
+      };
+
+    case AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS:
+      return { ...state, nutritionRecords: [] };
+
+    // Diaper Records
+    case AUTH_ACTIONS.SET_DIAPER_RECORDS:
+      return { ...state, diaperRecords: action.payload };
+
+    case AUTH_ACTIONS.ADD_DIAPER_RECORD:
+      return {
+        ...state,
+        diaperRecords: [...state.diaperRecords, action.payload],
+      };
+
+    case AUTH_ACTIONS.CLEAR_DIAPER_RECORDS:
+      return { ...state, diaperRecords: [] };
+
+    // Growth Records
+    case AUTH_ACTIONS.SET_GROWTH_RECORDS:
+      const validatedRecords = validateGrowthRecords(action.payload);
+      return {
+        ...state,
+        growthRecords: validatedRecords,
+      };
+
+    case AUTH_ACTIONS.CLEAR_GROWTH_RECORDS:
+      return {
+        ...state,
+        growthRecords: {
+          boy: [],
+          kilo: [],
+          bas: [],
+        },
+      };
+
+    case AUTH_ACTIONS.ADD_GROWTH_RECORD:
+      const { type, record } = action.payload;
+
+      if (!["boy", "kilo", "bas"].includes(type)) {
+        console.warn("Invalid growth record type:", type);
+        return state;
+      }
+
+      const currentRecords = state.growthRecords || {
+        boy: [],
+        kilo: [],
+        bas: [],
+      };
+      const typeRecords = Array.isArray(currentRecords[type])
+        ? currentRecords[type]
+        : [];
+
+      return {
+        ...state,
+        growthRecords: {
+          ...currentRecords,
+          [type]: [record, ...typeRecords],
+        },
       };
 
     default:
@@ -138,647 +237,698 @@ const authReducer = (state, action) => {
   }
 };
 
-// Context
 const AuthContext = createContext();
 
-// Provider Component
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
-  // Check if user is logged in on app start
   useEffect(() => {
-    checkAuthStatus();
+    loadStoredData();
   }, []);
 
-  const checkAuthStatus = async () => {
+  const loadStoredData = async () => {
     try {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+      const [
+        userData,
+        babiesData,
+        sleepData,
+        nutritionData,
+        diaperData,
+        growthData,
+        bookmarksData,
+      ] = await Promise.all([
+        AsyncStorage.getItem("userData"),
+        AsyncStorage.getItem("babies"),
+        AsyncStorage.getItem("sleepRecords"),
+        AsyncStorage.getItem("nutritionRecords"),
+        AsyncStorage.getItem("diaperRecords"),
+        AsyncStorage.getItem("growthRecords"),
+        AsyncStorage.getItem("bookmarks"),
+      ]);
 
-      const userToken = await AsyncStorage.getItem("userToken");
-      const userData = await AsyncStorage.getItem("userData");
-      const babiesData = await AsyncStorage.getItem("babiesData");
-      const bookmarksData = await AsyncStorage.getItem("bookmarksData");
-      const contentsData = await AsyncStorage.getItem("contentsData"); // İçerik verisi eklendi
-
-      if (userToken && userData) {
-        const user = JSON.parse(userData);
+      if (userData) {
         dispatch({
           type: AUTH_ACTIONS.SET_USER,
-          payload: user,
-        });
-
-        // Babies data varsa yükle, yoksa boş array
-        if (babiesData) {
-          const babies = JSON.parse(babiesData);
-          dispatch({
-            type: AUTH_ACTIONS.SET_BABIES,
-            payload: babies,
-          });
-        } else {
-          dispatch({
-            type: AUTH_ACTIONS.SET_BABIES,
-            payload: [],
-          });
-        }
-
-        // Bookmarks data varsa yükle, yoksa boş object
-        if (bookmarksData) {
-          const bookmarks = JSON.parse(bookmarksData);
-          dispatch({
-            type: AUTH_ACTIONS.SET_BOOKMARKS,
-            payload: bookmarks,
-          });
-        } else {
-          dispatch({
-            type: AUTH_ACTIONS.SET_BOOKMARKS,
-            payload: {},
-          });
-        }
-
-        // Contents data varsa yükle, yoksa default içerikleri oluştur
-        if (contentsData) {
-          const contents = JSON.parse(contentsData);
-          dispatch({
-            type: AUTH_ACTIONS.SET_CONTENTS,
-            payload: contents,
-          });
-        } else {
-          // İlk defa açılıyorsa default içerikleri oluştur
-          await initializeDefaultContents();
-        }
-      } else {
-        dispatch({
-          type: AUTH_ACTIONS.SET_USER,
-          payload: null,
+          payload: JSON.parse(userData),
         });
       }
-    } catch (error) {
-      console.error("Error checking auth status:", error);
-      dispatch({
-        type: AUTH_ACTIONS.SET_USER,
-        payload: null,
-      });
+
+      if (babiesData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_BABIES,
+          payload: JSON.parse(babiesData),
+        });
+      }
+
+      if (sleepData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_SLEEP_RECORDS,
+          payload: JSON.parse(sleepData),
+        });
+      }
+
+      if (nutritionData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_NUTRITION_RECORDS,
+          payload: JSON.parse(nutritionData),
+        });
+      }
+
+      if (diaperData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_DIAPER_RECORDS,
+          payload: JSON.parse(diaperData),
+        });
+      }
+
+      if (growthData) {
+        try {
+          const parsedData = JSON.parse(growthData);
+          dispatch({
+            type: AUTH_ACTIONS.SET_GROWTH_RECORDS,
+            payload: parsedData,
+          });
+        } catch (parseError) {
+          console.error("Error parsing growth data:", parseError);
+          await AsyncStorage.removeItem("growthRecords");
+        }
+      }
+
+      if (bookmarksData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_BOOKMARKS,
+          payload: JSON.parse(bookmarksData),
+        });
+      }
+    } catch (err) {
+      console.error("Auth Load Error:", err);
+    } finally {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
     }
   };
 
-  // Register function
-  const register = async (userData) => {
-    try {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-
-      // Simulated API call - gerçek API ile değiştirin
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const mockUser = {
-        id: Date.now().toString(),
-        name: userData.name,
-        email: userData.email,
-        phone: userData.phone || "", // Telefon yoksa boş string
-        password: userData.password, // şifreyi kaydediyoruz
-        createdAt: new Date().toISOString(),
-      };
-
-      const mockToken = "mock_token_" + Date.now();
-
-      // Store user data and token
-      await AsyncStorage.setItem("userToken", mockToken);
-      await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
-
-      dispatch({
-        type: AUTH_ACTIONS.REGISTER_SUCCESS,
-        payload: { user: mockUser, token: mockToken },
-      });
-
-      return { success: true, user: mockUser };
-    } catch (error) {
-      dispatch({
-        type: AUTH_ACTIONS.REGISTER_FAILURE,
-        payload: "Kayıt sırasında bir hata oluştu. Lütfen tekrar deneyin.",
-      });
-      return { success: false, error: "Kayıt başarısız" };
-    }
-  };
-
-  //login function
+  // ==================== AUTH FUNCTIONS ====================
   const login = async (email, password) => {
+    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
     try {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-      await new Promise((r) => setTimeout(r, 1000));
+      const response = await new Promise((resolve) => {
+        setTimeout(() => {
+          resolve({
+            user: { id: "1", email, name: "Test User" },
+            token: "dummy-token",
+          });
+        }, 1000);
+      });
 
-      const existingUserData = await AsyncStorage.getItem("userData");
-      if (!existingUserData) return { success: false, error: "USER_NOT_FOUND" };
-
-      const existingUser = JSON.parse(existingUserData);
-
-      if (existingUser.email !== email)
-        return { success: false, error: "USER_NOT_FOUND" };
-      if (existingUser.password !== password)
-        return { success: false, error: "WRONG_PASSWORD" };
-
-      const mockToken = "mock_token_" + Date.now();
-      await AsyncStorage.setItem("userToken", mockToken);
+      await AsyncStorage.setItem("userData", JSON.stringify(response.user));
+      await AsyncStorage.setItem("userToken", response.token);
 
       dispatch({
         type: AUTH_ACTIONS.LOGIN_SUCCESS,
-        payload: { user: existingUser, token: mockToken },
+        payload: response,
       });
 
-      return { success: true, user: existingUser };
+      return { success: true };
     } catch (error) {
       dispatch({
         type: AUTH_ACTIONS.LOGIN_FAILURE,
-        payload: "Giriş sırasında bir hata oluştu.",
+        payload: error.message || "Login failed",
       });
-      return { success: false, error: "Giriş başarısız" };
+      return { success: false, error: error.message };
     }
   };
 
   const logout = async () => {
-    await AsyncStorage.removeItem("userToken");
-    await AsyncStorage.removeItem("userData");
-    await AsyncStorage.removeItem("babiesData");
-    await AsyncStorage.removeItem("bookmarksData");
-    await AsyncStorage.removeItem("contentsData"); // Contents'i de temizle
-    dispatch({ type: AUTH_ACTIONS.LOGOUT });
+    try {
+      await AsyncStorage.multiRemove([
+        "userData",
+        "userToken",
+        "babies",
+        "sleepRecords",
+        "nutritionRecords",
+        "diaperRecords",
+        "growthRecords",
+        "bookmarks",
+      ]);
+      dispatch({ type: AUTH_ACTIONS.LOGOUT });
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
-  // Clear error function
   const clearError = () => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR });
   };
 
-  // Update user profile
-  const updateUser = async (userData) => {
+  // ==================== SLEEP TRACKING FUNCTIONS ====================
+  const addSleepRecord = async (recordData) => {
     try {
-      await AsyncStorage.setItem("userData", JSON.stringify(userData));
-      dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });
+      const newRecord = {
+        id: `sleep_${Date.now()}`,
+        ...recordData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("sleepRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      current.push(newRecord);
+
+      await AsyncStorage.setItem("sleepRecords", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_SLEEP_RECORD,
+        payload: newRecord,
+      });
+
+      return { success: true, record: newRecord };
     } catch (error) {
-      console.error("Error updating user:", error);
+      console.error("Error adding sleep record:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  const changePassword = async (currentPassword, newPassword) => {
+  const getTodaySleepRecords = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return state.sleepRecords.filter((record) => {
+      const recordDate = new Date(record.startDate);
+      return recordDate >= today && recordDate < tomorrow;
+    });
+  };
+
+  const calculateTotalSleep = () => {
+    const todayRecords = getTodaySleepRecords();
+    const totalMinutes = todayRecords.reduce((sum, record) => {
+      const start = new Date(record.startDate);
+      const end = new Date(record.endDate);
+      return sum + Math.floor((end - start) / (1000 * 60));
+    }, 0);
+
+    return {
+      hours: Math.floor(totalMinutes / 60),
+      minutes: totalMinutes % 60,
+    };
+  };
+
+  const clearSleepRecords = async () => {
     try {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-
-      const userDataStr = await AsyncStorage.getItem("userData");
-      if (!userDataStr) {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: false, error: "Kullanıcı bulunamadı" };
-      }
-
-      const userData = JSON.parse(userDataStr);
-
-      if (currentPassword !== userData.password) {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: false, error: "Mevcut şifre hatalı" };
-      }
-
-      const updatedUser = { ...userData, password: newPassword };
-      await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
-      dispatch({ type: AUTH_ACTIONS.SET_USER, payload: updatedUser });
-
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      await AsyncStorage.removeItem("sleepRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_SLEEP_RECORDS });
       return { success: true };
     } catch (error) {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-      return { success: false, error: "Şifre değiştirme hatası" };
+      console.error("Error clearing sleep records:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  // Baby functions
+  // ==================== NUTRITION TRACKING FUNCTIONS ====================
+  const addNutritionRecord = async (recordData) => {
+    try {
+      const newRecord = {
+        id: `nutrition_${Date.now()}`,
+        ...recordData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("nutritionRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      current.push(newRecord);
+
+      await AsyncStorage.setItem("nutritionRecords", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_NUTRITION_RECORD,
+        payload: newRecord,
+      });
+
+      return { success: true, record: newRecord };
+    } catch (error) {
+      console.error("Error adding nutrition record:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const getTodayNutritionRecords = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return state.nutritionRecords.filter((record) => {
+      const recordDate = new Date(record.createdAt);
+      return recordDate >= today && recordDate < tomorrow;
+    });
+  };
+
+  const calculateTotalFeeding = () => {
+    const todayRecords = getTodayNutritionRecords();
+
+    let totalBreastfeeding = 0; // dakika
+    let totalBottle = 0; // ml
+    let totalSolidFood = 0; // adet
+
+    todayRecords.forEach((record) => {
+      if (record.type === "breastfeeding" || record.type === "annesütü") {
+        // Emzirme - dakika cinsinden
+        totalBreastfeeding += record.duration || 0;
+      } else if (record.type === "bottle" || record.type === "biberon") {
+        // Biberon - ml cinsinden
+        totalBottle += record.amount || 0;
+      } else if (record.type === "solid" || record.type === "katıgıda") {
+        // Katı gıda - adet
+        totalSolidFood += 1;
+      }
+    });
+
+    return {
+      breastfeeding: totalBreastfeeding,
+      bottle: totalBottle,
+      solidFood: totalSolidFood,
+      totalRecords: todayRecords.length,
+    };
+  };
+
+  const clearNutritionRecords = async () => {
+    try {
+      await AsyncStorage.removeItem("nutritionRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing nutrition records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // ==================== DIAPER TRACKING FUNCTIONS ====================
+  const addDiaperRecord = async (recordData) => {
+    try {
+      const newRecord = {
+        id: `diaper_${Date.now()}`,
+        ...recordData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("diaperRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      current.push(newRecord);
+
+      await AsyncStorage.setItem("diaperRecords", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_DIAPER_RECORD,
+        payload: newRecord,
+      });
+
+      return { success: true, record: newRecord };
+    } catch (error) {
+      console.error("Error adding diaper record:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const getTodayDiaperRecords = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return state.diaperRecords.filter((record) => {
+      const recordDate = new Date(record.createdAt);
+      return recordDate >= today && recordDate < tomorrow;
+    });
+  };
+
+  const clearDiaperRecords = async () => {
+    try {
+      await AsyncStorage.removeItem("diaperRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_DIAPER_RECORDS });
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing diaper records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // ==================== GROWTH TRACKING FUNCTIONS ====================
+  const addGrowthRecord = async (type, recordData) => {
+    if (!["boy", "kilo", "bas"].includes(type)) {
+      console.error("Invalid type:", type);
+      return { success: false, error: "Geçersiz tip" };
+    }
+
+    if (!recordData || typeof recordData !== "object") {
+      console.error("Invalid record data:", recordData);
+      return { success: false, error: "Geçersiz kayıt verisi" };
+    }
+
+    const { date, value } = recordData;
+
+    if (!date || value === undefined || value === null) {
+      console.error("Missing required fields:", { date, value });
+      return { success: false, error: "Tarih ve değer gereklidir" };
+    }
+
+    const newRecord = {
+      id: `growth_${type}_${Date.now()}`,
+      value: Number(value),
+      date: String(date),
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      const storedData = await AsyncStorage.getItem("growthRecords");
+      const current = storedData
+        ? validateGrowthRecords(JSON.parse(storedData))
+        : {
+            boy: [],
+            kilo: [],
+            bas: [],
+          };
+
+      current[type] = [newRecord, ...(current[type] || [])];
+
+      await AsyncStorage.setItem("growthRecords", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_GROWTH_RECORD,
+        payload: { type, record: newRecord },
+      });
+
+      return { success: true, record: newRecord };
+    } catch (error) {
+      console.error("Error saving growth record:", error);
+      return { success: false, error: "Kayıt eklenirken hata oluştu" };
+    }
+  };
+
+  const clearGrowthRecords = async () => {
+    try {
+      await AsyncStorage.removeItem("growthRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_GROWTH_RECORDS });
+      console.log("Tüm growth kayıtları temizlendi");
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing growth records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // ==================== BABY MANAGEMENT FUNCTIONS ====================
+
   const fetchBabies = async () => {
     try {
-      // Önce AsyncStorage'dan gerçek veriyi oku
-      const babiesData = await AsyncStorage.getItem("babiesData");
-
-      if (babiesData) {
-        // AsyncStorage'da bebek verisi varsa onu kullan
-        const babies = JSON.parse(babiesData);
-        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
-      } else {
-        // Hiç veri yoksa boş array döndür
-        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      const storedBabies = await AsyncStorage.getItem("babies");
+      if (storedBabies) {
+        const babies = JSON.parse(storedBabies);
+        dispatch({
+          type: AUTH_ACTIONS.SET_BABIES,
+          payload: babies,
+        });
+        return { success: true, babies };
       }
+      return { success: true, babies: [] };
     } catch (error) {
-      console.error("Fetch babies error:", error);
-      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      console.error("Error fetching babies:", error);
+      return { success: false, error: error.message };
     }
   };
 
   const addBaby = async (babyData) => {
     try {
-      // Mock baby creation
       const newBaby = {
-        id: "baby_" + Date.now(),
+        id: `baby_${Date.now()}`,
         ...babyData,
-        parentId: state.user?.id,
         createdAt: new Date().toISOString(),
       };
 
-      // Önce AsyncStorage'dan güncel veriyi oku
-      const babiesData = await AsyncStorage.getItem("babiesData");
-      let currentBabies = [];
-
-      if (babiesData) {
-        currentBabies = JSON.parse(babiesData);
-      }
-
-      // Yeni bebeği listeye ekle
+      const storedBabies = await AsyncStorage.getItem("babies");
+      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
       const updatedBabies = [...currentBabies, newBaby];
 
-      // AsyncStorage'a kaydet
-      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
 
-      // State'i güncelle
-      dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+      dispatch({
+        type: AUTH_ACTIONS.ADD_BABY,
+        payload: newBaby,
+      });
 
-      console.log("Baby added successfully:", newBaby);
       return { success: true, baby: newBaby };
     } catch (error) {
-      console.error("Add baby error:", error);
-      return { success: false, error: "Bebek eklenirken hata oluştu" };
+      console.error("Error adding baby:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  const updateBaby = async (babyData) => {
+  const updateBaby = async (babyId, babyData) => {
     try {
-      // Önce AsyncStorage'dan güncel veriyi oku
-      const babiesData = await AsyncStorage.getItem("babiesData");
-      let currentBabies = [];
+      const storedBabies = await AsyncStorage.getItem("babies");
+      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
 
-      if (babiesData) {
-        currentBabies = JSON.parse(babiesData);
-      }
-
-      // Güncellenmiş bebek listesini oluştur
       const updatedBabies = currentBabies.map((baby) =>
-        baby.id === babyData.id ? babyData : baby
+        baby.id === babyId
+          ? { ...baby, ...babyData, updatedAt: new Date().toISOString() }
+          : baby
       );
 
-      // AsyncStorage'a kaydet
-      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
 
-      // State'i güncelle
-      dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: babyData });
+      const updatedBaby = updatedBabies.find((b) => b.id === babyId);
 
-      console.log("Baby updated successfully:", babyData);
-      return { success: true, baby: babyData };
+      dispatch({
+        type: AUTH_ACTIONS.UPDATE_BABY,
+        payload: updatedBaby,
+      });
+
+      return { success: true, baby: updatedBaby };
     } catch (error) {
-      console.error("Update baby error:", error);
-      return { success: false, error: "Bebek güncellenirken hata oluştu" };
+      console.error("Error updating baby:", error);
+      return { success: false, error: error.message };
     }
   };
 
   const deleteBaby = async (babyId) => {
     try {
-      dispatch({ type: AUTH_ACTIONS.DELETE_BABY, payload: babyId });
+      const storedBabies = await AsyncStorage.getItem("babies");
+      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
 
-      // AsyncStorage'a kaydet
-      const updatedBabies = state.babies.filter((baby) => baby.id !== babyId);
-      await AsyncStorage.setItem("babiesData", JSON.stringify(updatedBabies));
+      const updatedBabies = currentBabies.filter((baby) => baby.id !== babyId);
+
+      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
+
+      dispatch({
+        type: AUTH_ACTIONS.DELETE_BABY,
+        payload: babyId,
+      });
 
       return { success: true };
     } catch (error) {
-      console.error("Delete baby error:", error);
-      return { success: false, error: "Bebek silinirken hata oluştu" };
+      console.error("Error deleting baby:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  // Content Management Functions - Yeni eklenen
-  const initializeDefaultContents = async () => {
+  const clearBabies = async () => {
     try {
-      // Default içerikleri tanımla
-      const defaultContents = [
-        // Bebek İçerikleri
-        {
-          id: "story1",
-          title: "Kırmızı Başlıklı Kız",
-          description:
-            "Kırmızı başlığıyla ormanda yürüyen sevimli kızın masalı.",
-          image: "Story1", // Resim path'i string olarak
-          category: "baby",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "story2",
-          title: "Rapunzel Masalı",
-          description:
-            "Uzun saçlarıyla kulede yaşayan Rapunzel'in özgürlüğe yolculuğu.",
-          image: "Story2",
-          category: "baby",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "story3",
-          title: "Çocuk Hikayeleri",
-          description: "Uykudan önce dinlenecek tatlı bir masal.",
-          image: "Story3",
-          category: "baby",
-          createdAt: new Date().toISOString(),
-        },
-        // Ebeveyn İçerikleri
-        {
-          id: "img1",
-          title: "İlk Banyo",
-          description:
-            "İlk banyo deneyiminde dikkat etmeniz gereken temel noktalar.",
-          image: "Img1",
-          category: "parent",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "img2",
-          title: "Bebek Bakımı",
-          description: "Günlük bebek bakımını kolaylaştıracak pratik öneriler.",
-          image: "Img2",
-          category: "parent",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "img3",
-          title: "Uyku Rutini",
-          description:
-            "Bebeğinizin rahat bir şekilde uykuya dalmasına yardımcı ipuçları.",
-          image: "Img3",
-          category: "parent",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "img4",
-          title: "Banyoyu Sevdirme",
-          description:
-            "Bebeğinizin banyoyu keyifli bir deneyim olarak görmesine yardımcı ipuçları.",
-          image: "Img4",
-          category: "parent",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "img5",
-          title: "Emzirme Hakkında",
-          description:
-            "Bebeğinizin ihtiyaçlarını anlamak ve emzirme rutinini kolaylaştırmak için bilgiler.",
-          image: "Img5",
-          category: "parent",
-          createdAt: new Date().toISOString(),
-        },
-      ];
-
-      // AsyncStorage'a kaydet
-      await AsyncStorage.setItem(
-        "contentsData",
-        JSON.stringify(defaultContents)
-      );
-
-      // State'i güncelle
-      dispatch({
-        type: AUTH_ACTIONS.SET_CONTENTS,
-        payload: defaultContents,
-      });
-
-      console.log("Default contents initialized");
+      await AsyncStorage.removeItem("babies");
+      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      return { success: true };
     } catch (error) {
-      console.error("Initialize default contents error:", error);
+      console.error("Error clearing babies:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  const getContents = () => {
-    return state.contents;
+  // ==================== CONTENT & BOOKMARK FUNCTIONS ====================
+
+  // Mock içerik verisi - Gerçek uygulamada API'den gelecek
+  const getMockContents = () => {
+    return [
+      // Baby contents
+      {
+        id: "baby1",
+        category: "baby",
+        title: "Bebek Gelişimi",
+        description: "Bebeğinizin ilk yılındaki gelişim aşamaları",
+        image: "Story1",
+      },
+      {
+        id: "baby2",
+        category: "baby",
+        title: "Beslenme İpuçları",
+        description: "Sağlıklı beslenme alışkanlıkları kazandırma",
+        image: "Story2",
+      },
+      {
+        id: "baby3",
+        category: "baby",
+        title: "Uyku Eğitimi",
+        description: "Bebek uyku düzenini oluşturma yöntemleri",
+        image: "Story3",
+      },
+      // Parent contents
+      {
+        id: "parent1",
+        category: "parent",
+        title: "Anne Sağlığı",
+        description: "Doğum sonrası bakım ve sağlık önerileri",
+        image: "Img1",
+      },
+      {
+        id: "parent2",
+        category: "parent",
+        title: "Ebeveynlik Rehberi",
+        description: "İlk kez ebeveyn olanlar için pratik bilgiler",
+        image: "Img2",
+      },
+      {
+        id: "parent3",
+        category: "parent",
+        title: "Stres Yönetimi",
+        description: "Ebeveynlik stresiyle başa çıkma teknikleri",
+        image: "Img3",
+      },
+      {
+        id: "parent4",
+        category: "parent",
+        title: "Çift İlişkisi",
+        description: "Bebek sonrası ilişkinizi güçlendirme",
+        image: "Img4",
+      },
+      {
+        id: "parent5",
+        category: "parent",
+        title: "Zaman Yönetimi",
+        description: "Ebeveynlik ve iş hayatını dengeleme",
+        image: "Img5",
+      },
+    ];
   };
 
   const getContentsByCategory = (category) => {
-    return state.contents.filter((content) => content.category === category);
+    const allContents = getMockContents();
+    return allContents.filter((content) => content.category === category);
   };
 
-  const getBookmarkedContents = () => {
-    const bookmarkedIds = getBookmarkedItems();
-    return state.contents.filter((content) =>
-      bookmarkedIds.includes(content.id)
-    );
+  const isBookmarked = (contentId) => {
+    return state.bookmarks[contentId] === true;
+  };
+
+  const toggleBookmark = async (contentId) => {
+    try {
+      const newBookmarks = {
+        ...state.bookmarks,
+        [contentId]: !state.bookmarks[contentId],
+      };
+
+      await AsyncStorage.setItem("bookmarks", JSON.stringify(newBookmarks));
+
+      dispatch({
+        type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+        payload: contentId,
+      });
+
+      return {
+        success: true,
+        bookmarked: newBookmarks[contentId],
+      };
+    } catch (error) {
+      console.error("Error toggling bookmark:", error);
+      return { success: false, error: error.message };
+    }
   };
 
   const getBookmarkedContentsByCategory = (category) => {
-    const bookmarkedIds = getBookmarkedItems();
-    return state.contents.filter(
+    const allContents = getMockContents();
+    return allContents.filter(
       (content) =>
-        bookmarkedIds.includes(content.id) && content.category === category
+        content.category === category && state.bookmarks[content.id] === true
     );
-  };
-
-  // Bookmark Functions - Yeni eklenen
-  const toggleBookmark = async (itemId) => {
-    try {
-      // State'i güncelle
-      dispatch({ type: AUTH_ACTIONS.TOGGLE_BOOKMARK, payload: itemId });
-
-      // Güncellenmiş bookmark durumunu hesapla
-      const newBookmarkState = !state.bookmarks[itemId];
-      const updatedBookmarks = {
-        ...state.bookmarks,
-        [itemId]: newBookmarkState,
-      };
-
-      // AsyncStorage'a kaydet
-      await AsyncStorage.setItem(
-        "bookmarksData",
-        JSON.stringify(updatedBookmarks)
-      );
-
-      console.log(
-        `Bookmark ${newBookmarkState ? "added" : "removed"} for item:`,
-        itemId
-      );
-      return { success: true, bookmarked: newBookmarkState };
-    } catch (error) {
-      console.error("Toggle bookmark error:", error);
-      return { success: false, error: "Bookmark güncellenirken hata oluştu" };
-    }
-  };
-
-  const getBookmarkedItems = () => {
-    // Bookmark'lanmış itemların ID'lerini döndür
-    return Object.keys(state.bookmarks).filter(
-      (itemId) => state.bookmarks[itemId]
-    );
-  };
-
-  const isBookmarked = (itemId) => {
-    return !!state.bookmarks[itemId];
-  };
-
-  const fetchBookmarks = async () => {
-    try {
-      const bookmarksData = await AsyncStorage.getItem("bookmarksData");
-
-      if (bookmarksData) {
-        const bookmarks = JSON.parse(bookmarksData);
-        dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: bookmarks });
-      } else {
-        dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
-      }
-    } catch (error) {
-      console.error("Fetch bookmarks error:", error);
-      dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
-    }
   };
 
   const clearBookmarks = async () => {
     try {
-      await AsyncStorage.removeItem("bookmarksData");
+      await AsyncStorage.removeItem("bookmarks");
       dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
       return { success: true };
     } catch (error) {
-      console.error("Clear bookmarks error:", error);
-      return {
-        success: false,
-        error: "Bookmark'lar temizlenirken hata oluştu",
-      };
-    }
-  };
-  // Backup/Restore Functions - clearBookmarks fonksiyonundan sonra ekleyin
-  const backupData = async () => {
-    try {
-      const backupObject = {
-        user: state.user,
-        babies: state.babies,
-        bookmarks: state.bookmarks,
-        contents: state.contents,
-        timestamp: new Date().toISOString(),
-      };
-
-      // Bu veriyi konsola yazdırın ve kopyalayın
-      console.log("=== BACKUP DATA START ===");
-      console.log(JSON.stringify(backupObject));
-      console.log("=== BACKUP DATA END ===");
-
-      return { success: true, backupData: JSON.stringify(backupObject) };
-    } catch (error) {
-      console.error("Backup error:", error);
-      return { success: false, error: "Backup oluşturulurken hata oluştu" };
+      console.error("Error clearing bookmarks:", error);
+      return { success: false, error: error.message };
     }
   };
 
-  const restoreData = async (backupString) => {
+  // ==================== CLEAR ALL DATA ====================
+  const clearAllTrackingData = async () => {
     try {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+      await AsyncStorage.multiRemove([
+        "babies",
+        "sleepRecords",
+        "nutritionRecords",
+        "diaperRecords",
+        "growthRecords",
+        "bookmarks",
+      ]);
 
-      const backupObject = JSON.parse(backupString);
+      dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_SLEEP_RECORDS });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_DIAPER_RECORDS });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_GROWTH_RECORDS });
+      dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
 
-      // AsyncStorage'a kaydet
-      if (backupObject.user) {
-        await AsyncStorage.setItem(
-          "userData",
-          JSON.stringify(backupObject.user)
-        );
-        await AsyncStorage.setItem("userToken", "restored_token_" + Date.now());
-      }
-
-      if (backupObject.babies) {
-        await AsyncStorage.setItem(
-          "babiesData",
-          JSON.stringify(backupObject.babies)
-        );
-      }
-
-      if (backupObject.bookmarks) {
-        await AsyncStorage.setItem(
-          "bookmarksData",
-          JSON.stringify(backupObject.bookmarks)
-        );
-      }
-
-      if (backupObject.contents) {
-        await AsyncStorage.setItem(
-          "contentsData",
-          JSON.stringify(backupObject.contents)
-        );
-      }
-
-      // State'i güncelle
-      if (backupObject.user) {
-        dispatch({ type: AUTH_ACTIONS.SET_USER, payload: backupObject.user });
-      }
-
-      if (backupObject.babies) {
-        dispatch({
-          type: AUTH_ACTIONS.SET_BABIES,
-          payload: backupObject.babies,
-        });
-      }
-
-      if (backupObject.bookmarks) {
-        dispatch({
-          type: AUTH_ACTIONS.SET_BOOKMARKS,
-          payload: backupObject.bookmarks,
-        });
-      }
-
-      if (backupObject.contents) {
-        dispatch({
-          type: AUTH_ACTIONS.SET_CONTENTS,
-          payload: backupObject.contents,
-        });
-      }
-
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-
-      console.log("Veriler başarıyla geri yüklendi!");
+      console.log("Tüm takip verileri temizlendi");
       return { success: true };
     } catch (error) {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-      console.error("Restore error:", error);
-      return {
-        success: false,
-        error: "Veriler geri yüklenirken hata oluştu: " + error.message,
-      };
+      console.error("Error clearing all tracking data:", error);
+      return { success: false, error: error.message };
     }
   };
-  const value = {
-    // State
-    user: state.user,
-    babies: state.babies,
-    bookmarks: state.bookmarks,
-    contents: state.contents, // Contents eklendi
-    isAuthenticated: state.isAuthenticated,
-    loading: state.loading,
-    error: state.error,
 
-    // Actions
+  const value = {
+    ...state,
+    // Auth
     login,
-    register,
     logout,
     clearError,
-    updateUser,
-    changePassword,
-
-    // Baby actions
+    dispatch,
+    // Baby Management
     fetchBabies,
     addBaby,
     updateBaby,
     deleteBaby,
-
-    // Content actions - Yeni eklenen
-    getContents,
+    clearBabies,
+    // Sleep
+    addSleepRecord,
+    getTodaySleepRecords,
+    calculateTotalSleep,
+    clearSleepRecords,
+    // Nutrition
+    addNutritionRecord,
+    getTodayNutritionRecords,
+    calculateTotalFeeding,
+    clearNutritionRecords,
+    // Diaper
+    addDiaperRecord,
+    getTodayDiaperRecords,
+    clearDiaperRecords,
+    // Growth
+    addGrowthRecord,
+    clearGrowthRecords,
+    // Content & Bookmarks
     getContentsByCategory,
-    getBookmarkedContents,
-    getBookmarkedContentsByCategory,
-
-    // Bookmark actions
-    toggleBookmark,
-    getBookmarkedItems,
     isBookmarked,
-    fetchBookmarks,
+    toggleBookmark,
+    getBookmarkedContentsByCategory,
     clearBookmarks,
-
-    // Backup/Restore actions - BURAYI EKLEYİN
-    backupData,
-    restoreData,
+    // Clear All
+    clearAllTrackingData,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-// Custom hook to use auth context
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

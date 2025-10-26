@@ -8,9 +8,10 @@ import {
   Dimensions,
   Platform,
 } from "react-native";
+import { useState, useEffect, useRef } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 
 import { Typography } from "../constants/Typography";
@@ -19,8 +20,10 @@ import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
+import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
+import { useAuth } from "../context/AuthContext";
+import React from "react";
 
-// Responsive helper functions
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
 const scale = (size) => (screenWidth / 375) * size;
@@ -30,13 +33,80 @@ const moderateScale = (size, factor = 0.5) =>
 
 const BabySleepTrackingStartSleepScreen = () => {
   const navigation = useNavigation();
+  const { getTodaySleepRecords, calculateTotalSleep, addSleepRecord } =
+    useAuth();
+
+  const [isRunning, setIsRunning] = useState(false);
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [startTime, setStartTime] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const intervalRef = useRef(null);
+
+  const todayRecords = getTodaySleepRecords();
+  const totalSleep = calculateTotalSleep();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setRefreshKey((prev) => prev + 1);
+    }, [])
+  );
+
+  useEffect(() => {
+    if (isRunning) {
+      intervalRef.current = setInterval(() => {
+        setElapsedTime(Date.now() - startTime);
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [isRunning, startTime]);
+
+  const formatTime = (ms) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+      2,
+      "0"
+    )}:${String(seconds).padStart(2, "0")}`;
+  };
+
+  const handleTimerPress = async () => {
+    if (!isRunning) {
+      const now = Date.now();
+      setStartTime(now);
+      setIsRunning(true);
+    } else {
+      const endTime = Date.now();
+      await addSleepRecord({
+        startDate: new Date(startTime).toISOString(),
+        endDate: new Date(endTime).toISOString(),
+        type: "timer",
+      });
+
+      setIsRunning(false);
+      setElapsedTime(0);
+      setStartTime(null);
+      setRefreshKey((prev) => prev + 1);
+    }
+  };
+
   const handleBackPress = () => {
     navigation.goBack();
   };
 
   return (
     <View style={styles.container}>
-      {/* Gradient Header */}
       <LinearGradient
         colors={["#D6E4FF", "#FDE0FF"]}
         style={styles.gradientContainer}
@@ -55,26 +125,31 @@ const BabySleepTrackingStartSleepScreen = () => {
           </View>
 
           <View style={styles.allContent}>
-            {/* Üst Kısım - Icon ve Süre */}
             <View style={styles.topSection}>
               <SleepingBaby width={75} height={75} />
               <View style={styles.sleepTitle}>
                 <Text style={styles.totalSleepTime}>Toplam Uyku Süresi</Text>
-                <Text style={styles.totalsleeptimeValue}>0 Saat 0 Dakika</Text>
+                <Text style={styles.totalsleeptimeValue}>
+                  {totalSleep.hours} Saat {totalSleep.minutes} Dakika
+                </Text>
               </View>
             </View>
 
-            {/* Kronometre */}
             <View style={styles.timerSection}>
-              <View style={styles.outherRound}>
-                <View style={styles.innerRound}>
-                  <Text style={styles.timerLabel}>Uykuyu Başlat</Text>
-                  <Text style={styles.timerValue}>00:00:00</Text>
+              <TouchableOpacity onPress={handleTimerPress} activeOpacity={0.9}>
+                <View style={styles.outherRound}>
+                  <View style={styles.innerRound}>
+                    <Text style={styles.timerLabel}>
+                      {isRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
+                    </Text>
+                    <Text style={styles.timerValue}>
+                      {formatTime(elapsedTime)}
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             </View>
 
-            {/* Button */}
             <TouchableOpacity
               style={styles.buttonContainer}
               onPress={() =>
@@ -98,15 +173,47 @@ const BabySleepTrackingStartSleepScreen = () => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Uyku Geçmişi Kartı - Gradient'in üstünde */}
       <View style={styles.sleephistoryCard}>
         <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
-        <View style={styles.sleephistoryContent}>
-          <SleepingBabyEmpty width={60} height={60} />
-          <Text style={styles.sleephistorysubTitle}>
-            Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
-          </Text>
-        </View>
+        {todayRecords.length === 0 ? (
+          <View style={styles.sleephistoryContent}>
+            <SleepingBabyEmpty width={60} height={60} />
+            <Text style={styles.sleephistorysubTitle}>
+              Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            style={styles.recordsList}
+            showsVerticalScrollIndicator={false}
+          >
+            {[...todayRecords].reverse().map((record) => {
+              const start = new Date(record.startDate);
+              const end = new Date(record.endDate);
+              const duration = Math.floor((end - start) / (1000 * 60));
+              const hours = Math.floor(duration / 60);
+              const mins = duration % 60;
+
+              return (
+                <View key={record.id} style={styles.recordItem}>
+                  <SleepingBabyEmptyRectangle width={44} height={44} />
+                  <View style={styles.recordInfo}>
+                    <Text style={styles.recordDuration}>
+                      {hours > 0 ? `${hours} Saat ` : ""}
+                      {mins} Dakika
+                    </Text>
+                    <Text style={styles.recordTime}>
+                      {start.getHours().toString().padStart(2, "0")}:
+                      {start.getMinutes().toString().padStart(2, "0")} -{" "}
+                      {end.getHours().toString().padStart(2, "0")}:
+                      {end.getMinutes().toString().padStart(2, "0")}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
@@ -118,12 +225,13 @@ const BabySleepTrackingStartSleepScreen = () => {
     </View>
   );
 };
+
 export default BabySleepTrackingStartSleepScreen;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#D6E4FF",
+    backgroundColor: "#FAFAFA",
   },
   gradientContainer: {
     width: screenWidth,
@@ -133,13 +241,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   bottomSafeArea: {
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#FFFFFF",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
     paddingVertical: 12,
   },
   title: {
@@ -148,16 +256,13 @@ const styles = StyleSheet.create({
   allContent: {
     paddingTop: 32,
     paddingHorizontal: 16,
-    alignItems: "flex-start",
   },
   topSection: {
-    flexDirection: "row", // Yan yana
+    flexDirection: "row",
     alignItems: "center",
     gap: 24,
     marginBottom: 32,
-    alignSelf: "flex-start", // Kronometre ile araya boşluk
   },
-
   sleepTitle: {
     gap: 2,
   },
@@ -173,7 +278,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 32,
-    alignSelf: "center", // ✅ Kendisi ortalanmış
     width: "100%",
   },
   outherRound: {
@@ -194,7 +298,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    // Platform'a göre shadow
     ...Platform.select({
       ios: {
         shadowColor: "#9198D4",
@@ -221,7 +324,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonContainer: {
-    alignSelf: "center", // ✅ Button ortalanmış
+    alignSelf: "center",
+    marginBottom: 20,
   },
   buttonContent: {
     flexDirection: "row",
@@ -233,17 +337,13 @@ const styles = StyleSheet.create({
     ...Typography.styles.h6Medium,
     color: "white",
   },
-  sleephistoryContainer: {
-    flex: 1,
-    backgroundColor: "#FAFAFA", // Dış alan
-  },
   sleephistoryCard: {
-    backgroundColor: "#FFFFFF", // ✅ Beyaz kart
+    flex: 1,
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     paddingHorizontal: 16,
     paddingTop: 24,
-    paddingBottom: 32,
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -260,17 +360,43 @@ const styles = StyleSheet.create({
     ...Typography.styles.h6SemiBold,
     color: "#363F48",
     paddingLeft: 16,
-    paddingTop: 32,
-    paddingBottom: 24,
+    marginBottom: 24,
   },
   sleephistoryContent: {
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
+    paddingTop: 32,
   },
   sleephistorysubTitle: {
     ...Typography.styles.h7Medium,
     color: "#363F48",
     textAlign: "center",
+  },
+  recordsList: {
+    flex: 1,
+  },
+  recordItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  recordInfo: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  recordDuration: {
+    ...Typography.styles.h6Medium,
+    color: "#363F48",
+  },
+  recordTime: {
+    ...Typography.styles.bodySmallRegular,
+    color: "#868C91",
   },
 });

@@ -347,5 +347,25 @@ export const Typography = {
       letterSpacing: -0.56, // 28 * -0.02 = -0.56
       color: "#FFFFFF", // veya dinamik olarak ayarlayabilirsiniz
     },
+    h1Medium: {
+      fontFamily: "Montserrat-Medium",
+      fontSize: 34,
+      fontWeight: "500",
+      lineHeight: 42,
+      letterSpacing: -0.68, // fontSize * -0.02
+    },
+    h4Regular: {
+      fontFamily: "Montserrat-Regular",
+      fontSize: 24, // Font size
+      lineHeight: 32, // Line height
+      letterSpacing: -0.48, // Letter spacing (-2% of 24)
+      color: "#363F48", // Default color (Neutral/500)
+    },
+    bodyMediumMedium: {
+      fontFamily: "Montserrat-Medium", // Expo Fonts ile yüklüyse
+      fontSize: 14,
+      lineHeight: 20,
+      letterSpacing: -0.28, // -2%
+    },
   },
 };

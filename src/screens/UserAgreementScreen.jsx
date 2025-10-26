@@ -87,7 +87,7 @@ export default UserAgreementScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#F7F7F7",
   },
   safeArea: {
     backgroundColor: "#FAFAFA",
