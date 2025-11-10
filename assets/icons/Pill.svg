@@ -1,0 +1,20 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M22.9355 7C21.3056 7.00624 19.5726 7.76713 18.2649 9.5571L10.2249 20.59C8.06677 23.5463 9.00734 26.6397 11.1333 28.0992C13.2657 29.5648 16.5834 29.3964 18.7416 26.4402L26.7751 15.4135C28.9332 12.451 27.9927 9.36375 25.8667 7.8981C25.0679 7.34926 24.108 7.03118 23.0966 7H22.9355ZM22.8195 8.07897C22.9033 8.07897 22.987 8.07897 23.0643 8.08521C23.8439 8.11639 24.5783 8.38457 25.1967 8.81491C26.8524 9.95002 27.6834 12.214 25.8216 14.7648L21.6664 20.4715C19.36 19.8728 16.3966 17.8334 15.0502 15.9186L19.2183 10.2057C20.3071 8.71512 21.6019 8.10392 22.8195 8.07897Z" fill="url(#paint0_linear_1862_14507)"/>
+<path d="M22.8195 8.07897C22.9033 8.07897 22.987 8.07897 23.0643 8.08521C23.8439 8.11639 24.5783 8.38457 25.1967 8.81491C26.8524 9.95002 27.6834 12.214 25.8216 14.7648L21.6664 20.4715C19.36 19.8728 16.3966 17.8334 15.0502 15.9186L19.2183 10.2057C20.3071 8.71512 21.6019 8.10392 22.8195 8.07897Z" fill="white"/>
+<path d="M17.5691 15.2217L19.1113 13.1105L20.6534 10.9992" stroke="url(#paint1_linear_1862_14507)" stroke-width="0.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21.5 10C21.5 10 22 9.5 22.5 9.5C23.5 9.5 24 10 24 10" stroke="url(#paint2_linear_1862_14507)" stroke-width="0.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<linearGradient id="paint0_linear_1862_14507" x1="9" y1="18" x2="28" y2="18" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6781F5"/>
+<stop offset="1" stop-color="#54A2FE"/>
+</linearGradient>
+<linearGradient id="paint1_linear_1862_14507" x1="17.2846" y1="13.3951" x2="20.938" y2="12.8259" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6781F5"/>
+<stop offset="1" stop-color="#54A2FE"/>
+</linearGradient>
+<linearGradient id="paint2_linear_1862_14507" x1="21.5" y1="9.75" x2="24" y2="9.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6781F5"/>
+<stop offset="1" stop-color="#54A2FE"/>
+</linearGradient>
+</defs>
+</svg>

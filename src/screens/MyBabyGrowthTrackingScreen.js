@@ -12,6 +12,7 @@ import {
   FlatList,
   StatusBar,
   Keyboard,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -35,15 +36,19 @@ import { moderateScale } from "react-native-size-matters";
 
 const { width: screenWidth } = Dimensions.get("window");
 
+// Developer Mode
+const DEVELOPER_MODE = true;
+
 const MyBabyGrowthTrackingScreen = () => {
   const navigation = useNavigation();
-  const { addGrowthRecord, growthRecords } = useAuth();
+  const { addGrowthRecord, growthRecords, clearGrowthRecords } = useAuth();
 
   const [activeTab, setActiveTab] = useState("boy");
   const [dateModalVisible, setDateModalVisible] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
   const [tempSelectedDate, setTempSelectedDate] = useState("");
   const [valueInput, setValueInput] = useState("");
+  const [longPressCount, setLongPressCount] = useState(0);
 
   const valueInputRef = useRef(null);
 
@@ -63,13 +68,19 @@ const MyBabyGrowthTrackingScreen = () => {
   const handleDateModalOpen = () => {
     setTempSelectedDate(selectedDate);
     setDateModalVisible(true);
+    StatusBar.setBarStyle("light-content");
+  };
+
+  const handleDateModalClose = () => {
+    setDateModalVisible(false);
+    StatusBar.setBarStyle("dark-content");
   };
 
   const handleDateSave = () => {
     if (tempSelectedDate) {
       setSelectedDate(tempSelectedDate);
     }
-    setDateModalVisible(false);
+    handleDateModalClose();
   };
 
   const handleSave = async () => {
@@ -156,6 +167,40 @@ const MyBabyGrowthTrackingScreen = () => {
     }
   };
 
+  // Developer Mode
+  const handleClearData = () => {
+    Alert.alert(
+      "Verileri Temizle",
+      "Tüm büyüme takibi kayıtlarını silmek istediğinizden emin misiniz?",
+      [
+        {
+          text: "İptal",
+          style: "cancel",
+        },
+        {
+          text: "Sil",
+          style: "destructive",
+          onPress: async () => {
+            const result = await clearGrowthRecords();
+            if (result.success) {
+              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleTitlePress = () => {
+    if (!DEVELOPER_MODE) return;
+    const newCount = longPressCount + 1;
+    setLongPressCount(newCount);
+    if (newCount >= 5) {
+      handleClearData();
+      setLongPressCount(0);
+    }
+  };
+
   const renderRecordItem = ({ item, index }) => {
     try {
       console.log(`Rendering item ${index}:`, JSON.stringify(item, null, 2));
@@ -228,12 +273,13 @@ const MyBabyGrowthTrackingScreen = () => {
   const renderDateModal = () => (
     <Modal
       isVisible={dateModalVisible}
-      onBackdropPress={() => setDateModalVisible(false)}
+      onBackdropPress={handleDateModalClose}
       style={styles.modalOverlay}
       backdropOpacity={0.56}
       animationIn="slideInUp"
       animationOut="slideOutDown"
       useNativeDriver
+      statusBarTranslucent
     >
       <View style={styles.dateModalWrapper}>
         <View style={styles.modalHandle} />
@@ -314,11 +360,17 @@ const MyBabyGrowthTrackingScreen = () => {
             >
               <ArrowLeft width={24} height={24} />
             </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              Büyüme Takibi
-            </Text>
+            <TouchableOpacity
+              onPress={handleTitlePress}
+              activeOpacity={1}
+              style={{ flex: 1 }}
+            >
+              <Text style={[Typography.styles.h5Semibold, styles.title]}>
+                Büyüme Takibi
+              </Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={24} height={24} />
+              <Notification width={32} height={32} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -415,7 +467,7 @@ const MyBabyGrowthTrackingScreen = () => {
                     ? "Bebeğinizin Boyunu Yazın"
                     : activeTab === "kilo"
                     ? "Bebeğinizin Kilosunu Yazın"
-                    : "Bebeğinizin Baş Çevresini Yazın"
+                    : "Bebeğinizin Baş Ölçüsünü Yazın"
                 }
                 placeholderTextColor="#868C91"
                 keyboardType="decimal-pad"
@@ -453,7 +505,17 @@ const MyBabyGrowthTrackingScreen = () => {
             </TouchableOpacity>
 
             <View style={styles.recordsSection}>
-              <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
+              <View style={styles.recordsHeader}>
+                <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
+                {DEVELOPER_MODE && getRecords().length > 0 && (
+                  <TouchableOpacity
+                    onPress={handleClearData}
+                    style={styles.clearButton}
+                  >
+                    <Text style={styles.clearButtonText}>Temizle</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
               {(() => {
                 const records = getRecords();
                 console.log("Rendering records list, count:", records.length);
@@ -495,11 +557,12 @@ const MyBabyGrowthTrackingScreen = () => {
 
       {renderDateModal()}
 
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="light-content"
-        translucent
-      />
+      {/* Developer Mode Badge */}
+      {DEVELOPER_MODE && (
+        <View style={styles.devModeBadge}>
+          <Text style={styles.devModeBadgeText}>DEV MODE</Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -519,7 +582,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
   },
   backButton: { width: 40 },
   title: { color: "#363F48", flex: 1, textAlign: "center" },
@@ -588,10 +651,25 @@ const styles = StyleSheet.create({
   manualButtonText: { ...Typography.styles.h5Medium, color: "#fff" },
   manualButtonTextDisabled: { ...Typography.styles.h5Medium, color: "#ffff" },
   recordsSection: { marginTop: 16 },
+  recordsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
   recordsTitle: {
     ...Typography.styles.h6SemiBold,
     color: "#363F48",
-    marginBottom: 16,
+  },
+  clearButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#FF4444",
+    borderRadius: 8,
+  },
+  clearButtonText: {
+    ...Typography.styles.bodySmallMedium,
+    color: "#fff",
   },
   recordItem: {
     flexDirection: "row",
@@ -729,5 +807,20 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     color: "#868C91",
+  },
+  devModeBadge: {
+    position: "absolute",
+    top: 100,
+    right: 0,
+    backgroundColor: "#FF4444",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderTopLeftRadius: 8,
+    borderBottomLeftRadius: 8,
+  },
+  devModeBadgeText: {
+    ...Typography.styles.bodySmallMedium,
+    color: "#fff",
+    fontSize: 10,
   },
 });

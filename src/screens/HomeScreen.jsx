@@ -21,7 +21,6 @@ import BabyModal from "./BabyModal";
 // PNG/SVG Icons
 import Profil from "../../assets/icons/Profil.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import NotificationEmpty from "../../assets/icons/NotificationEmpty.svg";
 
 import Story1 from "../../assets/icons/Story1.png";
 import Story2 from "../../assets/icons/Story2.png";

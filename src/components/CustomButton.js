@@ -1,3 +1,4 @@
+// CustomButton.jsx - İkon desteği eklendi
 import React from "react";
 import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,7 +12,7 @@ const CustomButton = ({
   disabled = false,
   style,
   textStyle,
-  icon, // Yeni prop
+  icon,
   iconPosition = "left",
 }) => {
   // Gradientli butonlar (desible, active, variant5)
@@ -19,11 +20,11 @@ const CustomButton = ({
     let gradientColors;
 
     if (variant === "desible") {
-      gradientColors = ["#A3B2F5", "#A3C9F5"]; // Açık renk disabled
+      gradientColors = ["#A3B2F5", "#A3C9F5"];
     } else if (variant === "active") {
-      gradientColors = ["#6781F5", "#54A2FE"]; // Aktif
+      gradientColors = ["#6781F5", "#54A2FE"];
     } else if (variant === "variant5") {
-      gradientColors = ["#5370F4", "#3E96FE"]; // Koyu mavi
+      gradientColors = ["#5370F4", "#3E96FE"];
     }
 
     return (
@@ -39,9 +40,17 @@ const CustomButton = ({
           end={{ x: 1, y: 0 }}
           style={styles.gradientButton}
         >
-          <Text style={[styles.buttonText, styles.gradientText, textStyle]}>
-            {title}
-          </Text>
+          <View style={styles.buttonContentWithIcon}>
+            {icon && iconPosition === "left" && (
+              <View style={styles.iconLeft}>{icon}</View>
+            )}
+            <Text style={[styles.buttonText, styles.gradientText, textStyle]}>
+              {title}
+            </Text>
+            {icon && iconPosition === "right" && (
+              <View style={styles.iconRight}>{icon}</View>
+            )}
+          </View>
         </LinearGradient>
       </TouchableOpacity>
     );
@@ -92,22 +101,22 @@ const CustomButton = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 24, // 28'den 24'e (Figma'da border radius 24)
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    height: 48, // minHeight yerine sabit height 48px
+    height: 48,
     overflow: "hidden",
   },
 
   gradientButton: {
     width: "100%",
-    height: 48, // Sabit yükseklik
-    paddingHorizontal: 10, // Figma'da horizontal padding 10px
+    height: 48,
+    paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 24,
-    flexDirection: "row",
   },
+
   buttonContentWithIcon: {
     flexDirection: "row",
     alignItems: "center",
@@ -126,14 +135,14 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: "#E5E7EB",
-    paddingHorizontal: 10, // Consistent padding
+    paddingHorizontal: 10,
   },
 
   variant4Button: {
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: "#E5E7EB",
-    paddingHorizontal: 10, // Consistent padding
+    paddingHorizontal: 10,
   },
 
   buttonText: {

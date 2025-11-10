@@ -38,6 +38,10 @@ import MyBabyNutritionTrackingBreastfeedingLoginScreen from "./src/screens/MyBab
 import MyBabyNutritionTrackingManualEntryScreen from "./src/screens/MyBabyNutritionTrackingManualEntryScreen";
 import MyBabyDiaperTrackingEnterDiaperScreen from "./src/screens/MyBabyDiaperTrackingEnterDiaperScreen";
 import MyBabyGrowthTrackingScreen from "./src/screens/MyBabyGrowthTrackingScreen";
+import MyBabyHealthTrackingMainPageScreen from "./src/screens/MyBabyHealthTrackingMainPageScreen";
+import MyBabyHealthTrackingDetailScreen from "./src/screens/MyBabyHealthTrackingDetailScreen";
+import MyBabyKeepingUpFirstsMainScreen from "./src/screens/MyBabyKeepingUpFirstsMainScreen";
+import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetailScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -256,6 +260,38 @@ export default function App() {
             <Stack.Screen
               name="GrowthTracking"
               component={MyBabyGrowthTrackingScreen}
+            />
+            <Stack.Screen
+              name="HealthTracking"
+              component={MyBabyHealthTrackingMainPageScreen}
+            />
+            <Stack.Screen
+              name="MyBabyToothTracking"
+              component={MyBabyHealthTrackingDetailScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="MyBabyFeverTracking"
+              component={MyBabyHealthTrackingDetailScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="MyBabyVaccineTracking"
+              component={MyBabyHealthTrackingDetailScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="MyBabyMedicineTracking"
+              component={MyBabyHealthTrackingDetailScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="FirstsTracking"
+              component={MyBabyKeepingUpFirstsMainScreen}
+            />
+            <Stack.Screen
+              name="MyBabyFirstMomentDetail"
+              component={MyBabyFirstMomentDetailScreen}
             />
           </Stack.Navigator>
         </NavigationContainer>

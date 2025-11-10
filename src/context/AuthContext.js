@@ -10,6 +10,8 @@ const initialState = {
   sleepRecords: [],
   nutritionRecords: [],
   diaperRecords: [],
+  healthTrackingRecords: [],
+  firstMomentRecords: [],
   growthRecords: {
     boy: [],
     kilo: [],
@@ -48,6 +50,12 @@ const AUTH_ACTIONS = {
   CLEAR_SLEEP_RECORDS: "CLEAR_SLEEP_RECORDS",
   CLEAR_NUTRITION_RECORDS: "CLEAR_NUTRITION_RECORDS",
   CLEAR_DIAPER_RECORDS: "CLEAR_DIAPER_RECORDS",
+  SET_HEALTH_TRACKING_RECORDS: "SET_HEALTH_TRACKING_RECORDS",
+  ADD_HEALTH_TRACKING_RECORD: "ADD_HEALTH_TRACKING_RECORD",
+  CLEAR_HEALTH_TRACKING_RECORDS: "CLEAR_HEALTH_TRACKING_RECORDS",
+  SET_FIRST_MOMENT_RECORDS: "SET_FIRST_MOMENT_RECORDS",
+  ADD_FIRST_MOMENT_RECORD: "ADD_FIRST_MOMENT_RECORD",
+  CLEAR_FIRST_MOMENT_RECORDS: "CLEAR_FIRST_MOMENT_RECORDS",
 };
 
 // Yardımcı fonksiyon: growthRecords'un geçerli olduğundan emin ol
@@ -232,6 +240,29 @@ const authReducer = (state, action) => {
         },
       };
 
+    // Health Tracking Records
+    case AUTH_ACTIONS.SET_HEALTH_TRACKING_RECORDS:
+      return { ...state, healthTrackingRecords: action.payload };
+
+    case AUTH_ACTIONS.ADD_HEALTH_TRACKING_RECORD:
+      return {
+        ...state,
+        healthTrackingRecords: [...state.healthTrackingRecords, action.payload],
+      };
+
+    case AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS:
+      return { ...state, healthTrackingRecords: [] };
+    case AUTH_ACTIONS.SET_FIRST_MOMENT_RECORDS:
+      return { ...state, firstMomentRecords: action.payload };
+
+    case AUTH_ACTIONS.ADD_FIRST_MOMENT_RECORD:
+      return {
+        ...state,
+        firstMomentRecords: [...state.firstMomentRecords, action.payload],
+      };
+
+    case AUTH_ACTIONS.CLEAR_FIRST_MOMENT_RECORDS:
+      return { ...state, firstMomentRecords: [] };
     default:
       return state;
   }
@@ -255,6 +286,7 @@ export const AuthProvider = ({ children }) => {
         nutritionData,
         diaperData,
         growthData,
+        healthTrackingData,
         bookmarksData,
       ] = await Promise.all([
         AsyncStorage.getItem("userData"),
@@ -263,6 +295,7 @@ export const AuthProvider = ({ children }) => {
         AsyncStorage.getItem("nutritionRecords"),
         AsyncStorage.getItem("diaperRecords"),
         AsyncStorage.getItem("growthRecords"),
+        AsyncStorage.getItem("healthTrackingRecords"),
         AsyncStorage.getItem("bookmarks"),
       ]);
 
@@ -320,6 +353,19 @@ export const AuthProvider = ({ children }) => {
           payload: JSON.parse(bookmarksData),
         });
       }
+      if (healthTrackingData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_HEALTH_TRACKING_RECORDS,
+          payload: JSON.parse(healthTrackingData),
+        });
+      }
+      const firstMomentData = await AsyncStorage.getItem("firstMomentRecords");
+      if (firstMomentData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_FIRST_MOMENT_RECORDS,
+          payload: JSON.parse(firstMomentData),
+        });
+      }
     } catch (err) {
       console.error("Auth Load Error:", err);
     } finally {
@@ -368,6 +414,7 @@ export const AuthProvider = ({ children }) => {
         "nutritionRecords",
         "diaperRecords",
         "growthRecords",
+        "healthTrackingRecords",
         "bookmarks",
       ]);
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
@@ -636,6 +683,97 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // ==================== HEALTH TRACKING FUNCTIONS ====================
+  const addHealthTrackingRecord = async (recordData) => {
+    try {
+      const newRecord = {
+        id: `health_${Date.now()}`,
+        ...recordData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("healthTrackingRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      current.push(newRecord);
+
+      await AsyncStorage.setItem(
+        "healthTrackingRecords",
+        JSON.stringify(current)
+      );
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_HEALTH_TRACKING_RECORD,
+        payload: newRecord,
+      });
+
+      return { success: true, record: newRecord };
+    } catch (error) {
+      console.error("Error adding health tracking record:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const getTodayHealthTrackingRecords = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return state.healthTrackingRecords.filter((record) => {
+      const recordDate = new Date(record.createdAt);
+      return recordDate >= today && recordDate < tomorrow;
+    });
+  };
+
+  const clearHealthTrackingRecords = async () => {
+    try {
+      await AsyncStorage.removeItem("healthTrackingRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS });
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing health tracking records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // ==================== KeepingUpFirst ====================
+
+  const addFirstMomentRecord = async (recordData) => {
+    try {
+      const newRecord = {
+        id: `first_${Date.now()}`,
+        ...recordData,
+      };
+
+      const storedData = await AsyncStorage.getItem("firstMomentRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      current.push(newRecord);
+
+      await AsyncStorage.setItem("firstMomentRecords", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_FIRST_MOMENT_RECORD,
+        payload: newRecord,
+      });
+
+      return { success: true, record: newRecord };
+    } catch (error) {
+      console.error("Error adding first moment record:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const clearFirstMomentRecords = async () => {
+    try {
+      await AsyncStorage.removeItem("firstMomentRecords");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_FIRST_MOMENT_RECORDS });
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing first moment records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
   // ==================== BABY MANAGEMENT FUNCTIONS ====================
 
   const fetchBabies = async () => {
@@ -867,6 +1005,7 @@ export const AuthProvider = ({ children }) => {
         "sleepRecords",
         "nutritionRecords",
         "diaperRecords",
+        "healthTrackingRecords",
         "growthRecords",
         "bookmarks",
       ]);
@@ -876,6 +1015,7 @@ export const AuthProvider = ({ children }) => {
       dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
       dispatch({ type: AUTH_ACTIONS.CLEAR_DIAPER_RECORDS });
       dispatch({ type: AUTH_ACTIONS.CLEAR_GROWTH_RECORDS });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS });
       dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
 
       console.log("Tüm takip verileri temizlendi");
@@ -916,6 +1056,10 @@ export const AuthProvider = ({ children }) => {
     // Growth
     addGrowthRecord,
     clearGrowthRecords,
+    // Health Tracking
+    addHealthTrackingRecord,
+    getTodayHealthTrackingRecords,
+    clearHealthTrackingRecords,
     // Content & Bookmarks
     getContentsByCategory,
     isBookmarked,
@@ -924,6 +1068,8 @@ export const AuthProvider = ({ children }) => {
     clearBookmarks,
     // Clear All
     clearAllTrackingData,
+    addFirstMomentRecord,
+    clearFirstMomentRecords,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
