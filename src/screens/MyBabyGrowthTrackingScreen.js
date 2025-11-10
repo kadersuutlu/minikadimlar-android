@@ -49,15 +49,34 @@ const MyBabyGrowthTrackingScreen = () => {
   const [tempSelectedDate, setTempSelectedDate] = useState("");
   const [valueInput, setValueInput] = useState("");
   const [longPressCount, setLongPressCount] = useState(0);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   const valueInputRef = useRef(null);
 
+  // Klavye dinleyicileri
+  React.useEffect(() => {
+    const keyboardWillShow = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      () => setIsKeyboardVisible(true)
+    );
+    const keyboardWillHide = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => setIsKeyboardVisible(false)
+    );
+
+    return () => {
+      keyboardWillShow.remove();
+      keyboardWillHide.remove();
+    };
+  }, []);
+
   const handleBackPress = () => navigation.goBack();
 
+  // ✅ FIX: Tarih tekrarı düzeltildi ve farklı yıllar eklendi
   const mockDates = [
     { day: "22", month: "Ağustos", year: "2024" },
     { day: "23", month: "Eylül", year: "2025" },
-    { day: "24", month: "Ekim", year: "2025" },
+    { day: "24", month: "Ekim", year: "2026" },
   ];
 
   const handleDateSelect = (dateObj) => {
@@ -144,7 +163,7 @@ const MyBabyGrowthTrackingScreen = () => {
       const records = growthRecords?.[activeTab];
 
       if (!records || !Array.isArray(records) || records.length === 0) {
-        return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
+        return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
       }
 
       const last = records[0];
@@ -156,14 +175,14 @@ const MyBabyGrowthTrackingScreen = () => {
         last.value !== undefined &&
         last.value !== null
       ) {
-        const unit = activeTab === "kilo" ? "kg" : "cm";
+        const unit = activeTab === "kilo" ? "g" : "cm";
         return `${last.value} ${unit}`;
       }
 
-      return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
+      return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
     } catch (error) {
       console.error("Error in getLastValue:", error);
-      return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
+      return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
     }
   };
 
@@ -231,7 +250,7 @@ const MyBabyGrowthTrackingScreen = () => {
                 : "Baş Çevresi"}
             </Text>
             <Text style={styles.recordValue}>
-              {value} {activeTab === "kilo" ? "kg" : "cm"}
+              {value} {activeTab === "kilo" ? "g" : "cm"}
             </Text>
           </View>
           <Text style={styles.recordDate}>{date}</Text>
@@ -457,13 +476,26 @@ const MyBabyGrowthTrackingScreen = () => {
                   ? "Bebeğinizin Kilosu"
                   : "Bebeğinizin Baş Çevresi"}
               </Text>
+              {/* ✅ FIX: Klavye açıkken sadece birim (cm/g), kapalıyken açıklayıcı metin */}
               <TextInput
                 ref={valueInputRef}
-                style={[styles.inputField, styles.inputText]}
+                style={[
+                  styles.inputField,
+                  styles.inputText,
+                  {
+                    fontFamily: Typography.styles.bodyMediumRegular.fontFamily,
+                    fontSize: Typography.styles.bodyMediumRegular.fontSize,
+                    lineHeight: Typography.styles.bodyMediumRegular.lineHeight,
+                  },
+                ]}
                 value={valueInput}
                 onChangeText={setValueInput}
                 placeholder={
-                  activeTab === "boy"
+                  isKeyboardVisible
+                    ? activeTab === "kilo"
+                      ? "g"
+                      : "cm"
+                    : activeTab === "boy"
                     ? "Bebeğinizin Boyunu Yazın"
                     : activeTab === "kilo"
                     ? "Bebeğinizin Kilosunu Yazın"
@@ -616,8 +648,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   tabText: { fontWeight: "600", fontSize: 14 },
-  activeTabText: { color: "#fff" },
-  inactiveTabText: { color: "#464646" },
+  activeTabText: { ...Typography.styles.bodyMediumMedium, color: "#fff" },
+  inactiveTabText: { ...Typography.styles.bodyMediumMedium, color: "#464646" },
   scrollView: { flex: 1 },
   scrollViewContent: { paddingBottom: 40 },
   content: { paddingHorizontal: 16, paddingTop: 30 },
@@ -632,9 +664,12 @@ const styles = StyleSheet.create({
     color: "#363F48",
     marginBottom: 16,
   },
-  addButton: { alignSelf: "center", marginTop: 32 },
+  addButton: {
+    alignSelf: "center",
+    marginTop: 32,
+  },
   manualButtonGradient: {
-    paddingVertical: 16,
+    paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 100,
     alignItems: "center",
@@ -642,14 +677,18 @@ const styles = StyleSheet.create({
   },
   manualButtonContent: {
     width: moderateScale(180),
-    height: moderateScale(24),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
   },
-  manualButtonText: { ...Typography.styles.h5Medium, color: "#fff" },
-  manualButtonTextDisabled: { ...Typography.styles.h5Medium, color: "#ffff" },
+  manualButtonText: {
+    ...Typography.styles.h5Medium,
+    color: "#fff",
+  },
+  manualButtonTextDisabled: {
+    color: "#fff",
+  },
   recordsSection: { marginTop: 16 },
   recordsHeader: {
     flexDirection: "row",
@@ -739,33 +778,37 @@ const styles = StyleSheet.create({
   pickerContainer: {
     marginBottom: 24,
   },
+  // ✅ FIX: Tarih seçimi için padding ayarlandı - hizalama sorunu giderildi
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     paddingVertical: 12,
+    paddingHorizontal: 20,
     gap: 40,
   },
   pickerRowSelected: {
     backgroundColor: "#F0F0F0",
     borderRadius: 12,
-    marginHorizontal: -10,
-    paddingHorizontal: 10,
+    marginHorizontal: 0,
   },
   pickerDay: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 30,
   },
   pickerMonth: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 80,
   },
   pickerYear: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 50,
   },
   pickerTextSelected: {
     ...Typography.styles.h5Medium,
@@ -806,6 +849,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   placeholderText: {
+    ...Typography.styles.bodyMediumRegular,
     color: "#868C91",
   },
   devModeBadge: {

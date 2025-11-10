@@ -533,14 +533,21 @@ export const AuthProvider = ({ children }) => {
   const calculateTotalFeeding = () => {
     const todayRecords = getTodayNutritionRecords();
 
-    let totalBreastfeeding = 0; // dakika
+    let totalBreastfeedingMs = 0; // milisaniye
     let totalBottle = 0; // ml
     let totalSolidFood = 0; // adet
 
     todayRecords.forEach((record) => {
       if (record.type === "breastfeeding" || record.type === "annesütü") {
-        // Emzirme - dakika cinsinden
-        totalBreastfeeding += record.duration || 0;
+        // Emzirme - startDate ve endDate'den milisaniye cinsinden hesapla
+        if (record.startDate && record.endDate) {
+          const start = new Date(record.startDate).getTime();
+          const end = new Date(record.endDate).getTime();
+          totalBreastfeedingMs += end - start;
+        } else if (record.duration) {
+          // Fallback: duration varsa kullan (dakika cinsinden)
+          totalBreastfeedingMs += record.duration * 60 * 1000;
+        }
       } else if (record.type === "bottle" || record.type === "biberon") {
         // Biberon - ml cinsinden
         totalBottle += record.amount || 0;
@@ -550,8 +557,15 @@ export const AuthProvider = ({ children }) => {
       }
     });
 
+    // Milisaniyeyi saat ve dakikaya çevir
+    const totalMinutes = Math.floor(totalBreastfeedingMs / (1000 * 60));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
     return {
-      breastfeeding: totalBreastfeeding,
+      hours: hours,
+      minutes: minutes,
+      breastfeeding: totalMinutes, // Geriye dönük uyumluluk için dakika cinsinden
       bottle: totalBottle,
       solidFood: totalSolidFood,
       totalRecords: todayRecords.length,

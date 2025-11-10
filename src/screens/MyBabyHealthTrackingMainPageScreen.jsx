@@ -93,25 +93,26 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
+  // ✅ FIX: Başlıklar düzeltildi
   const getRecordTitle = (type) => {
     switch (type) {
       case "tooth":
-        return "Bebeğimin Dişi";
+        return "Bebeğimin dişi çıktı";
       case "fever":
-        return "Bebeğimin Ateşi";
+        return "Bebeğimin ateşi çıktı";
       case "vaccine":
-        return "Bebeğimin Aşıları";
+        return "Bebeğim aşı oldu";
       case "medicine":
-        return "Bebeğimin İlaçları";
+        return "Bebeğim ilaca başladı";
       default:
         return "Sağlık Kaydı";
     }
   };
 
-  const formatTime = (date) => {
-    const hours = date.getHours().toString().padStart(2, "0");
-    const minutes = date.getMinutes().toString().padStart(2, "0");
-    return `${hours}:${minutes}`;
+  // ✅ FIX: Tarih formatı - sadece tarih, saat yok
+  const formatDate = (dateString) => {
+    // dateString zaten "23 Eylül, 2025" formatında geliyor
+    return dateString;
   };
 
   // Developer Mode: Verileri Temizle
@@ -163,22 +164,32 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       );
     }
 
-    return todayRecords.map((record) => (
-      <View key={record.id} style={styles.historyItem}>
-        <View style={styles.historyIconContainer}>
-          {getRecordIcon(record.type)}
-        </View>
-        <View style={styles.historyItemContent}>
-          <Text style={styles.historyItemTitle}>
-            {getRecordTitle(record.type)}
-          </Text>
-          <Text style={styles.historyItemSubtitle}>{record.notes}</Text>
-        </View>
-        <Text style={styles.historyItemTime}>
-          {formatTime(new Date(record.time))}
-        </Text>
+    return (
+      <View style={styles.historyCard}>
+        {todayRecords.map((record, index) => (
+          <View key={record.id}>
+            <View style={styles.historyItem}>
+              <View style={styles.historyIconContainer}>
+                {getRecordIcon(record.type)}
+              </View>
+              <View style={styles.historyItemContent}>
+                <Text style={styles.historyItemTitle}>
+                  {getRecordTitle(record.type)}
+                </Text>
+                <Text style={styles.historyItemSubtitle}>{record.notes}</Text>
+              </View>
+              <Text style={styles.historyItemTime}>
+                {formatDate(record.date)}
+              </Text>
+            </View>
+            {/* Çizgi - son item hariç */}
+            {index < todayRecords.length - 1 && (
+              <View style={styles.historyDivider} />
+            )}
+          </View>
+        ))}
       </View>
-    ));
+    );
   };
 
   return (
@@ -395,15 +406,25 @@ const styles = StyleSheet.create({
     marginTop: 16,
     lineHeight: 20,
   },
+  // ✅ FIX: Tek card yapısı - kartlar arası boşluk yok
+  historyCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+    overflow: "hidden",
+  },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#fff",
     padding: 16,
-    borderRadius: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#E8E8E8",
+  },
+  // ✅ FIX: Çizgi rengi tarih rengiyle aynı
+  historyDivider: {
+    height: 1,
+    backgroundColor: "#EEEEEE",
+    marginHorizontal: 16,
   },
   historyIconContainer: {
     width: 60,
@@ -427,8 +448,9 @@ const styles = StyleSheet.create({
     color: "#999",
   },
   historyItemTime: {
-    ...Typography.styles.bodyMediumRegular,
+    ...Typography.styles.bodySmallRegular,
     color: "#999",
+    fontSize: 12,
   },
   // Developer Mode Styles
   devModeBadge: {

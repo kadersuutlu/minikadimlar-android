@@ -154,6 +154,7 @@ export default function App() {
         "Montserrat-Light": require("./assets/fonts/Montserrat-Light.ttf"),
         "Montserrat-Black": require("./assets/fonts/Montserrat-Black.ttf"),
         "Gloria Hallelujah": require("./assets/fonts/GloriaHallelujah-Regular.ttf"),
+        "Courgette-Regular": require("./assets/fonts/Courgette-Regular.ttf"),
       });
       console.log("Tüm fontlar başarıyla yüklendi!");
       setFontsLoaded(true);

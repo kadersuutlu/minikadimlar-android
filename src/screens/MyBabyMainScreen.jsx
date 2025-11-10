@@ -38,8 +38,6 @@ import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import BabyModalTwo from "./BabyModalTwo";
 
-
-
 // Responsive helpers
 const { width, height } = Dimensions.get("window");
 const scale = (size) => (width / 375) * size;
@@ -252,7 +250,7 @@ const MyBabyMainScreen = () => {
     },
     {
       id: 6,
-      title: "İlkler Takibi",
+      title: "İlklerin Takibi",
       icon: TrackingFirsts,
       backgroundColor: "#E9E4E2",
       route: "FirstsTracking",

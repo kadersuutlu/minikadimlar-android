@@ -279,7 +279,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 onChangeText={setNotes}
                 onFocus={() => setIsNotesFocused(true)}
                 onBlur={() => setIsNotesFocused(false)}
-                placeholder="Bebeğinizin unutulmaz anının detayları buraya ekleyebilirsiniz."
+                placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
                 placeholderTextColor="#868C91"
                 multiline
                 maxLength={200}

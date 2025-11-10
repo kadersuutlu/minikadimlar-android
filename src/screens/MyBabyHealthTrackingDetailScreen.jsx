@@ -44,42 +44,52 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
+  // ✅ FIX: Yıl tekrarı düzeltildi
   const mockDates = [
     { day: "22", month: "Ağustos", year: "2024" },
     { day: "23", month: "Eylül", year: "2025" },
-    { day: "24", month: "Ekim", year: "2025" },
+    { day: "24", month: "Ekim", year: "2026" },
   ];
 
+  // ✅ FIX: Başlıklar ve placeholder'lar düzeltildi
   const getConfig = () => {
     switch (type) {
       case "tooth":
         return {
-          title: "Bebeğimin Dişi",
+          title: "Bebeğimin Dişi Çıktı",
           subtitle: "Diş Çıkarma Zamanı",
+          placeholder:
+            "Bebeğinizin diş çıkarması ile ilgili detayları buraya ekleyebilirsiniz.",
           icon: <ToothIcon width={93} height={93} />,
         };
       case "fever":
         return {
-          title: "Bebeğimin Ateşi",
+          title: "Bebeğimin Ateşi Çıktı",
           subtitle: "Ateş Çıkma Zamanı",
+          placeholder: "Bebeğinizin ateş ölçülerini buraya ekleyebilirsiniz.",
           icon: <ThermometerIcon width={93} height={93} />,
         };
       case "vaccine":
         return {
-          title: "Bebeğimin Aşıları",
+          title: "Bebeğim Aşı Oldu",
           subtitle: "Aşı Zamanı",
+          placeholder:
+            "Bebeğinizin aşısıyla ilgili detayları buraya ekleyebilirsiniz.",
           icon: <SyringeIcon width={93} height={93} />,
         };
       case "medicine":
         return {
-          title: "Bebeğimin İlaçları",
+          title: "Bebeğim İlaca Başladı",
           subtitle: "İlaç Zamanı",
+          placeholder:
+            "Bebeğinizin ilacıyla ilgili detayları buraya ekleyebilirsiniz.",
           icon: <PillIcon width={93} height={93} />,
         };
       default:
         return {
           title: "Sağlık Takibi",
           subtitle: "",
+          placeholder: "",
           icon: null,
         };
     }
@@ -203,12 +213,17 @@ const MyBabyHealthTrackingDetailScreen = () => {
                   styles.textAreaInput,
                   styles.inputText,
                   isNotesFocused && styles.textAreaInputFocused,
+                  {
+                    fontFamily: Typography.styles.bodyMediumRegular.fontFamily,
+                    fontSize: Typography.styles.bodyMediumRegular.fontSize,
+                    lineHeight: Typography.styles.bodyMediumRegular.lineHeight,
+                  },
                 ]}
                 value={notes}
                 onChangeText={setNotes}
                 onFocus={() => setIsNotesFocused(true)}
                 onBlur={() => setIsNotesFocused(false)}
-                placeholder={`Bebeğinizin ${config.title.toLowerCase()} ile ilgili detayları buraya ekleyebilirsiniz.`}
+                placeholder={config.placeholder}
                 placeholderTextColor="#868C91"
                 multiline
                 maxLength={200}
@@ -399,33 +414,37 @@ const styles = StyleSheet.create({
   pickerContainer: {
     marginBottom: 24,
   },
+  // ✅ FIX: Hizalama sorunu düzeltildi
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     paddingVertical: 12,
+    paddingHorizontal: 20,
     gap: 40,
   },
   pickerRowSelected: {
     backgroundColor: "#F0F0F0",
     borderRadius: 12,
-    marginHorizontal: -10,
-    paddingHorizontal: 10,
+    marginHorizontal: 0,
   },
   pickerDay: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 30,
   },
   pickerMonth: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 80,
   },
   pickerYear: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 50,
   },
   pickerTextSelected: {
     ...Typography.styles.h5Medium,
@@ -479,6 +498,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   placeholderText: {
+    ...Typography.styles.bodyMediumRegular,
     color: "#868C91",
   },
   charCount: {

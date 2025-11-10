@@ -238,15 +238,30 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const dayMonthCombinations = getDayMonthCombinations();
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
-  const hundreds = generateArray(0, 9);
-  const tens = generateArray(0, 9);
-  const ones = generateArray(0, 9);
 
-  const PickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+  // Amount picker için özel data - başta ve sonda ekstra itemlar
+  const createPickerData = (start, end) => {
+    const data = generateArray(start, end);
+    // Başta ve sonda birer tane ekstra item ekle (görünür ama seçilemez)
+    return [null, ...data, null];
+  };
+
+  const hundreds = createPickerData(0, 9);
+  const tens = createPickerData(0, 9);
+  const ones = createPickerData(0, 9);
+
+  const PickerColumn = ({
+    data,
+    selectedValue,
+    onValueChange,
+    format,
+    showAllItems = true,
+  }) => {
     const scrollViewRef = useRef(null);
 
     useEffect(() => {
       const index = data.findIndex((item) => {
+        if (item === null) return false;
         if (typeof item === "object") {
           return (
             item.day === selectedValue.day && item.month === selectedValue.month
@@ -255,8 +270,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         return item === selectedValue;
       });
       if (index !== -1 && scrollViewRef.current) {
+        // index - 1 yaparak bir üst satırı göster
+        // Böylece seçili item ortada, üstte bir önceki, altta bir sonraki olur
+        const scrollPosition = Math.max(0, (index - 1) * ITEM_HEIGHT);
         scrollViewRef.current.scrollTo({
-          y: index * ITEM_HEIGHT,
+          y: scrollPosition,
           animated: false,
         });
       }
@@ -264,8 +282,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
     const handleScroll = (event) => {
       const yOffset = event.nativeEvent.contentOffset.y;
-      const index = Math.round(yOffset / ITEM_HEIGHT);
-      if (data[index] !== undefined) {
+      // Ortadaki item'ın index'ini bul (yOffset + 1 satır)
+      const index = Math.round(yOffset / ITEM_HEIGHT) + 1;
+      if (data[index] !== undefined && data[index] !== null) {
         const currentValue =
           typeof data[index] === "object" ? data[index] : data[index];
         const isEqual =
@@ -288,14 +307,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           snapToInterval={ITEM_HEIGHT}
           decelerationRate="fast"
           onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT * 1 }}
+          contentContainerStyle={{}}
         >
           {data.map((item, index) => {
             const isSelected =
-              typeof item === "object"
+              item !== null &&
+              (typeof item === "object"
                 ? item.day === selectedValue.day &&
                   item.month === selectedValue.month
-                : item === selectedValue;
+                : item === selectedValue);
 
             return (
               <TouchableOpacity
@@ -305,20 +325,31 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   isSelected && styles.pickerItemSelected,
                 ]}
                 onPress={() => {
-                  onValueChange(item);
-                  scrollViewRef.current?.scrollTo({
-                    y: index * ITEM_HEIGHT,
-                    animated: true,
-                  });
+                  if (item !== null) {
+                    onValueChange(item);
+                    // Tıklanan item'ı ortaya al (index - 1)
+                    const scrollPosition = Math.max(
+                      0,
+                      (index - 1) * ITEM_HEIGHT
+                    );
+                    scrollViewRef.current?.scrollTo({
+                      y: scrollPosition,
+                      animated: true,
+                    });
+                  }
                 }}
+                disabled={item === null}
               >
                 <Text
                   style={[
                     styles.pickerText,
                     isSelected && styles.pickerTextSelected,
+                    item === null && { opacity: 0 },
                   ]}
                 >
-                  {format
+                  {item === null
+                    ? ""
+                    : format
                     ? format(item)
                     : typeof item === "object"
                     ? item.label
@@ -414,12 +445,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       >
         <View style={styles.modalContent}>
           <View style={styles.modalHandle} />
-          <Text style={styles.modalTitle}>Miktar Seç</Text>
+          <Text style={styles.modalTitle}>Beslenme Miktarı</Text>
 
           <View style={styles.pickerContainer}>
             <View style={styles.pickerSelector} />
             <View style={styles.amountPickerRow}>
-              <View style={styles.timeColumn}>
+              <View style={styles.amountPickerColumn}>
                 <PickerColumn
                   data={hundreds}
                   selectedValue={tempHundreds}
@@ -427,7 +458,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   format={(val) => val.toString()}
                 />
               </View>
-              <View style={styles.timeColumn}>
+              <View style={styles.amountPickerColumn}>
                 <PickerColumn
                   data={tens}
                   selectedValue={tempTens}
@@ -435,7 +466,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   format={(val) => val.toString()}
                 />
               </View>
-              <View style={styles.timeColumn}>
+              <View style={styles.amountPickerColumn}>
                 <PickerColumn
                   data={ones}
                   selectedValue={tempOnes}
@@ -514,12 +545,14 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       ));
   };
 
+  // Context'ten gelen toplam süreyi milisaniyeye çevir
   const getTotalMsFromContext = () => {
     const hours = totalFeedingFromContext?.hours || 0;
     const minutes = totalFeedingFromContext?.minutes || 0;
     return (hours * 3600 + minutes * 60) * 1000;
   };
 
+  // Toplam milisaniye = Context'teki toplam + Aktif kronometreler
   const totalMsLive =
     getTotalMsFromContext() +
     (isLeftActive ? leftElapsedTime : 0) +
@@ -739,8 +772,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 }}
               >
                 <CustomInput
-                  label="Miktar"
-                  placeholder="Miktar Seçin"
+                  label="Beslenme Miktarı"
+                  placeholder="Miktarı Girin"
                   value={bottleAmount ? `${bottleAmount} ml` : ""}
                   editable={false}
                   pointerEvents="none"
@@ -764,7 +797,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 }}
               >
                 <CustomInput
-                  label="Zaman"
+                  label="Beslenme Zamanı"
                   placeholder="Tarih ve Saat Seçin"
                   value={
                     bottleTime
@@ -791,7 +824,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
               </TouchableOpacity>
 
               <CustomButton
-                title="Biberon Girişi Yap"
+                title="Kaydet"
                 onPress={handleBottleEntry}
                 style={[
                   styles.saveBottleButton,
@@ -1154,6 +1187,7 @@ const styles = StyleSheet.create({
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
     marginBottom: 40,
+    overflow: "hidden",
   },
   pickerSelector: {
     position: "absolute",
@@ -1177,6 +1211,10 @@ const styles = StyleSheet.create({
   },
   timeColumn: {
     flex: 1,
+    height: "100%",
+  },
+  amountPickerColumn: {
+    width: 50,
     height: "100%",
   },
   pickerColumn: {
@@ -1220,6 +1258,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: "100%",
+    gap: 4,
   },
   pickerTextSelectedTime: {
     ...Typography.styles.h5Medium,
@@ -1229,6 +1268,7 @@ const styles = StyleSheet.create({
     ...Typography.styles.h5Medium,
     color: "#363F48",
     textAlign: "center",
+    marginLeft: 8,
   },
   // Developer Mode Styles
   devContainer: {

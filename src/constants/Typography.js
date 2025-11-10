@@ -367,5 +367,11 @@ export const Typography = {
       lineHeight: 20,
       letterSpacing: -0.28, // -2%
     },
+    courgetteRegular20: {
+      fontFamily: "Courgette-Regular",
+      fontSize: 20,
+      lineHeight: 20,
+      letterSpacing: -0.4,
+    },
   },
 };

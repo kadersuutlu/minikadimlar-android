@@ -136,10 +136,9 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   momentTitle: {
-    ...Typography.styles.h5Semibold,
+    ...Typography.styles.courgetteRegular20,
     color: "#363F48",
     marginBottom: 12,
-    fontStyle: "italic",
   },
   momentNotes: {
     ...Typography.styles.bodyMediumRegular,
