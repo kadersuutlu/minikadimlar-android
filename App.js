@@ -29,6 +29,7 @@ import PrivacyPolicyScreen from "./src/screens/PrivacyPolicyScreen";
 import ReadingListSavedScreen from "./src/screens/ReadingListSavedScreen";
 import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingStartSleepScreen";
 import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
+import CalendarScreen from "./src/screens/CalendarScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -45,15 +46,6 @@ import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetail
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
-
-// Calendar Screen Placeholder
-function CalendarScreen() {
-  return (
-    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-      <Text>Takvim Sayfası</Text>
-    </View>
-  );
-}
 
 // 🧩 Baby Tab Stack Navigator
 function BabyStack() {

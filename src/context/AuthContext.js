@@ -17,6 +17,10 @@ const initialState = {
     kilo: [],
     bas: [],
   },
+  calendarEvents: {
+    reminders: [], // Hatırlatmalar
+    appointments: [], // Randevular
+  },
   isAuthenticated: false,
   loading: true,
   error: null,
@@ -56,6 +60,11 @@ const AUTH_ACTIONS = {
   SET_FIRST_MOMENT_RECORDS: "SET_FIRST_MOMENT_RECORDS",
   ADD_FIRST_MOMENT_RECORD: "ADD_FIRST_MOMENT_RECORD",
   CLEAR_FIRST_MOMENT_RECORDS: "CLEAR_FIRST_MOMENT_RECORDS",
+  SET_CALENDAR_EVENTS: "SET_CALENDAR_EVENTS",
+  ADD_CALENDAR_EVENT: "ADD_CALENDAR_EVENT",
+  UPDATE_CALENDAR_EVENT: "UPDATE_CALENDAR_EVENT",
+  DELETE_CALENDAR_EVENT: "DELETE_CALENDAR_EVENT",
+  CLEAR_CALENDAR_EVENTS: "CLEAR_CALENDAR_EVENTS",
 };
 
 // Yardımcı fonksiyon: growthRecords'un geçerli olduğundan emin ol
@@ -263,6 +272,52 @@ const authReducer = (state, action) => {
 
     case AUTH_ACTIONS.CLEAR_FIRST_MOMENT_RECORDS:
       return { ...state, firstMomentRecords: [] };
+
+    case AUTH_ACTIONS.SET_CALENDAR_EVENTS:
+      return { ...state, calendarEvents: action.payload };
+
+    case AUTH_ACTIONS.ADD_CALENDAR_EVENT:
+      const { eventType, event } = action.payload;
+      return {
+        ...state,
+        calendarEvents: {
+          ...state.calendarEvents,
+          [eventType]: [...state.calendarEvents[eventType], event],
+        },
+      };
+
+    case AUTH_ACTIONS.UPDATE_CALENDAR_EVENT:
+      const { eventType: updateType, eventId, updatedData } = action.payload;
+      return {
+        ...state,
+        calendarEvents: {
+          ...state.calendarEvents,
+          [updateType]: state.calendarEvents[updateType].map((e) =>
+            e.id === eventId ? { ...e, ...updatedData } : e
+          ),
+        },
+      };
+
+    case AUTH_ACTIONS.DELETE_CALENDAR_EVENT:
+      const { eventType: deleteType, eventId: deleteId } = action.payload;
+      return {
+        ...state,
+        calendarEvents: {
+          ...state.calendarEvents,
+          [deleteType]: state.calendarEvents[deleteType].filter(
+            (e) => e.id !== deleteId
+          ),
+        },
+      };
+
+    case AUTH_ACTIONS.CLEAR_CALENDAR_EVENTS:
+      return {
+        ...state,
+        calendarEvents: {
+          reminders: [],
+          appointments: [],
+        },
+      };
     default:
       return state;
   }
@@ -276,9 +331,246 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     loadStoredData();
   }, []);
+  // Mock data yükleme fonksiyonu
+  const loadMockData = async () => {
+    try {
+      const today = new Date();
 
+      // Mock veriler
+      const mockReminders = [
+        {
+          id: "reminder_1",
+          type: "hatirlatma",
+          title: "Yeni bez alınacak",
+          date: today.toISOString().split("T")[0],
+          time: "08:00",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "reminder_2",
+          type: "hatirlatma",
+          title: "Vitamin zamanı",
+          date: new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          time: "10:00",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "reminder_3",
+          type: "hatirlatma",
+          title: "Mama hazırlığı",
+          date: new Date(today.getTime() + 5 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          time: "14:00",
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      const mockAppointments = [
+        {
+          id: "appointment_1",
+          type: "randevu",
+          title: "Doktor Randevusu",
+          date: today.toISOString().split("T")[0],
+          time: "12:00",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "appointment_2",
+          type: "randevu",
+          title: "Aşı Randevusu",
+          date: new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          time: "09:30",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "appointment_3",
+          type: "randevu",
+          title: "Kontrol Muayenesi",
+          date: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          time: "15:00",
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      const todayDate = new Date();
+      const mockSleepRecords = [
+        {
+          id: "sleep_1",
+          startDate: new Date(todayDate.setHours(1, 0, 0, 0)).toISOString(),
+          endDate: new Date(todayDate.setHours(4, 30, 0, 0)).toISOString(),
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "sleep_2",
+          startDate: new Date(todayDate.setHours(14, 0, 0, 0)).toISOString(),
+          endDate: new Date(todayDate.setHours(16, 0, 0, 0)).toISOString(),
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "sleep_3",
+          startDate: new Date(todayDate.setHours(20, 0, 0, 0)).toISOString(),
+          endDate: new Date(todayDate.setHours(22, 30, 0, 0)).toISOString(),
+          createdAt: today.toISOString(),
+        },
+      ];
+
+      const mockNutritionRecords = [
+        {
+          id: "nutrition_1",
+          type: "breastfeeding",
+          startDate: new Date(new Date().setHours(8, 0, 0, 0)).toISOString(),
+          endDate: new Date(new Date().setHours(8, 30, 0, 0)).toISOString(),
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "nutrition_2",
+          type: "bottle",
+          amount: 150,
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "nutrition_3",
+          type: "breastfeeding",
+          startDate: new Date(new Date().setHours(12, 0, 0, 0)).toISOString(),
+          endDate: new Date(new Date().setHours(12, 20, 0, 0)).toISOString(),
+          createdAt: today.toISOString(),
+        },
+      ];
+
+      const mockDiaperRecords = [
+        {
+          id: "diaper_1",
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "diaper_2",
+          createdAt: new Date(
+            today.getTime() - 3 * 60 * 60 * 1000
+          ).toISOString(),
+        },
+        {
+          id: "diaper_3",
+          createdAt: new Date(
+            today.getTime() - 6 * 60 * 60 * 1000
+          ).toISOString(),
+        },
+      ];
+
+      const mockGrowthRecords = {
+        boy: [
+          {
+            id: "growth_boy_1",
+            value: 57,
+            date: today.toISOString().split("T")[0],
+            createdAt: today.toISOString(),
+          },
+        ],
+        kilo: [
+          {
+            id: "growth_kilo_1",
+            value: 4,
+            date: today.toISOString().split("T")[0],
+            createdAt: today.toISOString(),
+          },
+        ],
+        bas: [
+          {
+            id: "growth_bas_1",
+            value: 35,
+            date: today.toISOString().split("T")[0],
+            createdAt: today.toISOString(),
+          },
+        ],
+      };
+
+      const mockHealthRecords = [
+        {
+          id: "health_1",
+          subType: "tooth",
+          title: "Bebeğimin dişi çıktı",
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "health_2",
+          subType: "vaccine",
+          title: "Bebeğim aşı oldu",
+          createdAt: new Date(
+            today.getTime() - 2 * 24 * 60 * 60 * 1000
+          ).toISOString(),
+        },
+      ];
+
+      const mockFirstMoments = [
+        {
+          id: "first_1",
+          title: "Bebeğim ilk adımını attı",
+          date: new Date(today.getTime() - 5 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          createdAt: today.toISOString(),
+        },
+        {
+          id: "first_2",
+          title: "İlk gülüşü",
+          date: new Date(today.getTime() - 10 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          createdAt: today.toISOString(),
+        },
+      ];
+
+      // Verileri kaydet
+      await AsyncStorage.setItem(
+        "calendarEvents",
+        JSON.stringify({
+          reminders: mockReminders,
+          appointments: mockAppointments,
+        })
+      );
+      await AsyncStorage.setItem(
+        "sleepRecords",
+        JSON.stringify(mockSleepRecords)
+      );
+      await AsyncStorage.setItem(
+        "nutritionRecords",
+        JSON.stringify(mockNutritionRecords)
+      );
+      await AsyncStorage.setItem(
+        "diaperRecords",
+        JSON.stringify(mockDiaperRecords)
+      );
+      await AsyncStorage.setItem(
+        "growthRecords",
+        JSON.stringify(mockGrowthRecords)
+      );
+      await AsyncStorage.setItem(
+        "healthTrackingRecords",
+        JSON.stringify(mockHealthRecords)
+      );
+      await AsyncStorage.setItem(
+        "firstMomentRecords",
+        JSON.stringify(mockFirstMoments)
+      );
+
+      console.log("✅ Mock data loaded successfully!");
+    } catch (error) {
+      console.error("Error loading mock data:", error);
+    }
+  };
   const loadStoredData = async () => {
     try {
+      // MOCK DATA YÜKLE - Sadece development için
+      const hasData = await AsyncStorage.getItem("calendarEvents");
+      if (!hasData) {
+        await loadMockData();
+      }
       const [
         userData,
         babiesData,
@@ -288,6 +580,7 @@ export const AuthProvider = ({ children }) => {
         growthData,
         healthTrackingData,
         bookmarksData,
+        calendarEventsData,
       ] = await Promise.all([
         AsyncStorage.getItem("userData"),
         AsyncStorage.getItem("babies"),
@@ -297,6 +590,7 @@ export const AuthProvider = ({ children }) => {
         AsyncStorage.getItem("growthRecords"),
         AsyncStorage.getItem("healthTrackingRecords"),
         AsyncStorage.getItem("bookmarks"),
+        AsyncStorage.getItem("calendarEvents"),
       ]);
 
       if (userData) {
@@ -366,6 +660,13 @@ export const AuthProvider = ({ children }) => {
           payload: JSON.parse(firstMomentData),
         });
       }
+
+      if (calendarEventsData) {
+        dispatch({
+          type: AUTH_ACTIONS.SET_CALENDAR_EVENTS,
+          payload: JSON.parse(calendarEventsData),
+        });
+      }
     } catch (err) {
       console.error("Auth Load Error:", err);
     } finally {
@@ -416,6 +717,7 @@ export const AuthProvider = ({ children }) => {
         "growthRecords",
         "healthTrackingRecords",
         "bookmarks",
+        "calendarEvents",
       ]);
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
     } catch (error) {
@@ -1011,6 +1313,411 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // ==================== CALENDAR EVENT FUNCTIONS ====================
+
+  // Hatırlatma ekle
+  const addReminder = async (reminderData) => {
+    try {
+      const newReminder = {
+        id: `reminder_${Date.now()}`,
+        type: "hatirlatma",
+        ...reminderData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("calendarEvents");
+      const current = storedData
+        ? JSON.parse(storedData)
+        : { reminders: [], appointments: [] };
+
+      current.reminders.push(newReminder);
+
+      await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
+        payload: { eventType: "reminders", event: newReminder },
+      });
+
+      return { success: true, reminder: newReminder };
+    } catch (error) {
+      console.error("Error adding reminder:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Randevu ekle
+  const addAppointment = async (appointmentData) => {
+    try {
+      const newAppointment = {
+        id: `appointment_${Date.now()}`,
+        type: "randevu",
+        ...appointmentData,
+        createdAt: new Date().toISOString(),
+      };
+
+      const storedData = await AsyncStorage.getItem("calendarEvents");
+      const current = storedData
+        ? JSON.parse(storedData)
+        : { reminders: [], appointments: [] };
+
+      current.appointments.push(newAppointment);
+
+      await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
+        payload: { eventType: "appointments", event: newAppointment },
+      });
+
+      return { success: true, appointment: newAppointment };
+    } catch (error) {
+      console.error("Error adding appointment:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Takvim etkinliği güncelle
+  const updateCalendarEvent = async (eventType, eventId, updatedData) => {
+    try {
+      const storedData = await AsyncStorage.getItem("calendarEvents");
+      const current = storedData
+        ? JSON.parse(storedData)
+        : { reminders: [], appointments: [] };
+
+      current[eventType] = current[eventType].map((event) =>
+        event.id === eventId
+          ? { ...event, ...updatedData, updatedAt: new Date().toISOString() }
+          : event
+      );
+
+      await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.UPDATE_CALENDAR_EVENT,
+        payload: { eventType, eventId, updatedData },
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error("Error updating calendar event:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Takvim etkinliği sil
+  const deleteCalendarEvent = async (eventType, eventId) => {
+    try {
+      const storedData = await AsyncStorage.getItem("calendarEvents");
+      const current = storedData
+        ? JSON.parse(storedData)
+        : { reminders: [], appointments: [] };
+
+      current[eventType] = current[eventType].filter((e) => e.id !== eventId);
+
+      await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
+
+      dispatch({
+        type: AUTH_ACTIONS.DELETE_CALENDAR_EVENT,
+        payload: { eventType, eventId },
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error("Error deleting calendar event:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Tarihe göre tüm etkinlikleri getir
+  const getEventsByDate = (date) => {
+    try {
+      const dateString =
+        typeof date === "string" ? date : date.toISOString().split("T")[0];
+
+      const allEvents = [];
+
+      // Hatırlatmaları ekle
+      if (state.calendarEvents && state.calendarEvents.reminders) {
+        state.calendarEvents.reminders.forEach((reminder) => {
+          try {
+            if (reminder.date === dateString) {
+              allEvents.push({
+                ...reminder,
+                eventType: "reminders",
+              });
+            }
+          } catch (err) {
+            console.error("Error processing reminder:", err);
+          }
+        });
+      }
+
+      // Randevuları ekle
+      if (state.calendarEvents && state.calendarEvents.appointments) {
+        state.calendarEvents.appointments.forEach((appointment) => {
+          try {
+            if (appointment.date === dateString) {
+              allEvents.push({
+                ...appointment,
+                eventType: "appointments",
+              });
+            }
+          } catch (err) {
+            console.error("Error processing appointment:", err);
+          }
+        });
+      }
+
+      // Uyku kayıtlarını ekle (o gün için toplam)
+      if (state.sleepRecords && Array.isArray(state.sleepRecords)) {
+        const daySleepRecords = state.sleepRecords.filter((record) => {
+          try {
+            if (!record || !record.startDate) return false;
+            const recordDate = new Date(record.startDate);
+            if (isNaN(recordDate.getTime())) return false;
+            const recordDateString = recordDate.toISOString().split("T")[0];
+            return recordDateString === dateString;
+          } catch (err) {
+            console.error("Error processing sleep record:", err);
+            return false;
+          }
+        });
+
+        if (daySleepRecords.length > 0) {
+          const totalMinutes = daySleepRecords.reduce((sum, record) => {
+            try {
+              const start = new Date(record.startDate);
+              const end = new Date(record.endDate);
+              if (isNaN(start.getTime()) || isNaN(end.getTime())) return sum;
+              return sum + Math.floor((end - start) / (1000 * 60));
+            } catch (err) {
+              console.error("Error calculating sleep duration:", err);
+              return sum;
+            }
+          }, 0);
+
+          allEvents.push({
+            id: `sleep_${dateString}`,
+            type: "uyku",
+            date: dateString,
+            totalMinutes: totalMinutes,
+            count: daySleepRecords.length,
+          });
+        }
+      }
+
+      // Beslenme kayıtlarını ekle
+      if (state.nutritionRecords && Array.isArray(state.nutritionRecords)) {
+        const dayNutritionRecords = state.nutritionRecords.filter((record) => {
+          try {
+            if (!record || !record.createdAt) return false;
+            const recordDate = new Date(record.createdAt);
+            if (isNaN(recordDate.getTime())) return false;
+            const recordDateString = recordDate.toISOString().split("T")[0];
+            return recordDateString === dateString;
+          } catch (err) {
+            console.error("Error processing nutrition record:", err);
+            return false;
+          }
+        });
+
+        if (dayNutritionRecords.length > 0) {
+          let totalBreastfeedingMs = 0;
+          let totalBottle = 0;
+
+          dayNutritionRecords.forEach((record) => {
+            try {
+              if (
+                record.type === "breastfeeding" ||
+                record.type === "annesütü"
+              ) {
+                if (record.startDate && record.endDate) {
+                  const start = new Date(record.startDate).getTime();
+                  const end = new Date(record.endDate).getTime();
+                  if (!isNaN(start) && !isNaN(end)) {
+                    totalBreastfeedingMs += end - start;
+                  }
+                }
+              } else if (
+                record.type === "bottle" ||
+                record.type === "biberon"
+              ) {
+                totalBottle += record.amount || 0;
+              }
+            } catch (err) {
+              console.error("Error processing nutrition data:", err);
+            }
+          });
+
+          const totalMinutes = Math.floor(totalBreastfeedingMs / (1000 * 60));
+
+          allEvents.push({
+            id: `nutrition_${dateString}`,
+            type: "beslenme",
+            date: dateString,
+            breastfeedingMinutes: totalMinutes,
+            bottleML: totalBottle,
+            count: dayNutritionRecords.length,
+          });
+        }
+      }
+
+      // Bez kayıtlarını ekle
+      if (state.diaperRecords && Array.isArray(state.diaperRecords)) {
+        const dayDiaperRecords = state.diaperRecords.filter((record) => {
+          try {
+            if (!record || !record.createdAt) return false;
+            const recordDate = new Date(record.createdAt);
+            if (isNaN(recordDate.getTime())) return false;
+            const recordDateString = recordDate.toISOString().split("T")[0];
+            return recordDateString === dateString;
+          } catch (err) {
+            console.error("Error processing diaper record:", err);
+            return false;
+          }
+        });
+
+        if (dayDiaperRecords.length > 0) {
+          allEvents.push({
+            id: `diaper_${dateString}`,
+            type: "bez",
+            date: dateString,
+            count: dayDiaperRecords.length,
+          });
+        }
+      }
+
+      // Büyüme kayıtlarını ekle
+      if (state.growthRecords) {
+        const dayGrowthRecords = [];
+        ["boy", "kilo", "bas"].forEach((type) => {
+          try {
+            const records = state.growthRecords[type];
+            if (records && Array.isArray(records)) {
+              const filteredRecords = records.filter((record) => {
+                try {
+                  if (!record || !record.date) return false;
+                  const recordDate = new Date(record.date);
+                  if (isNaN(recordDate.getTime())) return false;
+                  const recordDateString = recordDate
+                    .toISOString()
+                    .split("T")[0];
+                  return recordDateString === dateString;
+                } catch (err) {
+                  console.error("Error processing growth record:", err);
+                  return false;
+                }
+              });
+              if (filteredRecords.length > 0) {
+                dayGrowthRecords.push(
+                  ...filteredRecords.map((r) => ({ ...r, growthType: type }))
+                );
+              }
+            }
+          } catch (err) {
+            console.error("Error processing growth type:", type, err);
+          }
+        });
+
+        if (dayGrowthRecords.length > 0) {
+          const growthData = {};
+          dayGrowthRecords.forEach((record) => {
+            try {
+              growthData[record.growthType] = record.value;
+            } catch (err) {
+              console.error("Error mapping growth data:", err);
+            }
+          });
+
+          allEvents.push({
+            id: `growth_${dateString}`,
+            type: "buyume",
+            date: dateString,
+            ...growthData,
+          });
+        }
+      }
+
+      // Sağlık kayıtlarını ekle
+      if (
+        state.healthTrackingRecords &&
+        Array.isArray(state.healthTrackingRecords)
+      ) {
+        const dayHealthRecords = state.healthTrackingRecords.filter(
+          (record) => {
+            try {
+              if (!record || !record.createdAt) return false;
+              const recordDate = new Date(record.createdAt);
+              if (isNaN(recordDate.getTime())) return false;
+              const recordDateString = recordDate.toISOString().split("T")[0];
+              return recordDateString === dateString;
+            } catch (err) {
+              console.error("Error processing health record:", err);
+              return false;
+            }
+          }
+        );
+
+        dayHealthRecords.forEach((record) => {
+          try {
+            allEvents.push({
+              ...record,
+              type: "saglik",
+              date: dateString,
+            });
+          } catch (err) {
+            console.error("Error adding health record:", err);
+          }
+        });
+      }
+
+      // İlkler kayıtlarını ekle
+      if (state.firstMomentRecords && Array.isArray(state.firstMomentRecords)) {
+        const dayFirstMoments = state.firstMomentRecords.filter((record) => {
+          try {
+            if (!record || !record.date) return false;
+            const recordDate = new Date(record.date);
+            if (isNaN(recordDate.getTime())) return false;
+            const recordDateString = recordDate.toISOString().split("T")[0];
+            return recordDateString === dateString;
+          } catch (err) {
+            console.error("Error processing first moment record:", err);
+            return false;
+          }
+        });
+
+        dayFirstMoments.forEach((record) => {
+          try {
+            allEvents.push({
+              ...record,
+              type: "ilkler",
+              date: dateString,
+            });
+          } catch (err) {
+            console.error("Error adding first moment record:", err);
+          }
+        });
+      }
+
+      return allEvents;
+    } catch (error) {
+      console.error("Error in getEventsByDate:", dateString, error);
+      return [];
+    }
+  };
+  // Tüm takvim etkinliklerini temizle
+  const clearCalendarEvents = async () => {
+    try {
+      await AsyncStorage.removeItem("calendarEvents");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_CALENDAR_EVENTS });
+      return { success: true };
+    } catch (error) {
+      console.error("Error clearing calendar events:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
   // ==================== CLEAR ALL DATA ====================
   const clearAllTrackingData = async () => {
     try {
@@ -1022,6 +1729,7 @@ export const AuthProvider = ({ children }) => {
         "healthTrackingRecords",
         "growthRecords",
         "bookmarks",
+        "calendarEvents",
       ]);
 
       dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
@@ -1031,6 +1739,7 @@ export const AuthProvider = ({ children }) => {
       dispatch({ type: AUTH_ACTIONS.CLEAR_GROWTH_RECORDS });
       dispatch({ type: AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS });
       dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
+      dispatch({ type: AUTH_ACTIONS.CLEAR_CALENDAR_EVENTS });
 
       console.log("Tüm takip verileri temizlendi");
       return { success: true };
@@ -1080,6 +1789,13 @@ export const AuthProvider = ({ children }) => {
     toggleBookmark,
     getBookmarkedContentsByCategory,
     clearBookmarks,
+    // Calendar
+    addReminder,
+    addAppointment,
+    updateCalendarEvent,
+    deleteCalendarEvent,
+    getEventsByDate,
+    clearCalendarEvents,
     // Clear All
     clearAllTrackingData,
     addFirstMomentRecord,

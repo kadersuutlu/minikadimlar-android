@@ -373,5 +373,11 @@ export const Typography = {
       lineHeight: 20,
       letterSpacing: -0.4,
     },
+    h2Medium: {
+      fontFamily: "Montserrat-Medium",
+      fontSize: 30,
+      lineHeight: 40,
+      fontWeight: "500",
+    },
   },
 };

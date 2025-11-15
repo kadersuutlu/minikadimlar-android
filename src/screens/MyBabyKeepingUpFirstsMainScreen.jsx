@@ -21,6 +21,7 @@ import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BabyFirstsIcon from "../../assets/icons/BabyFirsts.svg";
+import BabyFirstsIconEmpty from "../../assets/icons/BabyFirstsIconEmpty.svg";
 import ButtonPlus from "../../assets/icons/LargeButtonDegrade.svg";
 import { Typography } from "../constants/Typography";
 import Modal from "react-native-modal";
@@ -53,10 +54,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
+  // ✅ FIX: Yıl tekrarı düzeltildi
   const mockDates = [
     { day: "22", month: "Ağustos", year: "2024" },
     { day: "23", month: "Eylül", year: "2025" },
-    { day: "24", month: "Ekim", year: "2025" },
+    { day: "24", month: "Ekim", year: "2026" },
   ];
 
   const handleDateSelect = (dateObj) => {
@@ -288,7 +290,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               <Text style={styles.charCount}>{notes.length}/200</Text>
             </TouchableOpacity>
 
-            {/* Photo Section */}
+            {/* Photo Section - ✅ FIX: Border eklendi */}
             <View style={styles.photoSection}>
               {selectedPhoto ? (
                 <View style={styles.photoContainer}>
@@ -316,15 +318,20 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               )}
             </View>
 
-            {/* Save Button */}
+            {/* Save Button - ✅ FIX: h6Medium text */}
             <CustomButton
               title="Kaydet"
               onPress={handleSave}
               variant={isFormValid ? "active" : "desible"}
               style={styles.saveButton}
+              textStyle={[
+                Typography.styles.h6Medium,
+                { fontSize: 18 },
+                { color: "white" },
+              ]}
             />
 
-            {/* History Section */}
+            {/* History Section - ✅ FIX: Tek card yapısı, çizgilerle ayrılma */}
             <View style={styles.historySection}>
               <View style={styles.historyHeader}>
                 <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
@@ -340,37 +347,47 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
               {firstMomentRecords.length === 0 ? (
                 <View style={styles.emptyState}>
+                  <BabyFirstsIconEmpty width={60} height={60} />
                   <Text style={styles.emptyStateText}>
-                    Henüz bir ilk anınız yok
+                    Henüz bebeğinizin bir ilkini kaydetmediniz
                   </Text>
                 </View>
               ) : (
-                firstMomentRecords.map((record) => (
-                  <TouchableOpacity
-                    key={record.id}
-                    style={styles.historyItem}
-                    onPress={() => handleRecordPress(record)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.historyIconContainer}>
-                      {record.photo ? (
-                        <Image
-                          source={{ uri: record.photo }}
-                          style={styles.historyItemImage}
-                        />
-                      ) : (
-                        <BabyFirstsIcon width={44} height={44} />
+                <View style={styles.historyCard}>
+                  {firstMomentRecords.map((record, index) => (
+                    <View key={record.id}>
+                      <TouchableOpacity
+                        style={styles.historyItem}
+                        onPress={() => handleRecordPress(record)}
+                        activeOpacity={0.7}
+                      >
+                        <View style={styles.historyIconContainer}>
+                          {record.photo ? (
+                            <Image
+                              source={{ uri: record.photo }}
+                              style={styles.historyItemImage}
+                            />
+                          ) : (
+                            <BabyFirstsIcon width={44} height={44} />
+                          )}
+                        </View>
+                        <View style={styles.historyItemContent}>
+                          <Text style={styles.historyItemTitle}>
+                            {record.title}
+                          </Text>
+                          <Text style={styles.historyItemDate}>
+                            {record.date}
+                          </Text>
+                        </View>
+                        <ArrowRight width={24} height={24} />
+                      </TouchableOpacity>
+                      {/* Çizgi - son item hariç */}
+                      {index < firstMomentRecords.length - 1 && (
+                        <View style={styles.historyDivider} />
                       )}
                     </View>
-                    <View style={styles.historyItemContent}>
-                      <Text style={styles.historyItemTitle}>
-                        {record.title}
-                      </Text>
-                      <Text style={styles.historyItemDate}>{record.date}</Text>
-                    </View>
-                    <ArrowRight width={24} height={24} />
-                  </TouchableOpacity>
-                ))
+                  ))}
+                </View>
               )}
             </View>
           </View>
@@ -440,11 +457,16 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             onPress={handleDateSave}
             variant="active"
             style={styles.modalSaveButton}
+            textStyle={[
+              Typography.styles.h6Medium,
+              { fontSize: 18 },
+              { color: "white" },
+            ]}
           />
         </View>
       </Modal>
 
-      {/* Photo Options Modal */}
+      {/* Photo Options Modal - ✅ FIX: Tasarıma uygun stil */}
       <Modal
         isVisible={photoModalVisible}
         onBackdropPress={handlePhotoModalClose}
@@ -466,10 +488,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             <Text style={styles.photoModalButtonText}>Kütüphaneden Seç</Text>
           </TouchableOpacity>
 
-          <View style={styles.photoModalDivider} />
-
           <TouchableOpacity
-            style={styles.photoModalButton}
+            style={[styles.photoModalButton, styles.photoModalButtonLast]}
             onPress={() => handlePhotoOption("cancel")}
           >
             <Text style={styles.photoModalButtonText}>Vazgeç</Text>
@@ -546,8 +566,17 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginTop: 4,
   },
+  // ✅ FIX: Fotoğraf Ekle kutusu - border eklendi
   photoSection: { marginTop: 16, alignItems: "center" },
-  addPhotoButton: { alignItems: "center" },
+  addPhotoButton: {
+    width: "100%",
+    alignItems: "center",
+    borderWidth: 12,
+    borderColor: "#FAFAFA",
+    borderRadius: 12,
+    paddingVertical: 24,
+    backgroundColor: "#fff",
+  },
   addPhotoCircle: {
     width: 60,
     height: 60,
@@ -555,14 +584,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
-    // shadowColor: "#000",
-    // shadowOffset: {
-    //   width: 0,
-    //   height: 4,
-    // },
-    // shadowOpacity: 0.08,
-    // shadowRadius: 4,
-    // elevation: 4,
   },
   addPhotoIcon: { fontSize: 32, color: "#fff", fontWeight: "300" },
   addPhotoText: {
@@ -587,7 +608,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   removePhotoText: { fontSize: 18, color: "#363F48" },
-  saveButton: { ...Typography.styles.h6Medium, marginTop: 24 },
+  saveButton: { color: "white", marginTop: 24 },
   historySection: { marginTop: 32 },
   historyHeader: {
     flexDirection: "row",
@@ -613,23 +634,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 32,
     backgroundColor: "#fff",
-    borderRadius: 12,
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
     borderWidth: 1,
-    borderColor: "#E8E8E8",
+    borderColor: "#fff",
   },
   emptyStateText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#868C91",
+    ...Typography.styles.h7Medium,
+    color: "#363F48",
+    marginTop: 16,
+  },
+  // ✅ FIX: Tek card yapısı - çizgilerle ayrılma
+  historyCard: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    borderWidth: 0.5,
+    borderColor: "#E8E8E8",
+    overflow: "hidden",
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#fff",
     padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
-    borderWidth: 0.5,
-    borderColor: "#E8E8E8",
+  },
+  historyDivider: {
+    height: 1,
+    backgroundColor: "#E8E8E8",
+    marginHorizontal: 16,
   },
   historyIconContainer: {
     width: 60,
@@ -683,47 +715,52 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   pickerContainer: { marginBottom: 24 },
+  // ✅ FIX: Hizalama sorunu düzeltildi
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     paddingVertical: 12,
+    paddingHorizontal: 20,
     gap: 40,
   },
   pickerRowSelected: {
     backgroundColor: "#F0F0F0",
     borderRadius: 12,
-    marginHorizontal: -10,
-    paddingHorizontal: 10,
+    marginHorizontal: 0,
   },
   pickerDay: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 30,
   },
   pickerMonth: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 80,
   },
   pickerYear: {
     ...Typography.styles.h6Medium,
     color: "#AFB2B6",
     textAlign: "center",
+    minWidth: 50,
   },
   pickerTextSelected: {
     ...Typography.styles.h5Medium,
     color: "#363F48",
   },
-  modalSaveButton: { ...Typography.styles.h6Medium, marginTop: 8 },
-  photoModalOverlay: { justifyContent: "center", alignItems: "center" },
+  modalSaveButton: {
+    color: "white",
+    marginTop: 8,
+  },
+  // ✅ FIX: Fotoğraf modal stilini düzelttim
   photoModalWrapper: {
     backgroundColor: "#fff",
-    paddingHorizontal: 16,
-    marginHorizontal: 16,
-    marginVertical: 16,
+    paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 8,
+    paddingBottom: 32,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -739,12 +776,11 @@ const styles = StyleSheet.create({
   photoModalButton: {
     paddingVertical: 16,
     alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
   },
-  photoModalDivider: {
-    height: 8,
-    gap: 8,
-    backgroundColor: "transparent",
-    marginHorizontal: -16,
+  photoModalButtonLast: {
+    borderBottomWidth: 0,
   },
   photoModalButtonText: {
     ...Typography.styles.h6Medium,
