@@ -1204,58 +1204,63 @@ export const AuthProvider = ({ children }) => {
       {
         id: "baby1",
         category: "baby",
-        title: "Bebek Gelişimi",
-        description: "Bebeğinizin ilk yılındaki gelişim aşamaları",
+        title: "Kırmızı Başlıklı Kız",
+        description: "Kırmızı başlığıyla ormanda yürüyen sevimli kızın masalı.",
         image: "Story1",
       },
       {
         id: "baby2",
         category: "baby",
-        title: "Beslenme İpuçları",
-        description: "Sağlıklı beslenme alışkanlıkları kazandırma",
+        title: "Rapunzel Masalı",
+        description:
+          "Uzun saçlarıyla kulede yaşayan Rapunzel’in özgürlüğe yolculuğu.",
         image: "Story2",
       },
       {
         id: "baby3",
         category: "baby",
-        title: "Uyku Eğitimi",
-        description: "Bebek uyku düzenini oluşturma yöntemleri",
+        title: "Çocuk Hikayeleri",
+        description: "Uykudan önce dinlenecek tatlı bir masal.",
         image: "Story3",
       },
       // Parent contents
       {
         id: "parent1",
         category: "parent",
-        title: "Anne Sağlığı",
-        description: "Doğum sonrası bakım ve sağlık önerileri",
+        title: "İlk Banyo",
+        description:
+          "İlk banyo deneyiminde dikkat etmeniz gereken temel noktalar.",
         image: "Img1",
       },
       {
         id: "parent2",
         category: "parent",
-        title: "Ebeveynlik Rehberi",
-        description: "İlk kez ebeveyn olanlar için pratik bilgiler",
+        title: "Bebek Bakımı",
+        description: "Günlük bebek bakımını kolaylaştıracak pratik öneriler.",
         image: "Img2",
       },
       {
         id: "parent3",
         category: "parent",
-        title: "Stres Yönetimi",
-        description: "Ebeveynlik stresiyle başa çıkma teknikleri",
+        title: "Uyku Rutini",
+        description:
+          "Bebeğinizin rahat bir şekilde uykuya dalmasına yardımcı ipuçları.",
         image: "Img3",
       },
       {
         id: "parent4",
         category: "parent",
-        title: "Çift İlişkisi",
-        description: "Bebek sonrası ilişkinizi güçlendirme",
+        title: "Banyoyu Sevdirme",
+        description:
+          "Bebeğinizin banyoyu keyifli bir deneyim olarak görmesine yardımcı ipuçları.",
         image: "Img4",
       },
       {
         id: "parent5",
         category: "parent",
-        title: "Zaman Yönetimi",
-        description: "Ebeveynlik ve iş hayatını dengeleme",
+        title: "Emzirme Hakkında",
+        description:
+          "Bebeğinizin ihtiyaçlarını anlamak ve emzirme rutinini kolaylaştırmak için bilgiler.",
         image: "Img5",
       },
     ];

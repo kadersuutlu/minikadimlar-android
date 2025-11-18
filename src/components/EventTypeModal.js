@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     margin: 0,
-    marginBottom: 40,
+    marginBottom: 200,
   },
   modalContainer: {
     width: width - 32, // Ekran genişliği - (16px * 2 = 32px margin)

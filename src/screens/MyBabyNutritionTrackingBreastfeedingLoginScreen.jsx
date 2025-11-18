@@ -822,17 +822,21 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   style={styles.inputSpacing}
                 />
               </TouchableOpacity>
-
-              <CustomButton
-                title="Kaydet"
-                onPress={handleBottleEntry}
-                style={[
-                  styles.saveBottleButton,
-                  (!bottleAmount || !bottleTime) && styles.disabledButton,
-                ]}
-                disabled={!bottleAmount || !bottleTime}
-                textStyle={[Typography.styles.h6Medium, { color: "white" }]}
-              />
+              <View style={styles.saveBottleButtonContainer}>
+                <CustomButton
+                  title="Kaydet"
+                  onPress={handleBottleEntry}
+                  style={[
+                    styles.saveBottleButton,
+                    (!bottleAmount || !bottleTime) && styles.disabledButton,
+                  ]}
+                  disabled={!bottleAmount || !bottleTime}
+                  textStyle={[Typography.styles.h6Medium, { color: "white" }]}
+                />
+                <View style={styles.plusIconContainer}>
+                  <ButtonPlus width={24} height={24} />
+                </View>
+              </View>
             </View>
           )}
         </View>
@@ -1078,8 +1082,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   saveBottleButton: {
-    width: screenWidth - 32,
-    marginTop: 8,
+    width: "100%",
   },
   disabledButton: {
     opacity: 0.5,
@@ -1285,5 +1288,19 @@ const styles = StyleSheet.create({
   devClearButtonText: {
     ...Typography.styles.h7Medium,
     color: "#FFFFFF",
+  },
+  saveBottleButtonContainer: {
+    position: "relative",
+    width: screenWidth - 180, // veya istediğiniz genişlik
+    alignSelf: "center", // Butonu ortala
+    marginTop: 8,
+  },
+  plusIconContainer: {
+    position: "absolute",
+    left: 50,
+    top: "50%",
+    marginTop: -12,
+    zIndex: 1,
+    pointerEvents: "none",
   },
 });

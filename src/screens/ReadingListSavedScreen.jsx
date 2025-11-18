@@ -108,7 +108,7 @@ const ReadingListSavedScreen = () => {
         <View style={styles.contentHeader}>
           <View style={styles.contentTextContainer}>
             <Text style={styles.contentTitle}>{item.title}</Text>
-            <Text style={styles.contentDescription} numberOfLines={2}>
+            <Text style={styles.contentDescription} numberOfLines={3}>
               {item.description}
             </Text>
           </View>

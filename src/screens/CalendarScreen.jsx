@@ -52,9 +52,9 @@ import EventDetailModal from "../components/EventDetailModal";
 import Notification from "../../assets/icons/Notification.svg";
 import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
 import { Typography } from "../constants/Typography";
-const leftArrowIcon = require("../../assets/icons/ArrowLeft.svg");
-const rightArrowIcon = require("../../assets/icons/ArrowRight.svg");
-const chevronIcon = require("../../assets/icons/ArrowDown.svg");
+import LeftArrow from "../../assets/icons/ArrowLeft.svg";
+import RightArrow from "../../assets/icons/ArrowRight.svg";
+import ChevronDown from "../../assets/icons/ArrowDown.svg";
 
 // Türkçe dil ayarları
 LocaleConfig.locales["tr"] = {
@@ -405,19 +405,18 @@ const CalendarScreen = ({ navigation }) => {
           onPress={toggleCalendarExpansion}
         >
           <Text style={styles.calendarHeaderTitle}>{`${month} ${year}`}</Text>
-          <Animated.Image
-            source={chevronIcon}
-            style={[
-              styles.chevron,
-              { transform: [{ rotate: rotationInDegrees }] },
-            ]}
-          />
+          <Animated.View style={{ transform: [{ rotate: rotationInDegrees }] }}>
+            {/* <ChevronDown
+              width={18}
+              height={18}
+              style={{ tintColor: "#6781F5" }}
+            /> */}
+          </Animated.View>
         </TouchableOpacity>
       );
     },
     [toggleCalendarExpansion]
   );
-
   const onCalendarToggled = useCallback((isOpen) => {
     rotation.current.setValue(isOpen ? 1 : 0);
   }, []);
@@ -538,8 +537,21 @@ const CalendarScreen = ({ navigation }) => {
           firstDay={1}
           markedDates={markedDates}
           markingType="multi-period"
-          leftArrowImageSource={leftArrowIcon}
-          rightArrowImageSource={rightArrowIcon}
+          renderArrow={(direction) => {
+            return direction === "left" ? (
+              <LeftArrow
+                width={24}
+                height={24}
+                style={{ tintColor: "#5C6FFF" }}
+              />
+            ) : (
+              <RightArrow
+                width={24}
+                height={24}
+                style={{ tintColor: "#5C6FFF" }}
+              />
+            );
+          }}
           initialPosition={ExpandableCalendar.positions.OPEN}
           closeOnDayPress={false}
           theme={{
@@ -564,6 +576,7 @@ const CalendarScreen = ({ navigation }) => {
                 fontWeight: "500",
                 fontSize: 12,
               },
+              textDisabledColor: "#D1D5DB",
               dayTextAtIndex6: {
                 color: "#E74C3C",
                 fontWeight: "500",
@@ -599,6 +612,11 @@ const CalendarScreen = ({ navigation }) => {
                 fontSize: 14,
                 fontWeight: "400",
                 color: "#5E656D",
+              },
+              disabledText: {
+                // Geçmiş ay tarihleri için
+                color: "#D1D5DB", // Daha net gri renk
+                opacity: 1, // opacity'yi 1 yapın
               },
               selected: {
                 backgroundColor: "#DFE9FF",

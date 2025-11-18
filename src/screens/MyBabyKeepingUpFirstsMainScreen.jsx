@@ -510,7 +510,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 export default MyBabyKeepingUpFirstsMainScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  container: { flex: 1, backgroundColor: "#FAFAFA" },
   gradientContainer: {
     width: screenWidth,
     paddingBottom: 24,
@@ -567,15 +567,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   // ✅ FIX: Fotoğraf Ekle kutusu - border eklendi
-  photoSection: { marginTop: 16, alignItems: "center" },
+  photoSection: {
+    marginTop: 16,
+    alignItems: "center",
+  },
   addPhotoButton: {
     width: "100%",
+    height: moderateScale(180),
     alignItems: "center",
     borderWidth: 12,
-    borderColor: "#FAFAFA",
+    borderColor: "#FFFFFF",
     borderRadius: 12,
     paddingVertical: 24,
-    backgroundColor: "#fff",
+    backgroundColor: "#FAFAFA",
   },
   addPhotoCircle: {
     width: 60,
@@ -583,7 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 0,
   },
   addPhotoIcon: { fontSize: 32, color: "#fff", fontWeight: "300" },
   addPhotoText: {

@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   manualButtonContent: {
-    width: moderateScale(180),
+    width: moderateScale(160),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -745,7 +745,6 @@ const styles = StyleSheet.create({
     color: "#363F48",
     marginTop: 16,
     textAlign: "center",
-    fontSize: 14,
   },
   modalOverlay: {
     justifyContent: "flex-end",
