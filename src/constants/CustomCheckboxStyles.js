@@ -6,12 +6,12 @@ import { FontFamily, FontSize } from "../constants/Typography";
 // Checkbox boyutları
 export const CheckboxSizes = {
   small: {
-    size: scale(16),
+    size: scale(20),
     iconScale: 0.8,
     fontSize: FontSize.xs,
   },
   medium: {
-    size: scale(20),
+    size: scale(22),
     iconScale: 1,
     fontSize: FontSize.sm,
   },
