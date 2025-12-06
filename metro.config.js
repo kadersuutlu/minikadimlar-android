@@ -1,27 +1,19 @@
-const { getDefaultConfig } = require("@expo/metro-config");
-const config = getDefaultConfig(__dirname);
+const { getDefaultConfig } = require("expo/metro-config");
 
-// Mevcut SVG transformer ayarları
-config.transformer.babelTransformerPath = require.resolve(
-  "react-native-svg-transformer"
-);
-config.resolver.assetExts = config.resolver.assetExts.filter(
-  (ext) => ext !== "svg"
-);
-config.resolver.sourceExts = [...config.resolver.sourceExts, "svg"];
+module.exports = (() => {
+  const config = getDefaultConfig(__dirname);
 
-// Büyük dosya sorunu için - daha uyumlu yöntem
-config.transformer.getTransformOptions = async () => ({
-  transform: {
-    experimentalImportSupport: false,
-    inlineRequires: true,
-  },
-});
+  const { transformer, resolver } = config;
 
-// Performans optimizasyonu
-config.transformer.minifierConfig = {
-  ecma: 8,
-  keep_fnames: true,
-};
+  config.transformer = {
+    ...transformer,
+    babelTransformerPath: require.resolve("react-native-svg-transformer"),
+  };
+  config.resolver = {
+    ...resolver,
+    assetExts: resolver.assetExts.filter((ext) => ext !== "svg"),
+    sourceExts: [...resolver.sourceExts, "svg"],
+  };
 
-module.exports = config;
+  return config;
+})();

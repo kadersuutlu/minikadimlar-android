@@ -1,383 +1,370 @@
-import { Colors } from "./Colors";
-import { StyleSheet, Dimensions } from "react-native";
+// constants/typography.js
+import { fontScale } from "../utils/responsive";
 
-const { width } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-export const Typography = {
-  fonts: {
-    regular: "Montserrat-Regular",
-    medium: "Montserrat-Medium",
-    semibold: "Montserrat-SemiBold",
-    bold: "Montserrat-Bold",
-    italic: "Montserrat-Italic",
+// Font aileleri
+export const FontFamily = {
+  light: "Montserrat-Light",
+  regular: "Montserrat-Regular",
+  medium: "Montserrat-Medium",
+  semiBold: "Montserrat-SemiBold",
+  bold: "Montserrat-Bold",
+};
+
+// Font boyutları - tasarımcının verdiği değerler
+const baseFontSizes = {
+  "2xs": 10,
+  xs: 12,
+  sm: 14,
+  md: 16,
+  base: 18,
+  lg: 20,
+  xl: 24,
+  "2xl": 28,
+  "3xl": 30,
+  "4xl": 34,
+};
+// Responsive font boyutları
+export const FontSize = Object.keys(baseFontSizes).reduce((acc, key) => {
+  acc[key] = fontScale(baseFontSizes[key]);
+  return acc;
+}, {});
+// Base stiller
+const baseH1 = {
+  fontSize: FontSize["4xl"],
+  lineHeight: FontSize["4xl"] * 1.2,
+  letterSpacing: 0.2,
+};
+const baseH2 = {
+  fontSize: FontSize["3xl"],
+  lineHeight: FontSize["3xl"] * 1.3,
+  letterSpacing: 0.2,
+};
+const baseH3 = {
+  fontSize: FontSize["2xl"],
+  lineHeight: FontSize["2xl"] * 1.3,
+  letterSpacing: 0.2,
+};
+const baseH4 = {
+  fontSize: FontSize["xl"],
+  lineHeight: FontSize["xl"] * 1.4,
+  letterSpacing: 0.2,
+};
+const baseH5 = {
+  fontSize: FontSize.lg,
+  lineHeight: FontSize.lg * 1.5,
+  letterSpacing: 0.2,
+};
+const baseH6 = {
+  fontSize: FontSize.base,
+  lineHeight: FontSize.base * 1.6,
+  letterSpacing: 0.2,
+};
+const baseH7 = {
+  fontSize: FontSize.md,
+  lineHeight: FontSize.md * 1.5,
+  letterSpacing: 0.2,
+};
+const bodyLarge = {
+  fontSize: FontSize.md,
+  lineHeight: FontSize.md * 1.5,
+  letterSpacing: 0.2,
+};
+const bodyMedium = {
+  fontSize: FontSize.sm,
+  lineHeight: FontSize.sm * 1.4,
+  letterSpacing: 0.2,
+};
+const bodySmall = {
+  fontSize: FontSize.xs,
+  lineHeight: FontSize.xs * 1.4,
+  letterSpacing: 0.2,
+};
+const label = {
+  fontSize: FontSize.sm,
+  lineHeight: FontSize.sm * 1.4,
+  letterSpacing: 0.2,
+};
+const labelSmall = {
+  fontSize: FontSize.xs,
+  lineHeight: FontSize.xs * 1.4,
+  letterSpacing: 0.2,
+};
+const labelXSmall = {
+  fontSize: FontSize["2xs"],
+  lineHeight: FontSize["2xs"] * 1.4,
+  letterSpacing: 0.2,
+};
+
+// Hazır text stilleri
+export const TextStyles = {
+  // Başlıklar
+  h1Bold: {
+    ...baseH1,
+    fontFamily: FontFamily.bold,
+  },
+  h1SemiBold: {
+    ...baseH1,
+    fontFamily: FontFamily.semiBold,
+  },
+  h1Medium: {
+    ...baseH1,
+    fontFamily: FontFamily.medium,
+  },
+  h1Regular: {
+    ...baseH1,
+    fontFamily: FontFamily.regular,
+  },
+  h1Light: {
+    ...baseH1,
+    fontFamily: FontFamily.light,
+  },
+  h2Bold: {
+    ...baseH2,
+    fontFamily: FontFamily.bold,
+  },
+  h2Semibold: {
+    ...baseH2,
+    fontFamily: FontFamily.semiBold,
+  },
+  h2Medium: {
+    ...baseH2,
+    fontFamily: FontFamily.medium,
+  },
+  h2Regular: {
+    ...baseH2,
+    fontFamily: FontFamily.regular,
+  },
+  h2Light: {
+    ...baseH2,
+    fontFamily: FontFamily.light,
+  },
+  h3Bold: {
+    ...baseH3,
+    fontFamily: FontFamily.bold,
+  },
+  h3Semibold: {
+    ...baseH3,
+    fontFamily: FontFamily.semiBold,
+  },
+  h3Medium: {
+    ...baseH3,
+    fontFamily: FontFamily.medium,
+  },
+  h3Regular: {
+    ...baseH3,
+    fontFamily: FontFamily.regular,
+  },
+  h3Light: {
+    ...baseH3,
+    fontFamily: FontFamily.light,
+  },
+  h4Bold: {
+    ...baseH4,
+    fontFamily: FontFamily.bold,
+  },
+  h4Semibold: {
+    ...baseH4,
+    fontFamily: FontFamily.semiBold,
+  },
+  h4Medium: {
+    ...baseH4,
+    fontFamily: FontFamily.medium,
+  },
+  h4Regular: {
+    ...baseH4,
+    fontFamily: FontFamily.regular,
+  },
+  h4Light: {
+    ...baseH4,
+    fontFamily: FontFamily.light,
+  },
+  h5Bold: {
+    ...baseH5,
+    fontFamily: FontFamily.bold,
+  },
+  h5Semibold: {
+    ...baseH5,
+    fontFamily: FontFamily.semiBold,
+  },
+  h5Medium: {
+    ...baseH5,
+    fontFamily: FontFamily.medium,
+  },
+  h5Regular: {
+    ...baseH5,
+    fontFamily: FontFamily.regular,
+  },
+  h5Light: {
+    ...baseH5,
+    fontFamily: FontFamily.light,
+  },
+  h6Bold: {
+    ...baseH6,
+    fontFamily: FontFamily.bold,
+  },
+  h6Semibold: {
+    ...baseH6,
+    fontFamily: FontFamily.semiBold,
+  },
+  h6Medium: {
+    ...baseH6,
+    fontFamily: FontFamily.medium,
+  },
+  h6Regular: {
+    ...baseH6,
+    fontFamily: FontFamily.regular,
+  },
+  h6Light: {
+    ...baseH6,
+    fontFamily: FontFamily.light,
+  },
+  h7Bold: {
+    ...baseH7,
+    fontFamily: FontFamily.bold,
+  },
+  h7Semibold: {
+    ...baseH7,
+    fontFamily: FontFamily.semiBold,
+  },
+  h7Medium: {
+    ...baseH7,
+    fontFamily: FontFamily.medium,
+  },
+  h7Regular: {
+    ...baseH7,
+    fontFamily: FontFamily.regular,
+  },
+  h7Light: {
+    ...baseH7,
+    fontFamily: FontFamily.light,
+  },
+  // Body metinler
+  bodyLargeBold: {
+    ...bodyLarge,
+    fontFamily: FontFamily.bold,
+  },
+  bodyLargeSemibold: {
+    ...bodyLarge,
+    fontFamily: FontFamily.semiBold,
+  },
+  bodyLargeMedium: {
+    ...bodyLarge,
+    fontFamily: FontFamily.medium,
+  },
+  bodyLargeRegular: {
+    ...bodyLarge,
+    fontFamily: FontFamily.regular,
+  },
+  bodyLargeLight: {
+    ...bodyLarge,
+    fontFamily: FontFamily.light,
+  },
+  bodyMediumBold: {
+    ...bodyMedium,
+    fontFamily: FontFamily.bold,
+  },
+  bodyMediumSemibold: {
+    ...bodyMedium,
+    fontFamily: FontFamily.semiBold,
+  },
+  bodyMediumMedium: {
+    ...bodyMedium,
+    fontFamily: FontFamily.medium,
+  },
+  bodyMediumRegular: {
+    ...bodyMedium,
+    fontFamily: FontFamily.regular,
+  },
+  bodyMediumLight: {
+    ...bodyMedium,
+    fontFamily: FontFamily.light,
   },
 
-  // Font Sizes
-  sizes: {
-    xs: 12,
-    sm: 14,
-    base: 16,
-    lg: 18,
-    xl: 20,
-    "2xl": 24,
-    "3xl": 30,
-    "4xl": 36,
-    "5xl": 48,
-    "6xl": 60,
+  bodySmallBold: {
+    ...bodySmall,
+    fontFamily: FontFamily.bold,
+  },
+  bodySmallSemibold: {
+    ...bodySmall,
+    fontFamily: FontFamily.semiBold,
+  },
+  bodySmallMedium: {
+    ...bodySmall,
+    fontFamily: FontFamily.medium,
+  },
+  bodySmallRegular: {
+    ...bodySmall,
+    fontFamily: FontFamily.regular,
+  },
+  bodySmallBoldLight: {
+    ...bodySmall,
+    fontFamily: FontFamily.light,
   },
 
-  // Line Heights
-  lineHeights: {
-    xs: 16,
-    sm: 20,
-    base: 24,
-    lg: 28,
-    xl: 28,
-    "2xl": 32,
-    "3xl": 36,
-    "4xl": 40,
-    "5xl": 48,
-    "6xl": 60,
+  // Label ve caption
+  labelBold: {
+    ...label,
+    fontFamily: FontFamily.bold,
   },
-
-  // Font Weights
-  weights: {
-    light: "300",
-    normal: "400",
-    medium: "500",
-    semibold: "600",
-    bold: "700",
+  labelSemibold: {
+    ...label,
+    fontFamily: FontFamily.semiBold,
   },
-
-  // Text Styles (Düzeltilmiş kombinasyonlar)
-  styles: {
-    h1Bold: {
-      fontFamily: "Montserrat-Bold",
-      fontSize: 30,
-      lineHeight: 36,
-      color: Colors.neutral[900],
-    },
-    h1Semibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 34,
-      lineHeight: 42,
-      letterSpacing: -0.68,
-      color: Colors.neutral[900],
-    },
-    h2: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 24,
-      lineHeight: 32,
-      color: Colors.neutral[900],
-    },
-    h3: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 20,
-      lineHeight: 28,
-      color: Colors.neutral[900],
-    },
-    h4: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 18,
-      lineHeight: 28,
-      color: Colors.neutral[900],
-    },
-    h4Semibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontWeight: "600",
-      fontSize: 24,
-      lineHeight: 32,
-      letterSpacing: -0.48,
-      color: Colors.neutral[500],
-    },
-    h5Regular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 20,
-      lineHeight: 30,
-      letterSpacing: -0.4,
-      color: Colors.neutral[400],
-    },
-    h5Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 20,
-      lineHeight: 30,
-      letterSpacing: -0.4,
-      color: Colors.neutral[500],
-    },
-    body1: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 16,
-      lineHeight: 24,
-      letterSpacing: -0.32,
-      color: Colors.neutral[400],
-    },
-    body2: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 14,
-      lineHeight: 20,
-      color: Colors.neutral[600],
-    },
-    body3: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 14,
-      lineHeight: 20,
-      letterSpacing: -0.28,
-      color: Colors.neutral[400],
-    },
-    caption: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 12,
-      fontStyle: "normal",
-      fontWeight: "400",
-      letterSpacing: -0.24,
-      lineHeight: 16,
-      color: Colors.neutral[500],
-    },
-    button: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 16,
-      lineHeight: 24,
-      color: Colors.neutral[0],
-    },
-    labelMedium: {
-      fontFamily: "Montserrat-Medium",
-      fontWeight: "500", // Düzeltildi
-      fontSize: 14,
-      lineHeight: 20,
-      letterSpacing: -0.28,
-      color: Colors.neutral[400],
-    },
-    bodyLargeSemibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 16,
-      lineHeight: 24,
-      letterSpacing: -0.32,
-      textDecorationLine: "underline",
-      textDecorationStyle: "solid",
-    },
-    bodyMedium: {
-      color: "#5E656D", // var(--Neutral-400, #5E656D)
-      fontFamily: "Montserrat-Medium", // font-family: Montserrat + font-weight: 500
-      fontSize: 14, // font-size: 14px
-      fontWeight: "500", // font-weight: 500
-      lineHeight: 20, // line-height: 20px
-      letterSpacing: -0.28, // letter-spacing: -0.28px
-      textDecorationLine: "underline", // text-decoration-line: underline
-      textDecorationStyle: "solid", // text-decoration-style: solid (varsayılan)
-      textDecorationColor: "#5E656D",
-    },
-    bodyMediumRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 14,
-      fontStyle: "normal",
-      fontWeight: "400",
-      lineHeight: 20,
-      letterSpacing: -0.28,
-      color: "#868C91", // Neutral-300
-    },
-    labelSmallRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 12,
-      fontStyle: "normal",
-      fontWeight: "400",
-      lineHeight: 16,
-      letterSpacing: -0.24,
-      color: "#D03E3E", // Error rengi
-    },
-    bodyLargeRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 16,
-      fontWeight: "400",
-      lineHeight: 24, // 150%
-      letterSpacing: -0.32,
-      color: Colors.neutral[400], // #5E656D
-    },
-    h6SemiBold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 18,
-      fontWeight: "600",
-      lineHeight: 28, // 155.556%
-      letterSpacing: -0.36,
-      color: Colors.neutral[500], // #363F48
-    },
-    bodyMediumRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 14,
-      fontWeight: "400",
-      lineHeight: 20, // 142.857%
-      letterSpacing: -0.28,
-      color: Colors.neutral[300], // #868C91
-    },
-    errorText: {
-      fontFamily: "Montserrat",
-      fontSize: 12,
-      fontWeight: "400",
-      lineHeight: 16, // 133.333%
-      letterSpacing: -0.24,
-      color: "#D03E3E", // Error rengi
-    },
-    h7SemiBold: {
-      color: "#2B323A",
-      fontFamily: "Montserrat-SemiBold", // React Native'de font weight ayrı font dosyası olarak tanımlanır
-      fontSize: 16,
-      fontWeight: "600",
-      lineHeight: 24,
-      letterSpacing: -0.32,
-    },
-    gloriaHallelujah: {
-      color: "#2B323A", // var(--Neutral-600, #2B323A)
-      fontFamily: "Gloria Hallelujah", // Font yüklü olmalı
-      fontSize: scale(24), // Responsive font size
-      fontWeight: "400", // normal
-      lineHeight: scale(24 * 1.16), // 116% of font size = 27.84px
-      fontStyle: "normal",
-    },
-    h7Bold: {
-      color: "#3C3C3C",
-      fontFamily: "Montserrat-Bold", // React Native'de font weight ayrı dosya olarak
-      fontSize: 16,
-      fontWeight: "700",
-      lineHeight: 24, // 150%
-      letterSpacing: -0.32,
-      textAlign: "center",
-      fontStyle: "normal",
-    },
-    labelXSmallMedium: {
-      color: "#3C3C3C",
-      fontFamily: "Montserrat-Medium", // React Native'de font weight ayrı dosya olarak
-      fontSize: 10,
-      fontWeight: "500",
-      lineHeight: 14, // 140%
-      letterSpacing: -0.2,
-      textAlign: "center",
-      fontStyle: "normal",
-    },
-    h7Regular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 16,
-      fontWeight: "400",
-      lineHeight: 24,
-      letterSpacing: -0.32,
-      color: "#363F48",
-    },
-
-    h5Semibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 20,
-      fontStyle: "normal",
-      fontWeight: "600",
-      lineHeight: 30 /* 150% */,
-      letterSpacing: -0.4,
-      color: Colors.neutral[500],
-    },
-    h6Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 18,
-      fontStyle: "normal",
-      fontWeight: "500",
-      lineHeight: 28 /* 155.556% */,
-      letterSpacing: -0.36,
-      color: "#464646",
-    },
-    h7Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 16,
-      fontStyle: "normal",
-      fontWeight: "500",
-      lineHeight: 24 /* 150% */,
-      letterSpacing: -0.32,
-      color: "#D03E3E",
-    },
-    labelSmallMedium: {
-      /* Label Small/Medium */
-      fontFamily: "Montserrat-Medium",
-      fontSize: 12,
-      fontStyle: "normal",
-      fontWeight: "500",
-      lineHeight: 16 /* 133.333% */,
-      letterSpacing: -0.24,
-    },
-    labelXSmallRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 10,
-      fontStyle: "normal",
-      fontWeight: "400",
-      lineHeight: 14 /* 140% */,
-      letterSpacing: -0.2,
-      color: "#D7D9DA",
-    },
-    bodySmallSemibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontSize: 12,
-      fontStyle: "normal",
-      fontWeight: "600",
-      lineHeight: 16,
-      letterSpacing: -0.24,
-      color: "#20262B",
-    },
-
-    bodySmallRegular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 12,
-      fontStyle: "normal",
-      fontWeight: "400",
-      lineHeight: 16 /* 133.333% */,
-      letterSpacing: -0.24,
-      color: "#464646",
-    },
-    bodyLargeMedium: {
-      fontFamily: "Montserrat-Medium",
-      fontWeight: "500", // Medium weight
-      fontSize: 16,
-      lineHeight: 24,
-      letterSpacing: -0.32, // -2% letter spacing (16 * -0.02 = -0.32)
-    },
-    bodyMediumSemibold: {
-      fontFamily: "Montserrat-SemiBold",
-      fontWeight: "600",
-      fontSize: 14,
-      lineHeight: 20,
-      letterSpacing: -0.28, // 14 * -0.02 = -0.28
-      color: "#363F48",
-    },
-    h3Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 28,
-      lineHeight: 36,
-      letterSpacing: -0.56, // 28 * -0.02 = -0.56
-      color: "#FFFFFF", // veya dinamik olarak ayarlayabilirsiniz
-    },
-    h1Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 34,
-      fontWeight: "500",
-      lineHeight: 42,
-      letterSpacing: -0.68, // fontSize * -0.02
-    },
-    h4Regular: {
-      fontFamily: "Montserrat-Regular",
-      fontSize: 24, // Font size
-      lineHeight: 32, // Line height
-      letterSpacing: -0.48, // Letter spacing (-2% of 24)
-      color: "#363F48", // Default color (Neutral/500)
-    },
-    bodyMediumMedium: {
-      fontFamily: "Montserrat-Medium", // Expo Fonts ile yüklüyse
-      fontSize: 14,
-      lineHeight: 20,
-      letterSpacing: -0.28, // -2%
-    },
-    courgetteRegular20: {
-      fontFamily: "Courgette-Regular",
-      fontSize: 20,
-      lineHeight: 20,
-      letterSpacing: -0.4,
-    },
-    h2Medium: {
-      fontFamily: "Montserrat-Medium",
-      fontSize: 30,
-      lineHeight: 40,
-      fontWeight: "500",
-    },
+  labelMedium: {
+    ...label,
+    fontFamily: FontFamily.medium,
+  },
+  labelRegular: {
+    ...label,
+    fontFamily: FontFamily.regular,
+  },
+  labelLight: {
+    ...label,
+    fontFamily: FontFamily.light,
+  },
+  labelSmallBold: {
+    ...labelSmall,
+    fontFamily: FontFamily.bold,
+  },
+  labelSmallSemibold: {
+    ...labelSmall,
+    fontFamily: FontFamily.semiBold,
+  },
+  labelSmallMedium: {
+    ...labelSmall,
+    fontFamily: FontFamily.medium,
+  },
+  labelSmallRegular: {
+    ...labelSmall,
+    fontFamily: FontFamily.regular,
+  },
+  labelSmallLight: {
+    ...labelSmall,
+    fontFamily: FontFamily.light,
+  },
+  labelXSmallBold: {
+    ...labelXSmall,
+    fontFamily: FontFamily.bold,
+  },
+  labelXSmallSemibold: {
+    ...labelXSmall,
+    fontFamily: FontFamily.semiBold,
+  },
+  labelXSmallMedium: {
+    ...labelXSmall,
+    fontFamily: FontFamily.medium,
+  },
+  labelXSmallRegular: {
+    ...labelXSmall,
+    fontFamily: FontFamily.regular,
+  },
+  labelXSmallLight: {
+    ...labelXSmall,
+    fontFamily: FontFamily.light,
+  },
+  caption: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    lineHeight: FontSize.xs * 1.3,
   },
 };

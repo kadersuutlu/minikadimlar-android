@@ -1,232 +1,118 @@
+// components/CustomInput.js
 import React, { useState } from "react";
+import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import {
-  View,
-  TextInput,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Dimensions,
-} from "react-native";
-import { Colors } from "../constants/Colors";
-import EyeIcon from "../../assets/icons/Eye.svg"; // Açık göz
-import EyeClosedIcon from "../../assets/icons/Noncategorized.svg"; // Kapalı göz
-import { Typography } from "../constants/Typography";
-
-// Responsive helpers
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+  CustomInputStyles,
+  InputVariants,
+} from "../constants/CustomInputStyles";
+// import Icon from 'react-native-vector-icons/MaterialIcons';
 
 const CustomInput = ({
+  // Varyant seçimi
+  variant = "empty", // empty, dolu, rightFooter, rightFooter_filled, error, variant6
+
+  // Temel props
   label,
-  placeholder,
+  placeholder = "Input",
   value,
   onChangeText,
-  secureTextEntry = false,
-  keyboardType = "default",
-  autoCapitalize = "sentences",
-  editable = true,
-  multiline = false,
-  numberOfLines = 1,
-  errorMessage,
-  leftIcon,
-  rightIcon,
-  onRightIconPress,
+
+  // Opsiyonel metinler
+  helperText = "Lütfen..",
+  footerLinkText,
+  onFooterLinkPress,
+
+  // İkonlar (varyanta göre gösterilir)
+  leftIconName = "person-outline",
+  rightIconName = "lock-outline",
+
+  // Özelleştirme
   style,
+  containerStyle,
   inputStyle,
-  inputContainerStyle, // Eklenen prop
-  textStyle, // Eklenen prop
   labelStyle,
-  errorTextStyle,
-  showPasswordToggle = false,
-  required = false,
-  onBlur,
-  disableErrorBorder = false,
-  focusedBorderColor, // Eklenen prop
+
   ...props
 }) => {
-  const [isFocused, setIsFocused] = useState(false);
-  const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
+  // Seçili varyant
+  const variantStyle = InputVariants[variant] || InputVariants.empty;
 
-  const getBorderColor = () => {
-    // Eğer inputContainerStyle'da borderColor varsa onu kullan
-    if (inputContainerStyle?.borderColor) {
-      return inputContainerStyle.borderColor;
-    }
-
-    // Error durumu
-    if (!disableErrorBorder && errorMessage && errorMessage.trim())
-      return Colors.status.error;
-
-    // Focus durumu - focusedBorderColor prop'u varsa onu kullan
-    if (isFocused) {
-      return focusedBorderColor || Colors.neutral[300];
-    }
-
-    return Colors.neutral[200];
-  };
-
-  const getBackgroundColor = () => {
-    if (!editable) return Colors.neutral[50];
-    return Colors.background.primary;
-  };
-
-  const togglePasswordVisibility = () => {
-    setIsPasswordVisible(!isPasswordVisible);
-  };
+  // Otomatik ayarlamalar
+  const isDisabled = variantStyle.disabled || false;
+  const hasValue = variant === "dolu" || variant === "rightFooter_filled";
+  const showError = variant === "error";
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[CustomInputStyles.inputWrapper, style]}>
       {/* Label */}
       {label && (
-        <Text
-          style={[
-            Typography.styles.labelMediumMedium,
-            labelStyle,
-            { marginBottom: verticalScale(4) }, // Responsive 4 birim
-          ]}
-        >
-          {label}
-          {required && <Text style={styles.required}> *</Text>}
-        </Text>
+        <Text style={[CustomInputStyles.label, labelStyle]}>{label}</Text>
       )}
 
       {/* Input Container */}
-      <View
-        style={[
-          styles.inputContainer,
-          {
-            borderColor: getBorderColor(),
-            backgroundColor: getBackgroundColor(),
-          },
-          inputContainerStyle, // inputContainerStyle'ı en sona ekle
-        ]}
-      >
-        {leftIcon && <View style={styles.leftIconContainer}>{leftIcon}</View>}
+      <View style={[variantStyle.container, containerStyle]}>
+        {/* Sol İkon */}
+        {variantStyle.showLeftIcon && (
+          <View style={CustomInputStyles.leftIcon}>
+            {/* <Icon 
+              name={leftIconName} 
+              size={CustomInputStyles.icon.size} 
+              color={CustomInputStyles.icon.color} 
+            /> */}
+            <Text>👤</Text>
+          </View>
+        )}
 
+        {/* Text Input */}
         <TextInput
           style={[
-            styles.input,
+            CustomInputStyles.input,
+            isDisabled && CustomInputStyles.inputDisabled,
             inputStyle,
-            Typography.styles.bodyLargeRegular,
-            leftIcon && styles.inputWithLeftIcon,
-            (rightIcon || showPasswordToggle) && styles.inputWithRightIcon,
-            multiline && styles.multilineInput,
-            textStyle, // textStyle prop'unu ekle
           ]}
           placeholder={placeholder}
-          placeholderTextColor={Typography.styles.bodyMediumRegular.color}
-          value={value}
+          placeholderTextColor={CustomInputStyles.placeholderColor}
+          value={hasValue ? value || "Lütfen.." : value}
           onChangeText={onChangeText}
-          secureTextEntry={secureTextEntry && !isPasswordVisible}
-          keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize}
-          editable={editable}
-          multiline={multiline}
-          numberOfLines={numberOfLines}
-          onFocus={() => setIsFocused(true)}
-          onBlur={(e) => {
-            setIsFocused(false);
-            onBlur && onBlur(e);
-          }}
+          editable={!isDisabled}
           {...props}
         />
 
-        {(rightIcon || showPasswordToggle) && (
-          <TouchableOpacity
-            style={styles.rightIconContainer}
-            onPress={
-              showPasswordToggle ? togglePasswordVisibility : onRightIconPress
-            }
-            activeOpacity={0.7}
-          >
-            {showPasswordToggle ? (
-              // SVG komponenti direkt kullanıyoruz - Image wrapper'ı yok
-              isPasswordVisible ? (
-                <EyeClosedIcon
-                  width={24}
-                  height={24}
-                  fill={Colors.neutral[400]}
-                />
-              ) : (
-                <EyeIcon width={24} height={24} fill={Colors.neutral[400]} />
-              )
-            ) : (
-              rightIcon
-            )}
+        {/* Sağ İkon */}
+        {variantStyle.showRightIcon && (
+          <TouchableOpacity style={CustomInputStyles.rightIcon}>
+            {/* <Icon 
+              name={rightIconName} 
+              size={CustomInputStyles.icon.size} 
+              color={CustomInputStyles.icon.color} 
+            /> */}
+            <Text>🔒</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Error Message */}
-      {errorMessage && (
+      {/* Helper Text (Error varyantında) */}
+      {variantStyle.showHelperText && (
         <Text
           style={[
-            Typography.styles.errorText,
-            errorTextStyle,
-            styles.errorText,
+            CustomInputStyles.helperText,
+            { color: variantStyle.helperTextColor || "#757575" },
           ]}
         >
-          {errorMessage}
+          {helperText}
         </Text>
+      )}
+
+      {/* Footer Link (RightFooter varyantlarında) */}
+      {variantStyle.showFooterLink && (
+        <TouchableOpacity onPress={onFooterLinkPress}>
+          <Text style={CustomInputStyles.footerLink}>
+            {footerLinkText || variantStyle.footerLinkText}
+          </Text>
+        </TouchableOpacity>
       )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 0,
-  },
-
-  required: {
-    color: "#5E656D",
-  },
-
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: moderateScale(12),
-    paddingHorizontal: moderateScale(16), // Geri eklendi
-    minHeight: verticalScale(44),
-  },
-
-  input: {
-    flex: 1,
-    paddingVertical: verticalScale(8), // Üstten-alttan 8
-  },
-
-  inputWithLeftIcon: {
-    paddingLeft: 0, // Left icon varsa extra padding kaldır
-  },
-
-  inputWithRightIcon: {
-    paddingRight: 0, // Right icon varsa extra padding kaldır
-  },
-
-  multilineInput: {
-    paddingVertical: verticalScale(16),
-    textAlignVertical: "top",
-  },
-
-  leftIconContainer: {
-    marginRight: moderateScale(12),
-  },
-
-  rightIconContainer: {
-    marginLeft: moderateScale(12),
-    padding: moderateScale(8),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  errorText: {
-    marginTop: verticalScale(4),
-    marginLeft: moderateScale(4),
-  },
-});
 
 export default CustomInput;
