@@ -1,41 +1,52 @@
+// screens/MyBabyKeepingUpFirstsMainScreen.js
+import React, { useState, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   Alert,
   Image,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import React, { useState, useRef } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
+import Modal from "react-native-modal";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Components
+import CustomButton from "../components/CustomButton";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BabyFirstsIcon from "../../assets/icons/BabyFirsts.svg";
 import BabyFirstsIconEmpty from "../../assets/icons/BabyFirstsIconEmpty.svg";
 import ButtonPlus from "../../assets/icons/LargeButtonDegrade.svg";
-import { Typography } from "../constants/Typography";
-import Modal from "react-native-modal";
-import { useAuth } from "../context/AuthContext";
-import { moderateScale } from "react-native-size-matters";
-import CustomButton from "../components/CustomButton";
-
-const { width: screenWidth } = Dimensions.get("window");
 
 // Developer Mode
 const DEVELOPER_MODE = true;
 
 const MyBabyKeepingUpFirstsMainScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { addFirstMomentRecord, firstMomentRecords, clearFirstMomentRecords } =
     useAuth();
 
@@ -54,7 +65,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
-  // ✅ FIX: Yıl tekrarı düzeltildi
   const mockDates = [
     { day: "22", month: "Ağustos", year: "2024" },
     { day: "23", month: "Eylül", year: "2025" },
@@ -160,10 +170,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       "Verileri Temizle",
       "Tüm ilk anlar kayıtlarını silmek istediğinizden emin misiniz?",
       [
-        {
-          text: "İptal",
-          style: "cancel",
-        },
+        { text: "İptal", style: "cancel" },
         {
           text: "Sil",
           style: "destructive",
@@ -193,7 +200,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -204,13 +211,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               onPress={handleBackPress}
               style={styles.backButton}
             >
-              <ArrowLeft width={24} height={24} />
+              <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              İlklerin Takibi
-            </Text>
+            <Text style={styles.title}>İlklerin Takibi</Text>
             <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
+              <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -239,7 +244,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 value={momentTitle}
                 onChangeText={setMomentTitle}
                 placeholder="Bebeğinizin unutulmaz anına bir başlık verin"
-                placeholderTextColor="#868C91"
+                placeholderTextColor={palette.gray300}
                 returnKeyType="next"
                 onSubmitEditing={() => handleDateModalOpen()}
               />
@@ -282,7 +287,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 onFocus={() => setIsNotesFocused(true)}
                 onBlur={() => setIsNotesFocused(false)}
                 placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
-                placeholderTextColor="#868C91"
+                placeholderTextColor={palette.gray300}
                 multiline
                 maxLength={200}
                 textAlignVertical="top"
@@ -290,13 +295,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               <Text style={styles.charCount}>{notes.length}/200</Text>
             </TouchableOpacity>
 
-            {/* Photo Section - ✅ FIX: Border eklendi */}
+            {/* Photo Section */}
             <View style={styles.photoSection}>
               {selectedPhoto ? (
                 <View style={styles.photoContainer}>
                   <Image
                     source={{ uri: selectedPhoto }}
-                    style={styles.photoImage}
+                    style={[styles.photoImage, { width: width - scale(32) }]}
                   />
                   <TouchableOpacity
                     style={styles.removePhotoButton}
@@ -311,27 +316,23 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   onPress={handlePhotoModalOpen}
                 >
                   <View style={styles.addPhotoCircle}>
-                    <ButtonPlus width={32} height={32} />
+                    <ButtonPlus width={scale(32)} height={scale(32)} />
                   </View>
                   <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            {/* Save Button - ✅ FIX: h6Medium text */}
+            {/* Save Button */}
             <CustomButton
               title="Kaydet"
               onPress={handleSave}
-              variant={isFormValid ? "active" : "desible"}
+              variant={isFormValid ? "active" : "disabled"}
               style={styles.saveButton}
-              textStyle={[
-                Typography.styles.h6Medium,
-                { fontSize: 18 },
-                { color: "white" },
-              ]}
+              textStyle={styles.saveButtonText}
             />
 
-            {/* History Section - ✅ FIX: Tek card yapısı, çizgilerle ayrılma */}
+            {/* History Section */}
             <View style={styles.historySection}>
               <View style={styles.historyHeader}>
                 <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
@@ -347,7 +348,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
               {firstMomentRecords.length === 0 ? (
                 <View style={styles.emptyState}>
-                  <BabyFirstsIconEmpty width={60} height={60} />
+                  <BabyFirstsIconEmpty width={scale(60)} height={scale(60)} />
                   <Text style={styles.emptyStateText}>
                     Henüz bebeğinizin bir ilkini kaydetmediniz
                   </Text>
@@ -368,7 +369,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                               style={styles.historyItemImage}
                             />
                           ) : (
-                            <BabyFirstsIcon width={44} height={44} />
+                            <BabyFirstsIcon
+                              width={scale(44)}
+                              height={scale(44)}
+                            />
                           )}
                         </View>
                         <View style={styles.historyItemContent}>
@@ -379,9 +383,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                             {record.date}
                           </Text>
                         </View>
-                        <ArrowRight width={24} height={24} />
+                        <ArrowRight width={scale(24)} height={scale(24)} />
                       </TouchableOpacity>
-                      {/* Çizgi - son item hariç */}
                       {index < firstMomentRecords.length - 1 && (
                         <View style={styles.historyDivider} />
                       )}
@@ -457,16 +460,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             onPress={handleDateSave}
             variant="active"
             style={styles.modalSaveButton}
-            textStyle={[
-              Typography.styles.h6Medium,
-              { fontSize: 18 },
-              { color: "white" },
-            ]}
+            textStyle={styles.saveButtonText}
           />
         </View>
       </Modal>
 
-      {/* Photo Options Modal - ✅ FIX: Tasarıma uygun stil */}
+      {/* Photo Options Modal */}
       <Modal
         isVisible={photoModalVisible}
         onBackdropPress={handlePhotoModalClose}
@@ -510,295 +509,357 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 export default MyBabyKeepingUpFirstsMainScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+  container: {
+    flex: 1,
+    backgroundColor: palette.white,
   },
+  gradientContainer: {
+    width: "100%",
+    paddingBottom: verticalScale(24),
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
+  },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
   },
-  backButton: { width: 40 },
-  title: { color: "#363F48", flex: 1, textAlign: "center" },
-  notificationButton: { width: 40, alignItems: "flex-end" },
-  scrollView: { flex: 1 },
-  scrollViewContent: { paddingBottom: 40 },
-  content: { paddingHorizontal: 16, paddingTop: 30 },
-  inputWrapper: { marginTop: 12 },
+  backButton: {
+    width: scale(40),
+  },
+  title: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+    flex: 1,
+    textAlign: "center",
+  },
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  // Content
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    paddingBottom: verticalScale(40),
+  },
+  content: {
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(30),
+  },
+
+  // Input Wrapper
+  inputWrapper: {
+    marginTop: verticalScale(12),
+  },
   inputLabel: {
-    marginBottom: 4,
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
+    marginBottom: verticalScale(4),
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
   },
   inputField: {
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    backgroundColor: "#fff",
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(16),
+    backgroundColor: palette.white,
   },
   textAreaInput: {
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    backgroundColor: "#fff",
-    minHeight: 120,
-    ...Typography.styles.bodyMediumRegular,
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(16),
+    backgroundColor: palette.white,
+    minHeight: verticalScale(120),
+    ...TextStyles.bodyMediumRegular,
   },
   textAreaInputFocused: {
-    borderColor: "#5B98E8",
+    borderColor: palette.blue500 || "#5B98E8",
     borderWidth: 1,
   },
-  inputText: { ...Typography.styles.bodyMediumRegular, color: "#868C91" },
-  placeholderText: { color: "#868C91" },
-  charCount: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#868C91",
-    textAlign: "right",
-    marginTop: 4,
+  inputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
   },
-  // ✅ FIX: Fotoğraf Ekle kutusu - border eklendi
-  photoSection: { marginTop: 16, alignItems: "center" },
+  placeholderText: {
+    color: palette.gray300,
+  },
+  charCount: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
+    textAlign: "right",
+    marginTop: verticalScale(4),
+  },
+
+  // Photo Section
+  photoSection: {
+    marginTop: verticalScale(16),
+    alignItems: "center",
+  },
   addPhotoButton: {
     width: "100%",
     alignItems: "center",
-    borderWidth: 12,
-    borderColor: "#FAFAFA",
-    borderRadius: 12,
-    paddingVertical: 24,
-    backgroundColor: "#fff",
+    borderWidth: scale(12),
+    borderColor: palette.gray50 || "#FAFAFA",
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(24),
+    backgroundColor: palette.white,
   },
   addPhotoCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: verticalScale(8),
   },
-  addPhotoIcon: { fontSize: 32, color: "#fff", fontWeight: "300" },
   addPhotoText: {
-    ...Typography.styles.h7Regular,
-    color: "#5E656D",
+    ...TextStyles.h7Regular,
+    color: palette.gray400,
   },
-  photoContainer: { position: "relative" },
+  photoContainer: {
+    position: "relative",
+  },
   photoImage: {
-    width: screenWidth - 32,
-    height: 200,
-    borderRadius: 12,
+    height: verticalScale(200),
+    borderRadius: scale(12),
   },
   removePhotoButton: {
     position: "absolute",
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#fff",
+    top: verticalScale(8),
+    right: scale(8),
+    width: scale(28),
+    height: scale(28),
+    borderRadius: scale(14),
+    backgroundColor: palette.white,
     justifyContent: "center",
     alignItems: "center",
   },
-  removePhotoText: { fontSize: 18, color: "#363F48" },
-  saveButton: { color: "white", marginTop: 24 },
-  historySection: { marginTop: 32 },
+  removePhotoText: {
+    fontSize: moderateScale(18),
+    color: palette.gray500,
+  },
+
+  // Save Button
+  saveButton: {
+    marginTop: verticalScale(24),
+  },
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
+  // History Section
+  historySection: {
+    marginTop: verticalScale(32),
+  },
   historyHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: verticalScale(16),
   },
   historyTitle: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
   },
   clearButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
     backgroundColor: "#FF4444",
-    borderRadius: 8,
+    borderRadius: scale(8),
   },
   clearButtonText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
   },
   emptyState: {
     alignItems: "center",
-    paddingVertical: 32,
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
+    paddingVertical: verticalScale(32),
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(36),
+    borderTopRightRadius: scale(36),
     borderWidth: 1,
-    borderColor: "#fff",
+    borderColor: palette.white,
   },
   emptyStateText: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-    marginTop: 16,
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginTop: verticalScale(16),
   },
-  // ✅ FIX: Tek card yapısı - çizgilerle ayrılma
+
+  // History Card
   historyCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
     borderWidth: 0.5,
-    borderColor: "#E8E8E8",
+    borderColor: palette.gray100 || "#E8E8E8",
     overflow: "hidden",
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    padding: 16,
+    backgroundColor: palette.white,
+    padding: scale(16),
   },
   historyDivider: {
     height: 1,
-    backgroundColor: "#E8E8E8",
-    marginHorizontal: 16,
+    backgroundColor: palette.gray100 || "#E8E8E8",
+    marginHorizontal: scale(16),
   },
   historyIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 12,
-    backgroundColor: "#ffffff",
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(12),
+    backgroundColor: palette.white,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
-    marginRight: 12,
+    marginRight: scale(12),
   },
   historyItemImage: {
     width: "100%",
     height: "100%",
   },
-  historyItemContent: { flex: 1 },
+  historyItemContent: {
+    flex: 1,
+  },
   historyItemTitle: {
-    ...Typography.styles.bodyMediumMedium,
-    color: "#363F48",
-    marginBottom: 4,
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+    marginBottom: verticalScale(4),
   },
   historyItemDate: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#5E656D",
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
   },
 
-  modalOverlay: { justifyContent: "flex-end", margin: 0 },
+  // Modal
+  modalOverlay: {
+    justifyContent: "flex-end",
+    margin: 0,
+  },
   dateModalWrapper: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: palette.white,
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(12),
+    paddingBottom: verticalScale(32),
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
   },
   modalHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#E5E7EB",
-    borderRadius: 2,
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(2),
     alignSelf: "center",
-    marginBottom: 20,
+    marginBottom: verticalScale(20),
   },
   datePickerTitle: {
-    ...Typography.styles.h6Medium,
-    marginBottom: 24,
+    ...TextStyles.h6Medium,
+    marginBottom: verticalScale(24),
     textAlign: "center",
-    color: "#363F48",
+    color: palette.gray500,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-    paddingBottom: 12,
+    borderBottomColor: palette.gray50 || "#F0F0F0",
+    paddingBottom: verticalScale(12),
   },
-  pickerContainer: { marginBottom: 24 },
-  // ✅ FIX: Hizalama sorunu düzeltildi
+  pickerContainer: {
+    marginBottom: verticalScale(24),
+  },
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    gap: 40,
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(20),
+    gap: scale(40),
   },
   pickerRowSelected: {
-    backgroundColor: "#F0F0F0",
-    borderRadius: 12,
+    backgroundColor: palette.gray50 || "#F0F0F0",
+    borderRadius: scale(12),
     marginHorizontal: 0,
   },
   pickerDay: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 30,
+    minWidth: scale(30),
   },
   pickerMonth: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 80,
+    minWidth: scale(80),
   },
   pickerYear: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 50,
+    minWidth: scale(50),
   },
   pickerTextSelected: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
   },
   modalSaveButton: {
-    color: "white",
-    marginTop: 8,
+    marginTop: verticalScale(8),
   },
-  // ✅ FIX: Fotoğraf modal stilini düzelttim
+
+  // Photo Modal
   photoModalWrapper: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: palette.white,
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(12),
+    paddingBottom: verticalScale(32),
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
   },
   photoModalTitle: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
     textAlign: "center",
-    marginBottom: 16,
-    paddingBottom: 12,
+    marginBottom: verticalScale(16),
+    paddingBottom: verticalScale(12),
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: palette.gray50 || "#F0F0F0",
   },
   photoModalButton: {
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: palette.gray50 || "#F0F0F0",
   },
   photoModalButtonLast: {
     borderBottomWidth: 0,
   },
   photoModalButtonText: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
   },
+
+  // Developer Mode
   devModeBadge: {
     position: "absolute",
-    top: 100,
+    top: verticalScale(100),
     right: 0,
     backgroundColor: "#FF4444",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderTopLeftRadius: 8,
-    borderBottomLeftRadius: 8,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(4),
+    borderTopLeftRadius: scale(8),
+    borderBottomLeftRadius: scale(8),
   },
   devModeBadgeText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
-    fontSize: 10,
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    fontSize: moderateScale(10),
   },
 });

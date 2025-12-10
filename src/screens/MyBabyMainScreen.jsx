@@ -1,3 +1,5 @@
+// screens/MyBabyMainScreen.js
+import React, { useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -5,22 +7,29 @@ import {
   Platform,
   ScrollView,
   StatusBar as RNStatusBar,
-  Dimensions,
   Image,
   TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
-import React from "react";
-import { useNavigation } from "@react-navigation/native";
-
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { Typography } from "../constants/Typography";
-import { Colors } from "../constants/Colors";
 
-// PNG/SVG Icons
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
 
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Components
+import BabyModalTwo from "./BabyModalTwo";
+
+// Icons
 import Notification from "../../assets/icons/Notification.svg";
-
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
 import BigHeart from "../../assets/icons/BigHeart.svg";
 import HomeRectangle from "../../assets/icons/HomeRectangle.svg";
@@ -34,38 +43,26 @@ import GrowthTracking from "../../assets/icons/GrowthTracking.svg";
 import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
-import { useAuth } from "../context/AuthContext";
-import { useFocusEffect } from "@react-navigation/native";
-import BabyModalTwo from "./BabyModalTwo";
-
-// Responsive helpers
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const MyBabyMainScreen = () => {
-  // TÜM HOOK'LARI COMPONENT'İN EN ÜSTÜNDE TANIMLAYIN
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { babies, user, fetchBabies, updateBaby, addBaby } = useAuth();
 
-  // Tüm useState hook'ları
-  const [showBabyModal, setShowBabyModal] = React.useState(false);
-  const [selectedBaby, setSelectedBaby] = React.useState(null);
-  const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
+  const [showBabyModal, setShowBabyModal] = useState(false);
+  const [selectedBaby, setSelectedBaby] = useState(null);
+  const [currentBabyIndex, setCurrentBabyIndex] = useState(0);
+  const [previousBabiesLength, setPreviousBabiesLength] = useState(0);
 
-  // useFocusEffect - koşulsuz çalışmalı
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       if (user) {
         fetchBabies();
       }
     }, [user, fetchBabies])
   );
 
-  // useEffect'ler - koşulsuz çalışmalı
-  React.useEffect(() => {
+  useEffect(() => {
     if (babies.length > 0) {
       if (currentBabyIndex >= babies.length) {
         setCurrentBabyIndex(babies.length - 1);
@@ -75,19 +72,15 @@ const MyBabyMainScreen = () => {
     }
   }, [babies.length, currentBabyIndex]);
 
-  // Yeni bebek eklendiğinde son bebeğe git
-  const [previousBabiesLength, setPreviousBabiesLength] = React.useState(0);
-
-  React.useEffect(() => {
+  useEffect(() => {
     if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
-      // Yeni bebek eklendi, son bebeğe geç
       setCurrentBabyIndex(babies.length - 1);
     }
     setPreviousBabiesLength(babies.length);
   }, [babies.length, previousBabiesLength]);
 
-  // MODAL HANDLER FONKSIYONLARI - COMPONENT SEVİYESİNDE
-  const handleEditBaby = React.useCallback(() => {
+  // Modal Handlers
+  const handleEditBaby = useCallback(() => {
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
       babies.length - 1
@@ -100,52 +93,42 @@ const MyBabyMainScreen = () => {
     }
   }, [babies, currentBabyIndex]);
 
-  const handleAddBaby = React.useCallback(() => {
+  const handleAddBaby = useCallback(() => {
     setSelectedBaby(null);
     setShowBabyModal(true);
   }, []);
 
-  const handleModalClose = React.useCallback(() => {
+  const handleModalClose = useCallback(() => {
     setShowBabyModal(false);
     setSelectedBaby(null);
   }, []);
 
-  const handleBabyModalSave = React.useCallback(
+  const handleBabyModalSave = useCallback(
     async (babyData) => {
       try {
-        console.log("Bebek kaydedildi:", babyData);
-
         let result;
         if (babyData.id && selectedBaby) {
-          // Güncelleme işlemi
           result = await updateBaby(babyData);
         } else {
-          // Yeni bebek ekleme
           result = await addBaby(babyData);
         }
 
         if (result.success) {
-          // İşlem başarılı olduğunda babies'i yenile
           await fetchBabies();
-
-          // Modal'ı kapat
           setShowBabyModal(false);
           setSelectedBaby(null);
-
-          console.log("Baby saved successfully!");
         } else {
-          console.error("Baby save failed:", result.error);
           alert(result.error || "Bebek kaydedilirken bir hata oluştu");
         }
       } catch (error) {
-        console.error("Baby save error:", error);
         alert("Beklenmeyen bir hata oluştu");
       }
     },
     [updateBaby, addBaby, fetchBabies, selectedBaby]
   );
-  // DİĞER YARDIMCI FONKSIYONLAR
-  const calculateAge = React.useCallback((birthDate) => {
+
+  // Helper Functions
+  const calculateAge = useCallback((birthDate) => {
     if (!birthDate) return "Yaş bilinmiyor";
 
     const birth = new Date(birthDate);
@@ -179,7 +162,7 @@ const MyBabyMainScreen = () => {
     }
   }, []);
 
-  const formatMeasurement = React.useCallback((measurementString) => {
+  const formatMeasurement = useCallback((measurementString) => {
     const words = measurementString.split(" ");
 
     return words.map((word, index) => {
@@ -197,7 +180,7 @@ const MyBabyMainScreen = () => {
     });
   }, []);
 
-  const formatAge = React.useCallback((ageString) => {
+  const formatAge = useCallback((ageString) => {
     const words = ageString.split(" ");
 
     return words.map((word, index) => {
@@ -211,7 +194,7 @@ const MyBabyMainScreen = () => {
     });
   }, []);
 
-  // Kart verileri
+  // Activity Cards Data
   const activityCards = [
     {
       id: 1,
@@ -256,7 +239,9 @@ const MyBabyMainScreen = () => {
       route: "FirstsTracking",
     },
   ];
-  const renderBabyCard = React.useCallback(() => {
+
+  // Render Baby Card
+  const renderBabyCard = useCallback(() => {
     if (babies.length === 0) {
       return (
         <TouchableOpacity style={styles.addBabyCard} onPress={handleAddBaby}>
@@ -275,7 +260,6 @@ const MyBabyMainScreen = () => {
       );
     }
 
-    // Güvenli index kontrolü
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
       babies.length - 1
@@ -299,44 +283,42 @@ const MyBabyMainScreen = () => {
         style={styles.babyCard}
       >
         <View style={styles.babyCardInner}>
-          {/* Dekoratif Elementler */}
+          {/* Decorative Elements */}
           <MultyStar
-            width={50}
-            height={47}
+            width={scale(50)}
+            height={scale(47)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                top: 8,
-                left: 200,
+                top: scale(8),
+                left: scale(200),
                 opacity: 1,
               },
             ]}
           />
-
           <SmallHeart
-            width={14}
-            height={14}
+            width={scale(14)}
+            height={scale(14)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                top: 20,
-                right: 20,
+                top: scale(20),
+                right: scale(20),
                 opacity: 1,
               },
             ]}
           />
-
           <BigHeart
-            width={41}
-            height={37}
+            width={scale(41)}
+            height={scale(37)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                bottom: 20,
-                right: 70,
+                bottom: scale(20),
+                right: scale(70),
                 opacity: 1,
               },
             ]}
@@ -351,8 +333,8 @@ const MyBabyMainScreen = () => {
                 />
               ) : (
                 <DefaultBabyProfil
-                  width={60}
-                  height={60}
+                  width={scale(60)}
+                  height={scale(60)}
                   style={styles.babyImage}
                 />
               )}
@@ -386,7 +368,7 @@ const MyBabyMainScreen = () => {
             onPress={handleAddBaby}
             activeOpacity={0.8}
           >
-            <BabyCardButton width={32} height={32} />
+            <BabyCardButton width={scale(32)} height={scale(32)} />
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -398,10 +380,10 @@ const MyBabyMainScreen = () => {
     formatAge,
     formatMeasurement,
     handleAddBaby,
-    handleEditBaby,
   ]);
 
-  const renderDots = React.useCallback(() => {
+  // Render Dots
+  const renderDots = useCallback(() => {
     if (babies.length <= 1) return null;
 
     return (
@@ -410,10 +392,7 @@ const MyBabyMainScreen = () => {
           <TouchableOpacity
             key={`dot-${index}`}
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
-            onPress={() => {
-              console.log(`Dot ${index} tıklandı`);
-              setCurrentBabyIndex(index);
-            }}
+            onPress={() => setCurrentBabyIndex(index)}
             activeOpacity={0.7}
           />
         ))}
@@ -429,11 +408,11 @@ const MyBabyMainScreen = () => {
         barStyle="light-content"
       />
 
-      {/* Header Section - Sabit */}
+      {/* Header Section */}
       <View style={styles.headerContainer}>
         <HomeRectangle
-          width={width + 20}
-          height={233}
+          width={width + scale(20)}
+          height={verticalScale(233)}
           style={styles.waveBackground}
           preserveAspectRatio="none"
         />
@@ -444,26 +423,25 @@ const MyBabyMainScreen = () => {
         <View style={styles.userInfo}>
           <View style={styles.userSection}>
             <View style={styles.userTextContainer}>
-              <Text style={[Typography.styles.h5Semibold, styles.greeting]}>
-                Bebeğim
-              </Text>
+              <Text style={styles.greeting}>Bebeğim</Text>
             </View>
           </View>
 
           <TouchableOpacity style={styles.notificationContainer}>
             <Notification
-              width={32}
-              height={32}
+              width={scale(32)}
+              height={scale(32)}
               style={styles.notificationImage}
             />
             <LinearGradient
-              colors={["#6781F5", "#54A2FE"]}
+              colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.notificationBadge}
             />
           </TouchableOpacity>
         </View>
+
         {/* Baby Info Card */}
         {renderBabyCard()}
 
@@ -477,7 +455,7 @@ const MyBabyMainScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Günlük Aktiviteler Kartı */}
+        {/* Activity Cards */}
         <View style={styles.activityCardContainer}>
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
           <View style={styles.cardsGrid}>
@@ -495,13 +473,13 @@ const MyBabyMainScreen = () => {
                   <Text style={styles.cardsubTitle}>{card.title}</Text>
                   <View style={styles.cardImg}>
                     <IconComponent
-                      width={94}
-                      height={70}
+                      width={scale(94)}
+                      height={scale(70)}
                       style={styles.rafiki}
                     />
                     <ArrowRightSmall
-                      width={24}
-                      height={24}
+                      width={scale(24)}
+                      height={scale(24)}
                       style={styles.arrowrightSmall}
                     />
                   </View>
@@ -511,14 +489,15 @@ const MyBabyMainScreen = () => {
           </View>
         </View>
       </ScrollView>
-      {
-        <BabyModalTwo
-          visible={showBabyModal}
-          onClose={handleModalClose}
-          onSave={handleBabyModalSave}
-          initialData={selectedBaby}
-        />
-      }
+
+      {/* Baby Modal */}
+      <BabyModalTwo
+        visible={showBabyModal}
+        onClose={handleModalClose}
+        onSave={handleBabyModalSave}
+        initialData={selectedBaby}
+      />
+
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
@@ -529,50 +508,49 @@ export default MyBabyMainScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: palette.background50 || "#F5F5F5",
   },
 
-  // SafeArea Styles
+  // SafeArea
   safeAreaTop: {
     flex: 0,
   },
-
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: palette.background50 || "#F5F5F5",
   },
 
+  // Scroll
   scrollContainer: {
     flex: 1,
   },
-
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 4,
+    paddingBottom: verticalScale(4),
   },
 
+  // Header
   waveBackground: {
     position: "absolute",
     top: 0,
-    left: -10,
-    right: -10,
-    width: width + 20,
-    height: 240,
+    left: scale(-10),
+    right: scale(-10),
+    height: verticalScale(240),
     zIndex: 0,
   },
-
   headerContainer: {
     position: "relative",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(16),
+    paddingBottom: verticalScale(12),
   },
 
+  // User Info
   userInfo: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 24,
+    marginBottom: verticalScale(24),
     zIndex: 1,
   },
   userSection: {
@@ -580,144 +558,132 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 0,
   },
-
   userTextContainer: {
     textAlign: "center",
     justifyContent: "center",
     gap: 0,
   },
   greeting: {
-    color: "#3A3A3A",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500 || "#3A3A3A",
     textAlign: "center",
-    marginBottom: 2,
+    marginBottom: verticalScale(2),
   },
 
+  // Notification
   notificationContainer: {
     position: "absolute",
     right: 0,
-    padding: 4,
+    padding: scale(4),
     justifyContent: "center",
-    marginRight: 11,
-    tintColor: Colors.neutral[500],
+    marginRight: scale(11),
   },
   notificationImage: {
-    width: 24,
-    height: 24,
+    width: scale(24),
+    height: scale(24),
   },
   notificationBadge: {
     position: "absolute",
-    top: 6,
-    right: 6,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
     elevation: 4,
   },
 
-  // Baby Card Styles
+  // Baby Card
   babyCard: {
-    borderRadius: 12,
-    marginBottom: 16,
+    borderRadius: scale(12),
+    marginBottom: verticalScale(16),
     overflow: "hidden",
     height: moderateScale(160),
     zIndex: 1,
     marginHorizontal: 0,
   },
   babyImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
   },
   babyCardInner: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: scale(16),
+    padding: scale(20),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     position: "relative",
     flex: 1,
   },
-
+  decorativeStar: {},
   babyInfo: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
   },
   babyAvatar: {
-    marginTop: -32,
+    marginTop: verticalScale(-32),
   },
   babyDetails: {
     flex: 1,
-    marginLeft: 16,
-    marginTop: -8,
-  },
-  babyNameContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
+    marginLeft: scale(16),
+    marginTop: verticalScale(-8),
   },
   babyName: {
-    ...Typography.styles.h5Semibold,
-    color: "#FFFFFF",
-    marginRight: 8,
+    ...TextStyles.h5SemiBold,
+    color: palette.white,
+    marginRight: scale(8),
   },
-
   babyAge: {
-    marginBottom: 10,
+    marginBottom: verticalScale(10),
   },
-
   ageNumber: {
-    ...Typography.styles.h6SemiBold,
-    color: "#FFFFFF",
+    ...TextStyles.h6SemiBold,
+    color: palette.white,
   },
-
   ageText: {
-    ...Typography.styles.h7Medium,
-    color: "white",
+    ...TextStyles.h7Medium,
+    color: palette.white,
   },
-
   statLabel: {
-    ...Typography.styles.labelXSmallRegular,
+    ...TextStyles.labelXSmallRegular,
     color: "#D7D9DA",
   },
-
   measurementNumber: {
-    ...Typography.styles.labelSmallMedium,
-    color: "#FFFFFF",
+    ...TextStyles.labelSmallMedium,
+    color: palette.white,
   },
-
   measurementText: {
-    ...Typography.styles.labelSmallMedium,
+    ...TextStyles.labelSmallMedium,
     color: "rgba(255, 255, 255, 0.9)",
   },
-
   babyStats: {
     flexDirection: "row",
-    gap: 20,
+    gap: scale(20),
   },
-
   statContainer: {
     flexDirection: "row",
     alignItems: "baseline",
   },
   addButton: {
     position: "absolute",
-    bottom: 20,
-    right: 20,
+    bottom: scale(20),
+    right: scale(20),
     zIndex: 9999,
     elevation: 10,
   },
+
   // Add Baby Card
   addBabyCard: {
-    height: 135,
-    borderRadius: 16,
+    height: verticalScale(135),
+    borderRadius: scale(16),
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.3)",
     borderStyle: "dashed",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 20,
+    padding: scale(20),
     marginHorizontal: 0,
   },
   addBabyContent: {
@@ -726,119 +692,80 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   addBabyAvatar: {
-    borderRadius: 40,
-    marginRight: 16,
+    borderRadius: scale(40),
+    marginRight: scale(16),
     justifyContent: "center",
     alignItems: "center",
   },
   addBabyIcon: {
-    fontSize: 32,
+    fontSize: moderateScale(32),
   },
   addBabyText: {
     flex: 1,
   },
   addBabyTitle: {
-    fontSize: 20,
+    fontSize: moderateScale(20),
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: palette.white,
   },
   addBabySubtitle: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "rgba(255, 255, 255, 0.8)",
   },
 
-  // Dots Indicator
+  // Dots
   dotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
+    gap: scale(8),
     position: "relative",
     zIndex: 2,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: scale(8),
+    height: scale(8),
+    borderRadius: scale(4),
     backgroundColor: "rgba(255, 255, 255, 0.4)",
-    marginTop: -36,
+    marginTop: verticalScale(-36),
   },
   activeDot: {
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
-  // Activity Card Container
+  // Activity Cards
   activityCardContainer: {
-    backgroundColor: "#F5F5F5",
-    marginHorizontal: 16,
+    backgroundColor: palette.background50 || "#F5F5F5",
+    marginHorizontal: scale(16),
     marginTop: 0,
-    marginBottom: -4,
-    borderRadius: 12,
-    paddingHorizontal: -16,
-    paddingVertical: 13,
+    marginBottom: verticalScale(-4),
+    borderRadius: scale(12),
+    paddingHorizontal: scale(-16),
+    paddingVertical: verticalScale(13),
   },
-
-  // Content Card Container
-  contentCardContainer: {
-    backgroundColor: "transparent",
-    marginHorizontal: 16,
-    marginTop: 16,
-    borderRadius: 16,
-    padding: 16,
-  },
-
   cardTitle: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
-    marginTop: 16,
-    marginBottom: 8,
-    marginLeft: 4,
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    marginTop: verticalScale(16),
+    marginBottom: verticalScale(8),
+    marginLeft: scale(4),
   },
-
-  sectionTitle: {
-    ...Typography.styles.h7SemiBold,
-    marginBottom: -8,
-    color: "#2B323A",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-
-  activityText: {
-    flex: 1,
-    color: Colors.neutral[500],
-    textDecorationLine: "none",
-  },
-
-  // Horizontal Scroll Styles
-  horizontalScroll: {
-    marginTop: 8,
-  },
-  horizontalScrollContent: {
-    paddingRight: 16,
-    gap: 12,
-  },
-
   cardsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: 8,
+    marginTop: verticalScale(8),
     justifyContent: "space-between",
   },
-
   card: {
     width: "48%",
     height: moderateScale(116),
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    marginBottom: 16,
+    borderRadius: scale(16),
+    paddingHorizontal: scale(10),
+    marginBottom: verticalScale(16),
   },
   cardsubTitle: {
-    ...Typography.styles.bodyMediumSemibold,
+    ...TextStyles.bodyMediumSemiBold,
     paddingHorizontal: 0,
-    paddingVertical: 12,
+    paddingVertical: verticalScale(12),
   },
   cardImg: {
     flexDirection: "row",
@@ -849,7 +776,7 @@ const styles = StyleSheet.create({
     marginLeft: 0,
   },
   arrowrightSmall: {
-    marginRight: 16,
-    marginBottom: -16,
+    marginRight: scale(16),
+    marginBottom: verticalScale(-16),
   },
 });

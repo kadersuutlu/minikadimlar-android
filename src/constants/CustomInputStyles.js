@@ -1,168 +1,266 @@
 // constants/CustomInputStyles.js
 import { scale, verticalScale, fontScale } from "../utils/responsive";
-import Colors from "../constants/Colors";
+import { FontFamily, FontSize, TextStyles } from "./Typography";
+
+// Base color paleti
+const palette = {
+  // Primary Colors - Mavi tonları
+  blue50: "#DFE9FF",
+  blue100: "#BDD4FF",
+  blue200: "#99C0FF",
+  blue300: "#85B6FF",
+  blue400: "#6EACFE",
+  blue500: "#54A2FE",
+  blue600: "#457BC0",
+  blue700: "#3D69A2",
+  blue800: "#2C4669",
+  blue900: "#1B2535",
+
+  // Secondary Colors - Pembe/Kırmızı tonları
+  pink50: "#FDF1F3",
+  pink100: "#FADEE3",
+  pink200: "#F6C4CC",
+  pink300: "#F2A8B5",
+  pink400: "#EE8E9E",
+  pink500: "#EA7589",
+  pink600: "#C76374",
+  pink700: "#A65361",
+  pink800: "#85434E",
+  pink900: "#69353E",
+
+  // Neutral Colors
+  black: "#000000",
+  gray900: "#0B0D0E",
+  gray800: "#16191D",
+  gray700: "#20262B",
+  gray600: "#2B323A",
+  gray500: "#363F48",
+  gray400: "#5E656D",
+  gray300: "#868C91",
+  gray200: "#AFB2B6",
+  gray100: "#D7D9DA",
+  gray50: "#F0F0F0",
+  white: "#FFFFFF",
+
+  // Status Colors
+  red: "#D03E3E",
+};
+
+// Input backgrounds
+const InputBackground = {
+  default: palette.white,
+  focused: palette.white,
+  disabled: palette.white,
+  error: palette.white,
+};
+
+// Input border colors
+const InputBorder = {
+  default: palette.gray100,
+  filled: palette.gray200,
+  focused: palette.blue500,
+  error: palette.red,
+  disabled: palette.gray100,
+};
+
 // Input varyant stilleri
 export const InputVariants = {
   // Variant 1: Empty (Boş input)
   empty: {
     container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray100,
+      backgroundColor: InputBackground.default,
+      borderWidth: scale(1),
+      borderColor: InputBorder.default,
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray400,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    placeholderColor: palette.gray300,
     showLeftIcon: true,
     showRightIcon: true,
   },
 
-  // Variant 2: Dolu (Filled input)
-  dolu: {
+  // Variant 2: Focused (Tıklanmış input)
+  focused: {
     container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray200,
+      backgroundColor: InputBackground.focused,
+      borderWidth: scale(1.5),
+      borderColor: InputBorder.focused,
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.blue500,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    placeholderColor: palette.gray300,
     showLeftIcon: true,
     showRightIcon: true,
-    // Input'ta değer var
   },
 
-  // Variant 3: RightFooter (Sağ alt link)
+  // Variant 3: Filled (Dolu input)
+  filled: {
+    container: {
+      backgroundColor: InputBackground.default,
+      borderWidth: scale(1),
+      borderColor: InputBorder.filled,
+      borderRadius: scale(8),
+      height: verticalScale(48),
+      paddingHorizontal: scale(16),
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray400,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    placeholderColor: palette.gray300,
+    showLeftIcon: true,
+    showRightIcon: true,
+  },
+
+  // Variant 4: RightFooter (Sağ alt link - örn: Şifremi Unuttum)
   rightFooter: {
     container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray200,
+      backgroundColor: InputBackground.default,
+      borderWidth: scale(1),
+      borderColor: InputBorder.filled,
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
-    showLeftIcon: true,
-    showRightIcon: true,
-    showFooterLink: true,
-    footerLinkText: "Şifremi Unuttum",
-  },
-
-  // Variant 4: RightFooter_Filled (Dolu + Sağ alt link)
-  rightFooter_filled: {
-    container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray200,
-      borderRadius: scale(8),
-      height: verticalScale(48),
-      paddingHorizontal: scale(16),
-      flexDirection: "row",
-      alignItems: "center",
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray400,
     },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    placeholderColor: palette.gray300,
     showLeftIcon: true,
     showRightIcon: true,
     showFooterLink: true,
+    footerLinkStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.blue500,
+    },
     footerLinkText: "Şifremi Unuttum",
-    // Input'ta değer var
   },
 
   // Variant 5: Error (Hata durumu)
   error: {
     container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.red, // Kırmızı border
+      backgroundColor: InputBackground.error,
+      borderWidth: scale(1),
+      borderColor: InputBorder.error,
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.red,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    placeholderColor: palette.gray300,
     showLeftIcon: true,
     showRightIcon: true,
     showHelperText: true,
-    helperTextColor: palette.red,
+    helperTextStyle: {
+      ...TextStyles.labelSmallRegular,
+      color: palette.red,
+    },
   },
 
   // Variant 6: Disabled
-  variant6: {
+  disabled: {
     container: {
-      backgroundColor: "#FFFFFF", // Gri arka plan
-      borderWidth: scale(0.5),
-      borderColor: palette.red,
+      backgroundColor: palette.gray50,
+      borderWidth: scale(1),
+      borderColor: InputBorder.disabled,
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray300,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray300,
+    },
+    placeholderColor: palette.gray200,
     showLeftIcon: true,
     showRightIcon: true,
     disabled: true,
   },
-  //diğer üçlü
-  clicked: {
+
+  // Variant 7: Success (Başarılı doğrulama)
+  success: {
     container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray300,
+      backgroundColor: InputBackground.default,
+      borderWidth: scale(1),
+      borderColor: "#2E7D32", // Yeşil border
       borderRadius: scale(8),
       height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
     },
-    showLeftIcon: false,
-    showRightIcon: false,
-  },
-  filled: {
-    container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.gray300,
-      borderRadius: scale(8),
-      height: verticalScale(48),
-      paddingHorizontal: scale(16),
-      flexDirection: "row",
-      alignItems: "center",
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray400,
     },
-    showLeftIcon: false,
-    showRightIcon: false,
-  },
-  error2: {
-    container: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: scale(0.5),
-      borderColor: palette.red, // Kırmızı border
-      borderRadius: scale(8),
-      height: verticalScale(48),
-      paddingHorizontal: scale(16),
-      flexDirection: "row",
-      alignItems: "center",
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
     },
+    placeholderColor: palette.gray300,
     showLeftIcon: true,
-    showRightIcon: false,
-    showHelperText: false,
-    helperTextColor: palette.red,
+    showRightIcon: true,
+    rightIconColor: "#2E7D32",
   },
 };
 
 // Ortak stiller
 export const CustomInputStyles = {
-  // Form container (mor kesikli çerçeve)
+  // Form container
   formContainer: {
-    width: scale(343),
+    width: "100%",
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(16),
-    borderWidth: scale(0.5),
-    borderRadius: scale(8),
   },
 
   // Input wrapper
@@ -170,54 +268,177 @@ export const CustomInputStyles = {
     marginBottom: verticalScale(16),
   },
 
-  // Label
+  // Label stilleri
   label: {
-    fontSize: fontScale(14),
-    fontWeight: "medium",
+    ...TextStyles.labelMedium,
     color: palette.gray400,
-    marginBottom: verticalScale(4),
+    marginBottom: verticalScale(6),
   },
 
-  // Input text stili
+  labelFocused: {
+    ...TextStyles.labelMedium,
+    color: palette.blue500,
+    marginBottom: verticalScale(6),
+  },
+
+  labelError: {
+    ...TextStyles.labelMedium,
+    color: palette.red,
+    marginBottom: verticalScale(6),
+  },
+
+  labelDisabled: {
+    ...TextStyles.labelMedium,
+    color: palette.gray300,
+    marginBottom: verticalScale(6),
+  },
+
+  // Input text stilleri
   input: {
     flex: 1,
-    fontSize: fontScale(16),
-    color: palette.gray400,
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray900,
+    paddingVertical: 0,
+  },
+
+  inputFilled: {
+    flex: 1,
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray900,
     paddingVertical: 0,
   },
 
   inputDisabled: {
+    flex: 1,
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray300,
+    paddingVertical: 0,
+  },
+
+  inputError: {
+    flex: 1,
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray900,
+    paddingVertical: 0,
+  },
+
+  // Placeholder renkleri
+  placeholder: {
+    default: palette.gray300,
+    focused: palette.gray300,
+    disabled: palette.gray200,
+  },
+
+  // İkon stilleri
+  icon: {
+    size: scale(20),
+    color: palette.gray400,
+  },
+
+  iconFocused: {
+    size: scale(20),
+    color: palette.blue500,
+  },
+
+  iconError: {
+    size: scale(20),
+    color: palette.red,
+  },
+
+  iconDisabled: {
+    size: scale(20),
     color: palette.gray300,
   },
 
-  // Placeholder
-  placeholderColor: palette.gray400,
-
-  // İkonlar
-  icon: {
-    size: scale(24),
-    color: palette.gray500,
+  iconSuccess: {
+    size: scale(20),
+    color: "#2E7D32",
   },
 
   leftIcon: {
-    marginRight: scale(16),
+    marginRight: scale(12),
   },
 
   rightIcon: {
-    marginLeft: scale(10),
+    marginLeft: scale(12),
   },
 
-  // Helper text (Lütfen..)
+  // Helper text (Hata mesajları)
   helperText: {
-    fontSize: fontScale(12),
-    marginTop: verticalScale(8),
+    ...TextStyles.labelSmallRegular,
+    color: palette.gray400,
+    marginTop: verticalScale(6),
   },
 
-  // Footer link (Şifremi Unuttum)
+  helperTextError: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.red,
+    marginTop: verticalScale(6),
+  },
+
+  helperTextSuccess: {
+    ...TextStyles.labelSmallRegular,
+    color: "#2E7D32",
+    marginTop: verticalScale(6),
+  },
+
+  // Footer link (Şifremi Unuttum vb.)
   footerLink: {
-    fontSize: fontScale(14),
-    color: palette.gray400,
+    ...TextStyles.labelMedium,
+    color: palette.blue500,
     textAlign: "right",
     marginTop: verticalScale(8),
   },
+
+  footerLinkContainer: {
+    alignSelf: "flex-end",
+    marginTop: verticalScale(8),
+  },
+
+  // Karakter sayacı
+  characterCount: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.gray300,
+    textAlign: "right",
+    marginTop: verticalScale(4),
+  },
+
+  characterCountError: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.red,
+    textAlign: "right",
+    marginTop: verticalScale(4),
+  },
+
+  // Şifre görünürlük toggle butonu
+  passwordToggle: {
+    padding: scale(4),
+  },
+
+  // Temizle butonu
+  clearButton: {
+    padding: scale(4),
+  },
 };
+
+// Input durumlarına göre dinamik stil döndüren yardımcı fonksiyon
+export const getInputStyle = (state = "empty", hasValue = false) => {
+  const states = {
+    empty: InputVariants.empty,
+    focused: InputVariants.focused,
+    filled: InputVariants.filled,
+    error: InputVariants.error,
+    disabled: InputVariants.disabled,
+    success: InputVariants.success,
+  };
+
+  // Eğer boş durumda ama değer varsa, filled'a geç
+  if (state === "empty" && hasValue) {
+    return states.filled;
+  }
+
+  return states[state] || states.empty;
+};
+
+// Renk paleti export
+export { palette, InputBackground, InputBorder };

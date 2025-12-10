@@ -18,7 +18,7 @@ import BooksavedFill from "../../assets/icons/BooksavedFill.svg";
 import BookSavedEmpty from "../../assets/icons/BookSavedEmpty.svg";
 import CalendarFill from "../../assets/icons/CalendarFill.svg";
 import CalendarEmpty from "../../assets/icons/CalendarEmpty.svg";
-import { Typography } from "../constants/Typography";
+
 
 // Responsive helpers
 const { width, height } = Dimensions.get("window");

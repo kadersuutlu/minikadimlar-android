@@ -1,6 +1,13 @@
+// components/CustomDatePicker.js
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
 const ITEM_HEIGHT = 50;
 
@@ -228,41 +235,45 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
   // Gün stilleri
   day: {
-    ...Typography.styles.h7Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h7Medium,
+    color: palette.gray300,
   },
   selectedDay: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
   },
+
   // Ay stilleri
   month: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
   },
   selectedMonth: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
   },
+
   // Yıl stilleri
   year: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
   },
   selectedYear: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
   },
+
   selectionBox: {
     position: "absolute",
     top: ITEM_HEIGHT,
-    left: 10,
-    right: 10,
+    left: scale(10),
+    right: scale(10),
     height: ITEM_HEIGHT,
     backgroundColor: "rgba(243, 244, 246, 0.6)",
-    borderRadius: 12,
+    borderRadius: scale(12),
   },
 });
 

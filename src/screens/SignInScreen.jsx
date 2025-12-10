@@ -1,3 +1,4 @@
+// screens/SignInScreen.js
 import React, { useState } from "react";
 import {
   StyleSheet,
@@ -5,387 +6,317 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import Logo from "../../assets/img/logo.svg";
+import MaskedView from "@react-native-masked-view/masked-view";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+
+// Context
 import { useAuth } from "../context/AuthContext";
 
-// Responsive helper functions
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Assets
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
+
+// Error types
+const ERROR_TYPES = {
+  USER_NOT_FOUND: "USER_NOT_FOUND",
+  WRONG_PASSWORD: "WRONG_PASSWORD",
+};
 
 const SignInScreen = () => {
   const navigation = useNavigation();
   const { login } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
+  // Form states
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Validation states
+  const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
 
-  const handleBackPress = () => navigation.goBack();
+  // Email validation regex
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
 
-  const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-    return emailRegex.test(email);
-  };
-
-  const handleEmailChange = (text) => {
-    setEmail(text);
-    if (!text.trim()) {
-      setEmailError("E-mail boş bırakılamaz.");
-    } else if (!isValidEmail(text)) {
-      setEmailError("Geçersiz e-mail formatı.");
-    } else {
-      setEmailError(""); // format doğru ise hata temizle
+  // Field validation
+  const validateField = (field, value) => {
+    switch (field) {
+      case "email":
+        if (!value.trim()) return "Lütfen geçerli bir email adresi girin.";
+        if (!emailRegex.test(value))
+          return "Lütfen geçerli bir email adresi girin.";
+        return undefined;
+      case "password":
+        if (!value.trim()) return "Şifre boş bırakılamaz.";
+        return undefined;
+      default:
+        return undefined;
     }
   };
 
-  const handlePasswordChange = (text) => {
-    setPassword(text);
-    if (!text.trim()) {
-      setPasswordError("Şifre boş bırakılamaz.");
-    } else {
-      setPasswordError(""); // dolu ise hata temizle
+  // Handle input change
+  const handleChange = (field, value) => {
+    if (field === "email") setEmail(value);
+    if (field === "password") setPassword(value);
+
+    // Clear error when typing
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
+  // Form validation
+  const isFormValid = () => {
+    const emailError = validateField("email", email);
+    const passwordError = validateField("password", password);
+    return !emailError && !passwordError;
+  };
+
+  // Handle submit
   const handleSubmit = async () => {
-    let hasError = false;
+    setTouched({ email: true, password: true });
 
-    if (!email.trim() || !isValidEmail(email)) {
-      setTouched((prev) => ({ ...prev, email: true }));
-      setEmailError(
-        email.trim() ? "Geçersiz e-mail formatı." : "E-mail boş bırakılamaz."
-      );
-      hasError = true;
+    const emailError = validateField("email", email);
+    const passwordError = validateField("password", password);
+
+    if (emailError || passwordError) {
+      setErrors({ email: emailError, password: passwordError });
+      return;
     }
 
-    if (!password.trim()) {
-      setTouched((prev) => ({ ...prev, password: true }));
-      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-      hasError = true;
-    }
+    const result = await login(email, password);
 
-    if (hasError) return;
-
-    try {
-      const result = await login(email, password);
-
-      if (result.success) {
-        navigation.navigate("AddYourFirstBabyScreen");
+    if (result.success) {
+      console.log("Giriş başarılı:", result.user);
+      // Navigation handled by AuthContext
+    } else {
+      // Handle specific error types
+      if (result.errorType === ERROR_TYPES.USER_NOT_FOUND) {
+        setErrors({
+          email: "Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.",
+          password: undefined,
+        });
+      } else if (result.errorType === ERROR_TYPES.WRONG_PASSWORD) {
+        setErrors({
+          email: undefined,
+          password: "Girdiğiniz şifre hatalı.",
+        });
       } else {
-        if (result.error === "WRONG_PASSWORD") {
-          setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-          setTouched((prev) => ({ ...prev, password: true }));
-        }
-        if (result.error === "USER_NOT_FOUND") {
-          setEmailError("Bu e-mail adresi kayıtlı değil.");
-          setTouched((prev) => ({ ...prev, email: true }));
-        }
+        setErrors({
+          email: undefined,
+          password: result.error || "Giriş sırasında bir hata oluştu.",
+        });
       }
-    } catch (error) {
-      console.error("Login error:", error);
     }
   };
 
-  const isFormValid = () =>
-    email.trim().length > 0 &&
-    password.trim().length > 0 &&
-    !emailError &&
-    !passwordError;
+  // Dynamic styles
+  const dynamicStyles = {
+    logoWidth: isSmallDevice ? moderateScale(40) : moderateScale(60),
+    logoHeight: isSmallDevice ? moderateScale(70) : moderateScale(90),
+  };
 
-  const getEmailBorderColor = () =>
-    touched.email && emailError
-      ? "#D03E3E"
-      : Colors.neutral?.[200] || "#CCCCCC";
-  const getPasswordBorderColor = () =>
-    touched.password && passwordError
-      ? "#D03E3E"
-      : Colors.neutral?.[200] || "#CCCCCC";
+  // Variant belirleme
+  const getInputVariant = (field) => {
+    if (errors[field]) return "error";
+    const valueMap = { email, password };
+    if (valueMap[field] && valueMap[field].length > 0) return "filled";
+    return "empty";
+  };
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+      {/* StatusBar */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={Platform.OS === "android"}
       />
+
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={handleBackPress}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
-          </TouchableOpacity>
-          <View style={styles.logoContainer}>
-            <Logo
-              width={moderateScale(width < 360 ? 40 : 60)}
-              height={moderateScale(width < 360 ? 70 : 90)}
-            />
-          </View>
-        </View>
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            <View style={styles.textContainer}>
-              <Text
-                style={[
-                  Typography.styles.h4Semibold,
-                  {
-                    textAlign: "center",
-                    color: Colors.neutral[800],
-                    marginBottom: verticalScale(8),
-                  },
-                ]}
-              >
-                Giriş Yap
-              </Text>
-              <Text
-                style={[
-                  Typography.styles.body1,
-                  {
-                    textAlign: "center",
-                    color: Colors.neutral[400],
-                    lineHeight: moderateScale(16),
-                    marginBottom: -2,
-                    paddingHorizontal: moderateScale(20),
-                  },
-                ]}
-              >
-                Lütfen Üyelik Bilgilerinizi Girin
-              </Text>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+            </TouchableOpacity>
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
+              />
             </View>
+          </View>
 
-            <View style={styles.formContainer}>
-              {/* Email input */}
-              <View
-                style={[
-                  styles.inputWrapper,
-                  {
-                    marginBottom:
-                      touched.email && emailError
-                        ? verticalScale(4)
-                        : verticalScale(16),
-                  },
-                ]}
-              >
-                <CustomInput
-                  label="E-Mail"
-                  labelStyle={[
-                    Typography.styles.labelMedium,
-                    { marginBottom: verticalScale(8) },
-                  ]}
-                  placeholder="E-Mail Adresinizi Girin"
-                  placeholderTextColor={Colors.neutral[300]}
-                  value={email}
-                  onChangeText={handleEmailChange}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, email: true }))
-                  }
-                  keyboardType="email-address"
-                  inputContainerStyle={{ borderColor: getEmailBorderColor() }}
-                  required
-                />
-                {touched.email && emailError && (
-                  <Text
-                    style={[
-                      Typography.styles.labelSmallRegular,
-                      {
-                        color: "#D03E3E",
-                        fontSize: moderateScale(12),
-                        lineHeight: moderateScale(18),
-                        marginTop: verticalScale(4),
-                      },
-                    ]}
-                  >
-                    {emailError}
-                  </Text>
-                )}
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title */}
+              <View style={styles.textContainer}>
+                <Text style={styles.title}>Giriş Yap</Text>
+                <Text style={styles.subtitle}>
+                  Hesabınıza giriş yapın ve kaldığınız yerden devam edin!
+                </Text>
               </View>
-              {/* Password input */}
-              <View>
+
+              {/* Form */}
+              <View style={styles.formContainer}>
+                {/* E-Mail */}
                 <CustomInput
-                  label="Şifre"
-                  labelStyle={[
-                    Typography.styles.labelMedium,
-                    { marginBottom: verticalScale(8) },
-                  ]}
-                  placeholder="Şifrenizi Girin"
-                  placeholderTextColor={Colors.neutral[300]}
-                  required
-                  value={password}
-                  onChangeText={handlePasswordChange}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, password: true }))
-                  }
-                  secureTextEntry
-                  showPasswordToggle
-                  inputContainerStyle={{
-                    borderColor: getPasswordBorderColor(),
-                  }}
+                  variant={getInputVariant("email")}
+                  label="E-Mail"
+                  placeholder="E-Mail Adresinizi Girin"
+                  value={email}
+                  onChangeText={(t) => handleChange("email", t)}
+                  keyboardType="email-address"
+                  helperText={errors.email || ""}
+                  style={styles.inputSpacing}
                 />
 
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginTop: verticalScale(4),
-                  }}
-                >
-                  {touched.password && passwordError ? (
-                    <Text
-                      style={[
-                        Typography.styles.labelSmallRegular,
-                        {
-                          color: "#D03E3E",
-                          fontSize: moderateScale(12),
-                          lineHeight: moderateScale(18),
-                          flex: 1,
-                        },
-                      ]}
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
+                {/* Şifre */}
+                <View>
+                  <CustomInput
+                    variant={getInputVariant("password")}
+                    label="Şifre"
+                    placeholder="Şifrenizi Girin"
+                    value={password}
+                    onChangeText={(t) => handleChange("password", t)}
+                    secureTextEntry={true}
+                    helperText={errors.password || ""}
+                  />
+
+                  {/* Şifremi Unuttum - Error mesajı ile aynı satırda */}
+                  <View style={styles.passwordFooter}>
+                    {errors.password ? (
+                      <View style={{ flex: 1 }} />
+                    ) : (
+                      <View style={{ flex: 1 }} />
+                    )}
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate("ForgotPassword")}
+                      style={styles.forgotPasswordButton}
                     >
-                      {passwordError}
-                    </Text>
-                  ) : (
-                    <View style={{ flex: 1 }} /> // boşluk bırak, link sağda kalır
-                  )}
+                      <Text style={styles.forgotPasswordText}>
+                        Şifremi Unuttum
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+
+              {/* Button & Footer */}
+              <View style={styles.bottomButtonContainer}>
+                <CustomButton
+                  title="Giriş Yap"
+                  variant={isFormValid() ? "active" : "disabled"}
+                  onPress={handleSubmit}
+                  disabled={!isFormValid()}
+                  style={styles.submitButton}
+                  textStyle={styles.submitButtonText}
+                />
+
+                <View style={styles.subContent}>
+                  <Text style={styles.subContentText}>Hesabın Yok Mu?</Text>
 
                   <TouchableOpacity
-                    onPress={() => navigation.navigate("ForgotPassword")}
-                    style={{ marginLeft: moderateScale(8) }}
+                    onPress={() => navigation.navigate("SignUp")}
                   >
-                    <Text
-                      style={{
-                        ...Typography.styles.labelSmallRegular,
-                        color: "#5E656D",
-                        textDecorationLine: "underline",
-                        fontSize: moderateScale(12),
-                        lineHeight: moderateScale(18),
-                      }}
+                    <MaskedView
+                      maskElement={
+                        <Text style={styles.signUpLinkMask}>Kayıt Ol</Text>
+                      }
                     >
-                      Şifremi Unuttum
-                    </Text>
+                      <LinearGradient
+                        colors={palette.gradients.gradient1}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                      >
+                        <Text style={[styles.signUpLinkMask, { opacity: 0 }]}>
+                          Kayıt Ol
+                        </Text>
+                      </LinearGradient>
+                    </MaskedView>
                   </TouchableOpacity>
                 </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
-        {/* Fixed Bottom Button */}
-        <View style={styles.buttonWrapper}>
-          <CustomButton
-            title="Devam Et"
-            variant={isFormValid() ? "active" : "desible"}
-            onPress={handleSubmit}
-            disabled={!isFormValid()}
-            style={{ width: "100%" }}
-            textStyle={[
-              Typography.styles.h5Medium,
-              { color: "white", textAlign: "center" },
-            ]}
-          />
-          <View style={styles.subContent}>
-            <Text
-              style={[
-                Typography.styles.bodyMediumRegular,
-                {
-                  color: "#4A4849",
-                  fontSize: moderateScale(14),
-                },
-              ]}
-            >
-              Hesabınız Yok Mu?
-            </Text>
-
-            <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
-              <MaskedView
-                maskElement={
-                  <Text
-                    style={[
-                      Typography.styles.bodyLargeSemibold,
-                      {
-                        fontSize: moderateScale(14),
-                        textDecorationLine: "underline",
-                        marginLeft: moderateScale(6),
-                      },
-                    ]}
-                  >
-                    Kayıt Ol
-                  </Text>
-                }
-              >
-                <LinearGradient
-                  colors={["#6781F5", "#54A2FE"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                >
-                  <Text
-                    style={[
-                      Typography.styles.bodyLargeSemibold,
-                      {
-                        fontSize: moderateScale(14),
-                        opacity: 0, // görünmez, sadece mask
-                        textDecorationLine: "underline",
-                        marginLeft: moderateScale(6),
-                      },
-                    ]}
-                  >
-                    Kayıt Ol
-                  </Text>
-                </LinearGradient>
-              </MaskedView>
-            </TouchableOpacity>
-          </View>
-        </View>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  topSafeArea: { flex: 0, backgroundColor: "#FFFFFF" },
-  bottomSafeArea: { flex: 0, backgroundColor: "transparent" },
-  gradientContainer: { flex: 1 },
-  scrollContainer: { flex: 1 },
-  scrollContent: { paddingBottom: verticalScale(160) },
+  // ==================== Container Styles ====================
+  container: {
+    flex: 1,
+    backgroundColor: palette.white,
+  },
+  gradientContainer: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: verticalScale(20),
+  },
+
+  // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: moderateScale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(4),
+    paddingBottom: verticalScale(8),
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    position: "relative",
   },
   backButton: {
     width: moderateScale(40),
@@ -395,32 +326,89 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(16),
+    left: scale(16),
+    zIndex: 1,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
     marginTop: verticalScale(-30),
   },
+
+  // ==================== Content Styles ====================
   content: {
-    paddingHorizontal: moderateScale(16),
-    paddingBottom: verticalScale(40),
+    paddingHorizontal: scale(16),
   },
-  textContainer: { alignItems: "center", marginBottom: verticalScale(40) },
+  textContainer: {
+    alignItems: "center",
+    marginBottom: verticalScale(24),
+    marginTop: verticalScale(12),
+  },
+  title: {
+    ...TextStyles.h4SemiBold,
+    textAlign: "center",
+    marginBottom: verticalScale(8),
+    color: palette.gray900,
+  },
+  subtitle: {
+    ...TextStyles.bodyLargeRegular,
+    textAlign: "center",
+    color: palette.gray400,
+    lineHeight: moderateScale(22),
+    paddingHorizontal: scale(20),
+  },
+
+  // ==================== Form Styles ====================
   formContainer: {},
-  inputWrapper: {},
-  buttonWrapper: {
-    position: "absolute",
-    left: moderateScale(24),
-    right: moderateScale(24),
-    bottom: Platform.OS === "ios" ? verticalScale(40) : verticalScale(50),
-    alignItems: "stretch",
+  inputSpacing: {
+    marginBottom: verticalScale(16),
+  },
+  passwordFooter: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    marginTop: verticalScale(4),
+  },
+  forgotPasswordButton: {
+    paddingVertical: verticalScale(4),
+  },
+  forgotPasswordText: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.gray400,
+    textDecorationLine: "underline",
+    fontSize: moderateScale(12),
+  },
+
+  // ==================== Button Styles ====================
+  bottomButtonContainer: {
+    marginTop: verticalScale(40),
+  },
+  submitButton: {
+    width: "100%",
+  },
+  submitButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.white,
+    textAlign: "center",
   },
   subContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     marginTop: verticalScale(16),
+    marginBottom: verticalScale(40),
+  },
+  subContentText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+    fontSize: moderateScale(14),
+  },
+  signUpLinkMask: {
+    ...TextStyles.bodyLargeSemibold,
+    fontSize: moderateScale(14),
+    textDecorationLine: "underline",
+    marginLeft: scale(6),
   },
 });
+
 export default SignInScreen;

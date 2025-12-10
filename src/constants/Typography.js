@@ -122,7 +122,7 @@ export const TextStyles = {
     ...baseH2,
     fontFamily: FontFamily.bold,
   },
-  h2Semibold: {
+  h2SemiBold: {
     ...baseH2,
     fontFamily: FontFamily.semiBold,
   },
@@ -142,7 +142,7 @@ export const TextStyles = {
     ...baseH3,
     fontFamily: FontFamily.bold,
   },
-  h3Semibold: {
+  h3SemiBold: {
     ...baseH3,
     fontFamily: FontFamily.semiBold,
   },
@@ -162,7 +162,7 @@ export const TextStyles = {
     ...baseH4,
     fontFamily: FontFamily.bold,
   },
-  h4Semibold: {
+  h4SemiBold: {
     ...baseH4,
     fontFamily: FontFamily.semiBold,
   },
@@ -182,7 +182,7 @@ export const TextStyles = {
     ...baseH5,
     fontFamily: FontFamily.bold,
   },
-  h5Semibold: {
+  h5SemiBold: {
     ...baseH5,
     fontFamily: FontFamily.semiBold,
   },
@@ -202,7 +202,7 @@ export const TextStyles = {
     ...baseH6,
     fontFamily: FontFamily.bold,
   },
-  h6Semibold: {
+  h6SemiBold: {
     ...baseH6,
     fontFamily: FontFamily.semiBold,
   },
@@ -222,7 +222,7 @@ export const TextStyles = {
     ...baseH7,
     fontFamily: FontFamily.bold,
   },
-  h7Semibold: {
+  h7SemiBold: {
     ...baseH7,
     fontFamily: FontFamily.semiBold,
   },
@@ -243,7 +243,7 @@ export const TextStyles = {
     ...bodyLarge,
     fontFamily: FontFamily.bold,
   },
-  bodyLargeSemibold: {
+  bodyLargeSemiBold: {
     ...bodyLarge,
     fontFamily: FontFamily.semiBold,
   },
@@ -263,7 +263,7 @@ export const TextStyles = {
     ...bodyMedium,
     fontFamily: FontFamily.bold,
   },
-  bodyMediumSemibold: {
+  bodyMediumSemiBold: {
     ...bodyMedium,
     fontFamily: FontFamily.semiBold,
   },
@@ -284,7 +284,7 @@ export const TextStyles = {
     ...bodySmall,
     fontFamily: FontFamily.bold,
   },
-  bodySmallSemibold: {
+  bodySmallSemiBold: {
     ...bodySmall,
     fontFamily: FontFamily.semiBold,
   },
@@ -296,7 +296,7 @@ export const TextStyles = {
     ...bodySmall,
     fontFamily: FontFamily.regular,
   },
-  bodySmallBoldLight: {
+  bodySmallLight: {
     ...bodySmall,
     fontFamily: FontFamily.light,
   },
@@ -306,7 +306,7 @@ export const TextStyles = {
     ...label,
     fontFamily: FontFamily.bold,
   },
-  labelSemibold: {
+  labelSemiBold: {
     ...label,
     fontFamily: FontFamily.semiBold,
   },
@@ -326,7 +326,7 @@ export const TextStyles = {
     ...labelSmall,
     fontFamily: FontFamily.bold,
   },
-  labelSmallSemibold: {
+  labelSmallSemiBold: {
     ...labelSmall,
     fontFamily: FontFamily.semiBold,
   },
@@ -346,7 +346,7 @@ export const TextStyles = {
     ...labelXSmall,
     fontFamily: FontFamily.bold,
   },
-  labelXSmallSemibold: {
+  labelXSmallSemiBold: {
     ...labelXSmall,
     fontFamily: FontFamily.semiBold,
   },

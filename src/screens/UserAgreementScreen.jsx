@@ -1,32 +1,32 @@
+// screens/UserAgreementScreen.js
 import React from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   Platform,
   StatusBar,
   TouchableOpacity,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const UserAgreementScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -43,18 +43,16 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-            <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
+            <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              Kullanıcı Sözleşmesi
-            </Text>
+            <Text style={styles.title}>Kullanıcı Sözleşmesi</Text>
           </View>
           <View>
             <Notification
               width={32}
               height={32}
-              style={styles.notificationfillIcon}
+              style={styles.notificationIcon}
             />
           </View>
         </View>
@@ -87,31 +85,33 @@ export default UserAgreementScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F7F7",
+    backgroundColor: palette.background50 || "#F7F7F7",
   },
   safeArea: {
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingHorizontal: scale(16),
+    paddingBottom: verticalScale(16),
   },
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   scrollContainer: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
     paddingBottom: verticalScale(40),
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: moderateScale(12),
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
     paddingBottom: moderateScale(32),
   },
   titleContainer: {
@@ -119,33 +119,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: {
-    color: "#3A3A3A",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     textAlign: "center",
   },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  arrowLeftIcon: {
+    fill: palette.gray500,
   },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  notificationIcon: {
+    fill: palette.gray500,
   },
-  whiteContainer: {
-    backgroundColor: "white",
-    borderRadius: 16,
-    padding: 16,
-    paddingTop: 40,
 
+  // Content
+  whiteContainer: {
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    padding: scale(16),
+    paddingTop: verticalScale(40),
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 2,
   },
   agreementText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#363F48",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
     textAlign: "justify",
     lineHeight: moderateScale(22),
   },

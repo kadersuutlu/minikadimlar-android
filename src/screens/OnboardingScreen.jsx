@@ -1,181 +1,211 @@
+// screens/OnboardingScreen.js
 import {
   View,
   StyleSheet,
   Text,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
+// Constants
+import { Colors, palette } from "../constants/Colors";
+import { TextStyles, FontFamily } from "../constants/Typography";
+import {
+  ButtonVariants,
+  ButtonBaseStyles,
+  ButtonDimensions,
+} from "../constants/CustomButtonStyles";
+
+// Utils
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+  isTablet,
+} from "../utils/responsive";
+
+// Components
+import CustomButton from "../components/CustomButton";
+
+// Assets
 import Logo from "../../assets/img/logo.svg";
 import Flower1 from "../../assets/img/flower1.svg";
 import Flower2 from "../../assets/img/flower2.svg";
 import Bottle from "../../assets/img/streamline-cyber-color_baby-milk-bottle.svg";
 import Star from "../../assets/img/star.svg";
+
+// External Libraries
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import CustomButton from "../components/CustomButton";
-
-// Responsive helper functions
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
-
-// Platform-specific safe area calculations
-const getTopSafeArea = () => {
-  if (Platform.OS === "android") {
-    return StatusBar.currentHeight || 0;
-  }
-  return 0; // SafeAreaView handles iOS
-};
 
 const OnboardingScreen = ({ navigation }) => {
+  // Dinamik boyutlar için hooks (ekran döndürmede güncellenir)
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
   const handleGetStarted = () => {
     navigation.navigate("SignUpSignIn");
   };
 
+  // Dinamik değerler
+  const dynamicStyles = {
+    // Dekoratif elemanların pozisyonları - safe area'ya göre ayarlanmış
+    topFlowerTop: verticalScale(18) + insets.top,
+    starLeftTop: verticalScale(560),
+    starRightTop: verticalScale(380),
+
+    // Logo boyutu - tablet için büyütme
+    logoWidth: isTablet ? moderateScale(200) : moderateScale(160),
+    logoHeight: isTablet ? moderateScale(262) : moderateScale(210),
+
+    // Buton alt padding - home indicator için
+    buttonBottomPadding: Math.max(
+      verticalScale(20),
+      insets.bottom + verticalScale(10)
+    ),
+  };
+
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
-      <StatusBar backgroundColor="transparent" barStyle="dark-content" />
+      {/* StatusBar - iOS ve Android uyumlu */}
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={Platform.OS === "android"}
+      />
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Decorative Elements */}
-        <View style={styles.decorativeContainer}>
-          {/* SVG'ler için width/height prop'ları + position style'ları */}
-          <View style={styles.topRightFlowerContainer}>
+        {/* Decorative Elements - Safe area dışında, arka planda */}
+        <View style={styles.decorativeContainer} pointerEvents="none">
+          {/* Sağ üst çiçek */}
+          <View
+            style={[
+              styles.topRightFlowerContainer,
+              { top: dynamicStyles.topFlowerTop },
+            ]}
+          >
             <Flower2 width={moderateScale(68)} height={moderateScale(70)} />
           </View>
 
+          {/* Sol alt çiçek */}
           <View style={styles.bottomLeftFlowerContainer}>
             <Flower1 width={moderateScale(68)} height={moderateScale(70)} />
           </View>
 
+          {/* Sağ biberon */}
           <View style={styles.rightBottleContainer}>
             <Bottle width={moderateScale(63)} height={moderateScale(63)} />
           </View>
 
-          {/* Stars */}
-          <View style={styles.starLeftContainer}>
+          {/* Sol yıldız */}
+          <View
+            style={[
+              styles.starLeftContainer,
+              { top: dynamicStyles.starLeftTop },
+            ]}
+          >
             <Star width={moderateScale(70)} height={moderateScale(68)} />
           </View>
 
-          <View style={styles.starRightContainer}>
+          {/* Sağ yıldız */}
+          <View
+            style={[
+              styles.starRightContainer,
+              { top: dynamicStyles.starRightTop },
+            ]}
+          >
             <Star width={moderateScale(70)} height={moderateScale(68)} />
           </View>
         </View>
 
-        {/* Main Content */}
-        <View style={styles.content}>
-          {/* Logo */}
-          <View style={styles.logoContainer}>
-            <Logo width={moderateScale(160)} height={moderateScale(210)} />
-          </View>
-
-          {/* Text Content */}
-          <View style={styles.textContainer}>
-            {/* Gradient Title with MaskedView */}
-            <MaskedView
-              maskElement={
-                <Text
-                  style={[
-                    Typography.styles.h1Semibold,
-                    { color: "black" },
-                    { textAlign: "center" },
-                  ]}
-                >
-                  Minik Adımlar
-                </Text>
-              }
-            >
-              <LinearGradient
-                colors={["#6481F6", "#EA7589"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.titleGradient}
+        {/* Main Content - Safe area içinde */}
+        <SafeAreaView style={styles.safeContent} edges={["top", "bottom"]}>
+          <View style={styles.content}>
+            {/* Logo */}
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
               />
-            </MaskedView>
+            </View>
 
-            <Text
+            {/* Text Content */}
+            <View style={styles.textContainer}>
+              {/* Gradient Title with MaskedView */}
+              <MaskedView
+                maskElement={
+                  <Text style={styles.titleMask}>Minik Adımlar</Text>
+                }
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient2}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.titleGradient}
+                />
+              </MaskedView>
+
+              {/* Subtitle */}
+              <Text style={styles.subtitle}>
+                Bebeğiniz büyürken, biz de sizin{"\n"}yol arkadaşınız olalım
+              </Text>
+            </View>
+
+            {/* Button - Home indicator'dan uzak */}
+            <View
               style={[
-                Typography.styles.h5Regular,
-                {
-                  textAlign: "center",
-                  marginTop: verticalScale(16),
-                  paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
-                  color: "#4E4E4E",
-                  lineHeight: moderateScale(
-                    Typography.styles.h5Regular.lineHeight
-                  ),
-                },
+                styles.buttonContainer,
+                { paddingBottom: dynamicStyles.buttonBottomPadding },
               ]}
             >
-              {width < 360
-                ? "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"
-                : "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"}
-            </Text>
+              <CustomButton
+                title="Devam Et"
+                variant="active"
+                onPress={handleGetStarted}
+                style={styles.button}
+                textStyle={styles.buttonText}
+                activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+              />
+            </View>
           </View>
-
-          {/* Button */}
-          <View style={styles.buttonContainer}>
-            <CustomButton
-              title="Devam Et"
-              variant="active"
-              onPress={handleGetStarted}
-              style={styles.button}
-              textStyle={[
-                Typography.styles.h5Medium,
-                {
-                  textAlign: "center",
-                  color: "#ffff",
-                },
-              ]}
-            />
-          </View>
-        </View>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  topSafeArea: {
-    flex: 0,
-    backgroundColor: "#FFFFFF",
-  },
-  bottomSafeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
+    backgroundColor: palette.white,
   },
   gradientContainer: {
     flex: 1,
   },
-  decorativeContainer: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    zIndex: 1,
+  safeContent: {
+    flex: 1,
   },
 
-  // SVG container'ları için position style'ları
+  // ==================== Decorative Elements ====================
+  decorativeContainer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 1,
+  },
   topRightFlowerContainer: {
     position: "absolute",
-    top: verticalScale(18),
     right: scale(30),
   },
   bottomLeftFlowerContainer: {
@@ -190,46 +220,69 @@ const styles = StyleSheet.create({
   },
   starLeftContainer: {
     position: "absolute",
-    top: verticalScale(560), // Figma'daki Y değeri
-    left: scale(6), // Figma'daki X değeri
+    left: scale(6),
   },
   starRightContainer: {
     position: "absolute",
-    top: verticalScale(380), // Bu değeri ayarlaman gerekebilir
     right: scale(12),
   },
 
+  // ==================== Content Styles ====================
   content: {
     flex: 1,
     zIndex: 2,
-    paddingHorizontal: moderateScale(24),
-    paddingTop: verticalScale(60),
+    paddingHorizontal: scale(24),
     justifyContent: "space-between",
     alignItems: "center",
   },
   logoContainer: {
     alignItems: "center",
-    marginTop: verticalScale(width < 360 ? 20 : 40),
+    marginTop: verticalScale(isSmallDevice ? 20 : 40),
   },
+
+  // ==================== Text Styles ====================
   textContainer: {
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
   },
+  titleMask: {
+    ...TextStyles.h1SemiBold,
+    color: palette.black,
+    textAlign: "center",
+  },
   titleGradient: {
-    width: moderateScale(280),
-    height: moderateScale(Typography.styles.h1Semibold.lineHeight),
+    width: scale(280),
+    height: moderateScale(TextStyles.h1SemiBold.lineHeight),
     justifyContent: "center",
     alignItems: "center",
   },
+  subtitle: {
+    ...TextStyles.h5Regular,
+    color: palette.gray600,
+    textAlign: "center",
+    marginTop: verticalScale(16),
+    paddingHorizontal: scale(isSmallDevice ? 16 : 20),
+    // iOS için text rendering iyileştirmesi
+    ...Platform.select({
+      ios: {
+        fontWeight: "400",
+      },
+    }),
+  },
+
+  // ==================== Button Styles ====================
   buttonContainer: {
     width: "100%",
-    paddingBottom: verticalScale(20),
-    marginBottom: 34,
   },
   button: {
     width: "100%",
     alignSelf: "center",
+  },
+  buttonText: {
+    ...TextStyles.h5Medium,
+    color: palette.white,
+    textAlign: "center",
   },
 });
 

@@ -1,45 +1,48 @@
+// screens/BabiesScreen.js
 import React, { useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   Platform,
   StatusBar,
   TouchableOpacity,
   FlatList,
   Image,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import Notification from "../../assets/icons/Notification.svg";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Components
 import CustomButton from "../components/CustomButton";
-import { useAuth } from "../context/AuthContext";
-import Edit from "../../assets/icons/Edit.svg";
 import BabyModal from "./BabyModal";
 
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Icons
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Notification from "../../assets/icons/Notification.svg";
+import Edit from "../../assets/icons/Edit.svg";
 import Clouds from "../../assets/icons/Clouds.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
-import { useFocusEffect } from "@react-navigation/native";
-
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const BabiesScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { user, babies, fetchBabies, updateBaby, addBaby } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  // Modal state'leri
+  // Modal states
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedBaby, setSelectedBaby] = useState(null);
 
@@ -119,19 +122,16 @@ const BabiesScreen = () => {
     return elements;
   };
 
-  // Edit butonu için popup modal açma
   const handleEditBaby = (baby) => {
     setSelectedBaby(baby);
     setModalVisible(true);
   };
 
-  // Modal'ı kapatma
   const handleCloseModal = () => {
     setModalVisible(false);
     setSelectedBaby(null);
   };
 
-  // Bebek bilgilerini kaydetme - BabyModal kendi notification'ını yönetecek
   const handleSaveBaby = async (babyData) => {
     try {
       console.log("Saving baby data:", babyData);
@@ -139,22 +139,16 @@ const BabiesScreen = () => {
       let result;
 
       if (babyData.id && selectedBaby) {
-        // Güncelleme işlemi
         result = await updateBaby(babyData);
         console.log("Update result:", result);
       } else {
-        // Yeni bebek ekleme
         result = await addBaby(babyData);
         console.log("Add result:", result);
       }
 
       if (result.success) {
-        // İşlem başarılı olduğunda babies'i yenile
         await fetchBabies();
         console.log("Baby saved successfully!");
-
-        // BabyModal kendi notification'ını gösterecek ve modal'ı kapatacak
-        // Bu fonksiyon sadece veri kaydetme işlemini yapıyor
       } else {
         console.error("Baby save failed:", result.error);
         alert(result.error || "Bebek kaydedilirken bir hata oluştu");
@@ -183,9 +177,7 @@ const BabiesScreen = () => {
           </View>
         )}
         <View style={styles.babyDetails}>
-          <Text style={[Typography.styles.h6SemiBold, styles.babyName]}>
-            {item.name}
-          </Text>
+          <Text style={styles.babyName}>{item.name}</Text>
           <View style={styles.ageContainer}>
             {renderAge(calculateAge(item.birthDate))}
           </View>
@@ -203,10 +195,8 @@ const BabiesScreen = () => {
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
-      <Text style={[Typography.styles.h6Medium, styles.emptyTitle]}>
-        Henüz bebek eklemediniz
-      </Text>
-      <Text style={[Typography.styles.bodyMediumRegular, styles.emptySubtitle]}>
+      <Text style={styles.emptyTitle}>Henüz bebek eklemediniz</Text>
+      <Text style={styles.emptySubtitle}>
         İlk bebeğinizi eklemek için aşağıdaki butona tıklayın
       </Text>
     </View>
@@ -215,14 +205,17 @@ const BabiesScreen = () => {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+        style={[
+          styles.gradientContainer,
+          { height: moderateScale(220) + (Platform.OS === "ios" ? 44 : 24) },
+        ]}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
         <View style={styles.cloudsContainer}>
           <Clouds
-            width={screenWidth + scale(50)}
+            width={width + scale(50)}
             height={verticalScale(350)}
             preserveAspectRatio="xMidYMid slice"
             style={styles.cloudsImage}
@@ -232,18 +225,16 @@ const BabiesScreen = () => {
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
+              <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={[Typography.styles.h5Semibold, styles.title]}>
-                Bebeklerim
-              </Text>
+              <Text style={styles.title}>Bebeklerim</Text>
             </View>
             <View>
               <Notification
                 width={32}
                 height={32}
-                style={styles.notificationfillIcon}
+                style={styles.notificationIcon}
               />
             </View>
           </View>
@@ -251,9 +242,7 @@ const BabiesScreen = () => {
       </LinearGradient>
 
       <View style={styles.content}>
-        <Text style={[Typography.styles.h6Medium, styles.sectionTitle]}>
-          Bebekleriniz
-        </Text>
+        <Text style={styles.sectionTitle}>Bebekleriniz</Text>
 
         <FlatList
           data={babies}
@@ -300,29 +289,24 @@ export default BabiesScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
-
   gradientContainer: {
-    width: screenWidth,
-    height: moderateScale(220) + (Platform.OS === "ios" ? 44 : 24),
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
     position: "relative",
     overflow: "hidden",
   },
-
-  // Responsive bulut stilleri - her ekran boyutuna uyum sağlar
   cloudsContainer: {
     position: "absolute",
-    top: verticalScale(-100), // Bulutları biraz aşağı indiriyoruz
+    top: verticalScale(-100),
     left: scale(-20),
-    width: screenWidth + scale(40),
+    width: "120%",
     height: verticalScale(320),
     zIndex: 1,
-    opacity: 0.9, // bulutlar daha yumuşak görünür
+    opacity: 0.9,
   },
-
   cloudsImage: {
     position: "absolute",
     top: 0,
@@ -332,51 +316,55 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: moderateScale(16),
+    paddingHorizontal: scale(16),
     zIndex: 2,
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: moderateScale(16),
-    marginTop: moderateScale(5), // aşağı alıyoruz
+    marginHorizontal: scale(16),
+    marginTop: moderateScale(5),
+  },
+  title: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+  },
+  arrowLeftIcon: {
+    fill: palette.gray500,
+  },
+  notificationIcon: {
+    fill: palette.gray500,
   },
 
-  title: {
-    color: "#3A3A3A",
-  },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
-  },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
-  },
+  // Content
   content: {
     flex: 1,
-    paddingHorizontal: moderateScale(16),
+    paddingHorizontal: scale(16),
     paddingTop: moderateScale(24),
   },
   sectionTitle: {
-    color: "#464646",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
     marginBottom: moderateScale(16),
   },
   listContainer: {
     flexGrow: 1,
     paddingBottom: moderateScale(20),
   },
+
+  // Baby Item
   babyItem: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "white",
+    backgroundColor: palette.white,
     padding: moderateScale(16),
     borderRadius: moderateScale(12),
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
@@ -390,7 +378,7 @@ const styles = StyleSheet.create({
     width: moderateScale(60),
     height: moderateScale(60),
     borderRadius: moderateScale(30),
-    backgroundColor: "#F0F0F0",
+    backgroundColor: palette.gray50 || "#F0F0F0",
     justifyContent: "center",
     alignItems: "center",
     marginRight: moderateScale(16),
@@ -405,11 +393,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyName: {
-    color: "#595858",
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
     marginBottom: verticalScale(4),
-  },
-  babyAge: {
-    color: "#5E656D",
   },
   ageContainer: {
     flexDirection: "row",
@@ -417,12 +403,12 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   ageNumber: {
-    ...Typography.styles.h7SemiBold,
-    color: "#606060",
+    ...TextStyles.h7SemiBold,
+    color: palette.gray500,
   },
   ageUnit: {
-    color: "#606060",
-    ...Typography.styles.bodyMedium,
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
     textDecorationLine: "none",
   },
   editButton: {
@@ -430,11 +416,13 @@ const styles = StyleSheet.create({
     marginTop: -36,
   },
   editIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+    fill: palette.gray500,
   },
   separator: {
     height: moderateScale(12),
   },
+
+  // Empty State
   emptyState: {
     flex: 1,
     justifyContent: "center",
@@ -442,25 +430,29 @@ const styles = StyleSheet.create({
     paddingVertical: moderateScale(60),
   },
   emptyTitle: {
-    color: "#464646",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
     marginBottom: verticalScale(8),
   },
   emptySubtitle: {
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
     textAlign: "center",
     paddingHorizontal: moderateScale(32),
   },
+
+  // Bottom
   bottomContainer: {
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: moderateScale(16),
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingHorizontal: scale(16),
     paddingVertical: moderateScale(16),
   },
   addButton: {
     width: "100%",
   },
   buttonText: {
-    ...Typography.styles.h5Medium,
-    color: "white",
+    ...TextStyles.h5Medium,
+    color: palette.white,
     textAlign: "center",
   },
 });

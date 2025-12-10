@@ -1,3 +1,4 @@
+// screens/AddYourFirstBabyScreen.js
 import React, { useState } from "react";
 import {
   StyleSheet,
@@ -6,38 +7,47 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
-  Dimensions,
   Platform,
   ActionSheetIOS,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import CustomDropdown from "../components/CustomDropdown";
 import CustomRadioButton from "../components/CustomRadioButton";
+
+// Context
 import { useAuth } from "../context/AuthContext";
+
+// Assets
 import AddBaby from "../../assets/icons/AddBabyProfile.svg";
 import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
 
-// Responsive helpers
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
-
 const AddYourFirstBabyScreen = () => {
   const navigation = useNavigation();
   const { addBaby } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
+  // Form states
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState(null);
@@ -48,21 +58,7 @@ const AddYourFirstBabyScreen = () => {
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const genderOptions = [
-    {
-      label: "Kız",
-      value: "female",
-      icon: <Women width={24} height={24} />,
-      labelStyle: Typography.styles.h7Regular,
-    },
-    {
-      label: "Erkek",
-      value: "male",
-      icon: <Man width={24} height={24} />,
-      labelStyle: Typography.styles.h7Regular,
-    },
-  ];
-
+  // Dropdown options
   const relationshipOptions = [
     { label: "Anne", value: "mother" },
     { label: "Baba", value: "father" },
@@ -70,6 +66,7 @@ const AddYourFirstBabyScreen = () => {
     { label: "Diğer", value: "other" },
   ];
 
+  // Photo handlers
   const handlePhotoSelect = () => {
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
@@ -78,11 +75,8 @@ const AddYourFirstBabyScreen = () => {
           cancelButtonIndex: 0,
         },
         (buttonIndex) => {
-          if (buttonIndex === 1) {
-            handleCameraSelect();
-          } else if (buttonIndex === 2) {
-            handleGallerySelect();
-          }
+          if (buttonIndex === 1) handleCameraSelect();
+          else if (buttonIndex === 2) handleGallerySelect();
         }
       );
     } else {
@@ -102,6 +96,7 @@ const AddYourFirstBabyScreen = () => {
     setShowPhotoOptions(false);
   };
 
+  // Form handlers
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
 
@@ -176,7 +171,6 @@ const AddYourFirstBabyScreen = () => {
 
       if (result.success) {
         console.log("Bebek başarıyla eklendi:", result.baby);
-
         navigation.navigate("Main", { screen: "HomeTab" });
       } else {
         console.error("Bebek ekleme hatası:", result.error);
@@ -188,149 +182,167 @@ const AddYourFirstBabyScreen = () => {
     }
   };
 
+  // Variant belirleme
+  const getNameVariant = () => {
+    if (name.length > 0) return "filled";
+    return "empty";
+  };
+
+  const getBirthDateVariant = () => {
+    if (touched.birthDate && errors.birthDate) return "error";
+    if (birthDate.length > 0) return "filled";
+    return "empty";
+  };
+
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
       <StatusBar
         backgroundColor={Platform.OS === "android" ? "#FCEDF0" : "transparent"}
         barStyle="dark-content"
+        translucent={Platform.OS === "android"}
       />
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          bounces={false}
-          overScrollMode="never"
-          nestedScrollEnabled={true}
-        >
-          <Text
-            style={[
-              Typography.styles.h6SemiBold,
-              {
-                textAlign: "center",
-                marginBottom: verticalScale(36),
-                color: Colors.neutral?.[500] || "#363F48",
-                fontSize: moderateScale(Typography.styles.h6SemiBold.fontSize),
-              },
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { minHeight: height - verticalScale(150) },
             ]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            bounces={false}
+            overScrollMode="never"
+            nestedScrollEnabled={true}
           >
-            Bebek Bilgileri
-          </Text>
+            {/* Title */}
+            <Text style={styles.pageTitle}>Bebek Bilgileri</Text>
 
-          <View style={styles.pageContainer}>
-            {/* Avatar */}
-            <View style={styles.avatarContainer}>
-              <TouchableOpacity onPress={handlePhotoSelect}>
-                <LinearGradient
-                  colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
-                  style={styles.avatarCircle}
+            <View style={styles.pageContainer}>
+              {/* Avatar */}
+              <View style={styles.avatarContainer}>
+                <TouchableOpacity
+                  onPress={handlePhotoSelect}
+                  activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
                 >
-                  <AddBaby style={styles.babyImage} />
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
+                  <LinearGradient
+                    colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
+                    style={styles.avatarCircle}
+                  >
+                    <AddBaby style={styles.babyImage} />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
 
-            {/* Form */}
-            <View style={styles.form}>
-              <CustomInput
-                label="Bebeğinizin Adı"
-                placeholder="Bebeğinizin İsmini Yazın"
-                placeholderTextColor={Colors.neutral[300]}
-                value={name}
-                onChangeText={(text) => handleChange("name", text)}
-                onBlur={() => handleBlur("name")}
-                required
-                labelStyle={[Typography.styles.labelMedium]}
-              />
-
-              <CustomInput
-                label="Bebeğinizin Doğum Tarihi"
-                placeholder="GG/AA/YYYY"
-                value={birthDate}
-                onChangeText={(text) => handleChange("birthDate", text)}
-                onBlur={() => handleBlur("birthDate")}
-                required
-                labelStyle={[Typography.styles.labelMedium]}
-                errorMessage={
-                  touched.birthDate && errors.birthDate ? errors.birthDate : ""
-                }
-                errorTextStyle={[
-                  Typography.styles.labelSmallRegular,
-                  {
-                    marginTop: verticalScale(4),
-                    lineHeight: moderateScale(16),
-                    fontSize: moderateScale(12),
-                  },
-                ]}
-                keyboardType="numeric"
-                returnKeyType="done"
-                maxLength={10}
-                disableErrorBorder={true}
-              />
-
-              <CustomRadioButton
-                label="Bebeğinizin Cinsiyeti"
-                labelStyle={[Typography.styles.labelMedium]}
-                options={genderOptions}
-                selectedValue={gender}
-                onSelect={setGender}
-                required={true}
-                horizontal={true}
-              />
-
-              <CustomDropdown
-                label="Bebekle İlişki Durumunuz"
-                labelStyle={[Typography.styles.labelMedium]}
-                required={true}
-                value={relationship}
-                onSelect={(item) => handleChange("relationship", item.value)}
-                options={relationshipOptions}
-                showPlaceholder={false}
-                selectedTextStyle={[
-                  Typography.styles.bodyLargeRegular,
-                  { color: Colors.neutral[400] },
-                ]}
-                unselectedTextStyle={[
-                  Typography.styles.bodyMediumRegular,
-                  { color: Colors.neutral[400] },
-                ]}
-              />
-
-              <View style={styles.buttonContainer}>
-                <CustomButton
-                  title="Bebeğimi Ekle"
-                  variant={isFormValid() && !loading ? "active" : "desible"}
-                  onPress={handleSubmit}
-                  disabled={!isFormValid() || loading}
-                  style={{ width: "100%" }}
-                  textStyle={[
-                    Typography.styles.h5Medium,
-                    {
-                      color: "white",
-                      textAlign: "center",
-                      fontSize: moderateScale(16),
-                    },
-                  ]}
+              {/* Form */}
+              <View style={styles.form}>
+                {/* Baby Name Input */}
+                <CustomInput
+                  variant={getNameVariant()}
+                  label="Bebeğinizin Adı"
+                  placeholder="Bebeğinizin İsmini Yazın"
+                  value={name}
+                  onChangeText={(text) => handleChange("name", text)}
                 />
+
+                {/* Birth Date Input */}
+                <CustomInput
+                  variant={getBirthDateVariant()}
+                  label="Bebeğinizin Doğum Tarihi"
+                  placeholder="GG/AA/YYYY"
+                  value={birthDate}
+                  onChangeText={(text) => handleChange("birthDate", text)}
+                  keyboardType="numeric"
+                  maxLength={10}
+                  helperText={
+                    touched.birthDate && errors.birthDate
+                      ? errors.birthDate
+                      : ""
+                  }
+                />
+
+                {/* Gender Selection - Using CustomRadioButton */}
+                <View style={styles.genderContainer}>
+                  <Text style={styles.labelStyle}>
+                    Bebeğinizin Cinsiyeti
+                    <Text style={styles.requiredStar}> *</Text>
+                  </Text>
+
+                  <View style={styles.genderButtonsRow}>
+                    <CustomRadioButton
+                      label="Kız"
+                      value="female"
+                      isSelected={gender === "female"}
+                      onPress={() => setGender("female")}
+                      variant="female"
+                      icon={
+                        <Women
+                          width={scale(24)}
+                          height={scale(24)}
+                          color={
+                            gender === "female"
+                              ? palette.white
+                              : palette.gray500
+                          }
+                        />
+                      }
+                    />
+
+                    <CustomRadioButton
+                      label="Erkek"
+                      value="male"
+                      isSelected={gender === "male"}
+                      onPress={() => setGender("male")}
+                      variant="male"
+                      icon={
+                        <Man
+                          width={scale(24)}
+                          height={scale(24)}
+                          color={
+                            gender === "male" ? palette.white : palette.gray500
+                          }
+                        />
+                      }
+                    />
+                  </View>
+                </View>
+
+                {/* Relationship Dropdown */}
+                <CustomDropdown
+                  label="Bebekle İlişki Durumunuz"
+                  required={true}
+                  placeholder="Seçiniz"
+                  value={relationship}
+                  onValueChange={(value) => handleChange("relationship", value)}
+                  options={relationshipOptions}
+                />
+
+                {/* Submit Button */}
+                <View style={styles.buttonContainer}>
+                  <CustomButton
+                    title="Bebeğimi Ekle"
+                    variant={isFormValid() && !loading ? "active" : "disabled"}
+                    onPress={handleSubmit}
+                    disabled={!isFormValid() || loading}
+                    style={styles.submitButton}
+                    textStyle={styles.submitButtonText}
+                  />
+                </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
 
-      {/* Overlay + Popup */}
+      {/* Photo Options Overlay (Android) */}
       {showPhotoOptions && (
         <View style={StyleSheet.absoluteFill}>
           <TouchableOpacity
@@ -338,16 +350,16 @@ const AddYourFirstBabyScreen = () => {
             activeOpacity={1}
             onPress={() => setShowPhotoOptions(false)}
           />
-          <View style={styles.photoOptionsContainer}>
+          <View style={[styles.photoOptionsContainer, { top: height / 3.2 }]}>
             <TouchableOpacity
               style={styles.photoOption}
               onPress={handleCameraSelect}
-              activeOpacity={0.7}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
               <Text style={styles.photoOptionText}>Fotoğraf Çek</Text>
               <PhotoCamera
-                width={22}
-                height={22}
+                width={scale(22)}
+                height={scale(22)}
                 style={styles.photoOptionIcon}
               />
             </TouchableOpacity>
@@ -355,10 +367,14 @@ const AddYourFirstBabyScreen = () => {
             <TouchableOpacity
               style={[styles.photoOption, styles.lastPhotoOption]}
               onPress={handleGallerySelect}
-              activeOpacity={0.7}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
               <Text style={styles.photoOptionText}>Kütüphaneden Seç</Text>
-              <Media width={22} height={22} style={styles.photoOptionIcon} />
+              <Media
+                width={scale(22)}
+                height={scale(22)}
+                style={styles.photoOptionIcon}
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -366,24 +382,41 @@ const AddYourFirstBabyScreen = () => {
     </View>
   );
 };
-export default AddYourFirstBabyScreen;
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF" },
-  topSafeArea: { flex: 0, backgroundColor: "#FFFFFF" },
-  bottomSafeArea: { flex: 0, backgroundColor: "transparent" },
-  gradientContainer: { flex: 1 },
-  scrollContainer: { flex: 1 },
+  // ==================== Container Styles ====================
+  root: {
+    flex: 1,
+    backgroundColor: palette.white,
+  },
+  gradientContainer: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingHorizontal: moderateScale(16),
+    paddingHorizontal: scale(16),
     paddingTop: verticalScale(0),
     paddingBottom: verticalScale(36),
-    minHeight: height - verticalScale(150),
   },
   pageContainer: {
     flex: 1,
     backgroundColor: "transparent",
   },
+
+  // ==================== Title ====================
+  pageTitle: {
+    ...TextStyles.h6SemiBold,
+    textAlign: "center",
+    marginBottom: verticalScale(36),
+    color: palette.gray500,
+  },
+
+  // ==================== Avatar ====================
   avatarContainer: {
     alignItems: "center",
     marginBottom: verticalScale(24),
@@ -402,52 +435,85 @@ const styles = StyleSheet.create({
     height: moderateScale(80),
     borderRadius: moderateScale(40),
   },
-  form: { gap: verticalScale(16) },
-  buttonContainer: { marginTop: verticalScale(102) },
 
-  // Overlay
-  darkOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.2)",
+  // ==================== Form ====================
+  form: {
+    gap: verticalScale(16),
+  },
+  labelStyle: {
+    ...TextStyles.labelMedium,
+    color: palette.gray400,
+    marginBottom: verticalScale(4),
+  },
+  requiredStar: {
+    color: palette.red || "#D03E3E",
   },
 
+  // ==================== Gender Selection ====================
+  genderContainer: {
+    marginBottom: verticalScale(0),
+  },
+  genderButtonsRow: {
+    flexDirection: "row",
+    gap: scale(15),
+    marginTop: verticalScale(8),
+  },
+
+  // ==================== Button ====================
+  buttonContainer: {
+    marginTop: verticalScale(102),
+  },
+  submitButton: {
+    width: "100%",
+  },
+  submitButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.white,
+    textAlign: "center",
+    fontSize: moderateScale(16),
+  },
+
+  // ==================== Photo Options Overlay ====================
+  darkOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+  },
   photoOptionsContainer: {
     position: "absolute",
-    top: height / 3.2,
-    right: moderateScale(30),
-    backgroundColor: "white",
+    right: scale(30),
+    backgroundColor: palette.white,
     borderWidth: 1,
-    borderColor: "#D7D9DA",
-    borderRadius: moderateScale(12),
+    borderColor: palette.gray100,
+    borderRadius: scale(12),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 6,
-    minWidth: moderateScale(225), // 200'den 260'a artır
+    minWidth: scale(225),
     overflow: "hidden",
     zIndex: 30,
   },
-
-  // Seçenekler arası boşluğu azalt
   photoOption: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: moderateScale(10), // 12'den 10'a azalt
-    paddingHorizontal: moderateScale(18), // 16'dan 18'e artır
-    borderBottomWidth: 0.5, // Border'ı ince yap
-    borderBottomColor: "#D7D9DA",
+    paddingVertical: moderateScale(10),
+    paddingHorizontal: moderateScale(18),
+    borderBottomWidth: 0.5,
+    borderBottomColor: palette.gray100,
   },
   lastPhotoOption: {
     borderBottomWidth: 0,
   },
   photoOptionText: {
-    ...Typography.styles.bodyMedium,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray400,
     textDecorationLine: "none",
   },
   photoOptionIcon: {
-    tintColor: "#666",
+    tintColor: palette.gray400,
   },
 });
+
+export default AddYourFirstBabyScreen;

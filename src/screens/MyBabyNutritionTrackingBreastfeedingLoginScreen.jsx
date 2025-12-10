@@ -1,19 +1,41 @@
+// screens/MyBabyNutritionTrackingBreastfeedingLoginScreen.js
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  Dimensions,
   Platform,
   StatusBar,
   ScrollView,
   Alert,
+  useWindowDimensions,
+  Animated,
 } from "react-native";
-import React, { useState, useEffect, useRef } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Modal from "react-native-modal";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Components
+import CustomButton from "../components/CustomButton";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
@@ -21,25 +43,80 @@ import BreastfeedingIcon from "../../assets/icons/HistoryEmzirme.svg";
 import BreastfeedingIconEmpty from "../../assets/icons/BreastfeedingIconEmpty.svg";
 import BottleIcon from "../../assets/icons/HistoryBiberon.svg";
 import BottleIconEmpty from "../../assets/icons/BottleIconEmpty.svg";
-import { Typography } from "../constants/Typography";
-import { Colors } from "../constants/Colors";
-import CustomInput from "../components/CustomInput";
-import CustomButton from "../components/CustomButton";
-import { useAuth } from "../context/AuthContext";
-import { moderateScale } from "react-native-size-matters";
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
+// Calendar Icon Component
+const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M8 2V5M16 2V5M3.5 9.09H20.5M21 8.5V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V8.5C3 5.5 4.5 3.5 8 3.5H16C19.5 3.5 21 5.5 21 8.5Z"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeMiterlimit="10"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
-const ITEM_HEIGHT = moderateScale(40);
+// Clock Icon Component
+const ClockIcon = ({ size = 20, color = "#868C91" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M12 6V12L16 14"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// Delete Icon Component
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// Warning Icon Component for Delete Modal
+const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill={`${color}20`} />
+    <Circle cx="24" cy="24" r="18" fill={color} />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
 
 const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const {
     addNutritionRecord,
     getTodayNutritionRecords,
     calculateTotalFeeding,
-    clearNutritionRecords,
+    deleteNutritionRecord,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState("emzirme");
@@ -54,16 +131,32 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const leftIntervalRef = useRef(null);
   const rightIntervalRef = useRef(null);
 
-  // Bottle entry states
+  // Bottle entry states - separate date and time
   const [bottleAmount, setBottleAmount] = useState(null);
+  const [bottleDate, setBottleDate] = useState(null);
   const [bottleTime, setBottleTime] = useState(null);
+
+  // Modal visibility states
   const [isBottleAmountModalVisible, setBottleAmountModalVisible] =
     useState(false);
-  const [isBottleTimeModalVisible, setBottleTimeModalVisible] = useState(false);
+  const [isBottleDatePickerVisible, setBottleDatePickerVisible] =
+    useState(false);
+  const [isBottleTimePickerVisible, setBottleTimePickerVisible] =
+    useState(false);
 
-  // Picker temp values
+  // Delete confirmation modal
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+
+  // Swipeable refs
+  const swipeableRefs = useRef({});
+
+  // Temp values for date picker
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
+  const [tempYear, setTempYear] = useState(new Date().getFullYear());
+
+  // Temp values for time picker
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
 
@@ -74,6 +167,21 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   const todayRecords = getTodayNutritionRecords();
   const totalFeedingFromContext = calculateTotalFeeding();
+
+  const months = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+  ];
 
   const formatTime = (ms) => {
     if (!ms || isNaN(ms) || ms <= 0) return "00:00:00";
@@ -87,6 +195,19 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     )}:${String(seconds).padStart(2, "0")}`;
   };
 
+  const formatDate = (date) => {
+    if (!date) return "";
+    return `${date.day} ${months[date.month]}, ${date.year}`;
+  };
+
+  const formatTimeDisplay = (time) => {
+    if (!time) return "";
+    return `${time.hour.toString().padStart(2, "0")}:${time.minute
+      .toString()
+      .padStart(2, "0")}`;
+  };
+
+  // Timer handlers
   const handleLeftPress = async () => {
     try {
       if (!isLeftActive && !isRightActive) {
@@ -178,145 +299,155 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     };
   }, []);
 
+  // Bottle entry handler
   const handleBottleEntry = async () => {
-    if (!bottleAmount || !bottleTime) return;
+    if (!bottleAmount || !bottleDate || !bottleTime) return;
+
+    const dateTime = new Date(
+      bottleDate.year,
+      bottleDate.month,
+      bottleDate.day,
+      bottleTime.hour,
+      bottleTime.minute
+    );
 
     await addNutritionRecord({
       type: "bottle",
       amount: bottleAmount,
-      time: bottleTime.toISOString(),
+      time: dateTime.toISOString(),
       method: "bottle",
     });
 
     setBottleAmount(null);
+    setBottleDate(null);
     setBottleTime(null);
   };
 
   const handleBackPress = () => navigation.goBack();
 
-  const months = [
-    "Ocak",
-    "Şubat",
-    "Mart",
-    "Nisan",
-    "Mayıs",
-    "Haziran",
-    "Temmuz",
-    "Ağustos",
-    "Eylül",
-    "Ekim",
-    "Kasım",
-    "Aralık",
-  ];
-
-  const getDaysInMonth = (month) => {
-    const year = new Date().getFullYear();
-    return new Date(year, month + 1, 0).getDate();
+  // Open picker handlers
+  const openBottleDatePicker = () => {
+    const current = bottleDate || {
+      day: new Date().getDate(),
+      month: new Date().getMonth(),
+      year: new Date().getFullYear(),
+    };
+    setTempDay(current.day);
+    setTempMonth(current.month);
+    setTempYear(current.year);
+    setBottleDatePickerVisible(true);
   };
 
+  const openBottleTimePicker = () => {
+    const current = bottleTime || {
+      hour: new Date().getHours(),
+      minute: new Date().getMinutes(),
+    };
+    setTempHour(current.hour);
+    setTempMinute(current.minute);
+    setBottleTimePickerVisible(true);
+  };
+
+  // Confirm handlers
+  const handleConfirmBottleDate = () => {
+    setBottleDate({ day: tempDay, month: tempMonth, year: tempYear });
+    setBottleDatePickerVisible(false);
+  };
+
+  const handleConfirmBottleTime = () => {
+    setBottleTime({ hour: tempHour, minute: tempMinute });
+    setBottleTimePickerVisible(false);
+  };
+
+  // Delete handlers
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    // Close all swipeables
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (recordToDelete && deleteNutritionRecord) {
+      await deleteNutritionRecord(recordToDelete.id);
+    }
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // Generate arrays
   const generateArray = (start, end) => {
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   };
 
-  const getDayMonthCombinations = () => {
-    const combinations = [];
-    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
-      const daysInMonth = getDaysInMonth(monthIndex);
-      for (let day = 1; day <= daysInMonth; day++) {
-        combinations.push({
-          day,
-          month: monthIndex,
-          label: `${day.toString().padStart(2, "0")} ${months[
-            monthIndex
-          ].substring(0, 3)}`,
-        });
-      }
-    }
-    return combinations;
+  const getDaysInMonth = (month, year) => {
+    return new Date(year, month + 1, 0).getDate();
   };
 
-  const dayMonthCombinations = getDayMonthCombinations();
+  const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
+  const years = generateArray(
+    new Date().getFullYear() - 2,
+    new Date().getFullYear() + 2
+  );
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
-  // Amount picker için özel data - başta ve sonda ekstra itemlar
+  // Amount picker data
   const createPickerData = (start, end) => {
-    const data = generateArray(start, end);
-    // Başta ve sonda birer tane ekstra item ekle (görünür ama seçilemez)
-    return [null, ...data, null];
+    return generateArray(start, end);
   };
 
   const hundreds = createPickerData(0, 9);
   const tens = createPickerData(0, 9);
   const ones = createPickerData(0, 9);
 
+  // Picker Column Component
   const PickerColumn = ({
     data,
     selectedValue,
     onValueChange,
     format,
-    showAllItems = true,
+    style,
   }) => {
     const scrollViewRef = useRef(null);
 
     useEffect(() => {
-      const index = data.findIndex((item) => {
-        if (item === null) return false;
-        if (typeof item === "object") {
-          return (
-            item.day === selectedValue.day && item.month === selectedValue.month
-          );
-        }
-        return item === selectedValue;
-      });
+      const index = data.findIndex((item) => item === selectedValue);
       if (index !== -1 && scrollViewRef.current) {
-        // index - 1 yaparak bir üst satırı göster
-        // Böylece seçili item ortada, üstte bir önceki, altta bir sonraki olur
-        const scrollPosition = Math.max(0, (index - 1) * ITEM_HEIGHT);
-        scrollViewRef.current.scrollTo({
-          y: scrollPosition,
-          animated: false,
-        });
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          });
+        }, 100);
       }
-    }, []);
+    }, [data, selectedValue]);
 
     const handleScroll = (event) => {
       const yOffset = event.nativeEvent.contentOffset.y;
-      // Ortadaki item'ın index'ini bul (yOffset + 1 satır)
-      const index = Math.round(yOffset / ITEM_HEIGHT) + 1;
-      if (data[index] !== undefined && data[index] !== null) {
-        const currentValue =
-          typeof data[index] === "object" ? data[index] : data[index];
-        const isEqual =
-          typeof selectedValue === "object"
-            ? selectedValue.day === currentValue.day &&
-              selectedValue.month === currentValue.month
-            : selectedValue === currentValue;
-
-        if (!isEqual) {
-          onValueChange(currentValue);
-        }
+      const index = Math.round(yOffset / ITEM_HEIGHT);
+      if (data[index] !== undefined && data[index] !== selectedValue) {
+        onValueChange(data[index]);
       }
     };
 
     return (
-      <View style={styles.pickerColumn}>
+      <View style={[styles.pickerColumn, style]}>
         <ScrollView
           ref={scrollViewRef}
           showsVerticalScrollIndicator={false}
           snapToInterval={ITEM_HEIGHT}
           decelerationRate="fast"
           onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{}}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
         >
           {data.map((item, index) => {
-            const isSelected =
-              item !== null &&
-              (typeof item === "object"
-                ? item.day === selectedValue.day &&
-                  item.month === selectedValue.month
-                : item === selectedValue);
-
+            const isSelected = item === selectedValue;
             return (
               <TouchableOpacity
                 key={index}
@@ -325,35 +456,20 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   isSelected && styles.pickerItemSelected,
                 ]}
                 onPress={() => {
-                  if (item !== null) {
-                    onValueChange(item);
-                    // Tıklanan item'ı ortaya al (index - 1)
-                    const scrollPosition = Math.max(
-                      0,
-                      (index - 1) * ITEM_HEIGHT
-                    );
-                    scrollViewRef.current?.scrollTo({
-                      y: scrollPosition,
-                      animated: true,
-                    });
-                  }
+                  onValueChange(item);
+                  scrollViewRef.current?.scrollTo({
+                    y: index * ITEM_HEIGHT,
+                    animated: true,
+                  });
                 }}
-                disabled={item === null}
               >
                 <Text
                   style={[
                     styles.pickerText,
                     isSelected && styles.pickerTextSelected,
-                    item === null && { opacity: 0 },
                   ]}
                 >
-                  {item === null
-                    ? ""
-                    : format
-                    ? format(item)
-                    : typeof item === "object"
-                    ? item.label
-                    : item}
+                  {format ? format(item) : item}
                 </Text>
               </TouchableOpacity>
             );
@@ -363,196 +479,318 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     );
   };
 
-  const DateTimePicker = ({ visible, onConfirm, onCancel, title }) => {
-    const currentDayMonth = { day: tempDay, month: tempMonth };
+  // Date Picker Modal
+  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
+    <Modal
+      isVisible={visible}
+      statusBarTranslucent
+      onBackdropPress={onCancel}
+      onBackButtonPress={onCancel}
+      style={styles.modal}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      hideModalContentWhileAnimating
+    >
+      <View style={styles.modalContent}>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Tarih Seç</Text>
 
-    return (
-      <Modal
-        isVisible={visible}
-        statusBarTranslucent
-        onBackdropPress={onCancel}
-        onBackButtonPress={onCancel}
-        style={styles.modal}
-        backdropOpacity={0.56}
-        animationIn="slideInUp"
-        animationOut="slideOutDown"
-        useNativeDriver
-        hideModalContentWhileAnimating
-      >
-        <View style={styles.modalContent}>
-          <View style={styles.modalHandle} />
-          <Text style={styles.modalTitle}>{title}</Text>
-
-          <View style={styles.pickerContainer}>
-            <View style={styles.pickerSelector} />
-            <View style={styles.pickersRow}>
-              <View style={styles.dayMonthColumn}>
-                <PickerColumn
-                  data={dayMonthCombinations}
-                  selectedValue={currentDayMonth}
-                  onValueChange={(val) => {
-                    setTempDay(val.day);
-                    setTempMonth(val.month);
-                  }}
-                />
-              </View>
-              <View style={styles.timeColumn}>
-                <PickerColumn
-                  data={hours}
-                  selectedValue={tempHour}
-                  onValueChange={setTempHour}
-                  format={(val) => val.toString().padStart(2, "0")}
-                />
-              </View>
-              <Text style={styles.timeSeparator}>:</Text>
-              <View style={styles.timeColumn}>
-                <PickerColumn
-                  data={minutes}
-                  selectedValue={tempMinute}
-                  onValueChange={setTempMinute}
-                  format={(val) => val.toString().padStart(2, "0")}
-                />
-              </View>
-            </View>
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.pickersRow}>
+            <PickerColumn
+              data={days}
+              selectedValue={tempDay}
+              onValueChange={setTempDay}
+              format={(val) => val.toString().padStart(2, "0")}
+              style={styles.dayColumn}
+            />
+            <PickerColumn
+              data={generateArray(0, 11)}
+              selectedValue={tempMonth}
+              onValueChange={setTempMonth}
+              format={(val) => months[val]}
+              style={styles.monthColumn}
+            />
+            <PickerColumn
+              data={years}
+              selectedValue={tempYear}
+              onValueChange={setTempYear}
+              format={(val) => val.toString()}
+              style={styles.yearColumn}
+            />
           </View>
-          <View style={styles.dividerContainer}>
-            <View style={styles.divider} />
-          </View>
-          <CustomButton
-            title="Kaydet"
-            onPress={onConfirm}
-            style={styles.saveButton}
-            textStyle={[Typography.styles.h6Medium, { color: "white" }]}
-          />
         </View>
-      </Modal>
+
+        <CustomButton
+          title="Kaydet"
+          variant="active"
+          onPress={onConfirm}
+          style={styles.saveButton}
+          textStyle={styles.saveButtonText}
+        />
+      </View>
+    </Modal>
+  );
+
+  // Time Picker Modal
+  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
+    <Modal
+      isVisible={visible}
+      statusBarTranslucent
+      onBackdropPress={onCancel}
+      onBackButtonPress={onCancel}
+      style={styles.modal}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      hideModalContentWhileAnimating
+    >
+      <View style={styles.modalContent}>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Saat Seç</Text>
+
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.timePickersRow}>
+            <PickerColumn
+              data={hours}
+              selectedValue={tempHour}
+              onValueChange={setTempHour}
+              format={(val) => val.toString().padStart(2, "0")}
+              style={styles.timeColumn}
+            />
+            <Text style={styles.timeSeparator}>:</Text>
+            <PickerColumn
+              data={minutes}
+              selectedValue={tempMinute}
+              onValueChange={setTempMinute}
+              format={(val) => val.toString().padStart(2, "0")}
+              style={styles.timeColumn}
+            />
+          </View>
+        </View>
+
+        <CustomButton
+          title="Kaydet"
+          variant="active"
+          onPress={onConfirm}
+          style={styles.saveButton}
+          textStyle={styles.saveButtonText}
+        />
+      </View>
+    </Modal>
+  );
+
+  // Amount Picker Modal
+  const AmountPicker = ({ visible, onConfirm, onCancel }) => (
+    <Modal
+      isVisible={visible}
+      statusBarTranslucent
+      onBackdropPress={onCancel}
+      onBackButtonPress={onCancel}
+      style={styles.modal}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      hideModalContentWhileAnimating
+    >
+      <View style={styles.modalContent}>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Beslenme Miktarı</Text>
+
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.amountPickerRow}>
+            <PickerColumn
+              data={hundreds}
+              selectedValue={tempHundreds}
+              onValueChange={setTempHundreds}
+              format={(val) => val.toString()}
+              style={styles.amountPickerColumn}
+            />
+            <PickerColumn
+              data={tens}
+              selectedValue={tempTens}
+              onValueChange={setTempTens}
+              format={(val) => val.toString()}
+              style={styles.amountPickerColumn}
+            />
+            <PickerColumn
+              data={ones}
+              selectedValue={tempOnes}
+              onValueChange={setTempOnes}
+              format={(val) => val.toString()}
+              style={styles.amountPickerColumn}
+            />
+            <Text style={styles.mlText}>ml</Text>
+          </View>
+        </View>
+
+        <CustomButton
+          title="Kaydet"
+          variant="active"
+          onPress={onConfirm}
+          style={styles.saveButton}
+          textStyle={styles.saveButtonText}
+        />
+      </View>
+    </Modal>
+  );
+
+  // Delete Confirmation Modal
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text style={styles.deleteModalTitle}>
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+
+        <View style={styles.deleteModalButtons}>
+          <TouchableOpacity
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
+            >
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // Selector Button Component
+  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+    <TouchableOpacity
+      style={[styles.selectorButton, style]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      {icon}
+      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
+        {value || placeholder}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  // Render swipe action (delete button)
+  const renderRightActions = (record) => {
+    return (
+      <TouchableOpacity
+        style={styles.deleteAction}
+        onPress={() => handleDeletePress(record)}
+        activeOpacity={0.8}
+      >
+        <DeleteIcon size={scale(24)} color={palette.white} />
+        <Text style={styles.deleteActionText}>Sil</Text>
+      </TouchableOpacity>
     );
   };
 
-  const AmountPicker = ({ visible, onConfirm, onCancel }) => {
-    return (
-      <Modal
-        isVisible={visible}
-        statusBarTranslucent
-        onBackdropPress={onCancel}
-        onBackButtonPress={onCancel}
-        style={styles.modal}
-        backdropOpacity={0.56}
-        animationIn="slideInUp"
-        animationOut="slideOutDown"
-        useNativeDriver
-        hideModalContentWhileAnimating
-      >
-        <View style={styles.modalContent}>
-          <View style={styles.modalHandle} />
-          <Text style={styles.modalTitle}>Beslenme Miktarı</Text>
-
-          <View style={styles.pickerContainer}>
-            <View style={styles.pickerSelector} />
-            <View style={styles.amountPickerRow}>
-              <View style={styles.amountPickerColumn}>
-                <PickerColumn
-                  data={hundreds}
-                  selectedValue={tempHundreds}
-                  onValueChange={setTempHundreds}
-                  format={(val) => val.toString()}
-                />
-              </View>
-              <View style={styles.amountPickerColumn}>
-                <PickerColumn
-                  data={tens}
-                  selectedValue={tempTens}
-                  onValueChange={setTempTens}
-                  format={(val) => val.toString()}
-                />
-              </View>
-              <View style={styles.amountPickerColumn}>
-                <PickerColumn
-                  data={ones}
-                  selectedValue={tempOnes}
-                  onValueChange={setTempOnes}
-                  format={(val) => val.toString()}
-                />
-              </View>
-              <Text style={styles.mlText}>ml</Text>
-            </View>
-          </View>
-          <View style={styles.dividerContainer}>
-            <View style={styles.divider} />
-          </View>
-          <CustomButton
-            title="Kaydet"
-            onPress={onConfirm}
-            style={styles.saveButton}
-            textStyle={[Typography.styles.h6Medium, { color: "white" }]}
-          />
-        </View>
-      </Modal>
-    );
-  };
-
+  // Render history with swipeable
   const renderHistory = () => {
     return todayRecords
       .slice()
       .reverse()
       .map((record, index) => (
-        <View key={record.id || index} style={styles.historyItem}>
-          {record.type === "breastfeeding" ? (
-            <BreastfeedingIcon width={44} height={44} />
-          ) : (
-            <BottleIcon width={44} height={44} />
-          )}
-          <View style={styles.historyItemContent}>
-            <Text style={styles.historyItemTitle}>
+        <Swipeable
+          key={record.id || index}
+          ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+          renderRightActions={() => renderRightActions(record)}
+          rightThreshold={40}
+          overshootRight={false}
+        >
+          <View style={styles.historyItem}>
+            {record.type === "breastfeeding" ? (
+              <BreastfeedingIcon width={scale(44)} height={scale(44)} />
+            ) : (
+              <BottleIcon width={scale(44)} height={scale(44)} />
+            )}
+            <View style={styles.historyItemContent}>
+              <Text style={styles.historyItemTitle}>
+                {record.type === "breastfeeding"
+                  ? record.side === "left"
+                    ? "Sol"
+                    : "Sağ"
+                  : "Biberon"}
+              </Text>
+              <Text style={styles.historyItemTime}>
+                {record.type === "breastfeeding"
+                  ? `${new Date(record.startDate)
+                      .getHours()
+                      .toString()
+                      .padStart(2, "0")}:${new Date(record.startDate)
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0")} - ${new Date(record.endDate)
+                      .getHours()
+                      .toString()
+                      .padStart(2, "0")}:${new Date(record.endDate)
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0")}`
+                  : new Date(record.time)
+                      .getHours()
+                      .toString()
+                      .padStart(2, "0") +
+                    ":" +
+                    new Date(record.time)
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0")}
+              </Text>
+            </View>
+            <Text style={styles.historyItemDuration}>
               {record.type === "breastfeeding"
-                ? record.side === "left"
-                  ? "Sol"
-                  : "Sağ"
-                : "Biberon"}
-            </Text>
-            <Text style={styles.historyItemTime}>
-              {record.type === "breastfeeding"
-                ? `${new Date(record.startDate)
-                    .getHours()
-                    .toString()
-                    .padStart(2, "0")}:${new Date(record.startDate)
-                    .getMinutes()
-                    .toString()
-                    .padStart(2, "0")} - ${new Date(record.endDate)
-                    .getHours()
-                    .toString()
-                    .padStart(2, "0")}:${new Date(record.endDate)
-                    .getMinutes()
-                    .toString()
-                    .padStart(2, "0")}`
-                : new Date(record.time).getHours().toString().padStart(2, "0") +
-                  ":" +
-                  new Date(record.time)
-                    .getMinutes()
-                    .toString()
-                    .padStart(2, "0")}
+                ? `${Math.floor(
+                    (new Date(record.endDate) - new Date(record.startDate)) /
+                      (1000 * 60)
+                  )} Dakika`
+                : `${record.amount} ml`}
             </Text>
           </View>
-          <Text style={styles.historyItemDuration}>
-            {record.type === "breastfeeding"
-              ? `${Math.floor(
-                  (new Date(record.endDate) - new Date(record.startDate)) /
-                    (1000 * 60)
-                )} Dakika`
-              : `${record.amount} ml`}
-          </Text>
-        </View>
+        </Swipeable>
       ));
   };
 
-  // Context'ten gelen toplam süreyi milisaniyeye çevir
+  // Total calculations
   const getTotalMsFromContext = () => {
     const hours = totalFeedingFromContext?.hours || 0;
     const minutes = totalFeedingFromContext?.minutes || 0;
     return (hours * 3600 + minutes * 60) * 1000;
   };
 
-  // Toplam milisaniye = Context'teki toplam + Aktif kronometreler
   const totalMsLive =
     getTotalMsFromContext() +
     (isLeftActive ? leftElapsedTime : 0) +
@@ -561,335 +799,313 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const totalHours = Math.floor(totalMsLive / (1000 * 3600));
   const totalMinutes = Math.floor((totalMsLive % (1000 * 3600)) / (1000 * 60));
 
+  const isBottleFormValid = bottleAmount && bottleDate && bottleTime;
+
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              style={styles.backButton}
-            >
-              <ArrowLeft width={24} height={24} />
-            </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              Beslenme Takibi
-            </Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab("emzirme")}
-          activeOpacity={0.7}
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+          style={styles.gradientContainer}
+          start={{ x: 0.84, y: 0 }}
+          end={{ x: 0.61, y: 1 }}
         >
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === "emzirme" && styles.activeTabText,
-            ]}
-          >
-            Emzirme
-          </Text>
-          <View style={styles.tabIndicatorContainer}>
-            <View style={styles.inactiveTabIndicator} />
-            {activeTab === "emzirme" && (
-              <View style={styles.activeTabIndicator} />
-            )}
-          </View>
-        </TouchableOpacity>
+          <SafeAreaView edges={["top"]}>
+            <View style={styles.header}>
+              <TouchableOpacity
+                onPress={handleBackPress}
+                style={styles.backButton}
+              >
+                <ArrowLeft width={scale(24)} height={scale(24)} />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Beslenme Takibi</Text>
+              <TouchableOpacity style={styles.notificationButton}>
+                <Notification width={scale(32)} height={scale(32)} />
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
 
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab("biberon")}
-          activeOpacity={0.7}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === "biberon" && styles.activeTabText,
-            ]}
-          >
-            Biberon
-          </Text>
-          <View style={styles.tabIndicatorContainer}>
-            <View style={styles.inactiveTabIndicator} />
-            {activeTab === "biberon" && (
-              <View style={styles.activeTabIndicator} />
-            )}
-          </View>
-        </TouchableOpacity>
-      </View>
-
-      {/* //Developer Mode - Clear Data Button */}
-      {/* {__DEV__ && (
-        <View style={styles.devContainer}>
+        {/* Tab Container */}
+        <View style={styles.tabContainer}>
           <TouchableOpacity
-            style={styles.devClearButton}
-            onPress={async () => {
-              Alert.alert(
-                "Verileri Temizle",
-                "Tüm beslenme kayıtları silinecek. Emin misiniz?",
-                [
-                  {
-                    text: "İptal",
-                    style: "cancel",
-                  },
-                  {
-                    text: "Temizle",
-                    style: "destructive",
-                    onPress: async () => {
-                      await clearNutritionRecords();
-                      Alert.alert(
-                        "Başarılı",
-                        "Tüm beslenme kayıtları temizlendi!"
-                      );
-                    },
-                  },
-                ]
-              );
-            }}
+            style={styles.tab}
+            onPress={() => setActiveTab("emzirme")}
             activeOpacity={0.7}
           >
-            <Text style={styles.devClearButtonText}>
-              🗑️ Beslenme Verilerini Temizle (DEV)
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "emzirme" && styles.activeTabText,
+              ]}
+            >
+              Emzirme
             </Text>
+            <View style={styles.tabIndicatorContainer}>
+              <View style={styles.inactiveTabIndicator} />
+              {activeTab === "emzirme" && (
+                <View style={styles.activeTabIndicator} />
+              )}
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.tab}
+            onPress={() => setActiveTab("biberon")}
+            activeOpacity={0.7}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "biberon" && styles.activeTabText,
+              ]}
+            >
+              Biberon
+            </Text>
+            <View style={styles.tabIndicatorContainer}>
+              <View style={styles.inactiveTabIndicator} />
+              {activeTab === "biberon" && (
+                <View style={styles.activeTabIndicator} />
+              )}
+            </View>
           </TouchableOpacity>
         </View>
-      )} */}
 
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, minHeight: screenHeight }}
-      >
-        <View style={styles.content}>
-          {activeTab === "emzirme" ? (
-            <>
-              <View style={styles.topSection}>
-                <Text style={styles.totalLabel}>Toplam Emzirme Süresi</Text>
-                <Text style={styles.totalValue}>
-                  {String(totalHours).padStart(2, "0")}:
-                  {String(totalMinutes).padStart(2, "0")}
-                </Text>
-              </View>
-
-              <View style={styles.timerSection}>
-                <View style={{ alignItems: "center" }}>
-                  <TouchableOpacity
-                    onPress={handleLeftPress}
-                    activeOpacity={0.9}
-                    style={[
-                      styles.breastButton,
-                      isLeftActive && styles.activeBreastButton,
-                    ]}
-                    disabled={isRightActive}
-                  >
-                    <Text
-                      style={[
-                        styles.breastLabel,
-                        isLeftActive && styles.activeBreastLabel,
-                      ]}
-                    >
-                      Sol
-                    </Text>
-                  </TouchableOpacity>
-                  <Text style={[styles.timerValue, { marginTop: 8 }]}>
-                    {formatTime(leftElapsedTime)}
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, minHeight: height }}
+        >
+          <View style={styles.content}>
+            {activeTab === "emzirme" ? (
+              <>
+                {/* Emzirme Content */}
+                <View style={styles.topSection}>
+                  <Text style={styles.totalLabel}>Toplam Emzirme Süresi</Text>
+                  <Text style={styles.totalValue}>
+                    {String(totalHours).padStart(2, "0")}:
+                    {String(totalMinutes).padStart(2, "0")}
                   </Text>
                 </View>
 
-                <View style={{ alignItems: "center" }}>
-                  <TouchableOpacity
-                    onPress={handleRightPress}
-                    activeOpacity={0.9}
-                    style={[
-                      styles.breastButton,
-                      isRightActive && styles.activeBreastButton,
-                    ]}
-                    disabled={isLeftActive}
-                  >
+                <View style={styles.timerSection}>
+                  <View style={{ alignItems: "center" }}>
+                    <TouchableOpacity
+                      onPress={handleLeftPress}
+                      activeOpacity={0.9}
+                      style={[
+                        styles.breastButton,
+                        isLeftActive && styles.activeBreastButton,
+                      ]}
+                      disabled={isRightActive}
+                    >
+                      <Text
+                        style={[
+                          styles.breastLabel,
+                          isLeftActive && styles.activeBreastLabel,
+                        ]}
+                      >
+                        Sol
+                      </Text>
+                    </TouchableOpacity>
                     <Text
                       style={[
-                        styles.breastLabel,
-                        isRightActive && styles.activeBreastLabel,
+                        styles.timerValue,
+                        { marginTop: verticalScale(8) },
                       ]}
                     >
-                      Sağ
-                    </Text>
-                  </TouchableOpacity>
-                  <Text style={[styles.timerValue, { marginTop: 8 }]}>
-                    {formatTime(rightElapsedTime)}
-                  </Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("MyBabyNutritionTrackingManualEntry")
-                }
-                disabled={isLeftActive || isRightActive}
-                style={{ alignSelf: "center", marginTop: 0 }}
-              >
-                <LinearGradient
-                  colors={
-                    isLeftActive || isRightActive
-                      ? ["#6781F5", "#54A2FE"]
-                      : ["#A3B2F5", "#A3C9F5"]
-                  }
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
-                  style={styles.manualButtonGradient}
-                >
-                  <View style={styles.manualButtonContent}>
-                    <ButtonPlus width={24} height={24} />
-                    <Text style={styles.manualButtonText}>
-                      Emzirme Girişi Yap
+                      {formatTime(leftElapsedTime)}
                     </Text>
                   </View>
-                </LinearGradient>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <View style={styles.bottleContent}>
-              <BottleIconEmpty width={89} height={89} />
-              <TouchableOpacity
-                onPress={() => {
-                  setTempHundreds(0);
-                  setTempTens(0);
-                  setTempOnes(0);
-                  setBottleAmountModalVisible(true);
-                }}
-              >
-                <CustomInput
-                  label="Beslenme Miktarı"
-                  placeholder="Miktarı Girin"
-                  value={bottleAmount ? `${bottleAmount} ml` : ""}
-                  editable={false}
-                  pointerEvents="none"
-                  labelStyle={[
-                    Typography.styles.h7Medium,
-                    { color: Colors.neutral[500] },
-                  ]}
-                  inputContainerStyle={styles.inputBorder}
-                  style={styles.inputSpacing}
-                />
-              </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => {
-                  const current = bottleTime || new Date();
-                  setTempDay(current.getDate());
-                  setTempMonth(current.getMonth());
-                  setTempHour(current.getHours());
-                  setTempMinute(current.getMinutes());
-                  setBottleTimeModalVisible(true);
-                }}
-              >
-                <CustomInput
-                  label="Beslenme Zamanı"
-                  placeholder="Tarih ve Saat Seçin"
-                  value={
-                    bottleTime
-                      ? `${bottleTime.getDate()} ${
-                          months[bottleTime.getMonth()]
-                        }, ${bottleTime
-                          .getHours()
-                          .toString()
-                          .padStart(2, "0")}:${bottleTime
-                          .getMinutes()
-                          .toString()
-                          .padStart(2, "0")}`
-                      : ""
+                  <View style={{ alignItems: "center" }}>
+                    <TouchableOpacity
+                      onPress={handleRightPress}
+                      activeOpacity={0.9}
+                      style={[
+                        styles.breastButton,
+                        isRightActive && styles.activeBreastButton,
+                      ]}
+                      disabled={isLeftActive}
+                    >
+                      <Text
+                        style={[
+                          styles.breastLabel,
+                          isRightActive && styles.activeBreastLabel,
+                        ]}
+                      >
+                        Sağ
+                      </Text>
+                    </TouchableOpacity>
+                    <Text
+                      style={[
+                        styles.timerValue,
+                        { marginTop: verticalScale(8) },
+                      ]}
+                    >
+                      {formatTime(rightElapsedTime)}
+                    </Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation.navigate("MyBabyNutritionTrackingManualEntry")
                   }
-                  editable={false}
-                  pointerEvents="none"
-                  labelStyle={[
-                    Typography.styles.h7Medium,
-                    { color: Colors.neutral[500] },
-                  ]}
-                  inputContainerStyle={styles.inputBorder}
-                  style={styles.inputSpacing}
-                />
-              </TouchableOpacity>
+                  disabled={isLeftActive || isRightActive}
+                  style={{ alignSelf: "center", marginTop: 0 }}
+                >
+                  <LinearGradient
+                    colors={
+                      isLeftActive || isRightActive
+                        ? palette.gradients.gradient1
+                        : ["#A3B2F5", "#A3C9F5"]
+                    }
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.manualButtonGradient}
+                  >
+                    <View style={styles.manualButtonContent}>
+                      <ButtonPlus width={scale(24)} height={scale(24)} />
+                      <Text style={styles.manualButtonText}>
+                        Emzirme Girişi Yap
+                      </Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </>
+            ) : (
+              /* Biberon Content */
+              <View style={styles.bottleContent}>
+                <BottleIconEmpty width={scale(89)} height={scale(89)} />
 
-              <CustomButton
-                title="Kaydet"
-                onPress={handleBottleEntry}
-                style={[
-                  styles.saveBottleButton,
-                  (!bottleAmount || !bottleTime) && styles.disabledButton,
-                ]}
-                disabled={!bottleAmount || !bottleTime}
-                textStyle={[Typography.styles.h6Medium, { color: "white" }]}
-              />
-            </View>
-          )}
-        </View>
+                {/* Amount Input */}
+                <View style={styles.inputSection}>
+                  <Text style={styles.inputLabel}>Beslenme Miktarı</Text>
+                  <TouchableOpacity
+                    style={styles.amountInput}
+                    onPress={() => {
+                      setTempHundreds(0);
+                      setTempTens(0);
+                      setTempOnes(0);
+                      setBottleAmountModalVisible(true);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.amountInputText,
+                        bottleAmount && styles.amountInputTextFilled,
+                      ]}
+                    >
+                      {bottleAmount ? `${bottleAmount} ml` : "Miktarı Girin"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
-        <View style={styles.historySection}>
-          <Text style={styles.historyTitle}>Beslenme Geçmişi</Text>
-          {todayRecords.length === 0 ? (
-            <View style={styles.emptyState}>
-              {activeTab === "emzirme" ? (
-                <BreastfeedingIconEmpty width={60} height={60} />
-              ) : (
-                <BreastfeedingIconEmpty width={60} height={60} />
-              )}
-              <Text style={styles.emptyStateText}>
-                Bugün bebeğinizin beslenmesini{"\n"}kaydetmediniz
-              </Text>
-            </View>
-          ) : (
-            renderHistory()
-          )}
-        </View>
-      </ScrollView>
+                {/* Date/Time Section */}
+                <View style={styles.inputSection}>
+                  <Text style={styles.inputLabel}>Beslenme Zamanı</Text>
+                  <View style={styles.selectorRow}>
+                    <SelectorButton
+                      icon={
+                        <CalendarIcon
+                          size={scale(20)}
+                          color={palette.gray300}
+                        />
+                      }
+                      placeholder="Tarih Seçin"
+                      value={formatDate(bottleDate)}
+                      onPress={openBottleDatePicker}
+                      style={styles.halfSelector}
+                    />
+                    <SelectorButton
+                      icon={
+                        <ClockIcon size={scale(20)} color={palette.gray300} />
+                      }
+                      placeholder="Saat Seçin"
+                      value={formatTimeDisplay(bottleTime)}
+                      onPress={openBottleTimePicker}
+                      style={styles.halfSelector}
+                    />
+                  </View>
+                </View>
 
-      <DateTimePicker
-        visible={isBottleTimeModalVisible}
-        title="Tarih ve Saat Seç"
-        onConfirm={() => {
-          const year = new Date().getFullYear();
-          const newDate = new Date(
-            year,
-            tempMonth,
-            tempDay,
-            tempHour,
-            tempMinute
-          );
-          setBottleTime(newDate);
-          setBottleTimeModalVisible(false);
-        }}
-        onCancel={() => setBottleTimeModalVisible(false)}
-      />
+                {/* Save Button */}
+                <TouchableOpacity
+                  disabled={!isBottleFormValid}
+                  onPress={handleBottleEntry}
+                  style={styles.saveBottleButtonWrapper}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={
+                      !isBottleFormValid
+                        ? ["#A3B2F5", "#A3C9F5"]
+                        : palette.gradients.gradient1
+                    }
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.saveBottleButtonGradient}
+                  >
+                    <View style={styles.manualButtonContent}>
+                      <ButtonPlus width={scale(24)} height={scale(24)} />
+                      <Text style={styles.manualButtonText}>Kaydet</Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
 
-      <AmountPicker
-        visible={isBottleAmountModalVisible}
-        onConfirm={() => {
-          const amount = tempHundreds * 100 + tempTens * 10 + tempOnes;
-          setBottleAmount(amount);
-          setBottleAmountModalVisible(false);
-        }}
-        onCancel={() => setBottleAmountModalVisible(false)}
-      />
+          {/* History Section */}
+          <View style={styles.historySection}>
+            <Text style={styles.historyTitle}>Beslenme Geçmişi</Text>
+            {todayRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                <BreastfeedingIconEmpty width={scale(60)} height={scale(60)} />
+                <Text style={styles.emptyStateText}>
+                  Bugün bebeğinizin beslenmesini{"\n"}kaydetmediniz
+                </Text>
+              </View>
+            ) : (
+              renderHistory()
+            )}
+          </View>
+        </ScrollView>
 
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="dark-content"
-        translucent
-      />
-    </View>
+        {/* Modals */}
+        <DatePickerModal
+          visible={isBottleDatePickerVisible}
+          onConfirm={handleConfirmBottleDate}
+          onCancel={() => setBottleDatePickerVisible(false)}
+        />
+
+        <TimePickerModal
+          visible={isBottleTimePickerVisible}
+          onConfirm={handleConfirmBottleTime}
+          onCancel={() => setBottleTimePickerVisible(false)}
+        />
+
+        <AmountPicker
+          visible={isBottleAmountModalVisible}
+          onConfirm={() => {
+            const amount = tempHundreds * 100 + tempTens * 10 + tempOnes;
+            setBottleAmount(amount);
+            setBottleAmountModalVisible(false);
+          }}
+          onCancel={() => setBottleAmountModalVisible(false)}
+        />
+
+        <DeleteConfirmationModal />
+
+        <StatusBar
+          backgroundColor="transparent"
+          barStyle="dark-content"
+          translucent
+        />
+      </View>
+    </GestureHandlerRootView>
   );
 };
 
@@ -898,50 +1114,58 @@ export default MyBabyNutritionTrackingBreastfeedingLoginScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    paddingBottom: verticalScale(24),
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
   },
   backButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-start",
   },
-  title: {
-    color: "#363F48",
+  headerTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
   notificationButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-end",
   },
+
+  // Tab Container
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: 10,
-    marginBottom: 24,
+    marginTop: verticalScale(10),
+    marginBottom: verticalScale(24),
   },
   tab: {
     flex: 1,
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
     alignItems: "center",
     position: "relative",
   },
   tabText: {
-    ...Typography.styles.h6SemiBold,
-    color: "#2B323A",
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
     textDecorationLine: "none",
+  },
+  activeTabText: {
+    color: palette.gray500,
   },
   tabIndicatorContainer: {
     position: "absolute",
@@ -966,39 +1190,43 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "#D7D9DA",
   },
+
+  // Content
   scrollView: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
     paddingTop: 0,
   },
+
+  // Emzirme Section
   topSection: {
     alignItems: "center",
-    marginTop: 16,
+    marginTop: verticalScale(16),
   },
   totalLabel: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
   },
   totalValue: {
-    ...Typography.styles.h1Medium,
-    color: "#363F48",
+    ...TextStyles.h1Medium,
+    color: palette.gray500,
   },
   timerSection: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 24,
-    marginBottom: 32,
+    gap: scale(24),
+    marginBottom: verticalScale(32),
   },
   breastButton: {
-    width: 130,
-    height: 130,
-    borderRadius: 200,
+    width: scale(130),
+    height: scale(130),
+    borderRadius: scale(200),
     backgroundColor: "#F0F3FF",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
+    borderWidth: scale(5),
     borderColor: "#CCD6FF",
   },
   activeBreastButton: {
@@ -1017,24 +1245,21 @@ const styles = StyleSheet.create({
     }),
   },
   breastLabel: {
-    ...Typography.styles.h5Semibold,
-    color: "#363F48",
-    marginBottom: 8,
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+    marginBottom: verticalScale(8),
   },
   activeBreastLabel: {
-    color: "#FFFFFF",
+    color: palette.white,
   },
   timerValue: {
-    ...Typography.styles.h4Regular,
-    color: "#363F48",
-  },
-  activeTimerValue: {
-    color: "#FFFFFF",
+    ...TextStyles.h4Regular,
+    color: palette.gray500,
   },
   manualButtonGradient: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 32,
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(24),
+    borderRadius: scale(32),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1042,58 +1267,91 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: scale(12),
   },
   manualButtonText: {
-    ...Typography.styles.h6Medium,
-    color: "#fff",
+    ...TextStyles.h6Medium,
+    color: palette.white,
   },
-  buttonGradient: {
-    borderRadius: 32,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  buttonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  buttonText: {
-    ...Typography.styles.h6Medium,
-    color: "white",
-  },
+
+  // Bottle Section
   bottleContent: {
     alignItems: "center",
-    gap: 24,
-    paddingTop: 24,
+    gap: verticalScale(24),
+    paddingTop: verticalScale(24),
   },
-  inputBorder: {
+  inputSection: {
+    width: "100%",
+  },
+  inputLabel: {
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginBottom: verticalScale(8),
+  },
+  amountInput: {
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF",
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(16),
+    backgroundColor: palette.white,
   },
-  inputSpacing: {
-    width: screenWidth - 32,
-    marginBottom: 0,
+  amountInputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
   },
-  saveBottleButton: {
-    width: screenWidth - 32,
-    marginTop: 8,
+  amountInputTextFilled: {
+    color: palette.gray500,
   },
-  disabledButton: {
-    opacity: 0.5,
+  selectorRow: {
+    flexDirection: "row",
+    gap: scale(12),
   },
-  historySection: {
-    marginHorizontal: moderateScale(-16),
-    marginTop: 38,
+  selectorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+    paddingVertical: verticalScale(14),
+    paddingHorizontal: scale(16),
+    borderWidth: 1,
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    backgroundColor: palette.white,
+  },
+  halfSelector: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    minHeight: screenHeight * 0.4,
+  },
+  selectorText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+    flex: 1,
+  },
+  selectorTextFilled: {
+    color: palette.gray500,
+  },
+  saveBottleButtonWrapper: {
+    alignSelf: "center",
+    marginTop: verticalScale(8),
+  },
+  saveBottleButtonGradient: {
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(24),
+    borderRadius: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // History Section
+  historySection: {
+    marginHorizontal: scale(-16),
+    marginTop: verticalScale(38),
+    flex: 1,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(16),
+    minHeight: verticalScale(300),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -1107,87 +1365,106 @@ const styles = StyleSheet.create({
     }),
   },
   historyTitle: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
-    marginLeft: 16,
-    marginBottom: 16,
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    marginLeft: scale(16),
+    marginBottom: verticalScale(16),
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
+    padding: scale(16),
   },
   historyItemContent: {
     flex: 1,
-    marginLeft: 16,
+    marginLeft: scale(16),
   },
   historyItemTitle: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-    marginBottom: 2,
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginBottom: verticalScale(2),
   },
   historyItemTime: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#5E656D",
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
   },
   historyItemDuration: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#868C91",
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
   },
+
+  // Delete Action
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    borderRadius: scale(12),
+    marginVertical: verticalScale(4),
+  },
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: verticalScale(4),
+  },
+
+  // Empty State
   emptyState: {
     alignItems: "center",
-    paddingVertical: 24,
+    paddingVertical: verticalScale(24),
   },
   emptyStateText: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-    marginTop: 16,
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginTop: verticalScale(16),
     textAlign: "center",
-    lineHeight: 24,
+    lineHeight: moderateScale(24),
   },
+
+  // Modal
   modal: {
     justifyContent: "flex-end",
     margin: 0,
   },
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: scale(20),
+  },
   modalContent: {
-    backgroundColor: "white",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === "ios" ? 34 : 16,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(8),
+    paddingBottom:
+      Platform.OS === "ios" ? verticalScale(34) : verticalScale(24),
   },
   modalHandle: {
-    width: 62,
-    height: 5,
-    backgroundColor: "#363F48",
-    borderRadius: 2.5,
+    width: scale(62),
+    height: verticalScale(5),
+    backgroundColor: palette.gray500,
+    borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: 16,
+    marginBottom: verticalScale(16),
   },
   modalTitle: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
     textAlign: "center",
-    marginBottom: 24,
+    marginBottom: verticalScale(24),
+    paddingBottom: verticalScale(8),
+    borderBottomWidth: 1,
+    borderBottomColor: palette.gray50 || "#F0F0F0",
   },
-  modalBody: {
-    alignItems: "center",
-  },
-  modalIcon: {
-    marginBottom: 32,
-  },
-  modalSaveButton: {
-    width: "100%",
-    marginTop: 24,
-  },
+
+  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: 40,
-    overflow: "hidden",
+    marginBottom: verticalScale(32),
   },
   pickerSelector: {
     position: "absolute",
@@ -1195,8 +1472,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: ITEM_HEIGHT,
-    backgroundColor: "#F3F4F6",
-    borderRadius: 8,
+    backgroundColor: palette.gray50 || "#F3F4F6",
+    borderRadius: scale(8),
     zIndex: 0,
   },
   pickersRow: {
@@ -1205,22 +1482,44 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-  dayMonthColumn: {
-    flex: 2,
+  timePickersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     height: "100%",
   },
-  timeColumn: {
-    flex: 1,
+  amountPickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     height: "100%",
+    gap: scale(4),
   },
-  amountPickerColumn: {
-    width: 50,
-    height: "100%",
-  },
+
+  // Picker Columns
   pickerColumn: {
     flex: 1,
     height: "100%",
   },
+  dayColumn: {
+    flex: 0.8,
+  },
+  monthColumn: {
+    flex: 1.2,
+  },
+  yearColumn: {
+    flex: 1,
+  },
+  timeColumn: {
+    flex: 1,
+    maxWidth: scale(80),
+  },
+  amountPickerColumn: {
+    width: scale(50),
+    height: "100%",
+  },
+
+  // Picker Item
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
@@ -1228,62 +1527,83 @@ const styles = StyleSheet.create({
   },
   pickerItemSelected: {},
   pickerText: {
-    ...Typography.styles.h7Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h7Medium,
+    color: palette.gray300,
   },
   pickerTextSelected: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
   },
   timeSeparator: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
-    marginHorizontal: 2,
-  },
-  dividerContainer: {
-    paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#F0F0F0",
-    width: "100%",
-    marginBottom: 26,
-  },
-  saveButton: {
-    marginBottom: 8,
-  },
-  amountPickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100%",
-    gap: 4,
-  },
-  pickerTextSelectedTime: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+    marginHorizontal: scale(8),
   },
   mlText: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
     textAlign: "center",
-    marginLeft: 8,
+    marginLeft: scale(8),
   },
-  // Developer Mode Styles
-  devContainer: {
-    paddingHorizontal: 16,
-    marginBottom: 16,
+
+  // Save Button
+  saveButton: {
+    marginTop: verticalScale(8),
   },
-  devClearButton: {
-    backgroundColor: "#ff6b6b",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
+  // Delete Modal
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(24),
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+    marginTop: verticalScale(16),
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: verticalScale(8),
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: verticalScale(24),
+    gap: scale(12),
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: palette.gray200 || "#E5E7EB",
+    borderRadius: scale(100),
+    paddingVertical: verticalScale(14),
     alignItems: "center",
   },
-  devClearButtonText: {
-    ...Typography.styles.h7Medium,
-    color: "#FFFFFF",
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h6Medium,
+    color: palette.blue500 || "#6781F5",
+  },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: verticalScale(14),
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
   },
 });

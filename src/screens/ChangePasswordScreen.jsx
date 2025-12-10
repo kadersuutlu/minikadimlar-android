@@ -1,45 +1,65 @@
+// screens/ChangePasswordScreen.js
 import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
-  Platform,
-  StatusBar,
-  TouchableOpacity,
   ScrollView,
+  TouchableOpacity,
+  StatusBar,
+  Platform,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import Notification from "../../assets/icons/Notification.svg";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+
+// Context
 import { useAuth } from "../context/AuthContext";
 
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Assets
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Notification from "../../assets/icons/Notification.svg";
 
 const ChangePasswordScreen = () => {
   const navigation = useNavigation();
   const { user, changePassword } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
+  // Form states
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const [buttonVariant, setButtonVariant] = useState("desible");
-  const [touched, setTouched] = useState({});
+  const [currentPasswordError, setCurrentPasswordError] = useState("");
 
+  // Update button variant based on form state
+  const getButtonVariant = () => {
+    if (currentPassword && newPassword && confirmPassword) {
+      return "variant5";
+    }
+    return "disabled";
+  };
+
+  // Handle submit
   const handleSubmit = async () => {
     setErrorMessage("");
+    setCurrentPasswordError("");
 
     if (
       !currentPassword.trim() ||
@@ -47,13 +67,11 @@ const ChangePasswordScreen = () => {
       !confirmPassword.trim()
     ) {
       setErrorMessage("Lütfen tüm alanları doldurun.");
-      setButtonVariant("desible");
       return;
     }
 
     if (newPassword !== confirmPassword) {
       setErrorMessage("Girdiğiniz şifreler eşleşmiyor.");
-      setButtonVariant("desible");
       return;
     }
 
@@ -67,55 +85,77 @@ const ChangePasswordScreen = () => {
         setErrorMessage("");
         navigation.goBack();
       } else {
-        setErrorMessage("Mevcut şifrenizi doğru girmediniz.");
-        setButtonVariant("desible");
+        setCurrentPasswordError("Mevcut şifrenizi doğru girmediniz.");
       }
     } catch (error) {
       console.error("Şifre değiştirme hatası:", error);
       setErrorMessage("Şifre değiştirme sırasında bir hata oluştu.");
-      setButtonVariant("desible");
     }
   };
 
-  const handleBackPress = () => navigation.goBack();
+  // Variant belirleme
+  const getCurrentPasswordVariant = () => {
+    if (currentPasswordError) return "error";
+    if (currentPassword.length > 0) return "filled";
+    return "empty";
+  };
 
-  const updateButtonVariant = () => {
-    if (currentPassword && newPassword && confirmPassword) {
-      setButtonVariant("variant5");
-    } else {
-      setButtonVariant("desible");
-    }
+  const getNewPasswordVariant = () => {
+    if (errorMessage && newPassword !== confirmPassword) return "error";
+    if (newPassword.length > 0) return "filled";
+    return "empty";
+  };
+
+  const getConfirmPasswordVariant = () => {
+    if (errorMessage && newPassword !== confirmPassword) return "error";
+    if (confirmPassword.length > 0) return "filled";
+    return "empty";
   };
 
   return (
     <View style={styles.container}>
+      <StatusBar
+        backgroundColor="transparent"
+        barStyle="dark-content"
+        translucent
+      />
+
+      {/* Header Gradient */}
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
+        colors={palette.gradients.gradient4}
+        style={[
+          styles.gradientContainer,
+          {
+            height:
+              moderateScale(150) + (Platform.OS === "ios" ? insets.top : 24),
+          },
+        ]}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
-        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
           <View style={styles.header}>
-            <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
-            </TouchableOpacity>
-            <View>
-              <Text style={[Typography.styles.h5Semibold, styles.title]}>
-                Şifremi Değiştir
-              </Text>
-            </View>
-            <View>
-              <Notification
-                width={32}
-                height={32}
-                style={styles.notificationfillIcon}
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft
+                width={scale(24)}
+                height={scale(24)}
+                style={styles.arrowIcon}
               />
-            </View>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Şifremi Değiştir</Text>
+            <Notification
+              width={scale(32)}
+              height={scale(32)}
+              style={styles.notificationIcon}
+            />
           </View>
         </SafeAreaView>
       </LinearGradient>
 
+      {/* Content */}
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
@@ -123,123 +163,86 @@ const ChangePasswordScreen = () => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.formContainer}>
+          {/* Current Password */}
           <View style={styles.inputContainer}>
-            <View>
-              <CustomInput
-                label="Mevcut Şifre"
-                labelStyle={[
-                  Typography.styles.labelMedium,
-                  { marginBottom: verticalScale(8) },
-                ]}
-                style={{ marginBottom: verticalScale(-8) }}
-                required
-                value={currentPassword}
-                onChangeText={(text) => {
-                  setCurrentPassword(text);
-                  updateButtonVariant();
-                }}
-                secureTextEntry
-                showPasswordToggle
-              />
-
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginTop: verticalScale(4),
-                }}
-              >
-                {touched.password && passwordError ? (
-                  <Text
-                    style={[
-                      Typography.styles.labelSmallRegular,
-                      {
-                        color: "#D03E3E",
-                        fontSize: moderateScale(12),
-                        lineHeight: moderateScale(18),
-                        flex: 1,
-                      },
-                    ]}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                  >
-                    {passwordError}
-                  </Text>
-                ) : (
-                  <View style={{ flex: 1 }} /> // boşluk bırak, link sağda kalır
-                )}
-
-                <TouchableOpacity
-                  onPress={() => navigation.navigate("ForgotPassword")}
-                  style={{ marginLeft: moderateScale(8), marginTop: 8 }}
-                >
-                  <Text
-                    style={{
-                      ...Typography.styles.labelSmallRegular,
-                      color: "#5E656D",
-                      textDecorationLine: "underline",
-                      fontSize: moderateScale(12),
-                      lineHeight: moderateScale(18),
-                    }}
-                  >
-                    Şifremi Unuttum
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
             <CustomInput
-              label="Yeni Şifre"
-              value={newPassword}
+              variant={getCurrentPasswordVariant()}
+              label="Mevcut Şifre"
+              placeholder="Mevcut şifrenizi girin"
+              value={currentPassword}
               onChangeText={(text) => {
-                setNewPassword(text);
-                updateButtonVariant();
+                setCurrentPassword(text);
+                setCurrentPasswordError("");
               }}
-              secureTextEntry
-              showPasswordToggle
-              errorMessage={
-                errorMessage ? "Girdiğiniz şifreler eşleşmiyor." : ""
-              }
-              containerStyle={{ marginBottom: verticalScale(4) }}
-              errorTextStyle={[
-                Typography.styles.labelSmallRegular,
-                { color: "#D03E3E" },
-              ]}
+              secureTextEntry={true}
+              helperText={currentPasswordError}
+              style={styles.inputSpacing}
             />
+
+            <View style={styles.passwordFooter}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                onPress={() => navigation.navigate("ForgotPassword")}
+                style={styles.forgotPasswordButton}
+              >
+                <Text style={styles.forgotPasswordText}>Şifremi Unuttum</Text>
+              </TouchableOpacity>
+            </View>
           </View>
+
+          {/* New Password */}
           <CustomInput
+            variant={getNewPasswordVariant()}
+            label="Yeni Şifre"
+            placeholder="Yeni şifrenizi girin"
+            value={newPassword}
+            onChangeText={(text) => {
+              setNewPassword(text);
+              setErrorMessage("");
+            }}
+            secureTextEntry={true}
+            helperText={
+              errorMessage && newPassword !== confirmPassword
+                ? "Girdiğiniz şifreler eşleşmiyor."
+                : ""
+            }
+            style={styles.inputSpacing}
+          />
+
+          {/* Confirm New Password */}
+          <CustomInput
+            variant={getConfirmPasswordVariant()}
             label="Yeni Şifre (Tekrar)"
+            placeholder="Yeni şifrenizi tekrar girin"
             value={confirmPassword}
             onChangeText={(text) => {
               setConfirmPassword(text);
-              updateButtonVariant();
+              setErrorMessage("");
             }}
-            secureTextEntry
-            showPasswordToggle
-            errorMessage={errorMessage ? "Girdiğiniz şifreler eşleşmiyor." : ""}
-            containerStyle={{ marginBottom: verticalScale(4) }}
-            errorTextStyle={[
-              Typography.styles.labelSmallRegular,
-              { color: "#D03E3E", marginTop: 8 },
-            ]}
+            secureTextEntry={true}
+            helperText={
+              errorMessage && newPassword !== confirmPassword
+                ? "Girdiğiniz şifreler eşleşmiyor."
+                : ""
+            }
           />
         </View>
       </ScrollView>
 
+      {/* Bottom Buttons */}
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
             title="Kaydet"
-            textStyle={[styles.buttonText, { color: "#FFFFFF" }]}
-            variant={buttonVariant}
+            textStyle={styles.saveButtonText}
+            variant={getButtonVariant()}
             onPress={handleSubmit}
             style={styles.submitButton}
           />
 
           <View style={styles.gradientBorderWrapper}>
             <LinearGradient
-              colors={["#6781F5", "#54A2FE"]}
+              colors={palette.gradients.gradient1}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.gradientBorder}
@@ -247,41 +250,32 @@ const ChangePasswordScreen = () => {
               <CustomButton
                 title="Vazgeç"
                 variant="off"
-                onPress={handleBackPress}
+                onPress={() => navigation.goBack()}
                 style={styles.gradientBorderButton}
-                textStyle={[styles.buttonText, { color: "#469bfcff" }]}
+                textStyle={styles.cancelButtonText}
               />
             </LinearGradient>
           </View>
         </View>
       </SafeAreaView>
-
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="dark-content"
-        translucent
-      />
     </View>
   );
 };
 
-export default ChangePasswordScreen;
-
-// --- STYLES DEĞİŞMEDİ ---
 const styles = StyleSheet.create({
+  // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    height: moderateScale(150) + (Platform.OS === "ios" ? 44 : 24),
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
-  safeArea: {
+  headerSafeArea: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
   },
   scrollContainer: {
     flex: 1,
@@ -290,47 +284,62 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: moderateScale(20),
   },
+
+  // ==================== Header Styles ====================
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: moderateScale(16),
+    marginHorizontal: scale(16),
     marginTop: moderateScale(-64),
   },
-  title: {
-    color: "#3A3A3A",
+  headerTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
   },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  arrowIcon: {
+    color: palette.gray500,
   },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  notificationIcon: {
+    color: palette.gray500,
   },
+
+  // ==================== Form Styles ====================
   formContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
     marginTop: moderateScale(56),
-    gap: 12,
+    gap: verticalScale(12),
   },
   inputContainer: {
     marginBottom: moderateScale(16),
   },
+  inputSpacing: {
+    marginBottom: verticalScale(4),
+  },
+
+  // ==================== Password Footer ====================
   passwordFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     marginTop: verticalScale(4),
-    gap: moderateScale(8),
   },
-  defaultInputBorder: {
-    borderColor: "#AFB2B6",
-    borderWidth: 0.5,
-    borderRadius: 8,
-    backgroundColor: "white",
+  forgotPasswordButton: {
+    marginLeft: scale(8),
   },
+  forgotPasswordText: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.gray400,
+    textDecorationLine: "underline",
+    fontSize: moderateScale(12),
+    lineHeight: moderateScale(18),
+  },
+
+  // ==================== Bottom Buttons ====================
   bottomContainer: {
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 16,
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingHorizontal: scale(16),
   },
   bottomButtonsContainer: {
     paddingVertical: moderateScale(16),
@@ -339,22 +348,29 @@ const styles = StyleSheet.create({
   submitButton: {
     width: "100%",
   },
-  buttonText: {
-    ...Typography.styles.h5Medium,
-    color: "white",
+  saveButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.white,
     textAlign: "center",
   },
   gradientBorderWrapper: {
     width: "100%",
   },
   gradientBorder: {
-    borderRadius: 24,
-    padding: 0.5,
+    borderRadius: scale(24),
+    padding: scale(0.5),
   },
   gradientBorderButton: {
-    backgroundColor: "white",
-    borderRadius: 23.5,
+    backgroundColor: palette.white,
+    borderRadius: scale(23.5),
     margin: 0,
     borderWidth: 0,
   },
+  cancelButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.blue500,
+    textAlign: "center",
+  },
 });
+
+export default ChangePasswordScreen;

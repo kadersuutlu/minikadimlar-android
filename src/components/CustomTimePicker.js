@@ -1,6 +1,13 @@
+// components/CustomTimePicker.js
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
 const ITEM_HEIGHT = 50;
 
@@ -54,14 +61,7 @@ const CustomTimePicker = ({ value, onChange }) => {
   };
 
   return (
-    <View
-      style={{
-        height: ITEM_HEIGHT * 3,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+    <View style={styles.container}>
       <TimeColumn
         ref={hourScrollRef}
         list={hours}
@@ -91,18 +91,11 @@ const TimeColumn = React.forwardRef(
       onScroll={onScroll}
       onMomentumScrollEnd={onMomentumScrollEnd}
       scrollEventThrottle={16}
-      contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-      style={{ width: 80 }}
+      contentContainerStyle={styles.scrollContent}
+      style={styles.columnScroll}
     >
       {list.map((item, i) => (
-        <View
-          key={i}
-          style={{
-            height: ITEM_HEIGHT,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
+        <View key={i} style={styles.item}>
           <Text style={item === selected ? styles.selectedText : styles.text}>
             {item.toString().padStart(2, "0")}
           </Text>
@@ -113,18 +106,35 @@ const TimeColumn = React.forwardRef(
 );
 
 const styles = StyleSheet.create({
+  container: {
+    height: ITEM_HEIGHT * 3,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  columnScroll: {
+    width: scale(80),
+  },
+  scrollContent: {
+    paddingVertical: ITEM_HEIGHT,
+  },
+  item: {
+    height: ITEM_HEIGHT,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   text: {
-    ...Typography.styles.h4Regular,
-    color: "#B2B2B2",
+    ...TextStyles.h4Regular,
+    color: palette.gray300,
   },
   selectedText: {
-    ...Typography.styles.h2Medium,
-    color: "#434343",
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
   },
   separator: {
-    ...Typography.styles.h2Medium,
-    color: "#434343",
-    marginHorizontal: 10,
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+    marginHorizontal: scale(10),
   },
 });
 

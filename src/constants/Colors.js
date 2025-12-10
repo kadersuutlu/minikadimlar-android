@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 // Base color paleti - Tasarımcıdan gelen değerler
-const palette = {
+export const palette = {
   // Primary Colors - Mavi tonları
   blue50: "#DFE9FF",
   blue100: "#BDD4FF",
@@ -43,8 +43,8 @@ const palette = {
   bej: "#E9E4E2",
   pink: "#ECDCEF",
   blue: "#D2DFF9",
-  purple: "CFD4FC",
-  green: "DFECE9",
+  purple: "#CFD4FC",
+  green: "#DFECE9",
   darkBej: "#D3C9C5",
   darkPink: "#D9B9DF",
   darkBlue: "#A5BFF3",
@@ -52,8 +52,8 @@ const palette = {
   darkGreen: "#BFD9D3",
   yellow: "#EEC093",
   //background colors
-  background50: "FAFAFA",
-  background100: "D7D9DA",
+  background50: "#FAFAFA",
+  background100: "#D7D9DA",
   // Gradients
   gradients: {
     gradient1: ["#6781F5", "#54A2FE"], // Gradient/1
@@ -62,6 +62,7 @@ const palette = {
     gradient3: ["#F7EDF5", "#E8F3FD", "#EAFBF3"],
     gradient2: ["#6481F6", "#EA7589"],
     gradientCard: ["#6B75C7", "#394396"],
+    onboarding: ["#FFFFFF", "#FCEDF0"], // ← Bunu ekle
   },
   // Status Colors
   red: "#D03E3E",
@@ -70,6 +71,12 @@ const palette = {
 export const Colors = {
   // Ana renkler
   primary: palette.blue500,
+  // Arka plan renkleri - AYRI NESNE OLARAK
+  background: {
+    primary: "#FFFFFF",
+    secondary: "#F5F5F5",
+    tertiary: "#FAFAFA",
+  },
   primaryLight: palette.blue300,
   primaryDark: palette.blue700,
 
@@ -89,10 +96,6 @@ export const Colors = {
     error: palette.red, // Hata metinleri
     success: palette.green, // Başarı metinleri
   },
-  // Arka plan renkleri
-  primary: "#FFFFFF", // Ana arka plan
-  secondary: "#F5F5F5", // İkincil arka plan (section'lar için)
-  tertiary: "#FAFAFA", // Üçüncül arka plan
 
   // Modal ve overlay
   overlay: "rgba(0, 0, 0, 0)",
@@ -103,3 +106,4 @@ export const Colors = {
   inputFocused: "#FFFFFF", // Focus durumunda da beyaz
   inputDisabled: "#FFFFFF", // Disabled beyaz
 };
+export default Colors;

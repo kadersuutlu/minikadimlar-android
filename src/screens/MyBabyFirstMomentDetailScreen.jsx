@@ -1,26 +1,34 @@
+// screens/MyBabyFirstMomentDetailScreen.js
+import React from "react";
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   Image,
+  useWindowDimensions,
 } from "react-native";
-import React from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import EditIcon from "../../assets/icons/Edit.svg";
-import { Typography } from "../constants/Typography";
-
-const { width: screenWidth } = Dimensions.get("window");
 
 const MyBabyFirstMomentDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
+  const { width, height } = useWindowDimensions();
   const { record } = route.params;
 
   const handleBackPress = () => navigation.goBack();
@@ -28,7 +36,7 @@ const MyBabyFirstMomentDetailScreen = () => {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -39,13 +47,11 @@ const MyBabyFirstMomentDetailScreen = () => {
               onPress={handleBackPress}
               style={styles.backButton}
             >
-              <ArrowLeft width={24} height={24} />
+              <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              İlklerin Takibi
-            </Text>
+            <Text style={styles.title}>İlklerin Takibi</Text>
             <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
+              <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -66,7 +72,7 @@ const MyBabyFirstMomentDetailScreen = () => {
             <Text style={styles.momentNotes}>{record.notes}</Text>
 
             <TouchableOpacity style={styles.editButton}>
-              <EditIcon width={24} height={24} />
+              <EditIcon width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
           </View>
         </View>
@@ -80,48 +86,55 @@ export default MyBabyFirstMomentDetailScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    paddingBottom: verticalScale(24),
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
   },
   backButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-start",
   },
   title: {
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
   notificationButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-end",
   },
+
+  // Content
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: verticalScale(40),
   },
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(24),
   },
+
+  // White Container
   whiteContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    padding: scale(16),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -131,27 +144,27 @@ const styles = StyleSheet.create({
   },
   mainImage: {
     width: "100%",
-    height: 250,
-    borderRadius: 12,
-    marginBottom: 24,
+    height: verticalScale(250),
+    borderRadius: scale(12),
+    marginBottom: verticalScale(24),
   },
   momentTitle: {
-    ...Typography.styles.courgetteRegular20,
-    color: "#363F48",
-    marginBottom: 12,
+    ...TextStyles.courgetteRegular20,
+    color: palette.gray500,
+    marginBottom: verticalScale(12),
   },
   momentNotes: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
-    marginBottom: 60, // Edit butonu için boşluk
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: verticalScale(60),
   },
   editButton: {
     position: "absolute",
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    bottom: scale(16),
+    right: scale(16),
+    width: scale(56),
+    height: scale(56),
+    borderRadius: scale(28),
     justifyContent: "center",
     alignItems: "center",
   },

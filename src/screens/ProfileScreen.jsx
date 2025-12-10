@@ -1,37 +1,42 @@
+// screens/ProfileScreen.js
 import React, { useState, useCallback } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   Platform,
   StatusBar,
   TouchableOpacity,
   ScrollView,
   Modal,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import ArrowRight from "../../assets/icons/ArrowRight.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import Notification from "../../assets/icons/Notification.svg";
-import Logout from "../../assets/icons/Logout.svg";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Components
 import CustomButton from "../components/CustomButton";
+
+// Context
 import { useAuth } from "../context/AuthContext";
 
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Icons
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import ArrowRight from "../../assets/icons/ArrowRight.svg";
+import Notification from "../../assets/icons/Notification.svg";
+import Logout from "../../assets/icons/Logout.svg";
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -60,32 +65,15 @@ const ProfileScreen = () => {
     setShowLogoutModal(false);
   }, []);
 
-  // Menü öğeleri için handler fonksiyonları
-  const handlePersonalInfo = () => {
-    navigation.navigate("PersonalInfo");
-  };
+  // Navigation handlers
+  const handlePersonalInfo = () => navigation.navigate("PersonalInfo");
+  const handleBabies = () => navigation.navigate("Babies");
+  const handleReadingList = () => navigation.navigate("ReadingList");
+  const handleChangePassword = () => navigation.navigate("ChangePassword");
+  const handleUserAgreement = () => navigation.navigate("UserAgreement");
+  const handlePrivacyPolicy = () => navigation.navigate("PrivacyPolicy");
 
-  const handleBabies = () => {
-    navigation.navigate("Babies");
-  };
-
-  const handleReadingList = () => {
-    navigation.navigate("ReadingList");
-  };
-
-  const handleChangePassword = () => {
-    navigation.navigate("ChangePassword");
-  };
-
-  const handleUserAgreement = () => {
-    navigation.navigate("UserAgreement");
-  };
-
-  const handlePrivacyPolicy = () => {
-    navigation.navigate("PrivacyPolicy");
-  };
-
-  // Menü öğesi komponenti
+  // Menu item component
   const MenuItem = ({ title, onPress, isLast = false }) => (
     <TouchableOpacity
       style={[styles.menuItem, isLast && styles.lastMenuItem]}
@@ -100,26 +88,27 @@ const ProfileScreen = () => {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+        style={[
+          styles.gradientContainer,
+          { height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24) },
+        ]}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
+              <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={[Typography.styles.h5Semibold, styles.title]}>
-                Profil
-              </Text>
+              <Text style={styles.title}>Profil</Text>
             </View>
             <View>
               <Notification
                 width={32}
                 height={32}
-                style={styles.notificationfillIcon}
+                style={styles.notificationIcon}
               />
             </View>
           </View>
@@ -135,9 +124,7 @@ const ProfileScreen = () => {
         <View style={styles.content}>
           {/* Profilim Section */}
           <View style={styles.profileContainer}>
-            <Text style={[Typography.styles.h6Medium, styles.profileTitle]}>
-              Profilim
-            </Text>
+            <Text style={styles.profileTitle}>Profilim</Text>
           </View>
 
           <View style={styles.menuContainer}>
@@ -152,9 +139,7 @@ const ProfileScreen = () => {
 
           {/* Hesabım Section */}
           <View style={styles.sectionContainer}>
-            <Text style={[Typography.styles.h6Medium, styles.sectionTitle]}>
-              Hesabım
-            </Text>
+            <Text style={styles.sectionTitle}>Hesabım</Text>
             <View style={styles.menuContainer}>
               <MenuItem
                 title="Şifremi Değiştir"
@@ -166,9 +151,7 @@ const ProfileScreen = () => {
                 onPress={handleLogoutPress}
                 activeOpacity={0.7}
               >
-                <Text style={[Typography.styles.h7Medium, styles.logoutText]}>
-                  Çıkış Yap
-                </Text>
+                <Text style={styles.logoutText}>Çıkış Yap</Text>
                 <Logout width={24} height={24} style={styles.logoutIcon} />
               </TouchableOpacity>
             </View>
@@ -200,13 +183,14 @@ const ProfileScreen = () => {
             activeOpacity={1}
             onPress={handleCancelLogout}
           />
-          <View style={styles.modalContent}>
-            <Text style={[Typography.styles.h6Medium, styles.modalTitle]}>
-              Çıkış Yapmak İstediğinize
-            </Text>
-            <Text style={[Typography.styles.h6Medium, styles.modalTitle]}>
-              Emin Misiniz?
-            </Text>
+          <View
+            style={[
+              styles.modalContent,
+              { paddingBottom: 24 + (Platform.OS === "ios" ? 34 : 24) },
+            ]}
+          >
+            <Text style={styles.modalTitle}>Çıkış Yapmak İstediğinize</Text>
+            <Text style={styles.modalTitle}>Emin Misiniz?</Text>
 
             <View style={styles.modalButtons}>
               <CustomButton
@@ -214,12 +198,12 @@ const ProfileScreen = () => {
                 variant="active"
                 onPress={handleConfirmLogout}
                 style={styles.modalButton}
-                textStyle={[styles.modalButtonText, { color: "white" }]}
+                textStyle={styles.modalButtonText}
               />
 
               <View style={styles.gradientBorderWrapper}>
                 <LinearGradient
-                  colors={["#6781F5", "#54A2FE"]}
+                  colors={palette.gradients.gradient1}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.gradientBorder}
@@ -229,7 +213,7 @@ const ProfileScreen = () => {
                     variant="off"
                     onPress={handleCancelLogout}
                     style={styles.gradientBorderButton}
-                    textStyle={[styles.modalButtonText, { color: "#469bfcff" }]}
+                    textStyle={styles.cancelButtonText}
                   />
                 </LinearGradient>
               </View>
@@ -254,21 +238,20 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24),
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
   },
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   scrollContainer: {
     flex: 1,
@@ -278,50 +261,56 @@ const styles = StyleSheet.create({
     paddingBottom: verticalScale(20),
   },
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(16),
   },
+
+  // Header
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: moderateScale(16),
+    marginHorizontal: scale(16),
     marginTop: moderateScale(-60),
   },
   title: {
-    color: "#3A3A3A",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
   },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  arrowLeftIcon: {
+    fill: palette.gray500,
   },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  notificationIcon: {
+    fill: palette.gray500,
   },
+
+  // Profile Section
   profileContainer: {
     marginTop: moderateScale(50),
     marginBottom: moderateScale(8),
   },
   profileTitle: {
-    color: "#464646",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
   },
   sectionContainer: {
     marginTop: moderateScale(16),
   },
   sectionTitle: {
-    color: "#464646",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
     marginBottom: moderateScale(8),
   },
+
+  // Menu
   menuContainer: {
-    backgroundColor: "white",
-    borderRadius: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(8),
+    paddingHorizontal: scale(16),
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
@@ -330,46 +319,52 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
     borderBottomWidth: 1,
-    borderBottomColor: "#EFEFEF",
+    borderBottomColor: palette.gray50 || "#EFEFEF",
   },
   lastMenuItem: {
     borderBottomWidth: 0,
   },
   menuText: {
-    ...Typography.styles.bodyLargeRegular,
-    color: "#2B323A",
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray600,
     flex: 1,
   },
   arrowRightIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+    fill: palette.gray500,
   },
+
+  // Logout
   logoutItem: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
   },
   logoutText: {
-    color: "#D03E3E",
+    ...TextStyles.h7Medium,
+    color: palette.red || "#D03E3E",
     flex: 1,
   },
   logoutIcon: {
-    fill: "#D03E3E",
+    fill: palette.red || "#D03E3E",
   },
+
+  // Footer Links
   subContent: {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 170,
+    marginTop: verticalScale(170),
     gap: moderateScale(12),
   },
   linkText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: Colors.neutral?.[500] || "#666",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
   },
-  // Modal Styles
+
+  // Modal
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -379,23 +374,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalContent: {
-    backgroundColor: "white",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
+    padding: scale(24),
     alignItems: "center",
-    paddingBottom: 24 + (Platform.OS === "ios" ? 34 : 24),
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: -2,
-    },
+    shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
     elevation: 5,
   },
   modalTitle: {
-    color: "#2B323A",
+    ...TextStyles.h6Medium,
+    color: palette.gray600,
     textAlign: "center",
     lineHeight: moderateScale(24),
   },
@@ -408,20 +400,26 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   modalButtonText: {
-    ...Typography.styles.h5Medium,
+    ...TextStyles.h5Medium,
+    color: palette.white,
     textAlign: "center",
   },
   gradientBorderWrapper: {
     width: "100%",
   },
   gradientBorder: {
-    borderRadius: 24,
+    borderRadius: scale(24),
     padding: 0.5,
   },
   gradientBorderButton: {
-    backgroundColor: "white",
-    borderRadius: 23.5,
+    backgroundColor: palette.white,
+    borderRadius: scale(23.5),
     margin: 0,
     borderWidth: 0,
+  },
+  cancelButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.blue500,
+    textAlign: "center",
   },
 });

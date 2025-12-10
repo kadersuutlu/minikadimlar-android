@@ -1,24 +1,30 @@
-// EventDetailModal.js
+// components/EventDetailModal.js
 import React from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Dimensions,
   ScrollView,
   Platform,
   KeyboardAvoidingView,
+  useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
 import { SafeAreaView } from "react-native-safe-area-context";
-import CustomButton from "./CustomButton";
-import { Typography } from "../constants/Typography";
 
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Components
+import CustomButton from "./CustomButton";
 
 const EventDetailModal = ({ visible, onClose, event }) => {
+  const { width, height } = useWindowDimensions();
+
   if (!event) return null;
 
   const isReminderOrAppointment =
@@ -76,11 +82,11 @@ const EventDetailModal = ({ visible, onClose, event }) => {
       style={styles.modal}
       statusBarTranslucent
     >
-      <View style={styles.modalContainer}>
+      <View style={[styles.modalContainer, { maxWidth: scale(335) }]}>
         <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.keyboardAvoidingView}
+            style={[styles.keyboardAvoidingView, { maxHeight: height * 0.5 }]}
           >
             <ScrollView
               style={styles.scrollView}
@@ -89,7 +95,7 @@ const EventDetailModal = ({ visible, onClose, event }) => {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.scrollContent}
             >
-              {/* Date Header - Yan Yana */}
+              {/* Date Header */}
               <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
 
               {isReminderOrAppointment && (
@@ -120,17 +126,11 @@ const EventDetailModal = ({ visible, onClose, event }) => {
             </ScrollView>
           </KeyboardAvoidingView>
 
-          {/* Edit Button - Gradient */}
+          {/* Edit Button */}
           <View style={styles.buttonContainer}>
             <CustomButton
               title="Düzenle"
-              textStyle={[
-                Typography.styles.h6Medium,
-                {
-                  color: "white",
-                  textAlign: "center",
-                },
-              ]}
+              textStyle={styles.buttonText}
               onPress={onClose}
               variant="active"
             />
@@ -149,72 +149,80 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(20),
   },
   modalContainer: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
     width: "100%",
-    maxWidth: scale(335),
   },
   safeArea: {
     paddingHorizontal: scale(20),
     paddingTop: verticalScale(24),
     paddingBottom: verticalScale(16),
   },
-  keyboardAvoidingView: {
-    maxHeight: height * 0.5,
-  },
+  keyboardAvoidingView: {},
   scrollView: {
     flexGrow: 0,
   },
   scrollContent: {
     paddingBottom: verticalScale(4),
   },
+
+  // Date Header
   dateHeader: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
-    lineHeight: 24,
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    lineHeight: moderateScale(24),
     marginBottom: verticalScale(16),
     textAlign: "left",
   },
+
+  // Event Container
   eventContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
   },
   colorBar: {
-    width: 4,
-    borderRadius: 2,
+    width: scale(4),
+    borderRadius: scale(2),
     alignSelf: "stretch",
-    marginRight: 12,
-    minHeight: 60,
+    marginRight: scale(12),
+    minHeight: verticalScale(60),
   },
   eventContent: {
     flex: 1,
     alignItems: "flex-start",
   },
   titleText: {
-    ...Typography.styles.bodyLargeMedium,
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#363F48",
+    ...TextStyles.bodyLargeMedium,
+    fontSize: moderateScale(16),
+    lineHeight: moderateScale(24),
+    color: palette.gray500,
     textAlign: "left",
     marginBottom: verticalScale(4),
   },
   timeText: {
-    ...Typography.styles.bodyMediumRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    fontSize: moderateScale(14),
+    lineHeight: moderateScale(20),
+    color: palette.gray400,
     textAlign: "left",
     marginBottom: verticalScale(8),
   },
   noteText: {
-    ...Typography.styles.bodyMediumRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    fontSize: moderateScale(14),
+    lineHeight: moderateScale(20),
+    color: palette.gray400,
     textAlign: "left",
   },
+
+  // Button
   buttonContainer: {
     marginTop: verticalScale(16),
+  },
+  buttonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
 });
 

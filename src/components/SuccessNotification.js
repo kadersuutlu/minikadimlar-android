@@ -7,7 +7,7 @@ import {
   Dimensions,
   TouchableOpacity,
 } from "react-native";
-import { Typography } from "../constants/Typography";
+
 
 import SuccessTick from "../../assets/icons/SuccessTick.svg";
 import SuccessStar1 from "../../assets/icons/SuccessStar1.svg";

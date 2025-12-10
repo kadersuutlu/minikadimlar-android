@@ -1,20 +1,26 @@
+// components/EventTypeModal.js
 import React from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Typography } from "../constants/Typography";
 
-const { width } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
 const EventTypeModal = ({ visible, onClose, onSelectType }) => {
+  const { width } = useWindowDimensions();
+
   const handleSelect = (type) => {
     onSelectType(type);
   };
@@ -39,7 +45,7 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
         StatusBar.setBackgroundColor("transparent", true);
       }}
     >
-      <View style={styles.modalContainer}>
+      <View style={[styles.modalContainer, { width: width - scale(32) }]}>
         <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
           {/* Randevu Ekle */}
           <TouchableOpacity
@@ -71,32 +77,31 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     margin: 0,
-    marginBottom: 40,
+    marginBottom: verticalScale(40),
   },
   modalContainer: {
-    width: width - 32, // Ekran genişliği - (16px * 2 = 32px margin)
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
     overflow: "hidden",
   },
   safeArea: {
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
   },
   optionButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(20),
     alignItems: "center",
   },
   optionText: {
-    ...Typography.styles.bodyLargeMedium,
-    fontSize: 18,
-    lineHeight: 28,
-    color: "#363F48",
+    ...TextStyles.bodyLargeMedium,
+    fontSize: moderateScale(18),
+    lineHeight: moderateScale(28),
+    color: palette.gray500,
   },
   divider: {
     height: 1,
-    backgroundColor: "#E5E7EB",
-    marginHorizontal: 20,
+    backgroundColor: palette.gray100 || "#E5E7EB",
+    marginHorizontal: scale(20),
   },
 });
 

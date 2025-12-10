@@ -1,9 +1,9 @@
-import React, { useState, useRef } from "react";
+// screens/MyBabyGrowthTrackingScreen.js
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   TouchableOpacity,
   ScrollView,
   TextInput,
@@ -13,9 +13,24 @@ import {
   StatusBar,
   Keyboard,
   Alert,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
+import Modal from "react-native-modal";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BabyHeight from "../../assets/icons/BabyHeight.svg";
@@ -28,19 +43,13 @@ import BabyGrowthHeight from "../../assets/icons/SavedGrowthHeight.svg";
 import BabyGrowthWeight from "../../assets/icons/SavedGrowthWeight.svg";
 import BabyGrowthHead from "../../assets/icons/SavedGrowthHead.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
-import { Typography } from "../constants/Typography";
-import { useNavigation } from "@react-navigation/native";
-import Modal from "react-native-modal";
-import { useAuth } from "../context/AuthContext";
-import { moderateScale } from "react-native-size-matters";
-
-const { width: screenWidth } = Dimensions.get("window");
 
 // Developer Mode
 const DEVELOPER_MODE = true;
 
 const MyBabyGrowthTrackingScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { addGrowthRecord, growthRecords, clearGrowthRecords } = useAuth();
 
   const [activeTab, setActiveTab] = useState("boy");
@@ -53,8 +62,8 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const valueInputRef = useRef(null);
 
-  // Klavye dinleyicileri
-  React.useEffect(() => {
+  // Keyboard listeners
+  useEffect(() => {
     const keyboardWillShow = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       () => setIsKeyboardVisible(true)
@@ -72,7 +81,6 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
-  // ✅ FIX: Tarih tekrarı düzeltildi ve farklı yıllar eklendi
   const mockDates = [
     { day: "22", month: "Ağustos", year: "2024" },
     { day: "23", month: "Eylül", year: "2025" },
@@ -104,28 +112,18 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const handleSave = async () => {
     if (!valueInput || !selectedDate) {
-      console.log("Missing input or date");
       return;
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
     if (isNaN(numericValue)) {
-      console.log("Invalid numeric value");
       return;
     }
-
-    console.log("Saving:", {
-      activeTab,
-      date: selectedDate,
-      value: numericValue,
-    });
 
     const result = await addGrowthRecord(activeTab, {
       date: selectedDate,
       value: numericValue,
     });
-
-    console.log("Save result:", result);
 
     setValueInput("");
     setSelectedDate("");
@@ -135,25 +133,13 @@ const MyBabyGrowthTrackingScreen = () => {
   const getRecords = () => {
     try {
       const records = growthRecords?.[activeTab];
-
       if (!records || !Array.isArray(records)) {
-        console.log("getRecords: No records or not an array");
         return [];
       }
-
-      const validRecords = records.filter((r) => {
-        const isValid = r && typeof r === "object" && r.value !== undefined;
-        if (!isValid) {
-          console.log("Invalid record found:", r);
-        }
-        return isValid;
-      });
-
-      console.log("Valid records:", JSON.stringify(validRecords, null, 2));
-
-      return validRecords;
+      return records.filter(
+        (r) => r && typeof r === "object" && r.value !== undefined
+      );
     } catch (error) {
-      console.error("Error in getRecords:", error);
       return [];
     }
   };
@@ -161,27 +147,21 @@ const MyBabyGrowthTrackingScreen = () => {
   const getLastValue = () => {
     try {
       const records = growthRecords?.[activeTab];
-
       if (!records || !Array.isArray(records) || records.length === 0) {
         return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
       }
-
       const last = records[0];
-
       if (
         last &&
         typeof last === "object" &&
         "value" in last &&
-        last.value !== undefined &&
-        last.value !== null
+        last.value !== undefined
       ) {
         const unit = activeTab === "kilo" ? "g" : "cm";
         return `${last.value} ${unit}`;
       }
-
       return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
     } catch (error) {
-      console.error("Error in getLastValue:", error);
       return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
     }
   };
@@ -192,10 +172,7 @@ const MyBabyGrowthTrackingScreen = () => {
       "Verileri Temizle",
       "Tüm büyüme takibi kayıtlarını silmek istediğinizden emin misiniz?",
       [
-        {
-          text: "İptal",
-          style: "cancel",
-        },
+        { text: "İptal", style: "cancel" },
         {
           text: "Sil",
           style: "destructive",
@@ -222,10 +199,7 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const renderRecordItem = ({ item, index }) => {
     try {
-      console.log(`Rendering item ${index}:`, JSON.stringify(item, null, 2));
-
       if (!item || typeof item !== "object") {
-        console.log("Invalid item:", item);
         return null;
       }
 
@@ -237,9 +211,15 @@ const MyBabyGrowthTrackingScreen = () => {
 
       return (
         <View style={styles.recordItem}>
-          {activeTab === "boy" && <BabyGrowthHeight width={40} height={40} />}
-          {activeTab === "kilo" && <BabyGrowthWeight width={40} height={40} />}
-          {activeTab === "bas" && <BabyGrowthHead width={40} height={40} />}
+          {activeTab === "boy" && (
+            <BabyGrowthHeight width={scale(40)} height={scale(40)} />
+          )}
+          {activeTab === "kilo" && (
+            <BabyGrowthWeight width={scale(40)} height={scale(40)} />
+          )}
+          {activeTab === "bas" && (
+            <BabyGrowthHead width={scale(40)} height={scale(40)} />
+          )}
 
           <View style={styles.recordInfo}>
             <Text style={styles.recordType}>
@@ -257,7 +237,6 @@ const MyBabyGrowthTrackingScreen = () => {
         </View>
       );
     } catch (error) {
-      console.error("Error in renderRecordItem:", error, item);
       return null;
     }
   };
@@ -273,7 +252,7 @@ const MyBabyGrowthTrackingScreen = () => {
       >
         {isActive ? (
           <LinearGradient
-            colors={["#6781F5", "#54A2FE"]}
+            colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
             style={styles.activeGradient}
           >
             <Text style={[styles.tabText, styles.activeTabText]}>{label}</Text>
@@ -349,7 +328,7 @@ const MyBabyGrowthTrackingScreen = () => {
 
         <TouchableOpacity style={styles.saveButton} onPress={handleDateSave}>
           <LinearGradient
-            colors={["#6781F5", "#54A2FE"]}
+            colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
             style={styles.saveButtonGradient}
           >
             <Text style={styles.saveButtonText}>Kaydet</Text>
@@ -366,7 +345,7 @@ const MyBabyGrowthTrackingScreen = () => {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -377,24 +356,23 @@ const MyBabyGrowthTrackingScreen = () => {
               onPress={handleBackPress}
               style={styles.backButton}
             >
-              <ArrowLeft width={24} height={24} />
+              <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleTitlePress}
               activeOpacity={1}
               style={{ flex: 1 }}
             >
-              <Text style={[Typography.styles.h5Semibold, styles.title]}>
-                Büyüme Takibi
-              </Text>
+              <Text style={styles.title}>Büyüme Takibi</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
+              <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
       </LinearGradient>
 
+      {/* Tab Container */}
       <View style={styles.tabContainer}>
         {renderTabButton("boy", "Boy")}
         {renderTabButton("kilo", "Kilo")}
@@ -411,6 +389,7 @@ const MyBabyGrowthTrackingScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
+            {/* Top Section */}
             <View style={styles.topSection}>
               <Text style={styles.totalLabel}>
                 {activeTab === "boy"
@@ -423,24 +402,25 @@ const MyBabyGrowthTrackingScreen = () => {
 
               {activeTab === "boy" &&
                 (hasRecords ? (
-                  <BabyHeight width={93} height={93} />
+                  <BabyHeight width={scale(93)} height={scale(93)} />
                 ) : (
-                  <BabyHeightEmpty width={93} height={93} />
+                  <BabyHeightEmpty width={scale(93)} height={scale(93)} />
                 ))}
               {activeTab === "kilo" &&
                 (hasRecords ? (
-                  <BabyWeight width={93} height={93} />
+                  <BabyWeight width={scale(93)} height={scale(93)} />
                 ) : (
-                  <BabyWeightEmpty width={93} height={93} />
+                  <BabyWeightEmpty width={scale(93)} height={scale(93)} />
                 ))}
               {activeTab === "bas" &&
                 (hasRecords ? (
-                  <BabyHead width={93} height={93} />
+                  <BabyHead width={scale(93)} height={scale(93)} />
                 ) : (
-                  <BabyHeadEmpty width={93} height={93} />
+                  <BabyHeadEmpty width={scale(93)} height={scale(93)} />
                 ))}
             </View>
 
+            {/* Date Input */}
             <TouchableOpacity
               style={styles.inputWrapper}
               onPress={handleDateModalOpen}
@@ -464,6 +444,7 @@ const MyBabyGrowthTrackingScreen = () => {
               </View>
             </TouchableOpacity>
 
+            {/* Value Input */}
             <TouchableOpacity
               style={styles.inputWrapper}
               onPress={() => valueInputRef.current?.focus()}
@@ -476,18 +457,9 @@ const MyBabyGrowthTrackingScreen = () => {
                   ? "Bebeğinizin Kilosu"
                   : "Bebeğinizin Baş Çevresi"}
               </Text>
-              {/* ✅ FIX: Klavye açıkken sadece birim (cm/g), kapalıyken açıklayıcı metin */}
               <TextInput
                 ref={valueInputRef}
-                style={[
-                  styles.inputField,
-                  styles.inputText,
-                  {
-                    fontFamily: Typography.styles.bodyMediumRegular.fontFamily,
-                    fontSize: Typography.styles.bodyMediumRegular.fontSize,
-                    lineHeight: Typography.styles.bodyMediumRegular.lineHeight,
-                  },
-                ]}
+                style={[styles.inputField, styles.inputText]}
                 value={valueInput}
                 onChangeText={setValueInput}
                 placeholder={
@@ -501,13 +473,14 @@ const MyBabyGrowthTrackingScreen = () => {
                     ? "Bebeğinizin Kilosunu Yazın"
                     : "Bebeğinizin Baş Ölçüsünü Yazın"
                 }
-                placeholderTextColor="#868C91"
+                placeholderTextColor={palette.gray300}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
                 onSubmitEditing={handleSave}
               />
             </TouchableOpacity>
 
+            {/* Add Button */}
             <TouchableOpacity
               style={styles.addButton}
               onPress={handleSave}
@@ -516,26 +489,22 @@ const MyBabyGrowthTrackingScreen = () => {
             >
               <LinearGradient
                 colors={
-                  isFormValid ? ["#6781F5", "#54A2FE"] : ["#A3B2F5", "#A3C9F5"]
+                  isFormValid
+                    ? palette.gradients.gradient1
+                    : ["#A3B2F5", "#A3C9F5"]
                 }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.manualButtonGradient}
               >
                 <View style={styles.manualButtonContent}>
-                  <ButtonPlus width={24} height={24} />
-                  <Text
-                    style={[
-                      styles.manualButtonText,
-                      !isFormValid && styles.manualButtonTextDisabled,
-                    ]}
-                  >
-                    Kaydet
-                  </Text>
+                  <ButtonPlus width={scale(24)} height={scale(24)} />
+                  <Text style={styles.manualButtonText}>Kaydet</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
 
+            {/* Records Section */}
             <View style={styles.recordsSection}>
               <View style={styles.recordsHeader}>
                 <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
@@ -548,40 +517,30 @@ const MyBabyGrowthTrackingScreen = () => {
                   </TouchableOpacity>
                 )}
               </View>
-              {(() => {
-                const records = getRecords();
-                console.log("Rendering records list, count:", records.length);
 
-                if (records.length === 0) {
-                  return (
-                    <View style={styles.emptyState}>
-                      {activeTab === "boy" && (
-                        <BabyHeightEmpty width={20} height={48} />
-                      )}
-                      {activeTab === "kilo" && (
-                        <BabyWeightEmpty width={72} height={48} />
-                      )}
-                      {activeTab === "bas" && (
-                        <BabyHeadEmpty width={62} height={48} />
-                      )}
-                      <Text style={styles.emptyStateText}>
-                        Henüz bebeğinizin boyunu kaydetmediniz
-                      </Text>
-                    </View>
-                  );
-                }
-
-                return (
-                  <FlatList
-                    data={records}
-                    renderItem={renderRecordItem}
-                    keyExtractor={(item, index) =>
-                      item?.id || `record-${index}`
-                    }
-                    scrollEnabled={false}
-                  />
-                );
-              })()}
+              {getRecords().length === 0 ? (
+                <View style={styles.emptyState}>
+                  {activeTab === "boy" && (
+                    <BabyHeightEmpty width={scale(20)} height={scale(48)} />
+                  )}
+                  {activeTab === "kilo" && (
+                    <BabyWeightEmpty width={scale(72)} height={scale(48)} />
+                  )}
+                  {activeTab === "bas" && (
+                    <BabyHeadEmpty width={scale(62)} height={scale(48)} />
+                  )}
+                  <Text style={styles.emptyStateText}>
+                    Henüz bebeğinizin boyunu kaydetmediniz
+                  </Text>
+                </View>
+              ) : (
+                <FlatList
+                  data={getRecords()}
+                  renderItem={renderRecordItem}
+                  keyExtractor={(item, index) => item?.id || `record-${index}`}
+                  scrollEnabled={false}
+                />
+              )}
             </View>
           </View>
         </ScrollView>
@@ -602,269 +561,322 @@ const MyBabyGrowthTrackingScreen = () => {
 export default MyBabyGrowthTrackingScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+  container: {
+    flex: 1,
+    backgroundColor: palette.white,
   },
+  gradientContainer: {
+    width: "100%",
+    paddingBottom: verticalScale(24),
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
+  },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(16),
   },
-  backButton: { width: 40 },
-  title: { color: "#363F48", flex: 1, textAlign: "center" },
-  notificationButton: { width: 40, alignItems: "flex-end" },
+  backButton: {
+    width: scale(40),
+  },
+  title: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+    flex: 1,
+    textAlign: "center",
+  },
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  // Tab Container
   tabContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
-    backgroundColor: "#fff",
-    borderRadius: 25,
-    marginHorizontal: 20,
-    padding: 4,
+    backgroundColor: palette.white,
+    borderRadius: scale(25),
+    marginHorizontal: scale(20),
+    padding: scale(4),
     borderWidth: 1,
-    borderColor: "#F2F2F2",
-    marginTop: 16,
+    borderColor: palette.gray50 || "#F2F2F2",
+    marginTop: verticalScale(16),
   },
   tabWrapper: {
     flex: 1,
-    borderRadius: 20,
+    borderRadius: scale(20),
     overflow: "hidden",
-    marginHorizontal: 2,
+    marginHorizontal: scale(2),
   },
   activeGradient: {
-    paddingVertical: 10,
-    borderRadius: 20,
+    paddingVertical: verticalScale(10),
+    borderRadius: scale(20),
     alignItems: "center",
   },
   inactiveTab: {
     backgroundColor: "transparent",
-    paddingVertical: 10,
-    borderRadius: 20,
+    paddingVertical: verticalScale(10),
+    borderRadius: scale(20),
     alignItems: "center",
   },
-  tabText: { fontWeight: "600", fontSize: 14 },
-  activeTabText: { ...Typography.styles.bodyMediumMedium, color: "#fff" },
-  inactiveTabText: { ...Typography.styles.bodyMediumMedium, color: "#464646" },
-  scrollView: { flex: 1 },
-  scrollViewContent: { paddingBottom: 40 },
-  content: { paddingHorizontal: 16, paddingTop: 30 },
-  topSection: { alignItems: "center", marginBottom: 32 },
+  tabText: {
+    fontWeight: "600",
+    fontSize: moderateScale(14),
+  },
+  activeTabText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
+  },
+  inactiveTabText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+  },
+
+  // Content
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    paddingBottom: verticalScale(40),
+  },
+  content: {
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(30),
+  },
+
+  // Top Section
+  topSection: {
+    alignItems: "center",
+    marginBottom: verticalScale(32),
+  },
   totalLabel: {
-    color: "#5E656D",
-    marginBottom: 8,
-    ...Typography.styles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: verticalScale(8),
+    ...TextStyles.bodyMediumRegular,
   },
   totalValue: {
-    ...Typography.styles.h3Medium,
-    color: "#363F48",
-    marginBottom: 16,
+    ...TextStyles.h3Medium,
+    color: palette.gray500,
+    marginBottom: verticalScale(16),
   },
+
+  // Input
+  inputWrapper: {
+    marginTop: verticalScale(8),
+  },
+  inputLabel: {
+    marginBottom: verticalScale(8),
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+  },
+  inputField: {
+    borderWidth: 1,
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(16),
+    backgroundColor: palette.white,
+  },
+  inputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+  },
+  placeholderText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+  },
+
+  // Add Button
   addButton: {
     alignSelf: "center",
-    marginTop: 32,
+    marginTop: verticalScale(32),
   },
   manualButtonGradient: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 100,
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(24),
+    borderRadius: scale(100),
     alignItems: "center",
     justifyContent: "center",
   },
   manualButtonContent: {
-    width: moderateScale(180),
+    width: scale(180),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: scale(12),
   },
   manualButtonText: {
-    ...Typography.styles.h5Medium,
-    color: "#fff",
+    ...TextStyles.h5Medium,
+    color: palette.white,
   },
-  manualButtonTextDisabled: {
-    color: "#fff",
+
+  // Records Section
+  recordsSection: {
+    marginTop: verticalScale(16),
   },
-  recordsSection: { marginTop: 16 },
   recordsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: verticalScale(16),
   },
   recordsTitle: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
   },
   clearButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
     backgroundColor: "#FF4444",
-    borderRadius: 8,
+    borderRadius: scale(8),
   },
   clearButtonText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
   },
+
+  // Record Item
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    backgroundColor: "#ffff",
-    borderRadius: 12,
-    marginBottom: 8,
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(16),
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
+    marginBottom: verticalScale(8),
     borderBottomWidth: 0.5,
-    borderBottomColor: "#868C91",
+    borderBottomColor: palette.gray300,
   },
-  recordInfo: { flex: 1, marginLeft: 12 },
+  recordInfo: {
+    flex: 1,
+    marginLeft: scale(12),
+  },
   recordType: {
-    ...Typography.styles.bodyMediumMedium,
-    color: "#363F48",
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
   },
   recordValue: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
   },
   recordDate: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
   },
+
+  // Empty State
   emptyState: {
     alignItems: "center",
-    paddingVertical: 16,
-    backgroundColor: "#ffff",
-    borderRadius: 12,
+    paddingVertical: verticalScale(16),
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
   },
   emptyStateText: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-    marginTop: 16,
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginTop: verticalScale(16),
     textAlign: "center",
-    fontSize: 14,
+    fontSize: moderateScale(14),
   },
+
+  // Modal
   modalOverlay: {
     justifyContent: "flex-end",
     margin: 0,
   },
   dateModalWrapper: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: palette.white,
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(12),
+    paddingBottom: verticalScale(32),
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
   },
   modalHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#E5E7EB",
-    borderRadius: 2,
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(2),
     alignSelf: "center",
-    marginBottom: 20,
+    marginBottom: verticalScale(20),
   },
   datePickerTitle: {
-    ...Typography.styles.h6Medium,
-    marginBottom: 24,
+    ...TextStyles.h6Medium,
+    marginBottom: verticalScale(24),
     textAlign: "center",
-    color: "#363F48",
+    color: palette.gray500,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: palette.gray50 || "#F0F0F0",
   },
   pickerContainer: {
-    marginBottom: 24,
+    marginBottom: verticalScale(24),
   },
-  // ✅ FIX: Tarih seçimi için padding ayarlandı - hizalama sorunu giderildi
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    gap: 40,
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(20),
+    gap: scale(40),
   },
   pickerRowSelected: {
-    backgroundColor: "#F0F0F0",
-    borderRadius: 12,
+    backgroundColor: palette.gray50 || "#F0F0F0",
+    borderRadius: scale(12),
     marginHorizontal: 0,
   },
   pickerDay: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 30,
+    minWidth: scale(30),
   },
   pickerMonth: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 80,
+    minWidth: scale(80),
   },
   pickerYear: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
     textAlign: "center",
-    minWidth: 50,
+    minWidth: scale(50),
   },
   pickerTextSelected: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
   },
   saveButton: {
-    width: moderateScale(343),
-    height: moderateScale(48),
-    marginTop: 8,
+    marginTop: verticalScale(8),
   },
   saveButtonGradient: {
-    paddingVertical: 12,
-    borderRadius: 100,
+    paddingVertical: verticalScale(12),
+    borderRadius: scale(100),
     alignItems: "center",
   },
   saveButtonText: {
-    ...Typography.styles.h6Medium,
-    color: "#fff",
+    ...TextStyles.h6Medium,
+    color: palette.white,
   },
-  inputWrapper: {
-    marginTop: 8,
-  },
-  inputLabel: {
-    marginBottom: 8,
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-  },
-  inputField: {
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    backgroundColor: "#fff",
-  },
-  inputText: {
-    color: "#868C91",
-    fontSize: 16,
-  },
-  placeholderText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#868C91",
-  },
+
+  // Developer Mode
   devModeBadge: {
     position: "absolute",
-    top: 100,
+    top: verticalScale(100),
     right: 0,
     backgroundColor: "#FF4444",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderTopLeftRadius: 8,
-    borderBottomLeftRadius: 8,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(4),
+    borderTopLeftRadius: scale(8),
+    borderBottomLeftRadius: scale(8),
   },
   devModeBadgeText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
-    fontSize: 10,
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    fontSize: moderateScale(10),
   },
 });

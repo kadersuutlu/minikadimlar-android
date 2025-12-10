@@ -34,7 +34,7 @@ export const CheckboxVariants = {
   checkedSolid: {
     backgroundColor: palette.blue500,
     checkColor: palette.white,
-    borderWidth: 0,
+    borderWidth: 1,
   },
   // Unchecked with gradient border
   uncheckedGradient: {
@@ -74,7 +74,7 @@ export const CustomCheckboxStyles = {
     marginRight: scale(16),
     marginTop: verticalScale(2), // Text ile hizalama için
   },
-
+  //labelStillerine bak tekrardan
   // Label stilleri
   label: {
     base: {

@@ -1,3 +1,4 @@
+// screens/CalendarScreen.js
 import React, {
   useRef,
   useCallback,
@@ -14,7 +15,7 @@ import {
   Easing,
   StatusBar as RNStatusBar,
   LogBox,
-  Dimensions,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -26,7 +27,26 @@ import {
 } from "react-native-calendars";
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
-const { width: screenWidth } = Dimensions.get("window");
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Modal imports
+import EventTypeModal from "../components/EventTypeModal";
+import AddEventModal from "../components/AddEventModal";
+import EventDetailModal from "../components/EventDetailModal";
+
+// Icons
+import Notification from "../../assets/icons/Notification.svg";
+import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
+
+const leftArrowIcon = require("../../assets/icons/ArrowLeft.svg");
+const rightArrowIcon = require("../../assets/icons/ArrowRight.svg");
+const chevronIcon = require("../../assets/icons/ArrowDown.svg");
 
 // VirtualizedList warning'lerini tamamen kapat
 LogBox.ignoreLogs(["VirtualizedLists should never be nested"]);
@@ -42,19 +62,6 @@ console.warn = (...args) => {
   }
   _warn(...args);
 };
-
-// Modal imports
-import EventTypeModal from "../components/EventTypeModal";
-import AddEventModal from "../components/AddEventModal";
-import EventDetailModal from "../components/EventDetailModal";
-
-// İkonları import edin
-import Notification from "../../assets/icons/Notification.svg";
-import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
-import { Typography } from "../constants/Typography";
-const leftArrowIcon = require("../../assets/icons/ArrowLeft.svg");
-const rightArrowIcon = require("../../assets/icons/ArrowRight.svg");
-const chevronIcon = require("../../assets/icons/ArrowDown.svg");
 
 // Türkçe dil ayarları
 LocaleConfig.locales["tr"] = {
@@ -138,13 +145,14 @@ const PERIOD_COLORS = {
 };
 
 const CalendarScreen = ({ navigation }) => {
+  const { width, height } = useWindowDimensions();
   const { getEventsByDate, addReminder, addAppointment } = useAuth();
   const calendarRef = useRef(null);
   const rotation = useRef(new Animated.Value(1));
-  const [selectedDate, setSelectedDate] = React.useState(
+  const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [calendarKey, setCalendarKey] = React.useState(0);
+  const [calendarKey, setCalendarKey] = useState(0);
 
   // Modal states
   const [showEventTypeModal, setShowEventTypeModal] = useState(false);
@@ -305,10 +313,10 @@ const CalendarScreen = ({ navigation }) => {
           };
         case "uyku":
           const hours = Math.floor((event.totalMinutes || 0) / 60);
-          const minutes = (event.totalMinutes || 0) % 60;
+          const minutesVal = (event.totalMinutes || 0) % 60;
           return {
             title: "Uyku Takibi",
-            subtitle: `Toplam ${hours} saat ${minutes} dakika uyudu`,
+            subtitle: `Toplam ${hours} saat ${minutesVal} dakika uyudu`,
             color: EVENT_COLORS.uyku,
           };
         case "saglik":
@@ -433,7 +441,6 @@ const CalendarScreen = ({ navigation }) => {
         return <Text style={styles.section}>{dateString}</Text>;
       }
 
-      // Tarih ve ay alt alta
       return (
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionDay}>{dayNum}</Text>
@@ -504,7 +511,7 @@ const CalendarScreen = ({ navigation }) => {
       />
 
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -528,7 +535,7 @@ const CalendarScreen = ({ navigation }) => {
         onDateChanged={(date) => setSelectedDate(date)}
         showTodayButton
         theme={{
-          todayButtonTextColor: "#5C6FFF",
+          todayButtonTextColor: palette.blue500,
         }}
       >
         <ExpandableCalendar
@@ -543,21 +550,21 @@ const CalendarScreen = ({ navigation }) => {
           initialPosition={ExpandableCalendar.positions.OPEN}
           closeOnDayPress={false}
           theme={{
-            backgroundColor: "#FFFFFF",
-            calendarBackground: "#FAFAFA",
+            backgroundColor: palette.white,
+            calendarBackground: palette.background50,
             selectedDayBackgroundColor: "#DFE9FF",
-            selectedDayTextColor: "#5E656D",
-            todayTextColor: "#5C6FFF",
-            arrowColor: "#5C6FFF",
-            monthTextColor: "#363F48",
+            selectedDayTextColor: palette.gray400,
+            todayTextColor: palette.blue500,
+            arrowColor: palette.blue500,
+            monthTextColor: palette.gray500,
             textDayFontWeight: "400",
             textMonthFontWeight: "bold",
             textDayHeaderFontWeight: "500",
             textDayFontSize: 14,
             textMonthFontSize: 18,
             textDayHeaderFontSize: 12,
-            dayTextColor: "#5E656D",
-            textDayHeaderColor: "#AFB2B6",
+            dayTextColor: palette.gray400,
+            textDayHeaderColor: palette.gray300,
             "stylesheet.calendar.header": {
               dayTextAtIndex5: {
                 color: "#E74C3C",
@@ -584,7 +591,7 @@ const CalendarScreen = ({ navigation }) => {
                 textAlign: "center",
                 fontSize: 12,
                 fontWeight: "500",
-                color: "#AFB2B6",
+                color: palette.gray300,
               },
             },
             "stylesheet.day.basic": {
@@ -598,21 +605,21 @@ const CalendarScreen = ({ navigation }) => {
                 marginTop: 4,
                 fontSize: 14,
                 fontWeight: "400",
-                color: "#5E656D",
+                color: palette.gray400,
               },
               selected: {
                 backgroundColor: "#DFE9FF",
                 borderRadius: 16,
               },
               selectedText: {
-                color: "#5E656D",
+                color: palette.gray400,
                 fontWeight: "400",
               },
               today: {
                 backgroundColor: "transparent",
               },
               todayText: {
-                color: "#5C6FFF",
+                color: palette.blue500,
                 fontWeight: "600",
               },
             },
@@ -676,93 +683,101 @@ export default CalendarScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    paddingBottom: verticalScale(24),
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
   safeAreaTop: {
     flex: 0,
   },
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
     position: "relative",
   },
   headerTitle: {
-    ...Typography.styles.h5Semibold,
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
   },
   notificationButton: {
-    padding: 8,
-    marginRight: -8,
+    padding: scale(8),
+    marginRight: scale(-8),
     position: "absolute",
-    right: 16,
+    right: scale(16),
   },
   headerIcon: {
-    tintColor: "#363F48",
+    tintColor: palette.gray500,
   },
+
+  // Calendar Header
   calendarHeader: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 12,
-    marginTop: 8,
+    paddingVertical: verticalScale(12),
+    marginTop: verticalScale(8),
   },
   calendarHeaderTitle: {
-    ...Typography.styles.h6Medium,
-    marginLeft: 16,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    marginLeft: scale(16),
+    color: palette.gray500,
   },
   chevron: {
-    width: 18,
-    height: 18,
-    tintColor: "#6781F5",
+    width: scale(18),
+    height: scale(18),
+    tintColor: palette.blue500,
   },
+
+  // Section Header
   section: {
     backgroundColor: "#f0f4f7",
     color: "#79838a",
-    paddingTop: 16,
-    paddingBottom: 8,
-    paddingHorizontal: 16,
-    fontSize: 20,
+    paddingTop: verticalScale(16),
+    paddingBottom: verticalScale(8),
+    paddingHorizontal: scale(16),
+    fontSize: moderateScale(20),
     fontWeight: "bold",
   },
   sectionContainer: {
-    backgroundColor: "#FAFAFA",
-    paddingTop: 16,
-    paddingBottom: 8,
-    paddingHorizontal: 16,
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingTop: verticalScale(16),
+    paddingBottom: verticalScale(8),
+    paddingHorizontal: scale(16),
     alignItems: "flex-start",
   },
   sectionDay: {
-    ...Typography.styles.h6Medium,
-    color: "#5E656D",
-    lineHeight: 24,
+    ...TextStyles.h6Medium,
+    color: palette.gray400,
+    lineHeight: moderateScale(24),
   },
   sectionMonth: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
-    lineHeight: 20,
-    marginTop: 2,
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    lineHeight: moderateScale(20),
+    marginTop: verticalScale(2),
   },
+
+  // Agenda Item
   agendaItem: {
     flexDirection: "row",
-    backgroundColor: "#ffffff",
-    borderRadius: 8,
-    marginHorizontal: 16,
-    marginVertical: 4,
-    padding: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(8),
+    marginHorizontal: scale(16),
+    marginVertical: verticalScale(4),
+    padding: scale(16),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -770,30 +785,32 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   colorBar: {
-    width: 4,
-    borderRadius: 2,
-    marginRight: 12,
+    width: scale(4),
+    borderRadius: scale(2),
+    marginRight: scale(12),
   },
   itemContent: {
     flex: 1,
   },
   itemTitle: {
-    ...Typography.styles.bodyMediumMedium,
-    color: "#363F48",
-    marginBottom: 4,
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+    marginBottom: verticalScale(4),
   },
   itemSubtitle: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#AFB2B6",
-    marginTop: 4,
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+    marginTop: verticalScale(4),
   },
+
+  // FAB
   fab: {
     position: "absolute",
-    right: 20,
-    bottom: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    right: scale(20),
+    bottom: verticalScale(24),
+    width: scale(56),
+    height: scale(56),
+    borderRadius: scale(28),
     justifyContent: "center",
     alignItems: "center",
     shadowOffset: { width: 0, height: 4 },

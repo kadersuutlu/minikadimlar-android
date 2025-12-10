@@ -1,3 +1,4 @@
+// screens/ReadingListSavedScreen.js
 import {
   StyleSheet,
   Text,
@@ -5,23 +6,30 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Dimensions,
   StatusBar as RNStatusBar,
+  useWindowDimensions,
 } from "react-native";
 import React, { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
-import { Typography } from "../constants/Typography";
-import { Colors } from "../constants/Colors";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Context
 import { useAuth } from "../context/AuthContext";
 
-// SVG Icons - Mevcut icon'larınızı kullanın
+// SVG Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
 
-// Resimler - Tüm resimler import edildi
+// Images
 import Story1 from "../../assets/icons/ForYourBabyContentImg1.png";
 import Story2 from "../../assets/icons/ForYourBabyContentImg2.png";
 import Story3 from "../../assets/icons/ForYourBabyContentImg3.png";
@@ -31,22 +39,17 @@ import Img3 from "../../assets/icons/ForYourContentImg3.png";
 import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
 
-// Empty State illüstrasyonları
+// Empty State illustrations
 import EmptyParentIllustration from "../../assets/illustrations/EmptyParent.png";
 import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
 
-// Responsive helpers
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
-
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
   const { toggleBookmark, getBookmarkedContentsByCategory } = useAuth();
   const [activeTab, setActiveTab] = useState("baby");
 
+  // Background colors for cards
   const backgroundColors = [
     "#EDE9E8",
     "#F2E7F4",
@@ -59,7 +62,7 @@ const ReadingListSavedScreen = () => {
     return backgroundColors[index % backgroundColors.length];
   };
 
-  // Resim import'larını dinamik kullanım için tanımla
+  // Image mapping
   const getImageSource = (imageName) => {
     const imageMap = {
       Story1: Story1,
@@ -84,7 +87,6 @@ const ReadingListSavedScreen = () => {
   };
 
   const getFilteredItems = () => {
-    // AuthContext'ten bookmark'lanmış içerikleri category'ye göre al
     return getBookmarkedContentsByCategory(activeTab);
   };
 
@@ -93,7 +95,7 @@ const ReadingListSavedScreen = () => {
       key={item.id}
       style={[
         styles.contentCard,
-        { backgroundColor: getBackgroundColor(index) }, // Dinamik renk eklendi
+        { backgroundColor: getBackgroundColor(index) },
       ]}
       activeOpacity={0.7}
     >
@@ -135,17 +137,17 @@ const ReadingListSavedScreen = () => {
         <View style={styles.emptyStateContent}>
           <Image source={illustration} style={styles.emptyIllustration} />
 
-          {/* İlk satır sola yaslı */}
+          {/* First line - left aligned */}
           <Text style={styles.emptyStateFirstLine}>
             {isParentTab
               ? "Henüz kendiniz için kaydettiğiniz"
               : "Henüz bebeğiniz için kaydettiğiniz"}
           </Text>
 
-          {/* İkinci satır ortalanmış */}
+          {/* Second line - centered */}
           <Text style={styles.emptyStateSecondLine}>bir içerik yok.</Text>
 
-          {/* Alt yazı ortalanmış */}
+          {/* Subtitle - centered */}
           <Text style={styles.emptyStateSubtitle}>
             İlginizi çekenleri ekleyerek başlayın.
           </Text>
@@ -161,21 +163,19 @@ const ReadingListSavedScreen = () => {
         backgroundColor="transparent"
         barStyle="dark-content"
       />
+
       {/* Header with LinearGradient */}
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
-        {/* Header */}
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.backButton}
-              onPress={() => {
-                navigation.goBack();
-              }}
+              onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
               <ArrowLeft width={24} height={24} style={styles.backIcon} />
@@ -214,7 +214,6 @@ const ReadingListSavedScreen = () => {
           >
             Bebeğim İçin
           </Text>
-          {/* Her zaman gri çizgi göster, aktif ise mavi */}
           <View style={styles.tabIndicatorContainer}>
             <View style={styles.inactiveTabIndicator} />
             {activeTab === "baby" && <View style={styles.activeTabIndicator} />}
@@ -236,7 +235,6 @@ const ReadingListSavedScreen = () => {
           >
             Kendim İçin
           </Text>
-          {/* Her zaman gri çizgi göster, aktif ise mavi */}
           <View style={styles.tabIndicatorContainer}>
             <View style={styles.inactiveTabIndicator} />
             {activeTab === "parent" && (
@@ -245,6 +243,7 @@ const ReadingListSavedScreen = () => {
           </View>
         </TouchableOpacity>
       </View>
+
       {/* Content */}
       <ScrollView
         style={styles.scrollContainer}
@@ -253,8 +252,8 @@ const ReadingListSavedScreen = () => {
       >
         {getFilteredItems().length > 0 ? (
           <View style={styles.contentList}>
-            {getFilteredItems().map(
-              (item, index) => renderContentCard(item, index) // index parametresi eklendi
+            {getFilteredItems().map((item, index) =>
+              renderContentCard(item, index)
             )}
           </View>
         ) : (
@@ -270,38 +269,33 @@ const ReadingListSavedScreen = () => {
 export default ReadingListSavedScreen;
 
 const styles = StyleSheet.create({
-  // LinearGradient Container
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
-
-  // SafeArea Styles
   safeAreaTop: {
     flex: 0,
   },
-
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
 
-  // Header Styles
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
   },
-
   headerTitle: {
-    ...Typography.styles.h5Semibold,
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     position: "absolute",
     left: 0,
     right: 0,
@@ -309,56 +303,46 @@ const styles = StyleSheet.create({
     zIndex: 1,
     pointerEvents: "none",
   },
-
-  headerIcons: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: "auto",
-    zIndex: 2,
-  },
-  headerIconButton: {
-    padding: 8,
-    marginRight: -8,
-  },
-
-  notificationButton: {
-    padding: 8,
-    marginRight: 0,
-  },
-
-  headerIcon: {
-    tintColor: "#363F48",
-  },
   backButton: {
-    marginLeft: 8,
+    marginLeft: scale(8),
     zIndex: 3,
     backgroundColor: "transparent",
   },
   backIcon: {
-    tintColor: "#363F48",
+    tintColor: palette.gray500,
   },
-  // Tab Navigation Styles
+  notificationButton: {
+    padding: scale(8),
+    marginRight: 0,
+  },
+  notificationIcon: {
+    tintColor: palette.gray500,
+  },
+
+  // Tab Navigation
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: 10,
-    marginBottom: 24,
+    marginTop: verticalScale(10),
+    marginBottom: verticalScale(24),
   },
-
   tab: {
     flex: 1,
-    paddingVertical: 16,
+    paddingVertical: verticalScale(16),
     alignItems: "center",
     position: "relative",
   },
-
   tabText: {
-    ...Typography.styles.h7SemiBold,
-    color: "#2B323A",
+    ...TextStyles.h7SemiBold,
+    color: palette.gray600,
     textDecorationLine: "none",
   },
-
-  // Tab indicator container to hold both gray and blue lines
+  activeTabText: {
+    color: palette.gray600,
+  },
+  inactiveTabText: {
+    color: palette.gray600,
+  },
   tabIndicatorContainer: {
     position: "absolute",
     bottom: 0,
@@ -366,67 +350,51 @@ const styles = StyleSheet.create({
     right: 0,
     height: 2,
   },
-
   activeTabIndicator: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: "#6781F5",
+    backgroundColor: palette.blue500,
   },
-
   inactiveTabIndicator: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: "#D7D9DA",
+    backgroundColor: palette.gray100,
   },
 
-  // Content Styles
+  // Content
   scrollContainer: {
     flex: 1,
   },
-
   scrollContent: {
     flexGrow: 1,
-    paddingTop: 16,
+    paddingTop: verticalScale(16),
   },
-
   contentList: {
-    paddingHorizontal: 16,
-    gap: 16,
+    paddingHorizontal: scale(16),
+    gap: verticalScale(16),
   },
-
   contentCard: {
     flexDirection: "row",
-    backgroundColor: "transparent", // Sabit #FFFFFF yerine transparent
-    borderRadius: 16,
+    backgroundColor: "transparent",
+    borderRadius: scale(16),
     overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 3,
   },
-
   contentImageContainer: {
     position: "relative",
-    width: 139,
-    height: 110,
-    backgroundColor: "transparent", // Şeffaf
-  },
-
-  contentInfo: {
-    flex: 1,
-    padding: 16,
-    paddingLeft: 8,
-    backgroundColor: "transparent", // Şeffaf
+    width: scale(139),
+    height: verticalScale(110),
+    backgroundColor: "transparent",
   },
   contentImage: {
     width: "100%",
@@ -434,76 +402,72 @@ const styles = StyleSheet.create({
     resizeMode: "cover",
     backgroundColor: "transparent",
   },
-
+  contentInfo: {
+    flex: 1,
+    padding: scale(16),
+    paddingLeft: scale(8),
+    backgroundColor: "transparent",
+  },
   contentHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
   },
-
   contentTextContainer: {
     flex: 1,
-    marginRight: 12,
+    marginRight: scale(12),
   },
-
   contentTitle: {
-    ...Typography.styles.h7SemiBold,
-    color: "#333333",
-    marginBottom: 8,
+    ...TextStyles.h7SemiBold,
+    color: palette.gray500,
+    marginBottom: verticalScale(8),
   },
-
   contentDescription: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#6B7280",
-    lineHeight: 20,
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    lineHeight: moderateScale(20),
   },
-
   bookmarkIcon: {
-    padding: 4,
-    marginTop: -4,
+    padding: scale(4),
+    marginTop: verticalScale(-4),
   },
 
-  // Empty State Styles
+  // Empty State
   emptyStateContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 32,
-    paddingVertical: 20,
-    marginTop: -160,
+    paddingHorizontal: scale(32),
+    paddingVertical: verticalScale(20),
+    marginTop: verticalScale(-160),
   },
-
   emptyStateContent: {
     width: "100%",
     alignItems: "center",
   },
-
   emptyIllustration: {
-    width: 280,
-    height: 200,
-    marginBottom: 62,
+    width: scale(280),
+    height: verticalScale(200),
+    marginBottom: verticalScale(62),
     resizeMode: "contain",
   },
-
   emptyStateFirstLine: {
-    ...Typography.styles.h6SemiBold,
-    color: "#333333",
-    textAlign: "left", // sola yaslı
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    textAlign: "left",
     alignSelf: "flex-start",
-    paddingLeft: 28, // soldan boşluk
+    paddingLeft: scale(28),
   },
-
   emptyStateSecondLine: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
-    textAlign: "center", // ortalanmış
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    textAlign: "center",
     width: "100%",
-    marginBottom: 6,
+    marginBottom: verticalScale(6),
   },
-
   emptyStateSubtitle: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#363F48",
-    textAlign: "center", // ortalanmış
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+    textAlign: "center",
   },
 });
