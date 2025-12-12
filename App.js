@@ -57,7 +57,7 @@ function BabyStack() {
         component={BabySleepTrackingStartSleepScreen}
       />
       {/* ✅ AddYourFirstBabyScreen modal olarak tanımlandı */}
-      <Stack.Screen
+      {/* <Stack.Screen
         name="AddYourFirstBaby"
         component={AddYourFirstBabyScreen}
         options={{
@@ -65,7 +65,7 @@ function BabyStack() {
           headerShown: false,
           gestureEnabled: true,
         }}
-      />
+      /> */}
     </Stack.Navigator>
   );
 }
@@ -181,7 +181,7 @@ export default function App() {
         <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Main"
+            initialRouteName="Onboarding"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,
@@ -205,9 +205,29 @@ export default function App() {
               name="CreateNewPasswordScreen"
               component={CreateNewPasswordScreen}
             />
-
+            {/* AddYourFirstBaby - Normal screen olarak (Login sonrası için) */}
+            <Stack.Screen
+              name="AddYourFirstBaby"
+              component={AddYourFirstBabyScreen}
+              options={{
+                presentation: "card", // Normal navigasyon için
+                headerShown: false,
+                gestureEnabled: true,
+              }}
+            />
             {/* Main Tab Navigator */}
             <Stack.Screen name="Main" component={TabNavigator} />
+
+            {/* AddYourFirstBaby - Modal olarak (Tab'lardan erişim için) */}
+            <Stack.Screen
+              name="AddYourFirstBabyModal"
+              component={AddYourFirstBabyScreen}
+              options={{
+                presentation: "modal",
+                headerShown: false,
+                gestureEnabled: true,
+              }}
+            />
 
             {/* Modal/Full Screen Pages (TabBar olmadan) */}
             <Stack.Screen

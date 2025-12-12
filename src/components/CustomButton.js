@@ -3,26 +3,21 @@ import React from "react";
 import { TouchableOpacity, Text, View, ActivityIndicator } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import Svg, {
-  Rect,
-  Defs,
-  LinearGradient as SvgLinearGradient,
-  Stop,
-} from "react-native-svg";
 import {
   ButtonBaseStyles,
   ButtonVariants,
   ButtonHelpers,
   ButtonSizes,
+  ButtonDimensions,
 } from "../constants/CustomButtonStyles";
 
 const CustomButton = ({
   title,
   onPress,
-  variant = "active", // active, disabled, variant5, off, variant4
+  variant = "active",
   disabled = false,
   loading = false,
-  size = "medium", // small, medium, large
+  size = "medium",
   leftIcon,
   rightIcon,
   fullWidth = false,
@@ -101,38 +96,45 @@ const CustomButton = ({
 
   // Gradient border için wrapper (variant4)
   if (variant === "variant4" && variantStyle.borderGradientColors) {
+    const borderWidth = variantStyle.borderWidth;
+
     return (
       <TouchableOpacity
         onPress={onPress}
         disabled={disabled || loading}
         activeOpacity={0.7}
-        style={{ width: fullWidth ? "100%" : sizeStyle.width }}
+        style={[
+          {
+            width: fullWidth ? "100%" : sizeStyle.width,
+            marginBottom: ButtonDimensions.marginBottom,
+          },
+          style,
+        ]}
         {...props}
       >
-        <View style={{ position: "relative" }}>
-          {/* Gradient border background */}
-          <LinearGradient
-            colors={variantStyle.borderGradientColors}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[containerStyle, { position: "absolute" }]}
-          />
-
-          {/* White inner content */}
+        <LinearGradient
+          colors={variantStyle.borderGradientColors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{
+            borderRadius: sizeStyle.borderRadius,
+            padding: borderWidth,
+          }}
+        >
           <View
-            style={[
-              containerStyle,
-              {
-                backgroundColor: variantStyle.backgroundColor,
-                margin: variantStyle.borderWidth,
-                width: sizeStyle.width - variantStyle.borderWidth * 2,
-                height: sizeStyle.height - variantStyle.borderWidth * 2,
-              },
-            ]}
+            style={{
+              backgroundColor: variantStyle.backgroundColor,
+              borderRadius: sizeStyle.borderRadius - borderWidth,
+              height: sizeStyle.height - borderWidth * 2,
+              justifyContent: "center",
+              alignItems: "center",
+              flexDirection: "row",
+              gap: ButtonBaseStyles.container.gap,
+            }}
           >
             <ButtonContent />
           </View>
-        </View>
+        </LinearGradient>
       </TouchableOpacity>
     );
   }
@@ -147,6 +149,7 @@ const CustomButton = ({
             backgroundColor: variantStyle.backgroundColor,
             borderWidth: variantStyle.borderWidth,
             borderColor: variantStyle.borderColor,
+            marginBottom: ButtonDimensions.marginBottom,
           },
         ]}
         onPress={onPress}
@@ -165,7 +168,10 @@ const CustomButton = ({
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.7}
-      style={{ width: fullWidth ? "100%" : sizeStyle.width }}
+      style={{
+        width: fullWidth ? "100%" : sizeStyle.width,
+        marginBottom: ButtonDimensions.marginBottom,
+      }}
       {...props}
     >
       <LinearGradient

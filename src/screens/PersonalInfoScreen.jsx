@@ -166,16 +166,16 @@ const PersonalInfoScreen = () => {
       >
         <View style={styles.formContainer}>
           <CustomInput
-            variant={getNameVariant()}
-            label="Ad Soyad"
+            variant="clicked"
+            label="Ad Soyad*"
             value={name}
             onChangeText={(t) => handleChange("name", t)}
             style={styles.inputSpacing}
           />
 
           <CustomInput
-            variant={getEmailVariant()}
-            label="E-Mail"
+            variant="clicked"
+            label="E-Mail*"
             value={email}
             onChangeText={(t) => handleChange("email", t)}
             keyboardType="email-address"
@@ -188,7 +188,7 @@ const PersonalInfoScreen = () => {
           />
 
           <CustomInput
-            variant={getPhoneVariant()}
+            variant="clicked"
             label="Telefon Numarası"
             value={number}
             onChangeText={handlePhoneChange}
@@ -201,7 +201,7 @@ const PersonalInfoScreen = () => {
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
             title="Kaydet"
-            variant="variant5"
+            variant="active"
             onPress={handleSubmit}
             style={styles.submitButton}
             textStyle={styles.buttonText}
@@ -265,7 +265,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: scale(16),
     marginTop: moderateScale(-60),
   },
   title: {
@@ -301,7 +300,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   buttonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },
@@ -317,9 +316,10 @@ const styles = StyleSheet.create({
     borderRadius: scale(23.5),
     margin: 0,
     borderWidth: 0,
+    borderColor: palette.gradients.gradient1,
   },
   cancelButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.blue500,
     textAlign: "center",
   },

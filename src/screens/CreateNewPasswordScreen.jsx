@@ -175,8 +175,8 @@ const CreateNewPasswordScreen = () => {
               {/* Form */}
               <View style={styles.formContainer}>
                 <CustomInput
-                  variant={getPasswordVariant()}
-                  label="Şifreniz"
+                  variant="filled"
+                  label="Şifreniz*"
                   placeholder="Yeni Şifrenizi Girin"
                   value={password}
                   onChangeText={handlePasswordChange}
@@ -185,8 +185,8 @@ const CreateNewPasswordScreen = () => {
                 />
 
                 <CustomInput
-                  variant={getConfirmPasswordVariant()}
-                  label="Şifrenizin Tekrarı"
+                  variant="filled"
+                  label="Şifrenizin Tekrarı*"
                   placeholder="Lütfen Şifrenizi Tekrar Girin"
                   value={confirmPassword}
                   onChangeText={handleConfirmPasswordChange}
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
 
   // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: scale(24),
+    paddingHorizontal: scale(0),
     paddingTop: verticalScale(8),
     paddingBottom: verticalScale(16),
     flexDirection: "row",
@@ -262,8 +262,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "flex-start",
     justifyContent: "center",
-    paddingLeft: scale(16),
-    marginTop: verticalScale(-30),
+    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================
@@ -277,13 +276,11 @@ const styles = StyleSheet.create({
   title: {
     ...TextStyles.h5Medium,
     marginBottom: verticalScale(8),
-    color: palette.gray900,
+    color: palette.gray500,
   },
   subtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
-    paddingRight: scale(20),
-    lineHeight: moderateScale(20),
   },
 
   // ==================== Form Styles ====================
@@ -300,7 +297,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   submitButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },

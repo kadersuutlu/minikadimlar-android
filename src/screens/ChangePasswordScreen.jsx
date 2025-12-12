@@ -51,7 +51,7 @@ const ChangePasswordScreen = () => {
   // Update button variant based on form state
   const getButtonVariant = () => {
     if (currentPassword && newPassword && confirmPassword) {
-      return "variant5";
+      return "active";
     }
     return "disabled";
   };
@@ -96,20 +96,20 @@ const ChangePasswordScreen = () => {
   // Variant belirleme
   const getCurrentPasswordVariant = () => {
     if (currentPasswordError) return "error";
-    if (currentPassword.length > 0) return "filled";
-    return "empty";
+    if (currentPassword.length > 0) return "clicked";
+    return "clicked";
   };
 
   const getNewPasswordVariant = () => {
     if (errorMessage && newPassword !== confirmPassword) return "error";
-    if (newPassword.length > 0) return "filled";
-    return "empty";
+    if (newPassword.length > 0) return "clicked";
+    return "clicked";
   };
 
   const getConfirmPasswordVariant = () => {
     if (errorMessage && newPassword !== confirmPassword) return "error";
-    if (confirmPassword.length > 0) return "filled";
-    return "empty";
+    if (confirmPassword.length > 0) return "clicked";
+    return "clicked";
   };
 
   return (
@@ -327,13 +327,12 @@ const styles = StyleSheet.create({
   },
   forgotPasswordButton: {
     marginLeft: scale(8),
+    marginBottom: verticalScale(-16),
   },
   forgotPasswordText: {
     ...TextStyles.labelSmallRegular,
     color: palette.gray400,
     textDecorationLine: "underline",
-    fontSize: moderateScale(12),
-    lineHeight: moderateScale(18),
   },
 
   // ==================== Bottom Buttons ====================
@@ -349,7 +348,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   saveButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },
@@ -367,7 +366,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   cancelButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.blue500,
     textAlign: "center",
   },

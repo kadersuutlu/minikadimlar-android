@@ -18,6 +18,11 @@ import MaskedView from "@react-native-masked-view/masked-view";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  ButtonVariants,
+  ButtonBaseStyles,
+  ButtonDimensions,
+} from "../constants/CustomButtonStyles";
 
 // Utils
 import {
@@ -126,42 +131,19 @@ const SignUpSignInScreen = ({ navigation }) => {
                 title="Kayıt Ol"
                 variant="active"
                 onPress={handleSignUp}
+                fullWidth={true}
                 style={styles.signUpButton}
                 textStyle={styles.buttonText}
                 activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
               />
 
               {/* Giriş Yap Button - Gradient Border */}
-              <View style={styles.gradientBorderContainer}>
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.gradientBorder}
-                >
-                  <TouchableOpacity
-                    style={styles.innerButton}
-                    onPress={handleSignIn}
-                    activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
-                  >
-                    <MaskedView
-                      style={styles.maskedViewButton}
-                      maskElement={
-                        <Text style={styles.innerButtonTextMask}>
-                          Giriş Yap
-                        </Text>
-                      }
-                    >
-                      <LinearGradient
-                        colors={palette.gradients.gradient1}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={styles.maskedGradient}
-                      />
-                    </MaskedView>
-                  </TouchableOpacity>
-                </LinearGradient>
-              </View>
+              <CustomButton
+                title="Giriş Yap"
+                variant="variant4"
+                onPress={handleSignIn}
+                fullWidth={true}
+              />
             </View>
           </View>
         </SafeAreaView>
@@ -190,7 +172,7 @@ const styles = StyleSheet.create({
   },
   starLeftContainer: {
     position: "absolute",
-    bottom: verticalScale(200),
+    bottom: verticalScale(230),
     left: scale(30),
   },
   starRightContainer: {
@@ -213,6 +195,7 @@ const styles = StyleSheet.create({
 
   // ==================== Text Styles ====================
   textContainer: {
+    paddingBottom: verticalScale(60),
     alignItems: "center",
   },
   maskedViewContainer: {
@@ -245,45 +228,11 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   signUpButton: {
-    width: "100%",
     marginBottom: verticalScale(16),
   },
   buttonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
-  },
-
-  // Gradient Border Button
-  gradientBorderContainer: {
-    width: "100%",
-  },
-  gradientBorder: {
-    borderRadius: scale(24),
-    padding: scale(1.5),
-  },
-  innerButton: {
-    backgroundColor: palette.white,
-    borderRadius: scale(22),
-    height: verticalScale(46),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  maskedViewButton: {
-    flex: 1,
-    width: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  innerButtonTextMask: {
-    ...TextStyles.h5Medium,
-    color: palette.black,
-    textAlign: "center",
-    backgroundColor: "transparent",
-  },
-  maskedGradient: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
   },
 });
 

@@ -18,6 +18,11 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  ButtonVariants,
+  ButtonBaseStyles,
+  ButtonDimensions,
+} from "../constants/CustomButtonStyles";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -114,13 +119,13 @@ const ProfileScreen = () => {
           </View>
         </SafeAreaView>
       </LinearGradient>
-
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Main Content */}
         <View style={styles.content}>
           {/* Profilim Section */}
           <View style={styles.profileContainer}>
@@ -156,16 +161,16 @@ const ProfileScreen = () => {
               </TouchableOpacity>
             </View>
           </View>
+        </View>
 
-          {/* Footer Links */}
-          <View style={styles.subContent}>
-            <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
-              <Text style={styles.linkText}>Kullanıcı Sözleşmesi</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
-              <Text style={styles.linkText}>Gizlilik Sözleşmesi</Text>
-            </TouchableOpacity>
-          </View>
+        {/* Footer Links - content dışına taşındı */}
+        <View style={styles.subContent}>
+          <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
+            <Text style={styles.linkText}>Kullanıcı Sözleşmesi</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
+            <Text style={styles.linkText}>Gizlilik Sözleşmesi</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
 
@@ -259,6 +264,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingBottom: verticalScale(20),
+    justifyContent: "space-between",
   },
   content: {
     paddingHorizontal: scale(16),
@@ -271,7 +277,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: scale(16),
     marginTop: moderateScale(-60),
   },
   title: {
@@ -299,7 +304,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...TextStyles.h6Medium,
-    color: palette.gray500,
+    color: palette.gray600,
     marginBottom: moderateScale(8),
   },
 
@@ -307,7 +312,6 @@ const styles = StyleSheet.create({
   menuContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(12),
-    paddingVertical: verticalScale(8),
     paddingHorizontal: scale(16),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -356,7 +360,8 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(170),
+    marginTop: verticalScale(32), // ← 145'ten 32'ye düşür
+    paddingBottom: verticalScale(16),
     gap: moderateScale(12),
   },
   linkText: {
@@ -368,7 +373,7 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.56)",
   },
   modalBackground: {
     flex: 1,
@@ -377,7 +382,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
-    padding: scale(24),
+    padding: scale(16),
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -2 },
@@ -386,21 +391,18 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   modalTitle: {
-    ...TextStyles.h6Medium,
-    color: palette.gray600,
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
     textAlign: "center",
-    lineHeight: moderateScale(24),
   },
   modalButtons: {
     width: "100%",
     marginTop: moderateScale(24),
-    gap: moderateScale(12),
+    gap: moderateScale(16),
   },
-  modalButton: {
-    width: "100%",
-  },
+
   modalButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },
@@ -410,15 +412,16 @@ const styles = StyleSheet.create({
   gradientBorder: {
     borderRadius: scale(24),
     padding: 0.5,
+    borderColor: palette.gradients.gradient1,
   },
   gradientBorderButton: {
     backgroundColor: palette.white,
-    borderRadius: scale(23.5),
+    borderRadius: scale(24),
     margin: 0,
-    borderWidth: 0,
+    borderWidth: 0.5,
   },
   cancelButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.blue500,
     textAlign: "center",
   },

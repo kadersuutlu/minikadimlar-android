@@ -1,50 +1,46 @@
 // components/CustomRadioButton.js
 import React from "react";
-import { TouchableOpacity, Text, View } from "react-native";
+import { TouchableOpacity, Text, View, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import ChevronDown from "../../assets/icons/ArrowDown.svg";
-import ChevronUp from "../../assets/icons/ArrowUp.svg";
-import {
-  RadioButtonBaseStyles,
-  RadioButtonHelpers,
-  RadioButtonDimensions,
-} from "../constants/CustomRadioButtonStyles";
+import { scale, verticalScale } from "../utils/responsive";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
 
 const CustomRadioButton = ({
   label,
   value,
   isSelected = false,
   onPress,
-  variant = "male", // male, female
+  variant = "male",
   icon,
-  iconName = variant === "female" ? "ChevronDown" : "ChevronUp", // Material Icons örnek
   style,
   textStyle,
   disabled = false,
   ...props
 }) => {
-  const variantStyle = RadioButtonHelpers.getVariantStyle(variant, isSelected);
-  const buttonTextStyle = RadioButtonHelpers.getTextStyle(isSelected);
-  const iconStyle = RadioButtonHelpers.getIconStyle(isSelected);
+  // Gradient renkleri
+  const gradientColors =
+    variant === "female"
+      ? palette.gradients.gradient2
+      : palette.gradients.gradient1;
 
-  // Button içeriği
-  const ButtonContent = () => (
-    <>
-      {/* İkon */}
-      {icon ? (
-        icon
-      ) : (
-        <Icon
-          name={iconName}
-          size={RadioButtonBaseStyles.icon.size}
-          color={iconStyle.color}
-        />
-      )}
+  // İkon rengini belirle
+  const iconColor = isSelected ? "#FFFFFF" : palette.gray500;
 
-      {/* Text */}
-      <Text style={[...buttonTextStyle, textStyle]}>{label || value}</Text>
-    </>
-  );
+  // İkonu renderla - tüm olası renk prop'larını geç
+  const renderIcon = () => {
+    if (!icon) return null;
+
+    return React.cloneElement(icon, {
+      color: iconColor,
+      fill: iconColor,
+      stroke: iconColor,
+      // SVG içindeki tüm path'ler için
+      style: { color: iconColor },
+    });
+  };
+
+  const BORDER_WIDTH = 1.5;
 
   // Seçili değilse - gradient border
   if (!isSelected) {
@@ -53,40 +49,22 @@ const CustomRadioButton = ({
         onPress={onPress}
         disabled={disabled}
         activeOpacity={0.7}
-        style={[{ position: "relative" }, style]}
+        style={[styles.touchable, style]}
         {...props}
       >
-        {/* Gradient border background */}
         <LinearGradient
-          colors={variantStyle.borderGradientColors}
+          colors={gradientColors}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          style={[
-            RadioButtonBaseStyles.container,
-            RadioButtonBaseStyles.shadow,
-            { position: "absolute" },
-          ]}
-        />
-
-        {/* White inner content */}
-        <View
-          style={[
-            RadioButtonBaseStyles.container,
-            RadioButtonBaseStyles.shadow,
-            {
-              backgroundColor: variantStyle.backgroundColor,
-              margin: RadioButtonDimensions.borderWidth,
-              width:
-                RadioButtonDimensions.width -
-                RadioButtonDimensions.borderWidth * 2,
-              height:
-                RadioButtonDimensions.height -
-                RadioButtonDimensions.borderWidth * 2,
-            },
-          ]}
+          style={styles.gradientBorder}
         >
-          <ButtonContent />
-        </View>
+          <View style={styles.innerContainer}>
+            {icon && <View style={styles.iconWrapper}>{renderIcon()}</View>}
+            <Text style={[styles.labelText, styles.labelInactive, textStyle]}>
+              {label || value}
+            </Text>
+          </View>
+        </LinearGradient>
       </TouchableOpacity>
     );
   }
@@ -97,19 +75,77 @@ const CustomRadioButton = ({
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
-      style={style}
+      style={[styles.touchable, style]}
       {...props}
     >
       <LinearGradient
-        colors={variantStyle.backgroundGradientColors}
+        colors={gradientColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={[RadioButtonBaseStyles.container, RadioButtonBaseStyles.shadow]}
+        style={styles.selectedContainer}
       >
-        <ButtonContent />
+        {icon && <View style={styles.iconWrapper}>{renderIcon()}</View>}
+        <Text style={[styles.labelText, styles.labelActive, textStyle]}>
+          {label || value}
+        </Text>
       </LinearGradient>
     </TouchableOpacity>
   );
 };
+
+const BORDER_WIDTH = 1.5;
+const BUTTON_HEIGHT = verticalScale(46);
+
+const styles = StyleSheet.create({
+  touchable: {
+    flex: 1,
+  },
+  gradientBorder: {
+    width: "100%",
+    height: BUTTON_HEIGHT,
+    borderRadius: scale(12),
+    padding: BORDER_WIDTH,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  innerContainer: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(12) - BORDER_WIDTH,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: scale(16),
+  },
+  selectedContainer: {
+    width: "100%",
+    height: BUTTON_HEIGHT,
+    borderRadius: scale(12),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: scale(16),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  iconWrapper: {
+    marginRight: scale(8),
+  },
+  labelText: {
+    ...TextStyles.h7Regular,
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
+  labelInactive: {
+    color: palette.gray500,
+  },
+  labelActive: {
+    color: "#FFFFFF",
+  },
+});
 
 export default CustomRadioButton;

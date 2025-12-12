@@ -49,7 +49,7 @@ const ForgotPasswordScreen = () => {
   const [touched, setTouched] = useState(false);
 
   // Email validation regex
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
   // Validate email
   const validateEmail = (value) => {
@@ -82,22 +82,28 @@ const ForgotPasswordScreen = () => {
       return;
     }
 
-    // Check if email exists in AsyncStorage
     try {
+      // Check if user exists in AsyncStorage (registered users)
       const usersData = await AsyncStorage.getItem("users");
       const users = usersData ? JSON.parse(usersData) : [];
-      const userExists = users.some(
+      const userExistsInList = users.some(
         (user) => user.email.toLowerCase() === email.toLowerCase()
       );
 
-      if (!userExists) {
+      // Also check current logged in user (for mock login compatibility)
+      const currentUserData = await AsyncStorage.getItem("userData");
+      const currentUser = currentUserData ? JSON.parse(currentUserData) : null;
+      const isCurrentUser =
+        currentUser && currentUser.email.toLowerCase() === email.toLowerCase();
+
+      if (!userExistsInList && !isCurrentUser) {
         setError("Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.");
         return;
       }
 
       // Email exists, navigate to success screen
       console.log("Şifre sıfırlama e-postası gönderildi:", email);
-      navigation.navigate("EmailSentSuccess", { email });
+      navigation.navigate("EmailSentSuccessMessage", { email });
     } catch (err) {
       console.error("Error checking email:", err);
       setError("Bir hata oluştu. Lütfen tekrar deneyin.");
@@ -163,16 +169,16 @@ const ForgotPasswordScreen = () => {
               <View style={styles.textContainer}>
                 <Text style={styles.title}>Şifremi Unuttum</Text>
                 <Text style={styles.subtitle}>
-                  E-mail adresinizi girin, şifre sıfırlama bağlantısı
-                  gönderelim.
+                  Şifre yenileme linkini gönderebilmemez için e-mail adresinize
+                  ihtiyacımız var.
                 </Text>
               </View>
 
               {/* Form */}
               <View style={styles.formContainer}>
                 <CustomInput
-                  variant={getInputVariant()}
-                  label="E-Mail"
+                  variant="filled"
+                  label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
                   value={email}
                   onChangeText={handleEmailChange}
@@ -184,7 +190,7 @@ const ForgotPasswordScreen = () => {
               {/* Button */}
               <View style={styles.bottomButtonContainer}>
                 <CustomButton
-                  title="Devam Et"
+                  title="Link Gönder"
                   variant={isFormValid() ? "active" : "disabled"}
                   onPress={handleSubmit}
                   disabled={!isFormValid()}
@@ -244,7 +250,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-30),
+    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================
@@ -252,22 +258,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
   },
   textContainer: {
-    alignItems: "center",
     marginBottom: verticalScale(32),
     marginTop: verticalScale(12),
   },
   title: {
-    ...TextStyles.h4SemiBold,
-    textAlign: "center",
+    ...TextStyles.h5Medium,
     marginBottom: verticalScale(8),
     color: palette.gray900,
   },
   subtitle: {
-    ...TextStyles.bodyLargeRegular,
-    textAlign: "center",
+    ...TextStyles.bodyMediumRegular,
+
     color: palette.gray400,
-    lineHeight: moderateScale(22),
-    paddingHorizontal: scale(20),
   },
 
   // ==================== Form Styles ====================
@@ -275,13 +277,13 @@ const styles = StyleSheet.create({
 
   // ==================== Button Styles ====================
   bottomButtonContainer: {
-    marginTop: verticalScale(40),
+    marginTop: verticalScale(20),
   },
   submitButton: {
     width: "100%",
   },
   submitButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },

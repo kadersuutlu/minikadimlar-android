@@ -1,8 +1,8 @@
 // utils/platformStyles.js
-import { Platform, StyleSheet } from "react-native";
-import { scale, verticalScale } from "./responsive"; // Eklenmeli
+import { Platform } from "react-native";
+import { scale, verticalScale } from "./responsive";
 
-// Shadow helper - responsive değerlerle güncellenmeli
+// Shadow helper
 export const createShadow = (
   elevation = 5,
   shadowColor = "#000",
@@ -15,37 +15,31 @@ export const createShadow = (
       shadowColor,
       shadowOffset: {
         width: 0,
-        height: verticalScale(Math.max(1, elevation / 2.5)), // verticalScale eklendi
+        height: Math.max(1, elevation / 2.5),
       },
       shadowOpacity: Math.min(shadowOpacity, 0.4),
-      shadowRadius: scale(elevation * 0.8), // scale eklendi
+      shadowRadius: elevation * 0.8,
     };
   }
 
   return {
     elevation,
-    ...(Platform.Version >= 28 && {
-      shadowColor,
-    }),
+    ...(Platform.Version >= 28 && { shadowColor }),
   };
 };
 
-// Border radius helper - responsive değerlerle
+// Border radius helper
 export const getBorderRadius = (radius) => {
-  const scaledRadius = scale(radius); // scale eklendi
-
-  if (Platform.OS === "android" && scaledRadius > scale(30)) {
-    return scale(30);
-  }
-  return scaledRadius;
+  const maxRadius = Platform.OS === "android" ? 30 : 50;
+  return Math.min(scale(radius), scale(maxRadius));
 };
 
-// Platform'a özel input style - responsive değerlerle
+// Platform'a özel input style
 export const getTextInputStyle = () => {
   return Platform.select({
     ios: {
-      paddingVertical: verticalScale(12), // verticalScale eklendi
-      paddingHorizontal: scale(16), // scale eklendi
+      paddingVertical: verticalScale(12),
+      paddingHorizontal: scale(16),
     },
     android: {
       paddingVertical: verticalScale(8),
@@ -56,9 +50,9 @@ export const getTextInputStyle = () => {
   });
 };
 
-// HitSlop - responsive değerlerle
+// HitSlop
 export const getHitSlop = (value = 10) => {
-  const scaledValue = scale(value); // scale eklendi
+  const scaledValue = scale(value);
   return {
     top: scaledValue,
     bottom: scaledValue,

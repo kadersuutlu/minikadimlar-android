@@ -23,6 +23,7 @@ import {
 
 // Utils
 import {
+  deviceSize,
   scale,
   verticalScale,
   moderateScale,
@@ -45,6 +46,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 
 const OnboardingScreen = ({ navigation }) => {
+  console.log(
+    "TextStyles.bodyMediumRegular.fontSize:",
+    TextStyles.bodyMediumRegular.fontSize
+  );
+  console.log(
+    "TextStyles.h1SemiBold.fontSize:",
+    TextStyles.h1SemiBold.fontSize
+  );
   // Dinamik boyutlar için hooks (ekran döndürmede güncellenir)
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -159,7 +168,7 @@ const OnboardingScreen = ({ navigation }) => {
 
               {/* Subtitle */}
               <Text style={styles.subtitle}>
-                Bebeğiniz büyürken, biz de sizin{"\n"}yol arkadaşınız olalım
+                Bebeğiniz büyürken, biz de{"\n"} sizin yol arkadaşınız olalım
               </Text>
             </View>
 
@@ -272,15 +281,14 @@ const styles = StyleSheet.create({
   },
 
   // ==================== Button Styles ====================
-  buttonContainer: {
-    width: "100%",
-  },
+  // buttonContainer: {
+  //   marginBottom: verticalScale(-32),
+  // },
   button: {
-    width: "100%",
-    alignSelf: "center",
+    //
   },
   buttonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },

@@ -10,6 +10,7 @@ import {
   Image,
   TouchableOpacity,
   useWindowDimensions,
+  Dimensions,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,7 +21,13 @@ import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+  deviceSize,
+} from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
@@ -43,6 +50,41 @@ import GrowthTracking from "../../assets/icons/GrowthTracking.svg";
 import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
+
+// screens/MyBabyMainScreen.js - Sadece stil değişiklikleri
+
+// Üstteki sabitleri şu şekilde değiştirin:
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+
+// Responsive değerler
+const isCompact = deviceSize === "xs" || deviceSize === "small";
+const isMedium = deviceSize === "medium";
+
+// Kart boyutları - ekran genişliğine göre hesapla
+const HORIZONTAL_PADDING = scale(16);
+const CARD_GAP = scale(12);
+// Toplam genişlik = Ekran - (sol padding + sağ padding + ortadaki gap)
+const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
+const CARD_WIDTH = AVAILABLE_WIDTH / 2;
+const CARD_HEIGHT = isCompact
+  ? moderateScale(95)
+  : isMedium
+  ? moderateScale(105)
+  : moderateScale(116);
+
+// Baby card yüksekliği
+const BABY_CARD_HEIGHT = isCompact
+  ? moderateScale(125)
+  : isMedium
+  ? moderateScale(140)
+  : moderateScale(160);
+
+// Header yüksekliği
+const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
+
+// İkon boyutları
+const ACTIVITY_ICON_SIZE = isCompact ? scale(65) : scale(94);
+const ACTIVITY_ICON_HEIGHT = isCompact ? scale(48) : scale(70);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
@@ -285,40 +327,40 @@ const MyBabyMainScreen = () => {
         <View style={styles.babyCardInner}>
           {/* Decorative Elements */}
           <MultyStar
-            width={scale(50)}
-            height={scale(47)}
+            width={scale(isCompact ? 40 : 50)}
+            height={scale(isCompact ? 38 : 47)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
                 top: scale(8),
-                left: scale(200),
+                left: scale(isCompact ? 160 : 200),
                 opacity: 1,
               },
             ]}
           />
           <SmallHeart
-            width={scale(14)}
-            height={scale(14)}
+            width={scale(isCompact ? 10 : 14)}
+            height={scale(isCompact ? 10 : 14)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                top: scale(20),
-                right: scale(20),
+                top: scale(isCompact ? 16 : 20),
+                right: scale(isCompact ? 16 : 20),
                 opacity: 1,
               },
             ]}
           />
           <BigHeart
-            width={scale(41)}
-            height={scale(37)}
+            width={scale(isCompact ? 32 : 41)}
+            height={scale(isCompact ? 29 : 37)}
             style={[
               styles.decorativeStar,
               {
                 position: "absolute",
-                bottom: scale(20),
-                right: scale(70),
+                bottom: scale(isCompact ? 16 : 20),
+                right: scale(isCompact ? 56 : 70),
                 opacity: 1,
               },
             ]}
@@ -333,8 +375,8 @@ const MyBabyMainScreen = () => {
                 />
               ) : (
                 <DefaultBabyProfil
-                  width={scale(60)}
-                  height={scale(60)}
+                  width={scale(isCompact ? 50 : 60)}
+                  height={scale(isCompact ? 50 : 60)}
                   style={styles.babyImage}
                 />
               )}
@@ -368,7 +410,10 @@ const MyBabyMainScreen = () => {
             onPress={handleAddBaby}
             activeOpacity={0.8}
           >
-            <BabyCardButton width={scale(32)} height={scale(32)} />
+            <BabyCardButton
+              width={scale(isCompact ? 28 : 32)}
+              height={scale(isCompact ? 28 : 32)}
+            />
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -412,7 +457,7 @@ const MyBabyMainScreen = () => {
       <View style={styles.headerContainer}>
         <HomeRectangle
           width={width + scale(20)}
-          height={verticalScale(233)}
+          height={HEADER_HEIGHT}
           style={styles.waveBackground}
           preserveAspectRatio="none"
         />
@@ -429,8 +474,8 @@ const MyBabyMainScreen = () => {
 
           <TouchableOpacity style={styles.notificationContainer}>
             <Notification
-              width={scale(32)}
-              height={scale(32)}
+              width={scale(isCompact ? 28 : 32)}
+              height={scale(isCompact ? 28 : 32)}
               style={styles.notificationImage}
             />
             <LinearGradient
@@ -473,13 +518,13 @@ const MyBabyMainScreen = () => {
                   <Text style={styles.cardsubTitle}>{card.title}</Text>
                   <View style={styles.cardImg}>
                     <IconComponent
-                      width={scale(94)}
-                      height={scale(70)}
+                      width={ACTIVITY_ICON_SIZE}
+                      height={ACTIVITY_ICON_HEIGHT}
                       style={styles.rafiki}
                     />
                     <ArrowRightSmall
-                      width={scale(24)}
-                      height={scale(24)}
+                      width={scale(isCompact ? 20 : 24)}
+                      height={scale(isCompact ? 20 : 24)}
                       style={styles.arrowrightSmall}
                     />
                   </View>
@@ -535,14 +580,14 @@ const styles = StyleSheet.create({
     top: 0,
     left: scale(-10),
     right: scale(-10),
-    height: verticalScale(240),
+    height: HEADER_HEIGHT,
     zIndex: 0,
   },
   headerContainer: {
     position: "relative",
     paddingHorizontal: scale(16),
-    paddingTop: verticalScale(16),
-    paddingBottom: verticalScale(12),
+    paddingTop: verticalScale(isCompact ? 12 : 16),
+    paddingBottom: verticalScale(isCompact ? 8 : 12),
   },
 
   // User Info
@@ -550,7 +595,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(24),
+    marginBottom: verticalScale(isCompact ? 16 : 24),
     zIndex: 1,
   },
   userSection: {
@@ -579,15 +624,15 @@ const styles = StyleSheet.create({
     marginRight: scale(11),
   },
   notificationImage: {
-    width: scale(24),
-    height: scale(24),
+    width: scale(isCompact ? 20 : 24),
+    height: scale(isCompact ? 20 : 24),
   },
   notificationBadge: {
     position: "absolute",
     top: scale(6),
     right: scale(6),
-    width: scale(12),
-    height: scale(12),
+    width: scale(isCompact ? 10 : 12),
+    height: scale(isCompact ? 10 : 12),
     borderRadius: scale(6),
     elevation: 4,
   },
@@ -595,20 +640,20 @@ const styles = StyleSheet.create({
   // Baby Card
   babyCard: {
     borderRadius: scale(12),
-    marginBottom: verticalScale(16),
+    marginBottom: verticalScale(isCompact ? 12 : 16),
     overflow: "hidden",
-    height: moderateScale(160),
+    height: BABY_CARD_HEIGHT,
     zIndex: 1,
     marginHorizontal: 0,
   },
   babyImage: {
-    width: scale(60),
-    height: scale(60),
-    borderRadius: scale(30),
+    width: scale(isCompact ? 50 : 60),
+    height: scale(isCompact ? 50 : 60),
+    borderRadius: scale(isCompact ? 25 : 30),
   },
   babyCardInner: {
     borderRadius: scale(16),
-    padding: scale(20),
+    padding: scale(isCompact ? 16 : 20),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -622,27 +667,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyAvatar: {
-    marginTop: verticalScale(-32),
+    marginTop: verticalScale(isCompact ? -24 : -32),
   },
   babyDetails: {
     flex: 1,
-    marginLeft: scale(16),
-    marginTop: verticalScale(-8),
+    marginLeft: scale(isCompact ? 12 : 16),
+    marginTop: verticalScale(isCompact ? -4 : -8),
   },
   babyName: {
-    ...TextStyles.h5SemiBold,
+    ...(isCompact ? TextStyles.h6SemiBold : TextStyles.h5SemiBold),
     color: palette.white,
     marginRight: scale(8),
   },
   babyAge: {
-    marginBottom: verticalScale(10),
+    marginBottom: verticalScale(isCompact ? 6 : 10),
   },
   ageNumber: {
-    ...TextStyles.h6SemiBold,
+    ...(isCompact ? TextStyles.h7SemiBold : TextStyles.h6SemiBold),
     color: palette.white,
   },
   ageText: {
-    ...TextStyles.h7Medium,
+    ...(isCompact ? TextStyles.labelMedium : TextStyles.h7Medium),
     color: palette.white,
   },
   statLabel: {
@@ -659,7 +704,7 @@ const styles = StyleSheet.create({
   },
   babyStats: {
     flexDirection: "row",
-    gap: scale(20),
+    gap: scale(isCompact ? 12 : 20),
   },
   statContainer: {
     flexDirection: "row",
@@ -667,15 +712,15 @@ const styles = StyleSheet.create({
   },
   addButton: {
     position: "absolute",
-    bottom: scale(20),
-    right: scale(20),
+    bottom: scale(isCompact ? 16 : 20),
+    right: scale(isCompact ? 16 : 20),
     zIndex: 9999,
     elevation: 10,
   },
 
   // Add Baby Card
   addBabyCard: {
-    height: verticalScale(135),
+    height: BABY_CARD_HEIGHT,
     borderRadius: scale(16),
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.3)",
@@ -683,7 +728,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: scale(20),
+    padding: scale(isCompact ? 16 : 20),
     marginHorizontal: 0,
   },
   addBabyContent: {
@@ -693,23 +738,23 @@ const styles = StyleSheet.create({
   },
   addBabyAvatar: {
     borderRadius: scale(40),
-    marginRight: scale(16),
+    marginRight: scale(isCompact ? 12 : 16),
     justifyContent: "center",
     alignItems: "center",
   },
   addBabyIcon: {
-    fontSize: moderateScale(32),
+    fontSize: moderateScale(isCompact ? 28 : 32),
   },
   addBabyText: {
     flex: 1,
   },
   addBabyTitle: {
-    fontSize: moderateScale(20),
+    fontSize: moderateScale(isCompact ? 18 : 20),
     fontWeight: "bold",
     color: palette.white,
   },
   addBabySubtitle: {
-    fontSize: moderateScale(14),
+    fontSize: moderateScale(isCompact ? 12 : 14),
     color: "rgba(255, 255, 255, 0.8)",
   },
 
@@ -726,57 +771,62 @@ const styles = StyleSheet.create({
     height: scale(8),
     borderRadius: scale(4),
     backgroundColor: "rgba(255, 255, 255, 0.4)",
-    marginTop: verticalScale(-36),
+    marginTop: verticalScale(isCompact ? -28 : -36),
   },
   activeDot: {
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
   // Activity Cards
+  // Activity Cards
   activityCardContainer: {
     backgroundColor: palette.background50 || "#F5F5F5",
-    marginHorizontal: scale(16),
+    marginHorizontal: HORIZONTAL_PADDING,
     marginTop: 0,
     marginBottom: verticalScale(-4),
     borderRadius: scale(12),
-    paddingHorizontal: scale(-16),
-    paddingVertical: verticalScale(13),
+    paddingHorizontal: 0,
+    paddingVertical: verticalScale(isCompact ? 8 : 13),
   },
   cardTitle: {
-    ...TextStyles.h6SemiBold,
+    ...(isCompact ? TextStyles.h7SemiBold : TextStyles.h6SemiBold),
     color: palette.gray500,
-    marginTop: verticalScale(16),
-    marginBottom: verticalScale(8),
+    marginTop: verticalScale(isCompact ? -12 : -16),
+    marginBottom: verticalScale(isCompact ? 4 : 8),
     marginLeft: scale(4),
   },
   cardsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: verticalScale(8),
+    marginTop: verticalScale(isCompact ? 4 : 8),
     justifyContent: "space-between",
+    rowGap: verticalScale(isCompact ? 10 : 16),
   },
   card: {
-    width: "48%",
-    height: moderateScale(116),
-    borderRadius: scale(16),
-    paddingHorizontal: scale(10),
-    marginBottom: verticalScale(16),
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    borderRadius: scale(isCompact ? 12 : 16),
+    paddingHorizontal: scale(isCompact ? 8 : 10),
+    overflow: "hidden",
   },
   cardsubTitle: {
-    ...TextStyles.bodyMediumSemiBold,
+    ...(isCompact ? TextStyles.labelSemiBold : TextStyles.bodyMediumSemiBold),
     paddingHorizontal: 0,
-    paddingVertical: verticalScale(12),
+    paddingTop: verticalScale(isCompact ? 8 : 12),
+    paddingBottom: verticalScale(isCompact ? 4 : 8),
   },
   cardImg: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flex: 1,
   },
   rafiki: {
-    marginLeft: 0,
+    marginLeft: scale(-4),
   },
   arrowrightSmall: {
-    marginRight: scale(16),
-    marginBottom: verticalScale(-16),
+    marginRight: scale(isCompact ? 4 : 16),
+    alignSelf: "flex-end",
+    marginBottom: verticalScale(isCompact ? 4 : 8),
   },
 });

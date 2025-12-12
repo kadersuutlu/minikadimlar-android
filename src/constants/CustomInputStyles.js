@@ -57,7 +57,7 @@ const InputBackground = {
 // Input border colors
 const InputBorder = {
   default: palette.gray100,
-  filled: palette.gray200,
+  filled: palette.gray100,
   focused: palette.blue500,
   error: palette.red,
   disabled: palette.gray100,
@@ -122,7 +122,7 @@ export const InputVariants = {
       borderWidth: scale(1),
       borderColor: InputBorder.filled,
       borderRadius: scale(8),
-      height: verticalScale(48),
+      height: verticalScale(44),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
@@ -136,8 +136,32 @@ export const InputVariants = {
       color: palette.gray900,
     },
     placeholderColor: palette.gray300,
-    showLeftIcon: true,
-    showRightIcon: true,
+    placeHolderTextStyle: TextStyles.bodyMediumRegular,
+    showLeftIcon: false,
+    showRightIcon: false,
+  },
+  //clicked
+  clicked: {
+    container: {
+      backgroundColor: InputBackground.default,
+      borderWidth: scale(1),
+      borderColor: InputBorder.filled,
+      borderRadius: scale(8),
+      height: verticalScale(44),
+      paddingHorizontal: scale(16),
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    labelStyle: {
+      ...TextStyles.labelMedium,
+      color: palette.gray400,
+    },
+    inputStyle: {
+      ...TextStyles.bodyLargeRegular,
+      color: palette.gray900,
+    },
+    showLeftIcon: false,
+    showRightIcon: false,
   },
 
   // Variant 4: RightFooter (Sağ alt link - örn: Şifremi Unuttum)
@@ -192,8 +216,8 @@ export const InputVariants = {
       color: palette.gray900,
     },
     placeholderColor: palette.gray300,
-    showLeftIcon: true,
-    showRightIcon: true,
+    showLeftIcon: false,
+    showRightIcon: false,
     showHelperText: true,
     helperTextStyle: {
       ...TextStyles.labelSmallRegular,
@@ -328,7 +352,9 @@ export const CustomInputStyles = {
     focused: palette.gray300,
     disabled: palette.gray200,
   },
-
+  placeHolderTextStyle: {
+    filled: TextStyles.bodyMediumRegular,
+  },
   // İkon stilleri
   icon: {
     size: scale(20),

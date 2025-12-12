@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-30),
+    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   submitButtonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },

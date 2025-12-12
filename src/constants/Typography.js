@@ -1,6 +1,11 @@
-// constants/typography.js
-import { fontScale } from "../utils/responsive";
+// constants/Typography.js
+import { fontScale, deviceSize } from "../utils/responsive";
+console.log("TYPOGRAPHY - deviceSize:", deviceSize);
 
+const isCompactScreen =
+  deviceSize === "small" || deviceSize === "xs" || deviceSize === "medium";
+
+console.log("TYPOGRAPHY - isCompactScreen:", isCompactScreen);
 // Font aileleri
 export const FontFamily = {
   light: "Montserrat-Light",
@@ -10,24 +15,26 @@ export const FontFamily = {
   bold: "Montserrat-Bold",
 };
 
-// Font boyutları - tasarımcının verdiği değerler
+// Font boyutları - cihaza göre ayarlanmış (daha belirgin fark)
 const baseFontSizes = {
-  "2xs": 10,
-  xs: 12,
-  sm: 14,
-  md: 16,
-  base: 18,
-  lg: 20,
-  xl: 24,
-  "2xl": 28,
-  "3xl": 30,
-  "4xl": 34,
+  "2xs": isCompactScreen ? 8 : 10,
+  xs: isCompactScreen ? 10 : 12,
+  sm: isCompactScreen ? 12 : 14,
+  md: isCompactScreen ? 14 : 16,
+  base: isCompactScreen ? 16 : 18,
+  lg: isCompactScreen ? 18 : 20,
+  xl: isCompactScreen ? 20 : 24,
+  "2xl": isCompactScreen ? 24 : 28,
+  "3xl": isCompactScreen ? 26 : 30,
+  "4xl": isCompactScreen ? 30 : 34,
 };
+
 // Responsive font boyutları
 export const FontSize = Object.keys(baseFontSizes).reduce((acc, key) => {
   acc[key] = fontScale(baseFontSizes[key]);
   return acc;
 }, {});
+
 // Base stiller
 const baseH1 = {
   fontSize: FontSize["4xl"],
@@ -279,7 +286,6 @@ export const TextStyles = {
     ...bodyMedium,
     fontFamily: FontFamily.light,
   },
-
   bodySmallBold: {
     ...bodySmall,
     fontFamily: FontFamily.bold,
@@ -300,7 +306,6 @@ export const TextStyles = {
     ...bodySmall,
     fontFamily: FontFamily.light,
   },
-
   // Label ve caption
   labelBold: {
     ...label,

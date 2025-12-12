@@ -1,16 +1,34 @@
 // constants/CustomButtonStyles.js
-import { scale, verticalScale, fontScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  fontScale,
+  deviceSize,
+} from "../utils/responsive";
 import { palette } from "./Colors";
 import { TextStyles } from "./Typography";
 
+// Responsive margin
+const getButtonMargin = () => {
+  switch (deviceSize) {
+    case "small":
+    case "xs":
+      return verticalScale(-2);
+    case "medium":
+      return verticalScale(-8);
+    default:
+      return verticalScale(-12);
+  }
+};
 // Buton boyutları
 export const ButtonDimensions = {
   width: scale(343),
-  height: verticalScale(48),
+  height: Math.min(verticalScale(48), 52),
   paddingHorizontal: scale(10),
-  paddingVertical: verticalScale(10),
+  paddingVertical: 0,
   borderRadius: scale(24),
   gap: scale(10),
+  marginBottom: 0,
 };
 
 // Ortak buton stilleri
@@ -119,23 +137,23 @@ export const ButtonHelpers = {
 export const ButtonSizes = {
   small: {
     width: scale(280),
-    height: verticalScale(40),
+    height: Math.min(verticalScale(40), 44), // ← Maximum 44px
     paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(8),
+    paddingVertical: 0,
     borderRadius: scale(20),
   },
   medium: {
     width: scale(343),
-    height: verticalScale(48),
+    height: Math.min(verticalScale(48), 52),
     paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(10),
+    paddingVertical: 0,
     borderRadius: scale(24),
   },
   large: {
     width: scale(343),
-    height: verticalScale(56),
+    height: Math.min(verticalScale(56), 60),
     paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(12),
+    paddingVertical: 0,
     borderRadius: scale(28),
   },
 };

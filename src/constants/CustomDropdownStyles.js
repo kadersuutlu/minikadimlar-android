@@ -138,17 +138,12 @@ export const CustomDropdownStyles = {
     zIndex: 1,
   },
 
-  // Required asterisk
-  requiredAsterisk: {
-    color: "#FF5252",
-  },
-
   // Disabled state
   containerDisabled: {
     opacity: 0.5,
     backgroundColor: palette.gray50,
   },
-//Dikkat et buraya
+  //Dikkat et buraya
   // Focus/Active state
   containerFocused: {
     borderColor: palette.blue500,

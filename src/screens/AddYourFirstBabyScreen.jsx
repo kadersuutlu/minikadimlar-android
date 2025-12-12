@@ -23,7 +23,13 @@ import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+  isTablet,
+} from "../utils/responsive";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -40,6 +46,9 @@ import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
+
+// StatusBar arka plan rengi
+const STATUS_BAR_BG = "transparent";
 
 const AddYourFirstBabyScreen = () => {
   const navigation = useNavigation();
@@ -182,24 +191,13 @@ const AddYourFirstBabyScreen = () => {
     }
   };
 
-  // Variant belirleme
-  const getNameVariant = () => {
-    if (name.length > 0) return "filled";
-    return "empty";
-  };
-
-  const getBirthDateVariant = () => {
-    if (touched.birthDate && errors.birthDate) return "error";
-    if (birthDate.length > 0) return "filled";
-    return "empty";
-  };
-
   return (
     <View style={styles.root}>
+      {/* StatusBar - Her iki platform için tutarlı */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FCEDF0" : "transparent"}
         barStyle="dark-content"
-        translucent={Platform.OS === "android"}
+        backgroundColor="transparent"
+        translucent={true}
       />
 
       <LinearGradient
@@ -209,13 +207,11 @@ const AddYourFirstBabyScreen = () => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          {/* Scrollable Content */}
           <ScrollView
             style={styles.scrollContainer}
-            contentContainerStyle={[
-              styles.scrollContent,
-              { minHeight: height - verticalScale(150) },
-            ]}
+            contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
@@ -246,8 +242,8 @@ const AddYourFirstBabyScreen = () => {
               <View style={styles.form}>
                 {/* Baby Name Input */}
                 <CustomInput
-                  variant={getNameVariant()}
-                  label="Bebeğinizin Adı"
+                  variant="filled"
+                  label="Bebeğinizin Adı*"
                   placeholder="Bebeğinizin İsmini Yazın"
                   value={name}
                   onChangeText={(text) => handleChange("name", text)}
@@ -255,8 +251,8 @@ const AddYourFirstBabyScreen = () => {
 
                 {/* Birth Date Input */}
                 <CustomInput
-                  variant={getBirthDateVariant()}
-                  label="Bebeğinizin Doğum Tarihi"
+                  variant="filled"
+                  label="Bebeğinizin Doğum Tarihi*"
                   placeholder="GG/AA/YYYY"
                   value={birthDate}
                   onChangeText={(text) => handleChange("birthDate", text)}
@@ -269,13 +265,9 @@ const AddYourFirstBabyScreen = () => {
                   }
                 />
 
-                {/* Gender Selection - Using CustomRadioButton */}
-                <View style={styles.genderContainer}>
-                  <Text style={styles.labelStyle}>
-                    Bebeğinizin Cinsiyeti
-                    <Text style={styles.requiredStar}> *</Text>
-                  </Text>
-
+                {/* Gender Selection */}
+                <View style={styles.genderSection}>
+                  <Text style={styles.labelStyle}>Bebeğinizin Cinsiyeti*</Text>
                   <View style={styles.genderButtonsRow}>
                     <CustomRadioButton
                       label="Kız"
@@ -285,12 +277,16 @@ const AddYourFirstBabyScreen = () => {
                       variant="female"
                       icon={
                         <Women
-                          width={scale(24)}
-                          height={scale(24)}
+                          width={scale(20)}
+                          height={scale(20)}
+                          fill={
+                            gender === "female" ? "#FFFFFF" : palette.gray500
+                          }
+                          stroke={
+                            gender === "female" ? "#FFFFFF" : palette.gray500
+                          }
                           color={
-                            gender === "female"
-                              ? palette.white
-                              : palette.gray500
+                            gender === "female" ? "#FFFFFF" : palette.gray500
                           }
                         />
                       }
@@ -304,10 +300,14 @@ const AddYourFirstBabyScreen = () => {
                       variant="male"
                       icon={
                         <Man
-                          width={scale(24)}
-                          height={scale(24)}
+                          width={scale(20)}
+                          height={scale(20)}
+                          fill={gender === "male" ? "#FFFFFF" : palette.gray500}
+                          stroke={
+                            gender === "male" ? "#FFFFFF" : palette.gray500
+                          }
                           color={
-                            gender === "male" ? palette.white : palette.gray500
+                            gender === "male" ? "#FFFFFF" : palette.gray500
                           }
                         />
                       }
@@ -317,28 +317,35 @@ const AddYourFirstBabyScreen = () => {
 
                 {/* Relationship Dropdown */}
                 <CustomDropdown
-                  label="Bebekle İlişki Durumunuz"
-                  required={true}
+                  label="Bebekle İlişki Durumunuz*"
+                  required={false}
                   placeholder="Seçiniz"
                   value={relationship}
                   onValueChange={(value) => handleChange("relationship", value)}
                   options={relationshipOptions}
                 />
-
-                {/* Submit Button */}
-                <View style={styles.buttonContainer}>
-                  <CustomButton
-                    title="Bebeğimi Ekle"
-                    variant={isFormValid() && !loading ? "active" : "disabled"}
-                    onPress={handleSubmit}
-                    disabled={!isFormValid() || loading}
-                    style={styles.submitButton}
-                    textStyle={styles.submitButtonText}
-                  />
-                </View>
               </View>
             </View>
           </ScrollView>
+
+          {/* Fixed Button at Bottom */}
+          <View
+            style={[
+              styles.buttonContainer,
+              {
+                paddingBottom:
+                  insets.bottom > 0 ? insets.bottom : verticalScale(16),
+              },
+            ]}
+          >
+            <CustomButton
+              title="Bebeğimi Ekle"
+              variant={isFormValid() && !loading ? "active" : "disabled"}
+              onPress={handleSubmit}
+              disabled={!isFormValid() || loading}
+              fullWidth
+            />
+          </View>
         </SafeAreaView>
       </LinearGradient>
 
@@ -400,8 +407,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: scale(16),
-    paddingTop: verticalScale(0),
-    paddingBottom: verticalScale(36),
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
+    flexGrow: 1,
   },
   pageContainer: {
     flex: 1,
@@ -412,65 +420,56 @@ const styles = StyleSheet.create({
   pageTitle: {
     ...TextStyles.h6SemiBold,
     textAlign: "center",
-    marginBottom: verticalScale(36),
+    marginBottom: verticalScale(24),
     color: palette.gray500,
   },
 
   // ==================== Avatar ====================
   avatarContainer: {
     alignItems: "center",
-    marginBottom: verticalScale(24),
+    marginBottom: verticalScale(20),
     position: "relative",
   },
   avatarCircle: {
-    width: moderateScale(120),
-    height: moderateScale(120),
-    borderRadius: moderateScale(60),
+    width: moderateScale(110),
+    height: moderateScale(110),
+    borderRadius: moderateScale(55),
     justifyContent: "center",
     alignItems: "center",
     position: "relative",
   },
   babyImage: {
-    width: moderateScale(80),
-    height: moderateScale(80),
-    borderRadius: moderateScale(40),
+    width: moderateScale(70),
+    height: moderateScale(70),
+    borderRadius: moderateScale(35),
   },
 
   // ==================== Form ====================
   form: {
-    gap: verticalScale(16),
+    gap: verticalScale(4),
   },
   labelStyle: {
     ...TextStyles.labelMedium,
     color: palette.gray400,
     marginBottom: verticalScale(4),
   },
-  requiredStar: {
-    color: palette.red || "#D03E3E",
-  },
 
   // ==================== Gender Selection ====================
-  genderContainer: {
-    marginBottom: verticalScale(0),
+  genderSection: {
+    marginBottom: verticalScale(8),
   },
   genderButtonsRow: {
     flexDirection: "row",
-    gap: scale(15),
-    marginTop: verticalScale(8),
+    justifyContent: "space-between",
+    gap: scale(12),
+    marginTop: verticalScale(4),
   },
 
   // ==================== Button ====================
   buttonContainer: {
-    marginTop: verticalScale(102),
-  },
-  submitButton: {
-    width: "100%",
-  },
-  submitButtonText: {
-    ...TextStyles.h5Medium,
-    color: palette.white,
-    textAlign: "center",
-    fontSize: moderateScale(16),
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(12),
+    backgroundColor: "transparent",
   },
 
   // ==================== Photo Options Overlay ====================

@@ -68,10 +68,12 @@ export const CustomCheckboxStyles = {
     flexDirection: "row",
     alignItems: "flex-start",
     marginVertical: verticalScale(4),
+    paddingRight: scale(8),
+    flexShrink: 1,
+    flex: 1,
   },
 
   checkboxWrapper: {
-    marginRight: scale(16),
     marginTop: verticalScale(2), // Text ile hizalama için
   },
   //labelStillerine bak tekrardan
@@ -99,10 +101,10 @@ export const CustomCheckboxStyles = {
       color: palette.gray400,
     },
   },
-
   labelComponentContainer: {
-    flex: 1,
-    justifyContent: "flex-start",
+    marginLeft: 4,
+    flexShrink: 1,
+    flexWrap: "wrap",
   },
 
   // SVG stilleri

@@ -300,10 +300,9 @@ const styles = StyleSheet.create({
   },
   cloudsContainer: {
     position: "absolute",
-    top: verticalScale(-100),
+    top: verticalScale(-80),
     left: scale(-20),
     width: "120%",
-    height: verticalScale(320),
     zIndex: 1,
     opacity: 0.9,
   },
@@ -325,8 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: scale(16),
-    marginTop: moderateScale(5),
+    paddingTop: moderateScale(12),
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -348,11 +346,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
-    marginBottom: moderateScale(16),
+    marginBottom: moderateScale(12),
   },
   listContainer: {
     flexGrow: 1,
-    paddingBottom: moderateScale(20),
+    paddingBottom: moderateScale(12),
   },
 
   // Baby Item
@@ -362,7 +360,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: palette.white,
     padding: moderateScale(16),
-    borderRadius: moderateScale(12),
+    borderRadius: moderateScale(18),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -451,7 +449,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   buttonText: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
   },

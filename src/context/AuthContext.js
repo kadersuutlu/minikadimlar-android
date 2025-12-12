@@ -675,6 +675,42 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== AUTH FUNCTIONS ====================
+  // Register function
+  const register = async (userData) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+      // Simulated API call - gerçek API ile değiştirin
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      const mockUser = {
+        id: Date.now().toString(),
+        name: userData.name,
+        email: userData.email,
+        phone: userData.phone || "", // Telefon yoksa boş string
+        createdAt: new Date().toISOString(),
+      };
+
+      const mockToken = "mock_token_" + Date.now();
+
+      // Store user data and token
+      await AsyncStorage.setItem("userToken", mockToken);
+      await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
+
+      dispatch({
+        type: AUTH_ACTIONS.REGISTER_SUCCESS,
+        payload: { user: mockUser, token: mockToken },
+      });
+
+      return { success: true, user: mockUser };
+    } catch (error) {
+      dispatch({
+        type: AUTH_ACTIONS.REGISTER_FAILURE,
+        payload: "Kayıt sırasında bir hata oluştu. Lütfen tekrar deneyin.",
+      });
+      return { success: false, error: "Kayıt başarısız" };
+    }
+  };
   const login = async (email, password) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
     try {
@@ -727,6 +763,63 @@ export const AuthProvider = ({ children }) => {
 
   const clearError = () => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR });
+  };
+  // Update user profile
+  const updateUser = async (userData) => {
+    try {
+      await AsyncStorage.setItem("userData", JSON.stringify(userData));
+      dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });
+    } catch (error) {
+      console.error("Error updating user:", error);
+    }
+  };
+
+  // Change password function
+  const changePassword = async (currentPassword, newPassword) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+      // Mock validation for testing - gerçek API ile değiştirin
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Test için: mevcut şifre "123456" olarak kabul edilsin
+      if (currentPassword !== "123456") {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: "Mevcut şifre hatalı" };
+      }
+
+      // Gerçek API call için:
+      /*
+      const token = await AsyncStorage.getItem("userToken");
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: true };
+      } else {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: result.message };
+      }
+      */
+      // Mock success response
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return { success: true };
+    } catch (error) {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return { success: false, error: "Şifre değiştirme hatası" };
+    }
   };
 
   // ==================== SLEEP TRACKING FUNCTIONS ====================
@@ -1204,58 +1297,63 @@ export const AuthProvider = ({ children }) => {
       {
         id: "baby1",
         category: "baby",
-        title: "Bebek Gelişimi",
-        description: "Bebeğinizin ilk yılındaki gelişim aşamaları",
+        title: "Kırmızı Başlıklı Kız",
+        description: "Kırmızı başlığıyla ormanda yürüyen sevimli kızın masalı.",
         image: "Story1",
       },
       {
         id: "baby2",
         category: "baby",
-        title: "Beslenme İpuçları",
-        description: "Sağlıklı beslenme alışkanlıkları kazandırma",
+        title: "Rapunzel Masalı",
+        description:
+          "Uzun saçlarıyla kulede yaşayan Rapunzel’in özgürlüğe yolculuğu.",
         image: "Story2",
       },
       {
         id: "baby3",
         category: "baby",
-        title: "Uyku Eğitimi",
-        description: "Bebek uyku düzenini oluşturma yöntemleri",
+        title: "Çocuk Hikayeleri",
+        description: "Uykudan önce dinlenecek tatlı bir masal.",
         image: "Story3",
       },
       // Parent contents
       {
         id: "parent1",
         category: "parent",
-        title: "Anne Sağlığı",
-        description: "Doğum sonrası bakım ve sağlık önerileri",
+        title: "İlk Banyo",
+        description:
+          "İlk banyo deneyiminde dikkat etmeniz gereken temel noktalar.",
         image: "Img1",
       },
       {
         id: "parent2",
         category: "parent",
-        title: "Ebeveynlik Rehberi",
-        description: "İlk kez ebeveyn olanlar için pratik bilgiler",
+        title: "Bebek Bakımı",
+        description: "Günlük bebek bakımını kolaylaştıracak pratik öneriler.",
         image: "Img2",
       },
       {
         id: "parent3",
         category: "parent",
-        title: "Stres Yönetimi",
-        description: "Ebeveynlik stresiyle başa çıkma teknikleri",
+        title: "Uyku Rutini",
+        description:
+          "Bebeğinizin rahat bir şekilde uykuya dalmasına yardımcı ipuçları.",
         image: "Img3",
       },
       {
         id: "parent4",
         category: "parent",
-        title: "Çift İlişkisi",
-        description: "Bebek sonrası ilişkinizi güçlendirme",
+        title: "Banyoyu Sevdirme",
+        description:
+          "Bebeğinizin banyoyu keyifli bir deneyim olarak görmesine yardımcı ipuçları.",
         image: "Img4",
       },
       {
         id: "parent5",
         category: "parent",
-        title: "Zaman Yönetimi",
-        description: "Ebeveynlik ve iş hayatını dengeleme",
+        title: "Emzirme Hakkında",
+        description:
+          "Bebeğinizin ihtiyaçlarını anlamak ve emzirme rutinini kolaylaştırmak için bilgiler.",
         image: "Img5",
       },
     ];
@@ -1753,6 +1851,9 @@ export const AuthProvider = ({ children }) => {
     ...state,
     // Auth
     login,
+    register,
+    updateUser,
+    changePassword,
     logout,
     clearError,
     dispatch,

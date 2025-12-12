@@ -1,79 +1,90 @@
 // utils/responsive.js
 import { Dimensions, PixelRatio, Platform } from "react-native";
-
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-// Tasarımcının kullandığı base değerler
-const baseWidth = 375;
-const baseHeight = 812;
+// DEBUG - Bu satırı ekle
+console.log("RESPONSIVE - SCREEN_WIDTH:", SCREEN_WIDTH);
+// 🎯 Tasarım referansı: iPhone X (375 × 812)
+const BASE_WIDTH = 375;
+const BASE_HEIGHT = 812;
 
-// Ekran boyutu kategorileri - Güncellenmiş
-export const isSmallDevice = SCREEN_WIDTH <= 375; // iPhone SE, küçük Android'ler
-export const isMediumDevice = SCREEN_WIDTH > 375 && SCREEN_WIDTH < 414;
-export const isLargeDevice = SCREEN_WIDTH >= 414; // iPhone Plus/Max serisi
+// 🎯 Modern breakpoints
+export const BREAKPOINTS = {
+  xs: 320,
+  small: 360,
+  base: 375,
+  medium: 390,
+  large: 430,
+  xlarge: 480,
+  tablet: 768,
+};
+
+// 🎯 Cihaz kategorisi string olarak
+export const deviceSize = (() => {
+  if (SCREEN_WIDTH <= 360) return "small";
+  if (SCREEN_WIDTH <= 390) return "small"; // ← 375'ten 390'a çıkar
+  if (SCREEN_WIDTH <= 414) return "medium"; // ← 411.43 buraya girer
+  if (SCREEN_WIDTH <= 430) return "large";
+  if (SCREEN_WIDTH < 768) return "xlarge";
+  return "tablet";
+})();
+
+// 🎯 Cihaz kategorileri
+export const isXSmallDevice = SCREEN_WIDTH < 340;
+export const isSmallDevice = SCREEN_WIDTH <= 414; // ← 375'ten 414'e çıkar
+export const isMediumDevice = SCREEN_WIDTH > 414 && SCREEN_WIDTH <= 430;
+export const isLargeDevice = SCREEN_WIDTH > 430 && SCREEN_WIDTH < 768;
 export const isTablet = SCREEN_WIDTH >= 768;
 
-// Ölçeklendirme limitleri - Daha dar aralık
-const MIN_SCALE = 0.95; // 360/375 = 0.96 zaten
-const MAX_SCALE = 1.12;
+// 🎯 Ölçeklendirme limitleri
+const MIN_SCALE = 0.92;
+const MAX_SCALE = 1.15;
 
 // Güvenli ölçeklendirme fonksiyonu
 const getSafeScale = () => {
-  let scaleFactor = SCREEN_WIDTH / baseWidth;
+  let scaleFactor = SCREEN_WIDTH / BASE_WIDTH;
 
-  // Tablet için özel kontrol
   if (isTablet) {
-    scaleFactor = 1.1; // Tabletlerde sabit bir değer kullan
+    scaleFactor = 1.1;
   }
 
-  // Min-max sınırları uygula
   return Math.min(Math.max(scaleFactor, MIN_SCALE), MAX_SCALE);
 };
 
-// Ana ölçeklendirme fonksiyonları
+// 📌 Yatay scale - kontrollü
 export const scale = (size) => {
   const scaleFactor = getSafeScale();
   return size * scaleFactor;
 };
 
+// 📌 Dikey scale
 export const verticalScale = (size) => {
-  let scaleFactor = SCREEN_HEIGHT / baseHeight;
-
-  // Dikey ölçeklendirme için de limit uygula
+  let scaleFactor = SCREEN_HEIGHT / BASE_HEIGHT;
   scaleFactor = Math.min(Math.max(scaleFactor, MIN_SCALE), MAX_SCALE);
-
   return size * scaleFactor;
 };
 
+// 📌 Moderate scale - yarı etki
 export const moderateScale = (size, factor = 0.5) => {
   return size + (scale(size) - size) * factor;
 };
 
+// 📌 Moderate vertical scale
 export const moderateVerticalScale = (size, factor = 0.5) => {
   return size + (verticalScale(size) - size) * factor;
 };
 
-// Font ölçeklendirme - Özel limitlerle
+// 📌 Font scale - dengeli ve stabil
 export const fontScale = (size) => {
   let scaleFactor = getSafeScale();
 
-  // Font için daha sıkı limitler
-  const FONT_MIN_SCALE = 0.9;
-  const FONT_MAX_SCALE = 1.1;
+  const FONT_MIN_SCALE = 0.92;
+  const FONT_MAX_SCALE = 1.08;
 
-  // Küçük ekranlarda font'u çok küçültme
-  if (isSmallDevice) {
-    scaleFactor = Math.max(scaleFactor, FONT_MIN_SCALE);
-  }
-
-  // Tabletlerde font'u çok büyütme
-  if (isTablet) {
-    scaleFactor = Math.min(scaleFactor, FONT_MAX_SCALE);
-  }
+  scaleFactor = Math.min(Math.max(scaleFactor, FONT_MIN_SCALE), FONT_MAX_SCALE);
 
   const newSize = size * scaleFactor;
 
-  // Platform'a göre yuvarlama
   if (Platform.OS === "ios") {
     return Math.round(PixelRatio.roundToNearestPixel(newSize));
   }
@@ -81,17 +92,23 @@ export const fontScale = (size) => {
   return Math.round(newSize);
 };
 
-// Özel durumlar için yardımcı fonksiyonlar
+// 📌 Spacing için yumuşak ölçekleme
+export const spacing = (size) => {
+  return moderateScale(size, 0.3);
+};
+
+// 📌 Farklı ekran boyutları için farklı değerler
 export const getResponsiveSize = (sizes) => {
-  // Farklı ekran boyutları için farklı değerler
+  if (isXSmallDevice && sizes.xs) return sizes.xs;
   if (isSmallDevice && sizes.small) return sizes.small;
-  if (isTablet && sizes.tablet) return sizes.tablet;
+  if (isMediumDevice && sizes.medium) return sizes.medium;
   if (isLargeDevice && sizes.large) return sizes.large;
+  if (isTablet && sizes.tablet) return sizes.tablet;
   return sizes.default || sizes.medium;
 };
 
-// Padding ve margin için özel fonksiyon
-export const spacing = (size) => {
-  // Spacing için daha yumuşak ölçeklendirme
-  return moderateScale(size, 0.3);
+// 📌 Ekran boyutları (debug için)
+export const SCREEN = {
+  width: SCREEN_WIDTH,
+  height: SCREEN_HEIGHT,
 };

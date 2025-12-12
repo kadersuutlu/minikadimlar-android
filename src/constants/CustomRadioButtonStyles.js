@@ -6,7 +6,7 @@ import { TextStyles } from "./Typography";
 // Radio button boyutları
 export const RadioButtonDimensions = {
   width: scale(164),
-  height: verticalScale(40),
+  height: verticalScale(44),
   paddingHorizontal: scale(16),
   paddingVertical: verticalScale(14),
   borderRadius: scale(12),

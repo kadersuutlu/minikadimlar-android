@@ -4,6 +4,7 @@ import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import {
   CustomInputStyles,
   InputVariants,
+
 } from "../constants/CustomInputStyles";
 // import Icon from 'react-native-vector-icons/MaterialIcons';
 
@@ -62,6 +63,23 @@ const CustomInput = ({
             <Text>👤</Text>
           </View>
         )}
+        {/* ➤ REAL PLACEHOLDER yerine kendi styled placeholder'ımız */}
+        {!value && variantStyle.placeHolderTextStyle && (
+          <Text
+            style={[
+              variantStyle.placeHolderTextStyle,
+              {
+                color: variantStyle.placeholderColor,
+                position: "absolute",
+                left: 12,
+                top: 12,
+                zIndex: 10,
+              },
+            ]}
+          >
+            {placeholder}
+          </Text>
+        )}
 
         {/* Text Input */}
         <TextInput
@@ -70,8 +88,7 @@ const CustomInput = ({
             isDisabled && CustomInputStyles.inputDisabled,
             inputStyle,
           ]}
-          placeholder={placeholder}
-          placeholderTextColor={CustomInputStyles.placeholderColor}
+          placeholder={null}
           value={hasValue ? value || "Lütfen.." : value}
           onChangeText={onChangeText}
           editable={!isDisabled}

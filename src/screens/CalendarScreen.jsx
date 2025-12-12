@@ -1,11 +1,5 @@
 // screens/CalendarScreen.js
-import React, {
-  useRef,
-  useCallback,
-  useMemo,
-  useState,
-  useEffect,
-} from "react";
+import React, { useRef, useCallback, useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -148,11 +142,10 @@ const CalendarScreen = ({ navigation }) => {
   const { width, height } = useWindowDimensions();
   const { getEventsByDate, addReminder, addAppointment } = useAuth();
   const calendarRef = useRef(null);
-  const rotation = useRef(new Animated.Value(1));
+  const rotation = useRef(new Animated.Value(1)).current;
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [calendarKey, setCalendarKey] = useState(0);
 
   // Modal states
   const [showEventTypeModal, setShowEventTypeModal] = useState(false);
@@ -161,14 +154,15 @@ const CalendarScreen = ({ navigation }) => {
   const [selectedEventType, setSelectedEventType] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
+  // Don't force re-mount on focus, just update selectedDate
   useFocusEffect(
     useCallback(() => {
-      setCalendarKey((prev) => prev + 1);
-      rotation.current.setValue(1);
-    }, [])
+      // Only reset rotation, don't change calendarKey
+      rotation.setValue(1);
+    }, [rotation])
   );
 
-  const sortEventsByPriority = (events) => {
+  const sortEventsByPriority = useCallback((events) => {
     const priority = {
       hatirlatma: 1,
       randevu: 2,
@@ -179,35 +173,43 @@ const CalendarScreen = ({ navigation }) => {
       beslenme: 7,
       bez: 8,
     };
-    return [...events].sort((a, b) => priority[a.type] - priority[b.type]);
-  };
-
-  const getCalendarPeriods = (events) => {
-    const showInCalendar = [
-      "hatirlatma",
-      "randevu",
-      "buyume",
-      "saglik",
-      "ilkler",
-    ];
-    const filteredEvents = events.filter((e) =>
-      showInCalendar.includes(e.type)
+    return [...events].sort(
+      (a, b) => (priority[a.type] || 99) - (priority[b.type] || 99)
     );
-    const sortedEvents = sortEventsByPriority(filteredEvents);
-    const visibleEvents = sortedEvents.slice(0, 3);
-    const extraCount = Math.max(0, sortedEvents.length - 3);
+  }, []);
 
-    const periods = visibleEvents.map((event) => ({
-      startingDay: true,
-      endingDay: true,
-      color: PERIOD_COLORS[event.type],
-    }));
+  const getCalendarPeriods = useCallback(
+    (events) => {
+      const showInCalendar = [
+        "hatirlatma",
+        "randevu",
+        "buyume",
+        "saglik",
+        "ilkler",
+      ];
+      const filteredEvents = events.filter((e) =>
+        showInCalendar.includes(e.type)
+      );
+      const sortedEvents = sortEventsByPriority(filteredEvents);
+      const visibleEvents = sortedEvents.slice(0, 3);
+      const extraCount = Math.max(0, sortedEvents.length - 3);
 
-    return {
-      periods: periods,
-      extraCount: extraCount > 0 ? extraCount : undefined,
-    };
-  };
+      const periods = visibleEvents.map((event) => ({
+        startingDay: true,
+        endingDay: true,
+        color: PERIOD_COLORS[event.type] || "#DFE9FF",
+      }));
+
+      return {
+        periods: periods,
+        extraCount: extraCount > 0 ? extraCount : undefined,
+      };
+    },
+    [sortEventsByPriority]
+  );
+
+  // Memoize markedDates with stable reference
+  const markedDatesRef = useRef({});
 
   const markedDates = useMemo(() => {
     const marked = {};
@@ -217,7 +219,7 @@ const CalendarScreen = ({ navigation }) => {
       const endDate = new Date(today.getFullYear(), today.getMonth() + 4, 0);
 
       if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-        return {};
+        return markedDatesRef.current;
       }
 
       const currentDate = new Date(startDate);
@@ -235,7 +237,9 @@ const CalendarScreen = ({ navigation }) => {
           if (events && events.length > 0) {
             const { periods, extraCount } = getCalendarPeriods(events);
             if (periods.length > 0) {
-              marked[dateString] = { periods: periods };
+              marked[dateString] = {
+                periods: [...periods.map((p) => ({ ...p }))],
+              };
               if (extraCount) {
                 marked[dateString].extraCount = extraCount;
               }
@@ -245,24 +249,38 @@ const CalendarScreen = ({ navigation }) => {
           iterationCount++;
         } catch (innerError) {
           console.error("Error processing date:", innerError);
-          break;
+          currentDate.setDate(currentDate.getDate() + 1);
+          iterationCount++;
         }
       }
 
       if (selectedDate) {
-        marked[selectedDate] = {
-          ...marked[selectedDate],
-          selected: true,
-          selectedColor: "#DFE9FF",
-        };
+        if (marked[selectedDate]) {
+          marked[selectedDate] = {
+            periods: marked[selectedDate].periods
+              ? [...marked[selectedDate].periods.map((p) => ({ ...p }))]
+              : [],
+            extraCount: marked[selectedDate].extraCount,
+            selected: true,
+            selectedColor: "#DFE9FF",
+          };
+        } else {
+          marked[selectedDate] = {
+            selected: true,
+            selectedColor: "#DFE9FF",
+          };
+        }
       }
+
+      markedDatesRef.current = marked;
     } catch (error) {
       console.error("Error creating marked dates:", error);
+      return markedDatesRef.current;
     }
     return marked;
-  }, [selectedDate, getEventsByDate]);
+  }, [selectedDate, getEventsByDate, getCalendarPeriods]);
 
-  const formatEventForDisplay = (event) => {
+  const formatEventForDisplay = useCallback((event) => {
     if (!event || !event.type) return null;
     try {
       switch (event.type) {
@@ -348,7 +366,7 @@ const CalendarScreen = ({ navigation }) => {
       console.error("Error formatting event:", event, error);
       return null;
     }
-  };
+  }, []);
 
   const agendaItems = useMemo(() => {
     const items = [];
@@ -363,10 +381,15 @@ const CalendarScreen = ({ navigation }) => {
             if (events && events.length > 0) {
               const sortedEvents = sortEventsByPriority(events);
               const formattedEvents = sortedEvents
-                .map((event) => ({
-                  ...event,
-                  ...formatEventForDisplay(event),
-                }))
+                .map((event) => {
+                  const displayData = formatEventForDisplay(event);
+                  return displayData
+                    ? {
+                        ...event,
+                        ...displayData,
+                      }
+                    : null;
+                })
                 .filter((e) => e && e.title);
 
               if (formattedEvents.length > 0) {
@@ -385,27 +408,32 @@ const CalendarScreen = ({ navigation }) => {
       console.error("Error creating agenda items:", error);
     }
     return items;
-  }, [markedDates, getEventsByDate]);
+  }, [
+    markedDates,
+    getEventsByDate,
+    sortEventsByPriority,
+    formatEventForDisplay,
+  ]);
 
   const toggleCalendarExpansion = useCallback(() => {
-    const isOpen = calendarRef.current?.toggleCalendarPosition();
-    Animated.timing(rotation.current, {
+    const isOpen = calendarRef.current?.toggleCalendarPosition?.();
+    Animated.timing(rotation, {
       toValue: isOpen ? 1 : 0,
       duration: 200,
       useNativeDriver: true,
       easing: Easing.out(Easing.ease),
     }).start();
-  }, []);
+  }, [rotation]);
 
   const renderHeader = useCallback(
     (date) => {
-      const rotationInDegrees = rotation.current.interpolate({
+      const rotationInDegrees = rotation.interpolate({
         inputRange: [0, 1],
         outputRange: ["0deg", "-180deg"],
       });
 
-      const month = MONTH_NAMES[date?.getMonth()] || "";
-      const year = date?.getFullYear() || "";
+      const month = date ? MONTH_NAMES[date.getMonth()] : "";
+      const year = date ? date.getFullYear() : "";
 
       return (
         <TouchableOpacity
@@ -423,17 +451,35 @@ const CalendarScreen = ({ navigation }) => {
         </TouchableOpacity>
       );
     },
-    [toggleCalendarExpansion]
+    [toggleCalendarExpansion, rotation]
   );
 
-  const onCalendarToggled = useCallback((isOpen) => {
-    rotation.current.setValue(isOpen ? 1 : 0);
+  const onCalendarToggled = useCallback(
+    (isOpen) => {
+      rotation.setValue(isOpen ? 1 : 0);
+    },
+    [rotation]
+  );
+
+  const handleDateChanged = useCallback((date) => {
+    if (date && typeof date === "string") {
+      setSelectedDate(date);
+    }
   }, []);
 
   const renderSectionHeader = useCallback((section) => {
     try {
       const dateString = section;
-      const [year, month, day] = dateString.split("-");
+      if (!dateString || typeof dateString !== "string") {
+        return null;
+      }
+
+      const parts = dateString.split("-");
+      if (parts.length !== 3) {
+        return <Text style={styles.section}>{dateString}</Text>;
+      }
+
+      const [year, month, day] = parts;
       const monthNum = parseInt(month, 10);
       const dayNum = parseInt(day, 10);
 
@@ -448,7 +494,7 @@ const CalendarScreen = ({ navigation }) => {
         </View>
       );
     } catch (error) {
-      return <Text style={styles.section}>{section}</Text>;
+      return <Text style={styles.section}>{String(section)}</Text>;
     }
   }, []);
 
@@ -457,7 +503,7 @@ const CalendarScreen = ({ navigation }) => {
 
     const handleItemPress = () => {
       if (item.type === "hatirlatma" || item.type === "randevu") {
-        setSelectedEvent(item);
+        setSelectedEvent({ ...item });
         setShowEventDetailModal(true);
       }
     };
@@ -477,30 +523,48 @@ const CalendarScreen = ({ navigation }) => {
     );
   }, []);
 
-  const handleAddEvent = () => {
+  const handleAddEvent = useCallback(() => {
     setShowEventTypeModal(true);
-  };
+  }, []);
 
-  const handleEventTypeSelect = (type) => {
+  const handleEventTypeSelect = useCallback((type) => {
     setSelectedEventType(type);
     setShowEventTypeModal(false);
     setTimeout(() => {
       setShowAddEventModal(true);
     }, 100);
-  };
+  }, []);
 
-  const handleSaveEvent = async (eventData) => {
-    try {
-      if (selectedEventType === "randevu") {
-        await addAppointment(eventData);
-      } else if (selectedEventType === "hatirlatma") {
-        await addReminder(eventData);
+  const handleSaveEvent = useCallback(
+    async (eventData) => {
+      try {
+        if (selectedEventType === "randevu") {
+          await addAppointment(eventData);
+        } else if (selectedEventType === "hatirlatma") {
+          await addReminder(eventData);
+        }
+        // Force re-render by updating selectedDate
+        setSelectedDate((prev) => prev);
+      } catch (error) {
+        console.error("Error saving event:", error);
       }
-      setCalendarKey((prev) => prev + 1);
-    } catch (error) {
-      console.error("Error saving event:", error);
-    }
-  };
+    },
+    [selectedEventType, addAppointment, addReminder]
+  );
+
+  const handleCloseAddEventModal = useCallback(() => {
+    setShowAddEventModal(false);
+    setSelectedEventType(null);
+  }, []);
+
+  const handleCloseEventDetailModal = useCallback(() => {
+    setShowEventDetailModal(false);
+    setSelectedEvent(null);
+  }, []);
+
+  const handleCloseEventTypeModal = useCallback(() => {
+    setShowEventTypeModal(false);
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -523,19 +587,18 @@ const CalendarScreen = ({ navigation }) => {
               style={styles.notificationButton}
               activeOpacity={0.7}
             >
-              <Notification width={32} height={32} style={styles.headerIcon} />
+              <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
       </LinearGradient>
 
       <CalendarProvider
-        key={calendarKey}
         date={selectedDate}
-        onDateChanged={(date) => setSelectedDate(date)}
+        onDateChanged={handleDateChanged}
         showTodayButton
         theme={{
-          todayButtonTextColor: palette.blue500,
+          todayButtonTextColor: palette.blue500 || "#6366F1",
         }}
       >
         <ExpandableCalendar
@@ -551,65 +614,65 @@ const CalendarScreen = ({ navigation }) => {
           closeOnDayPress={false}
           theme={{
             backgroundColor: palette.white,
-            calendarBackground: palette.background50,
+            calendarBackground: palette.background50 || "#FAFAFA",
             selectedDayBackgroundColor: "#DFE9FF",
             selectedDayTextColor: palette.gray400,
-            todayTextColor: palette.blue500,
-            arrowColor: palette.blue500,
+            todayTextColor: palette.blue500 || "#6366F1",
+            arrowColor: palette.blue500 || "#6366F1",
             monthTextColor: palette.gray500,
             textDayFontWeight: "400",
             textMonthFontWeight: "bold",
             textDayHeaderFontWeight: "500",
-            textDayFontSize: 14,
-            textMonthFontSize: 18,
-            textDayHeaderFontSize: 12,
+            textDayFontSize: moderateScale(14),
+            textMonthFontSize: moderateScale(18),
+            textDayHeaderFontSize: moderateScale(12),
             dayTextColor: palette.gray400,
             textDayHeaderColor: palette.gray300,
             "stylesheet.calendar.header": {
               dayTextAtIndex5: {
                 color: "#E74C3C",
                 fontWeight: "500",
-                fontSize: 12,
+                fontSize: moderateScale(12),
               },
               dayTextAtIndex6: {
                 color: "#E74C3C",
                 fontWeight: "500",
-                fontSize: 12,
+                fontSize: moderateScale(12),
               },
               header: {
                 flexDirection: "row",
                 justifyContent: "space-between",
-                paddingLeft: 10,
-                paddingRight: 10,
-                marginTop: 6,
+                paddingLeft: scale(10),
+                paddingRight: scale(10),
+                marginTop: verticalScale(6),
                 alignItems: "center",
               },
               dayHeader: {
-                marginTop: 2,
-                marginBottom: 7,
-                width: 32,
+                marginTop: verticalScale(2),
+                marginBottom: verticalScale(7),
+                width: scale(32),
                 textAlign: "center",
-                fontSize: 12,
+                fontSize: moderateScale(12),
                 fontWeight: "500",
                 color: palette.gray300,
               },
             },
             "stylesheet.day.basic": {
               base: {
-                width: 32,
-                height: 32,
+                width: scale(32),
+                height: scale(32),
                 alignItems: "center",
                 justifyContent: "center",
               },
               text: {
-                marginTop: 4,
-                fontSize: 14,
+                marginTop: verticalScale(4),
+                fontSize: moderateScale(14),
                 fontWeight: "400",
                 color: palette.gray400,
               },
               selected: {
                 backgroundColor: "#DFE9FF",
-                borderRadius: 16,
+                borderRadius: scale(16),
               },
               selectedText: {
                 color: palette.gray400,
@@ -619,14 +682,14 @@ const CalendarScreen = ({ navigation }) => {
                 backgroundColor: "transparent",
               },
               todayText: {
-                color: palette.blue500,
+                color: palette.blue500 || "#6366F1",
                 fontWeight: "600",
               },
             },
             "stylesheet.marking": {
               period: {
-                height: 4,
-                borderRadius: 2,
+                height: verticalScale(4),
+                borderRadius: scale(2),
               },
             },
           }}
@@ -645,31 +708,25 @@ const CalendarScreen = ({ navigation }) => {
         activeOpacity={0.8}
         onPress={handleAddEvent}
       >
-        <PlusIcon width={51} height={51} />
+        <PlusIcon width={scale(51)} height={scale(51)} />
       </TouchableOpacity>
 
       <EventTypeModal
         visible={showEventTypeModal}
-        onClose={() => setShowEventTypeModal(false)}
+        onClose={handleCloseEventTypeModal}
         onSelectType={handleEventTypeSelect}
       />
 
       <AddEventModal
         visible={showAddEventModal}
-        onClose={() => {
-          setShowAddEventModal(false);
-          setSelectedEventType(null);
-        }}
+        onClose={handleCloseAddEventModal}
         onSave={handleSaveEvent}
         eventType={selectedEventType}
       />
 
       <EventDetailModal
         visible={showEventDetailModal}
-        onClose={() => {
-          setShowEventDetailModal(false);
-          setSelectedEvent(null);
-        }}
+        onClose={handleCloseEventDetailModal}
         event={selectedEvent}
       />
 
@@ -718,9 +775,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: scale(16),
   },
-  headerIcon: {
-    tintColor: palette.gray500,
-  },
 
   // Calendar Header
   calendarHeader: {
@@ -738,7 +792,7 @@ const styles = StyleSheet.create({
   chevron: {
     width: scale(18),
     height: scale(18),
-    tintColor: palette.blue500,
+    tintColor: palette.blue500 || "#6366F1",
   },
 
   // Section Header
