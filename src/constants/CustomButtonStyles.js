@@ -13,18 +13,18 @@ const getButtonMargin = () => {
   switch (deviceSize) {
     case "small":
     case "xs":
-      return verticalScale(-2);
+      return verticalScale(4);
     case "medium":
-      return verticalScale(-8);
+      return verticalScale(8);
     default:
-      return verticalScale(-12);
+      return verticalScale(12);
   }
 };
 // Buton boyutları
 export const ButtonDimensions = {
   width: scale(343),
   height: Math.min(verticalScale(48), 52),
-  paddingHorizontal: scale(10),
+  paddingHorizontal: scale(16),
   paddingVertical: 0,
   borderRadius: scale(24),
   gap: scale(10),

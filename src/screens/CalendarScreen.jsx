@@ -5,8 +5,6 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Animated,
-  Easing,
   StatusBar as RNStatusBar,
   LogBox,
   useWindowDimensions,
@@ -21,13 +19,19 @@ import {
 } from "react-native-calendars";
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
+import Svg, { Path } from "react-native-svg";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
 
 // Modal imports
 import EventTypeModal from "../components/EventTypeModal";
@@ -38,11 +42,7 @@ import EventDetailModal from "../components/EventDetailModal";
 import Notification from "../../assets/icons/Notification.svg";
 import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
 
-const leftArrowIcon = require("../../assets/icons/ArrowLeft.svg");
-const rightArrowIcon = require("../../assets/icons/ArrowRight.svg");
-const chevronIcon = require("../../assets/icons/ArrowDown.svg");
-
-// VirtualizedList warning'lerini tamamen kapat
+// VirtualizedList warning'lerini kapat
 LogBox.ignoreLogs(["VirtualizedLists should never be nested"]);
 
 const _warn = console.warn;
@@ -51,9 +51,8 @@ console.warn = (...args) => {
   if (
     typeof arg === "string" &&
     arg.includes("VirtualizedLists should never be nested")
-  ) {
+  )
     return;
-  }
   _warn(...args);
 };
 
@@ -101,7 +100,6 @@ LocaleConfig.locales["tr"] = {
 };
 LocaleConfig.defaultLocale = "tr";
 
-// Ay isimleri
 const MONTH_NAMES = [
   "Ocak",
   "Şubat",
@@ -117,7 +115,6 @@ const MONTH_NAMES = [
   "Aralık",
 ];
 
-// Etkinlik renkleri
 const EVENT_COLORS = {
   hatirlatma: "#DFE9FF",
   randevu: "#FADEE3",
@@ -129,7 +126,6 @@ const EVENT_COLORS = {
   ilkler: "#EEC093",
 };
 
-// Takvim çubuk renkleri
 const PERIOD_COLORS = {
   hatirlatma: "#DFE9FF",
   randevu: "#FADEE3",
@@ -138,29 +134,71 @@ const PERIOD_COLORS = {
   ilkler: "#EEC093",
 };
 
+// SVG Arrow Components
+const LeftArrowComponent = () => (
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M15 19L8 12L15 5"
+      stroke="#6366F1"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const RightArrowComponent = () => (
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M9 5L16 12L9 19"
+      stroke="#6366F1"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// CALENDAR THEME - Hafta sonu günleri kırmızı
+const CALENDAR_THEME = {
+  backgroundColor: "#FFFFFF",
+  calendarBackground: "#FAFAFA",
+  selectedDayBackgroundColor: "#DFE9FF",
+  selectedDayTextColor: "#6B7280",
+  todayTextColor: "#6366F1",
+  arrowColor: "#6366F1",
+  monthTextColor: "#374151",
+  textDayFontWeight: "400",
+  textMonthFontWeight: "600",
+  textDayHeaderFontWeight: "500",
+  textDayFontSize: 14,
+  textMonthFontSize: 16,
+  textDayHeaderFontSize: 12,
+  dayTextColor: "#6B7280",
+  textDayHeaderColor: "#9CA3AF",
+  textSectionTitleColor: "#374151",
+  // Hafta sonu renkleri - stylesheet ile ayarlanacak
+};
+
+const PROVIDER_THEME = {
+  todayButtonTextColor: "#6366F1",
+};
+
 const CalendarScreen = ({ navigation }) => {
   const { width, height } = useWindowDimensions();
   const { getEventsByDate, addReminder, addAppointment } = useAuth();
   const calendarRef = useRef(null);
-  const rotation = useRef(new Animated.Value(1)).current;
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // Modal states
   const [showEventTypeModal, setShowEventTypeModal] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
   const [showEventDetailModal, setShowEventDetailModal] = useState(false);
   const [selectedEventType, setSelectedEventType] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
-  // Don't force re-mount on focus, just update selectedDate
-  useFocusEffect(
-    useCallback(() => {
-      // Only reset rotation, don't change calendarKey
-      rotation.setValue(1);
-    }, [rotation])
-  );
+  useFocusEffect(useCallback(() => {}, []));
 
   const sortEventsByPriority = useCallback((events) => {
     const priority = {
@@ -193,22 +231,16 @@ const CalendarScreen = ({ navigation }) => {
       const sortedEvents = sortEventsByPriority(filteredEvents);
       const visibleEvents = sortedEvents.slice(0, 3);
       const extraCount = Math.max(0, sortedEvents.length - 3);
-
       const periods = visibleEvents.map((event) => ({
         startingDay: true,
         endingDay: true,
         color: PERIOD_COLORS[event.type] || "#DFE9FF",
       }));
-
-      return {
-        periods: periods,
-        extraCount: extraCount > 0 ? extraCount : undefined,
-      };
+      return { periods, extraCount: extraCount > 0 ? extraCount : undefined };
     },
     [sortEventsByPriority]
   );
 
-  // Memoize markedDates with stable reference
   const markedDatesRef = useRef({});
 
   const markedDates = useMemo(() => {
@@ -217,10 +249,8 @@ const CalendarScreen = ({ navigation }) => {
       const today = new Date();
       const startDate = new Date(today.getFullYear(), today.getMonth() - 3, 1);
       const endDate = new Date(today.getFullYear(), today.getMonth() + 4, 0);
-
-      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()))
         return markedDatesRef.current;
-      }
 
       const currentDate = new Date(startDate);
       let iterationCount = 0;
@@ -233,22 +263,18 @@ const CalendarScreen = ({ navigation }) => {
           const day = String(currentDate.getDate()).padStart(2, "0");
           const dateString = `${year}-${month}-${day}`;
           const events = getEventsByDate(dateString);
-
           if (events && events.length > 0) {
             const { periods, extraCount } = getCalendarPeriods(events);
             if (periods.length > 0) {
               marked[dateString] = {
                 periods: [...periods.map((p) => ({ ...p }))],
               };
-              if (extraCount) {
-                marked[dateString].extraCount = extraCount;
-              }
+              if (extraCount) marked[dateString].extraCount = extraCount;
             }
           }
           currentDate.setDate(currentDate.getDate() + 1);
           iterationCount++;
         } catch (innerError) {
-          console.error("Error processing date:", innerError);
           currentDate.setDate(currentDate.getDate() + 1);
           iterationCount++;
         }
@@ -265,16 +291,11 @@ const CalendarScreen = ({ navigation }) => {
             selectedColor: "#DFE9FF",
           };
         } else {
-          marked[selectedDate] = {
-            selected: true,
-            selectedColor: "#DFE9FF",
-          };
+          marked[selectedDate] = { selected: true, selectedColor: "#DFE9FF" };
         }
       }
-
       markedDatesRef.current = marked;
     } catch (error) {
-      console.error("Error creating marked dates:", error);
       return markedDatesRef.current;
     }
     return marked;
@@ -314,16 +335,14 @@ const CalendarScreen = ({ navigation }) => {
           };
         case "beslenme":
           const feedingDetails = [];
-          if (event.breastfeedingMinutes) {
+          if (event.breastfeedingMinutes)
             feedingDetails.push(
               `Toplam ${event.breastfeedingMinutes} dakika emzirildi`
             );
-          }
-          if (event.bottleML) {
+          if (event.bottleML)
             feedingDetails.push(
               `Toplam ${event.bottleML} ml biberonla beslendi`
             );
-          }
           return {
             title: "Beslenme Takibi",
             subtitle: feedingDetails.join("\n") || "Beslenme kaydı",
@@ -363,7 +382,6 @@ const CalendarScreen = ({ navigation }) => {
           return null;
       }
     } catch (error) {
-      console.error("Error formatting event:", event, error);
       return null;
     }
   }, []);
@@ -383,30 +401,17 @@ const CalendarScreen = ({ navigation }) => {
               const formattedEvents = sortedEvents
                 .map((event) => {
                   const displayData = formatEventForDisplay(event);
-                  return displayData
-                    ? {
-                        ...event,
-                        ...displayData,
-                      }
-                    : null;
+                  return displayData ? { ...event, ...displayData } : null;
                 })
                 .filter((e) => e && e.title);
-
               if (formattedEvents.length > 0) {
-                items.push({
-                  title: dateString,
-                  data: formattedEvents,
-                });
+                items.push({ title: dateString, data: formattedEvents });
                 processedDates.add(dateString);
               }
             }
-          } catch (dateError) {
-            console.error("Error processing date:", dateString, dateError);
-          }
+          } catch (dateError) {}
         });
-    } catch (error) {
-      console.error("Error creating agenda items:", error);
-    }
+    } catch (error) {}
     return items;
   }, [
     markedDates,
@@ -415,78 +420,39 @@ const CalendarScreen = ({ navigation }) => {
     formatEventForDisplay,
   ]);
 
-  const toggleCalendarExpansion = useCallback(() => {
-    const isOpen = calendarRef.current?.toggleCalendarPosition?.();
-    Animated.timing(rotation, {
-      toValue: isOpen ? 1 : 0,
-      duration: 200,
-      useNativeDriver: true,
-      easing: Easing.out(Easing.ease),
-    }).start();
-  }, [rotation]);
+  // Custom header - Sadece ay yıl, ok yok
+  const renderHeader = useCallback((date) => {
+    const month = date ? MONTH_NAMES[date.getMonth()] : "";
+    const year = date ? date.getFullYear() : "";
+    return (
+      <View style={styles.calendarHeader}>
+        <Text style={styles.calendarHeaderTitle}>{`${month} ${year}`}</Text>
+      </View>
+    );
+  }, []);
 
-  const renderHeader = useCallback(
-    (date) => {
-      const rotationInDegrees = rotation.interpolate({
-        inputRange: [0, 1],
-        outputRange: ["0deg", "-180deg"],
-      });
-
-      const month = date ? MONTH_NAMES[date.getMonth()] : "";
-      const year = date ? date.getFullYear() : "";
-
-      return (
-        <TouchableOpacity
-          style={styles.calendarHeader}
-          onPress={toggleCalendarExpansion}
-        >
-          <Text style={styles.calendarHeaderTitle}>{`${month} ${year}`}</Text>
-          <Animated.Image
-            source={chevronIcon}
-            style={[
-              styles.chevron,
-              { transform: [{ rotate: rotationInDegrees }] },
-            ]}
-          />
-        </TouchableOpacity>
-      );
-    },
-    [toggleCalendarExpansion, rotation]
-  );
-
-  const onCalendarToggled = useCallback(
-    (isOpen) => {
-      rotation.setValue(isOpen ? 1 : 0);
-    },
-    [rotation]
-  );
+  // Custom arrow renderer
+  const renderArrow = useCallback((direction) => {
+    if (direction === "left") return <LeftArrowComponent />;
+    return <RightArrowComponent />;
+  }, []);
 
   const handleDateChanged = useCallback((date) => {
-    if (date && typeof date === "string") {
-      setSelectedDate(date);
-    }
+    if (date && typeof date === "string") setSelectedDate(date);
   }, []);
 
   const renderSectionHeader = useCallback((section) => {
     try {
       const dateString = section;
-      if (!dateString || typeof dateString !== "string") {
-        return null;
-      }
-
+      if (!dateString || typeof dateString !== "string") return null;
       const parts = dateString.split("-");
-      if (parts.length !== 3) {
+      if (parts.length !== 3)
         return <Text style={styles.section}>{dateString}</Text>;
-      }
-
       const [year, month, day] = parts;
       const monthNum = parseInt(month, 10);
       const dayNum = parseInt(day, 10);
-
-      if (isNaN(monthNum) || isNaN(dayNum)) {
+      if (isNaN(monthNum) || isNaN(dayNum))
         return <Text style={styles.section}>{dateString}</Text>;
-      }
-
       return (
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionDay}>{dayNum}</Text>
@@ -500,14 +466,12 @@ const CalendarScreen = ({ navigation }) => {
 
   const renderItem = useCallback(({ item }) => {
     if (!item || !item.title) return null;
-
     const handleItemPress = () => {
       if (item.type === "hatirlatma" || item.type === "randevu") {
         setSelectedEvent({ ...item });
         setShowEventDetailModal(true);
       }
     };
-
     return (
       <TouchableOpacity onPress={handleItemPress} activeOpacity={0.7}>
         <View style={styles.agendaItem}>
@@ -526,45 +490,46 @@ const CalendarScreen = ({ navigation }) => {
   const handleAddEvent = useCallback(() => {
     setShowEventTypeModal(true);
   }, []);
-
   const handleEventTypeSelect = useCallback((type) => {
     setSelectedEventType(type);
     setShowEventTypeModal(false);
-    setTimeout(() => {
-      setShowAddEventModal(true);
-    }, 100);
+    setTimeout(() => setShowAddEventModal(true), 100);
   }, []);
-
   const handleSaveEvent = useCallback(
     async (eventData) => {
       try {
-        if (selectedEventType === "randevu") {
-          await addAppointment(eventData);
-        } else if (selectedEventType === "hatirlatma") {
+        if (selectedEventType === "randevu") await addAppointment(eventData);
+        else if (selectedEventType === "hatirlatma")
           await addReminder(eventData);
-        }
-        // Force re-render by updating selectedDate
         setSelectedDate((prev) => prev);
-      } catch (error) {
-        console.error("Error saving event:", error);
-      }
+      } catch (error) {}
     },
     [selectedEventType, addAppointment, addReminder]
   );
-
   const handleCloseAddEventModal = useCallback(() => {
     setShowAddEventModal(false);
     setSelectedEventType(null);
   }, []);
-
   const handleCloseEventDetailModal = useCallback(() => {
     setShowEventDetailModal(false);
     setSelectedEvent(null);
   }, []);
-
   const handleCloseEventTypeModal = useCallback(() => {
     setShowEventTypeModal(false);
   }, []);
+
+  // Hafta sonu günlerini kırmızı yapan theme
+  const calendarThemeWithWeekend = useMemo(
+    () => ({
+      ...CALENDAR_THEME,
+      "stylesheet.calendar.header": {
+        dayTextAtIndex0: { color: "#E74C3C" }, // Pazar
+        dayTextAtIndex5: { color: "#E74C3C" }, // Cumartesi
+        dayTextAtIndex6: { color: "#E74C3C" }, // Pazar (firstDay=1 olduğu için)
+      },
+    }),
+    []
+  );
 
   return (
     <View style={styles.container}>
@@ -573,7 +538,6 @@ const CalendarScreen = ({ navigation }) => {
         backgroundColor="transparent"
         barStyle="dark-content"
       />
-
       <LinearGradient
         colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
@@ -597,102 +561,23 @@ const CalendarScreen = ({ navigation }) => {
         date={selectedDate}
         onDateChanged={handleDateChanged}
         showTodayButton
-        theme={{
-          todayButtonTextColor: palette.blue500 || "#6366F1",
-        }}
+        theme={PROVIDER_THEME}
       >
         <ExpandableCalendar
           renderHeader={renderHeader}
+          renderArrow={renderArrow}
           ref={calendarRef}
-          onCalendarToggled={onCalendarToggled}
           firstDay={1}
           markedDates={markedDates}
           markingType="multi-period"
-          leftArrowImageSource={leftArrowIcon}
-          rightArrowImageSource={rightArrowIcon}
           initialPosition={ExpandableCalendar.positions.OPEN}
           closeOnDayPress={false}
-          theme={{
-            backgroundColor: palette.white,
-            calendarBackground: palette.background50 || "#FAFAFA",
-            selectedDayBackgroundColor: "#DFE9FF",
-            selectedDayTextColor: palette.gray400,
-            todayTextColor: palette.blue500 || "#6366F1",
-            arrowColor: palette.blue500 || "#6366F1",
-            monthTextColor: palette.gray500,
-            textDayFontWeight: "400",
-            textMonthFontWeight: "bold",
-            textDayHeaderFontWeight: "500",
-            textDayFontSize: moderateScale(14),
-            textMonthFontSize: moderateScale(18),
-            textDayHeaderFontSize: moderateScale(12),
-            dayTextColor: palette.gray400,
-            textDayHeaderColor: palette.gray300,
-            "stylesheet.calendar.header": {
-              dayTextAtIndex5: {
-                color: "#E74C3C",
-                fontWeight: "500",
-                fontSize: moderateScale(12),
-              },
-              dayTextAtIndex6: {
-                color: "#E74C3C",
-                fontWeight: "500",
-                fontSize: moderateScale(12),
-              },
-              header: {
-                flexDirection: "row",
-                justifyContent: "space-between",
-                paddingLeft: scale(10),
-                paddingRight: scale(10),
-                marginTop: verticalScale(6),
-                alignItems: "center",
-              },
-              dayHeader: {
-                marginTop: verticalScale(2),
-                marginBottom: verticalScale(7),
-                width: scale(32),
-                textAlign: "center",
-                fontSize: moderateScale(12),
-                fontWeight: "500",
-                color: palette.gray300,
-              },
-            },
-            "stylesheet.day.basic": {
-              base: {
-                width: scale(32),
-                height: scale(32),
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              text: {
-                marginTop: verticalScale(4),
-                fontSize: moderateScale(14),
-                fontWeight: "400",
-                color: palette.gray400,
-              },
-              selected: {
-                backgroundColor: "#DFE9FF",
-                borderRadius: scale(16),
-              },
-              selectedText: {
-                color: palette.gray400,
-                fontWeight: "400",
-              },
-              today: {
-                backgroundColor: "transparent",
-              },
-              todayText: {
-                color: palette.blue500 || "#6366F1",
-                fontWeight: "600",
-              },
-            },
-            "stylesheet.marking": {
-              period: {
-                height: verticalScale(4),
-                borderRadius: scale(2),
-              },
-            },
-          }}
+          theme={calendarThemeWithWeekend}
+          calendarStyle={styles.calendar}
+          disableArrowLeft={false}
+          disableArrowRight={false}
+          hideKnob={true}
+          disablePan={true}
         />
         <AgendaList
           sections={agendaItems}
@@ -716,20 +601,17 @@ const CalendarScreen = ({ navigation }) => {
         onClose={handleCloseEventTypeModal}
         onSelectType={handleEventTypeSelect}
       />
-
       <AddEventModal
         visible={showAddEventModal}
         onClose={handleCloseAddEventModal}
         onSave={handleSaveEvent}
         eventType={selectedEventType}
       />
-
       <EventDetailModal
         visible={showEventDetailModal}
         onClose={handleCloseEventDetailModal}
         event={selectedEvent}
       />
-
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
@@ -738,25 +620,18 @@ const CalendarScreen = ({ navigation }) => {
 export default CalendarScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: verticalScale(24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-  safeAreaTop: {
-    flex: 0,
-  },
+  safeAreaTop: { flex: 0 },
   bottomSafeArea: {
     flex: 0,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -765,18 +640,14 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     position: "relative",
   },
-  headerTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-  },
+  headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
   notificationButton: {
     padding: scale(8),
     marginRight: scale(-8),
     position: "absolute",
     right: scale(16),
   },
-
-  // Calendar Header
+  calendar: { paddingHorizontal: isSmallDevice ? scale(8) : scale(10) },
   calendarHeader: {
     flexDirection: "row",
     justifyContent: "center",
@@ -784,18 +655,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     marginTop: verticalScale(8),
   },
-  calendarHeaderTitle: {
-    ...TextStyles.h6Medium,
-    marginLeft: scale(16),
-    color: palette.gray500,
-  },
-  chevron: {
-    width: scale(18),
-    height: scale(18),
-    tintColor: palette.blue500 || "#6366F1",
-  },
-
-  // Section Header
+  calendarHeaderTitle: { ...TextStyles.h6Medium, color: palette.gray500 },
   section: {
     backgroundColor: "#f0f4f7",
     color: "#79838a",
@@ -823,8 +683,6 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(20),
     marginTop: verticalScale(2),
   },
-
-  // Agenda Item
   agendaItem: {
     flexDirection: "row",
     backgroundColor: palette.white,
@@ -838,14 +696,8 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
-  colorBar: {
-    width: scale(4),
-    borderRadius: scale(2),
-    marginRight: scale(12),
-  },
-  itemContent: {
-    flex: 1,
-  },
+  colorBar: { width: scale(4), borderRadius: scale(2), marginRight: scale(12) },
+  itemContent: { flex: 1 },
   itemTitle: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
@@ -856,8 +708,6 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     marginTop: verticalScale(4),
   },
-
-  // FAB
   fab: {
     position: "absolute",
     right: scale(20),

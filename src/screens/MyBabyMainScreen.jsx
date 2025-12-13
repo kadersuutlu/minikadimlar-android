@@ -69,8 +69,8 @@ const CARD_WIDTH = AVAILABLE_WIDTH / 2;
 const CARD_HEIGHT = isCompact
   ? moderateScale(95)
   : isMedium
-  ? moderateScale(105)
-  : moderateScale(116);
+  ? moderateScale(124)
+  : moderateScale(135);
 
 // Baby card yüksekliği
 const BABY_CARD_HEIGHT = isCompact
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
   // Notification
   notificationContainer: {
     position: "absolute",
-    right: 0,
+    right: -16,
     padding: scale(4),
     justifyContent: "center",
     marginRight: scale(11),
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyAvatar: {
-    marginTop: verticalScale(isCompact ? -24 : -32),
+    marginTop: verticalScale(isCompact ? -12 : -20),
   },
   babyDetails: {
     flex: 1,
@@ -782,8 +782,7 @@ const styles = StyleSheet.create({
   activityCardContainer: {
     backgroundColor: palette.background50 || "#F5F5F5",
     marginHorizontal: HORIZONTAL_PADDING,
-    marginTop: 0,
-    marginBottom: verticalScale(-4),
+    marginTop: 8,
     borderRadius: scale(12),
     paddingHorizontal: 0,
     paddingVertical: verticalScale(isCompact ? 8 : 13),

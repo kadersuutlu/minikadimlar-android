@@ -38,7 +38,6 @@ import PillIcon from "../../assets/icons/Pill.svg";
 import PillIconBackground from "../../assets/icons/PillIconBackground.svg";
 import ChevronRight from "../../assets/icons/ChevronRight.svg";
 
-// Developer Mode - Production'da false yapın
 const DEVELOPER_MODE = true;
 
 const MyBabyHealthTrackingMainPageScreen = () => {
@@ -122,11 +121,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  const formatDate = (dateString) => {
-    return dateString;
-  };
+  const formatDate = (dateString) => dateString;
 
-  // Developer Mode: Verileri Temizle
   const handleClearData = () => {
     Alert.alert(
       "Verileri Temizle",
@@ -138,9 +134,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
           style: "destructive",
           onPress: async () => {
             const result = await clearHealthTrackingRecords();
-            if (result.success) {
-              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-            }
+            if (result.success) Alert.alert("Başarılı", "Tüm kayıtlar silindi");
           },
         },
       ]
@@ -149,10 +143,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 
   const handleLogoPress = () => {
     if (!DEVELOPER_MODE) return;
-
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
-
     if (newCount >= 5) {
       handleClearData();
       setLongPressCount(0);
@@ -170,7 +162,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
         </View>
       );
     }
-
     return (
       <View style={styles.historyCard}>
         {todayRecords.map((record, index) => (
@@ -228,7 +219,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.content}>
-          {/* Logo Section */}
           <TouchableOpacity
             style={styles.topSection}
             onPress={handleLogoPress}
@@ -243,7 +233,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
             )}
           </TouchableOpacity>
 
-          {/* Menu Buttons */}
           <View style={styles.menuContainer}>
             {menuItems.map((item, index) => (
               <TouchableOpacity
@@ -266,8 +255,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
             ))}
           </View>
 
-          {/* History Section */}
-          <View style={styles.historySection}>
+          {/* History Section - Beyaz kart içinde */}
+          <View style={styles.historyCard}>
             <View style={styles.historyHeader}>
               <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
               {DEVELOPER_MODE && todayRecords.length > 0 && (
@@ -279,12 +268,45 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                 </TouchableOpacity>
               )}
             </View>
-            {renderHealthTrackingHistory()}
+            {todayRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                <HealthTrackingHeartEmpty
+                  width={scale(60)}
+                  height={scale(60)}
+                />
+                <Text style={styles.emptyStateText}>
+                  Henüz bebeğinizin sağlık hareketlerini{"\n"}kaydetmediniz
+                </Text>
+              </View>
+            ) : (
+              todayRecords.map((record, index) => (
+                <View key={record.id}>
+                  <View style={styles.historyItem}>
+                    <View style={styles.historyIconContainer}>
+                      {getRecordIcon(record.type)}
+                    </View>
+                    <View style={styles.historyItemContent}>
+                      <Text style={styles.historyItemTitle}>
+                        {getRecordTitle(record.type)}
+                      </Text>
+                      <Text style={styles.historyItemSubtitle}>
+                        {record.notes}
+                      </Text>
+                    </View>
+                    <Text style={styles.historyItemTime}>
+                      {formatDate(record.date)}
+                    </Text>
+                  </View>
+                  {index < todayRecords.length - 1 && (
+                    <View style={styles.historyDivider} />
+                  )}
+                </View>
+              ))
+            )}
           </View>
         </View>
       </ScrollView>
 
-      {/* Developer Mode Badge */}
       {DEVELOPER_MODE && (
         <View style={styles.devModeBadge}>
           <Text style={styles.devModeBadgeText}>DEV MODE</Text>
@@ -297,18 +319,13 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 export default MyBabyHealthTrackingMainPageScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: verticalScale(24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -316,39 +333,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(12),
   },
-  backButton: {
-    width: scale(40),
-    alignItems: "flex-start",
-  },
+  backButton: { width: scale(40), alignItems: "flex-start" },
   title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    alignItems: "flex-end",
-  },
-
-  // Content
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: verticalScale(24),
-  },
+  notificationButton: { alignItems: "flex-end" },
+  scrollView: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: verticalScale(24) },
   content: {
     flex: 1,
     paddingHorizontal: scale(16),
     paddingTop: verticalScale(32),
   },
-  topSection: {
-    alignItems: "center",
-    marginBottom: verticalScale(24),
-  },
-
-  // Menu
+  topSection: { alignItems: "center", marginBottom: verticalScale(24) },
   menuContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -381,41 +381,34 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyLargeMedium,
     color: palette.gray500,
   },
-
-  // History Section
-  historySection: {
-    flex: 1,
+  historyCard: {
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    borderWidth: 1,
+    borderColor: palette.gray100 || "#E8E8E8",
+    overflow: "hidden",
+    paddingVertical: verticalScale(16),
+    marginHorizontal: scale(-16),
   },
   historyHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    paddingHorizontal: scale(16),
     marginBottom: verticalScale(16),
   },
-  historyTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-  },
+  historyTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
   clearButton: {
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(6),
     backgroundColor: "#FF4444",
     borderRadius: scale(8),
   },
-  clearButtonText: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.white,
-  },
-
-  // Empty State
+  clearButtonText: { ...TextStyles.bodySmallMedium, color: palette.white },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: verticalScale(48),
-    backgroundColor: palette.white,
-    borderRadius: scale(16),
-    borderWidth: 1,
-    borderColor: palette.gray100 || "#E8E8E8",
+    paddingVertical: verticalScale(12),
   },
   emptyStateText: {
     ...TextStyles.h7Medium,
@@ -424,20 +417,12 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(16),
     lineHeight: moderateScale(20),
   },
-
-  // History Card
-  historyCard: {
-    backgroundColor: palette.white,
-    borderRadius: scale(16),
-    borderWidth: 1,
-    borderColor: palette.gray100 || "#E8E8E8",
-    overflow: "hidden",
-  },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.white,
-    padding: scale(16),
+    paddingHorizontal: scale(16),
+    paddingVertical: scale(12),
   },
   historyDivider: {
     height: 1,
@@ -453,9 +438,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: scale(12),
   },
-  historyItemContent: {
-    flex: 1,
-  },
+  historyItemContent: { flex: 1 },
   historyItemTitle: {
     ...TextStyles.bodyLargeMedium,
     color: palette.gray500,
@@ -470,8 +453,6 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     fontSize: moderateScale(12),
   },
-
-  // Developer Mode
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),

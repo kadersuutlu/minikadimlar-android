@@ -73,13 +73,9 @@ const OnboardingScreen = ({ navigation }) => {
     logoWidth: isTablet ? moderateScale(200) : moderateScale(160),
     logoHeight: isTablet ? moderateScale(262) : moderateScale(210),
 
-    // Buton alt padding - home indicator için
-    buttonBottomPadding: Math.max(
-      verticalScale(20),
-      insets.bottom + verticalScale(10)
-    ),
+    // Buton alt padding - insets.bottom'ı kullanma, sabit değer ver
+    buttonBottomPadding: verticalScale(24),
   };
-
   return (
     <View style={styles.container}>
       {/* StatusBar - iOS ve Android uyumlu */}
@@ -168,7 +164,7 @@ const OnboardingScreen = ({ navigation }) => {
 
               {/* Subtitle */}
               <Text style={styles.subtitle}>
-                Bebeğiniz büyürken, biz de{"\n"} sizin yol arkadaşınız olalım
+                Bebeğiniz büyürken, biz de sizin yol arkadaşınız olalım
               </Text>
             </View>
 
@@ -246,7 +242,7 @@ const styles = StyleSheet.create({
   },
   logoContainer: {
     alignItems: "center",
-    marginTop: verticalScale(isSmallDevice ? 20 : 40),
+    marginTop: verticalScale(isSmallDevice ? 68 : 80),
   },
 
   // ==================== Text Styles ====================
@@ -271,7 +267,8 @@ const styles = StyleSheet.create({
     color: palette.gray600,
     textAlign: "center",
     marginTop: verticalScale(16),
-    paddingHorizontal: scale(isSmallDevice ? 16 : 20),
+    // paddingHorizontal: scale(isSmallDevice ? 0 : 12),
+    whiteSpace: "pre-line",
     // iOS için text rendering iyileştirmesi
     ...Platform.select({
       ios: {
@@ -281,11 +278,8 @@ const styles = StyleSheet.create({
   },
 
   // ==================== Button Styles ====================
-  // buttonContainer: {
-  //   marginBottom: verticalScale(-32),
-  // },
-  button: {
-    //
+  buttonContainer: {
+    marginTop: "auto", // ← Butonu en alta it
   },
   buttonText: {
     ...TextStyles.h6Medium,

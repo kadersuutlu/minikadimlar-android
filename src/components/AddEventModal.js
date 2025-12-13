@@ -20,7 +20,12 @@ import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
 
 // Components
 import CustomInput from "./CustomInput";
@@ -106,7 +111,6 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
 
   const handleSave = () => {
     if (!isFormValid) return;
-
     const eventData = {
       title: title.trim(),
       note: note.trim(),
@@ -116,7 +120,6 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
         minute: "2-digit",
       }),
     };
-
     onSave(eventData);
     handleClose();
   };
@@ -141,19 +144,24 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
 
   const formatTime = (date) =>
     date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-
   const isFormValid = title.trim().length > 0 && dateSelected && timeSelected;
+  const getTitleVariant = () => (title.length > 0 ? "filled" : "empty");
+  const getNoteVariant = () => (note.length > 0 ? "filled" : "empty");
 
-  // Input variant belirleme
-  const getTitleVariant = () => {
-    if (title.length > 0) return "filled";
-    return "empty";
+  const handleModalShow = () => {
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
+    }
   };
 
-  const getNoteVariant = () => {
-    if (note.length > 0) return "filled";
-    return "empty";
+  const handleModalHide = () => {
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("transparent", true);
+    }
   };
+
+  const modalMaxHeight = isSmallDevice ? height * 0.95 : height * 0.92;
+  const modalMinHeight = isSmallDevice ? height * 0.92 : height * 0.9;
 
   return (
     <Modal
@@ -168,19 +176,21 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
       hideModalContentWhileAnimating={true}
       style={styles.modal}
       statusBarTranslucent
-      onModalShow={() => {
-        StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
-      }}
-      onModalHide={() => {
-        StatusBar.setBackgroundColor("transparent", true);
-      }}
+      onModalShow={handleModalShow}
+      onModalHide={handleModalHide}
+      propagateSwipe={true}
     >
       <View
         style={[
           styles.modalContainer,
-          { maxHeight: height * 0.92, minHeight: height * 0.9 },
+          { maxHeight: modalMaxHeight, minHeight: modalMinHeight },
         ]}
       >
+        {/* Modal Handle */}
+        <View style={styles.handleContainer}>
+          <View style={styles.handle} />
+        </View>
+
         <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -241,7 +251,6 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
                     ? "Randevu Zamanı"
                     : "Hatırlatma Zamanı"}
                 </Text>
-
                 <View style={styles.dateTimeRow}>
                   <TouchableOpacity
                     style={styles.dateTimeDisplay}
@@ -250,12 +259,19 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
                       setShowTimePicker(false);
                     }}
                   >
-                    <CalendarIcon color={palette.gray400} />
-                    <Text style={styles.dateTimeText}>
+                    <CalendarIcon
+                      color={palette.gray400}
+                      size={isSmallDevice ? scale(18) : scale(20)}
+                    />
+                    <Text
+                      style={[
+                        styles.dateTimeText,
+                        dateSelected && styles.dateTimeTextFilled,
+                      ]}
+                    >
                       {dateSelected ? formatDate(selectedDate) : "Tarih Seçin"}
                     </Text>
                   </TouchableOpacity>
-
                   <TouchableOpacity
                     style={styles.dateTimeDisplay}
                     onPress={() => {
@@ -263,8 +279,16 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
                       setShowDatePicker(false);
                     }}
                   >
-                    <ClockIcon color={palette.gray400} />
-                    <Text style={styles.dateTimeText}>
+                    <ClockIcon
+                      color={palette.gray400}
+                      size={isSmallDevice ? scale(18) : scale(20)}
+                    />
+                    <Text
+                      style={[
+                        styles.dateTimeText,
+                        timeSelected && styles.dateTimeTextFilled,
+                      ]}
+                    >
                       {timeSelected ? formatTime(selectedTime) : "Saat Seçin"}
                     </Text>
                   </TouchableOpacity>
@@ -305,39 +329,34 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
 };
 
 const styles = StyleSheet.create({
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  modal: { justifyContent: "flex-end", margin: 0 },
   modalContainer: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
     overflow: "hidden",
   },
-  safeArea: {
-    flex: 1,
-    backgroundColor: palette.white,
+  handleContainer: {
+    alignItems: "center",
+    paddingTop: verticalScale(12),
+    paddingBottom: verticalScale(8),
   },
-  keyboardAvoidingView: {
-    flex: 1,
+  handle: {
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray200 || "#D1D5DB",
+    borderRadius: scale(2),
   },
-  scrollView: {
-    flex: 1,
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(8),
-  },
+  safeArea: { flex: 1, backgroundColor: palette.white },
+  keyboardAvoidingView: { flex: 1 },
+  scrollView: { flex: 1, paddingHorizontal: scale(20) },
   modalTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     textAlign: "center",
     marginVertical: verticalScale(16),
   },
-
-  // Input Section
-  inputSection: {
-    marginBottom: verticalScale(20),
-  },
+  inputSection: { marginBottom: verticalScale(isSmallDevice ? 16 : 20) },
   label: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
@@ -349,12 +368,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginTop: verticalScale(4),
   },
-
-  // Date Time
-  dateTimeRow: {
-    flexDirection: "row",
-    gap: scale(12),
-  },
+  dateTimeRow: { flexDirection: "row", gap: scale(12) },
   dateTimeDisplay: {
     flex: 1,
     flexDirection: "row",
@@ -363,16 +377,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
-    paddingHorizontal: scale(16),
+    paddingHorizontal: scale(isSmallDevice ? 12 : 16),
     paddingVertical: verticalScale(12),
     gap: scale(8),
   },
   dateTimeText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
+    flex: 1,
   },
-
-  // Button
+  dateTimeTextFilled: { color: palette.gray500 },
   buttonContainer: {
     paddingHorizontal: scale(20),
     paddingVertical: verticalScale(16),

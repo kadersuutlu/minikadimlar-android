@@ -79,27 +79,18 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   const { addDiaperRecord, getTodayDiaperRecords } = useAuth();
 
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // Date and Time states (separate)
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
-
-  // Modal visibility states
   const [isDatePickerVisible, setDatePickerVisible] = useState(false);
   const [isTimePickerVisible, setTimePickerVisible] = useState(false);
-
-  // Temp values for date picker
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
-
-  // Temp values for time picker
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
 
   const todayRecords = getTodayDiaperRecords();
 
-  // Months array
   const months = [
     "Ocak",
     "Şubat",
@@ -136,13 +127,8 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
   const handleSave = async () => {
     if (!isFormValid) return;
-
     const dateTime = getFullDateTime();
-    await addDiaperRecord({
-      type: "diaper",
-      time: dateTime.toISOString(),
-    });
-
+    await addDiaperRecord({ type: "diaper", time: dateTime.toISOString() });
     setSelectedDate(null);
     setSelectedTime(null);
     setRefreshKey((prev) => prev + 1);
@@ -164,7 +150,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       .padStart(2, "0")}`;
   };
 
-  // Open picker handlers
   const openDatePicker = () => {
     const current = selectedDate || {
       day: new Date().getDate(),
@@ -187,7 +172,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     setTimePickerVisible(true);
   };
 
-  // Confirm handlers
   const handleConfirmDate = () => {
     setSelectedDate({ day: tempDay, month: tempMonth, year: tempYear });
     setDatePickerVisible(false);
@@ -198,14 +182,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     setTimePickerVisible(false);
   };
 
-  // Generate arrays
-  const generateArray = (start, end) => {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  };
-
-  const getDaysInMonth = (month, year) => {
-    return new Date(year, month + 1, 0).getDate();
-  };
+  const generateArray = (start, end) =>
+    Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  const getDaysInMonth = (month, year) =>
+    new Date(year, month + 1, 0).getDate();
 
   const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
   const years = generateArray(
@@ -215,13 +195,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
-  // Picker Column Component
-  const PickerColumn = ({
+  // Date Picker Column
+  const DatePickerColumn = ({
     data,
     selectedValue,
     onValueChange,
     format,
-    style,
+    type,
   }) => {
     const scrollViewRef = useRef(null);
 
@@ -245,8 +225,26 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       }
     };
 
+    const getTextStyle = (isSelected) => {
+      if (type === "day") {
+        return isSelected
+          ? styles.dateDayTextSelected
+          : styles.dateDayTextUnselected;
+      }
+      return isSelected
+        ? styles.dateMonthYearTextSelected
+        : styles.dateMonthYearTextUnselected;
+    };
+
     return (
-      <View style={[styles.pickerColumn, style]}>
+      <View
+        style={[
+          styles.pickerColumn,
+          type === "day" && styles.dayColumn,
+          type === "month" && styles.monthColumn,
+          type === "year" && styles.yearColumn,
+        ]}
+      >
         <ScrollView
           ref={scrollViewRef}
           showsVerticalScrollIndicator={false}
@@ -260,10 +258,66 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             return (
               <TouchableOpacity
                 key={index}
-                style={[
-                  styles.pickerItem,
-                  isSelected && styles.pickerItemSelected,
-                ]}
+                style={styles.pickerItem}
+                onPress={() => {
+                  onValueChange(item);
+                  scrollViewRef.current?.scrollTo({
+                    y: index * ITEM_HEIGHT,
+                    animated: true,
+                  });
+                }}
+              >
+                <Text style={getTextStyle(isSelected)}>
+                  {format ? format(item) : item}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  };
+
+  // Time Picker Column
+  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+    const scrollViewRef = useRef(null);
+
+    useEffect(() => {
+      const index = data.findIndex((item) => item === selectedValue);
+      if (index !== -1 && scrollViewRef.current) {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          });
+        }, 100);
+      }
+    }, [data, selectedValue]);
+
+    const handleScroll = (event) => {
+      const yOffset = event.nativeEvent.contentOffset.y;
+      const index = Math.round(yOffset / ITEM_HEIGHT);
+      if (data[index] !== undefined && data[index] !== selectedValue) {
+        onValueChange(data[index]);
+      }
+    };
+
+    return (
+      <View style={[styles.pickerColumn, styles.timeColumn]}>
+        <ScrollView
+          ref={scrollViewRef}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={handleScroll}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+        >
+          {data.map((item, index) => {
+            const isSelected = item === selectedValue;
+            return (
+              <TouchableOpacity
+                key={index}
+                style={styles.pickerItem}
                 onPress={() => {
                   onValueChange(item);
                   scrollViewRef.current?.scrollTo({
@@ -273,10 +327,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                 }}
               >
                 <Text
-                  style={[
-                    styles.pickerText,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
+                  style={
+                    isSelected
+                      ? styles.timeTextSelected
+                      : styles.timeTextUnselected
+                  }
                 >
                   {format ? format(item) : item}
                 </Text>
@@ -288,7 +343,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     );
   };
 
-  // Date Picker Modal
   const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -305,40 +359,32 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Tarih Seç</Text>
-
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
-
           <View style={styles.pickersRow}>
-            {/* Day Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={days}
               selectedValue={tempDay}
               onValueChange={setTempDay}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.dayColumn}
+              type="day"
             />
-
-            {/* Month Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={generateArray(0, 11)}
               selectedValue={tempMonth}
               onValueChange={setTempMonth}
               format={(val) => months[val]}
-              style={styles.monthColumn}
+              type="month"
             />
-
-            {/* Year Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={years}
               selectedValue={tempYear}
               onValueChange={setTempYear}
               format={(val) => val.toString()}
-              style={styles.yearColumn}
+              type="year"
             />
           </View>
         </View>
-
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -350,7 +396,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </Modal>
   );
 
-  // Time Picker Modal
   const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -367,33 +412,24 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Saat Seç</Text>
-
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
-
           <View style={styles.timePickersRow}>
-            {/* Hour Column */}
-            <PickerColumn
+            <TimePickerColumn
               data={hours}
               selectedValue={tempHour}
               onValueChange={setTempHour}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
             />
-
             <Text style={styles.timeSeparator}>:</Text>
-
-            {/* Minute Column */}
-            <PickerColumn
+            <TimePickerColumn
               data={minutes}
               selectedValue={tempMinute}
               onValueChange={setTempMinute}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
             />
           </View>
         </View>
-
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -405,7 +441,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </Modal>
   );
 
-  // Selector Button Component
   const SelectorButton = ({ icon, placeholder, value, onPress }) => (
     <TouchableOpacity
       style={styles.selectorButton}
@@ -419,7 +454,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </TouchableOpacity>
   );
 
-  // Render Diaper History
   const renderDiaperHistory = () => {
     if (todayRecords.length === 0) {
       return (
@@ -431,7 +465,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         </View>
       );
     }
-
     return todayRecords.map((record) => (
       <View key={record.id} style={styles.historyItem}>
         <DiaperBackground width={scale(44)} height={scale(44)} />
@@ -474,13 +507,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* New Diaper Entry Section */}
         <Text style={styles.newTitle}>Yeni Bez Bilgisi Ekle</Text>
-
         <View style={styles.contentSection}>
           <Diaper width={scale(105)} height={scale(105)} />
-
-          {/* Date/Time Selector Row */}
           <View style={styles.inputSection}>
             <Text style={styles.sectionLabel}>Bez Değiştirme Zamanı</Text>
             <View style={styles.selectorRow}>
@@ -498,8 +527,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               />
             </View>
           </View>
-
-          {/* Save Button */}
           <TouchableOpacity
             disabled={!isFormValid}
             onPress={handleSave}
@@ -521,28 +548,22 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             </LinearGradient>
           </TouchableOpacity>
         </View>
-
-        {/* History Section */}
         <View style={styles.historySection}>
           <Text style={styles.historyTitle}>Bez Geçmişi</Text>
           {renderDiaperHistory()}
         </View>
       </ScrollView>
 
-      {/* Date Picker Modal */}
       <DatePickerModal
         visible={isDatePickerVisible}
         onConfirm={handleConfirmDate}
         onCancel={() => setDatePickerVisible(false)}
       />
-
-      {/* Time Picker Modal */}
       <TimePickerModal
         visible={isTimePickerVisible}
         onConfirm={handleConfirmTime}
         onCancel={() => setTimePickerVisible(false)}
       />
-
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"
@@ -555,18 +576,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 export default MyBabyDiaperTrackingEnterDiaperScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.white,
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: verticalScale(24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -574,25 +590,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(12),
   },
-  backButton: {
-    width: scale(40),
-    alignItems: "flex-start",
-  },
+  backButton: { width: scale(40), alignItems: "flex-start" },
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    width: scale(40),
-    alignItems: "flex-end",
-  },
-
-  // Content
-  scrollView: {
-    flex: 1,
-  },
+  notificationButton: { width: scale(40), alignItems: "flex-end" },
+  scrollView: { flex: 1 },
   newTitle: {
     textAlign: "center",
     ...TextStyles.h5SemiBold,
@@ -605,22 +611,13 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(24),
     paddingHorizontal: scale(16),
   },
-
-  // Input Section
-  inputSection: {
-    width: "100%",
-  },
+  inputSection: { width: "100%" },
   sectionLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     marginBottom: verticalScale(12),
   },
-  selectorRow: {
-    flexDirection: "row",
-    gap: scale(12),
-  },
-
-  // Selector Button
+  selectorRow: { flexDirection: "row", gap: scale(12) },
   selectorButton: {
     flex: 1,
     flexDirection: "row",
@@ -638,14 +635,10 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: {
-    color: palette.gray500,
-  },
-
-  // Save Button
+  selectorTextFilled: { color: palette.gray500 },
   saveButtonWrapper: {
     alignSelf: "center",
-    marginTop: verticalScale(8),
+    marginTop: verticalScale(24),
     width: scale(200),
   },
   manualButtonGradient: {
@@ -661,21 +654,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: scale(12),
   },
-  manualButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
-
-  // History Section
+  manualButtonText: { ...TextStyles.h6Medium, color: palette.white },
   historySection: {
-    marginTop: verticalScale(38),
     flex: 1,
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(30),
     borderTopRightRadius: scale(30),
     paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(16),
-    minHeight: verticalScale(300),
+    paddingTop: verticalScale(24),
+    paddingBottom: verticalScale(24),
+    marginTop: verticalScale(38),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -683,9 +671,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 4,
-      },
+      android: { elevation: 4 },
     }),
   },
   historyTitle: {
@@ -716,29 +702,15 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     marginBottom: verticalScale(2),
   },
-  historyItemTime: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
-  },
-
-  // Empty State
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: verticalScale(100),
-  },
+  historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray300 },
+  emptyState: { alignItems: "center", paddingVertical: verticalScale(24) },
   emptyStateText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-    marginTop: verticalScale(16),
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
     textAlign: "center",
-    lineHeight: moderateScale(24),
+    marginTop: verticalScale(12),
   },
-
-  // Modal
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  modal: { justifyContent: "flex-end", margin: 0 },
   modalContent: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
@@ -765,8 +737,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
-
-  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
@@ -794,53 +764,30 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-
-  // Picker Columns
-  pickerColumn: {
-    flex: 1,
-    height: "100%",
-  },
-  dayColumn: {
-    flex: 0.8,
-  },
-  monthColumn: {
-    flex: 1.2,
-  },
-  yearColumn: {
-    flex: 1,
-  },
-  timeColumn: {
-    flex: 1,
-    maxWidth: scale(80),
-  },
-
-  // Picker Item
+  pickerColumn: { flex: 1, height: "100%" },
+  dayColumn: { flex: 0.8 },
+  monthColumn: { flex: 1.2 },
+  yearColumn: { flex: 1 },
+  timeColumn: { flex: 1, maxWidth: scale(80) },
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  pickerItemSelected: {},
-  pickerText: {
-    ...TextStyles.h7Medium,
-    color: palette.gray300,
-  },
-  pickerTextSelected: {
+  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
-    color: palette.gray500,
+    color: palette.gray200,
   },
+  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
+  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
+  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
   timeSeparator: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h2Medium,
     color: palette.gray500,
     marginHorizontal: scale(8),
   },
-
-  // Save Button in Modal
-  saveButton: {
-    marginTop: verticalScale(8),
-  },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+  saveButton: {},
+  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
 });

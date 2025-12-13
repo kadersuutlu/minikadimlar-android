@@ -106,7 +106,7 @@ const TabBar = ({ state, descriptors, navigation }) => {
                   styles.label,
                   {
                     color: isFocused
-                      ? palette.blue500 || "#6388F7"
+                      ? palette.gradients.gradient1
                       : palette.gray500,
                   },
                 ]}
@@ -126,8 +126,6 @@ export default TabBar;
 const styles = StyleSheet.create({
   container: {
     backgroundColor: palette.white,
-    borderTopWidth: 1,
-    borderTopColor: palette.gray100 || "#E5E7EB",
   },
   tabBar: {
     flexDirection: "row",

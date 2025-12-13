@@ -289,7 +289,7 @@ export const CustomInputStyles = {
 
   // Input wrapper
   inputWrapper: {
-    marginBottom: verticalScale(16),
+    marginBottom: verticalScale(4),
   },
 
   // Label stilleri
@@ -323,6 +323,7 @@ export const CustomInputStyles = {
     ...TextStyles.bodyLargeRegular,
     color: palette.gray900,
     paddingVertical: 0,
+    paddingLeft: scale(4),
   },
 
   inputFilled: {

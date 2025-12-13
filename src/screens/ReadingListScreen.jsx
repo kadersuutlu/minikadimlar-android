@@ -118,7 +118,7 @@ const ReadingListScreen = () => {
         <View style={styles.contentHeader}>
           <View style={styles.contentTextContainer}>
             <Text style={styles.contentTitle}>{item.title}</Text>
-            <Text style={styles.contentDescription} numberOfLines={2}>
+            <Text style={styles.contentDescription} numberOfLines={3}>
               {item.description}
             </Text>
           </View>
@@ -128,9 +128,9 @@ const ReadingListScreen = () => {
             activeOpacity={0.7}
           >
             {isBookmarked(item.id) ? (
-              <BookmarksFull width={24} height={24} />
+              <BookmarksFull width={28} height={28} />
             ) : (
-              <BookmarksEmpty width={24} height={24} />
+              <BookmarksEmpty width={28} height={28} />
             )}
           </TouchableOpacity>
         </View>
@@ -188,7 +188,7 @@ const ReadingListScreen = () => {
           onPress={() => setActiveTab("baby")}
           activeOpacity={0.7}
         >
-          <Text style={styles.tabText}>Bebeğiniz İçin</Text>
+          <Text style={styles.tabText}>Bebeğim İçin</Text>
           <View
             style={
               activeTab === "baby"
@@ -203,7 +203,7 @@ const ReadingListScreen = () => {
           onPress={() => setActiveTab("parent")}
           activeOpacity={0.7}
         >
-          <Text style={styles.tabText}>Sizin İçin</Text>
+          <Text style={styles.tabText}>Kendim İçin</Text>
           <View
             style={
               activeTab === "parent"
@@ -420,32 +420,33 @@ const styles = StyleSheet.create({
   },
   contentInfo: {
     flex: 1,
-    padding: scale(16),
-    paddingLeft: scale(8),
+    padding: scale(12),
     backgroundColor: "transparent",
+    justifyContent: "center",
   },
   contentHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
-    justifyContent: "space-between",
   },
   contentTextContainer: {
     flex: 1,
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(8),
+    marginBottom: verticalScale(4),
   },
   contentDescription: {
     ...TextStyles.labelXSmallMedium,
     color: palette.gray400,
     textAlign: "left",
+    lineHeight: moderateScale(16),
   },
   bookmarkIcon: {
     padding: scale(4),
     marginTop: verticalScale(-4),
+    marginRight: moderateScale(-4),
   },
 
   // Empty State

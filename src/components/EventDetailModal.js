@@ -6,21 +6,24 @@ import {
   StyleSheet,
   ScrollView,
   Platform,
-  KeyboardAvoidingView,
+  TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Components
-import CustomButton from "./CustomButton";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
 
 const EventDetailModal = ({ visible, onClose, event }) => {
   const { width, height } = useWindowDimensions();
@@ -53,7 +56,6 @@ const EventDetailModal = ({ visible, onClose, event }) => {
     }
   };
 
-  // Event tipine göre renk belirle
   const getEventColor = () => {
     const colors = {
       hatirlatma: "#DFE9FF",
@@ -67,6 +69,8 @@ const EventDetailModal = ({ visible, onClose, event }) => {
     };
     return colors[event.type] || "#DFE9FF";
   };
+
+  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
 
   return (
     <Modal
@@ -82,60 +86,42 @@ const EventDetailModal = ({ visible, onClose, event }) => {
       style={styles.modal}
       statusBarTranslucent
     >
-      <View style={[styles.modalContainer, { maxWidth: scale(335) }]}>
-        <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={[styles.keyboardAvoidingView, { maxHeight: height * 0.5 }]}
-          >
-            <ScrollView
-              style={styles.scrollView}
-              showsVerticalScrollIndicator={false}
-              nestedScrollEnabled={true}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.scrollContent}
-            >
-              {/* Date Header */}
-              <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
+      <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
+        <View style={styles.contentWrapper}>
+          {/* Date Header */}
+          <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
 
-              {isReminderOrAppointment && (
-                <>
-                  {/* Color Bar ve Content */}
-                  <View style={styles.eventContainer}>
-                    <View
-                      style={[
-                        styles.colorBar,
-                        { backgroundColor: getEventColor() },
-                      ]}
-                    />
-                    <View style={styles.eventContent}>
-                      {/* Title */}
-                      <Text style={styles.titleText}>{event.title}</Text>
-
-                      {/* Time */}
-                      <Text style={styles.timeText}>{event.time}</Text>
-
-                      {/* Note - Sadece not varsa göster */}
-                      {event.note && event.note.trim().length > 0 && (
-                        <Text style={styles.noteText}>{event.note}</Text>
-                      )}
-                    </View>
-                  </View>
-                </>
-              )}
-            </ScrollView>
-          </KeyboardAvoidingView>
+          {isReminderOrAppointment && (
+            <View style={styles.eventContainer}>
+              <View
+                style={[styles.colorBar, { backgroundColor: getEventColor() }]}
+              />
+              <View style={styles.eventContent}>
+                <Text style={styles.titleText}>{event.title}</Text>
+                <Text style={styles.timeText}>{event.time}</Text>
+                {event.note && event.note.trim().length > 0 && (
+                  <Text style={styles.noteText}>{event.note}</Text>
+                )}
+              </View>
+            </View>
+          )}
 
           {/* Edit Button */}
-          <View style={styles.buttonContainer}>
-            <CustomButton
-              title="Düzenle"
-              textStyle={styles.buttonText}
-              onPress={onClose}
-              variant="active"
-            />
-          </View>
-        </SafeAreaView>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={onClose}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={["#6781F5", "#54A2FE"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.editButtonGradient}
+            >
+              <Text style={styles.editButtonText}>Düzenle</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
     </Modal>
   );
@@ -152,21 +138,13 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderRadius: scale(24),
     width: "100%",
+    overflow: "hidden",
   },
-  safeArea: {
+  contentWrapper: {
     paddingHorizontal: scale(20),
     paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(16),
+    paddingBottom: verticalScale(20),
   },
-  keyboardAvoidingView: {},
-  scrollView: {
-    flexGrow: 0,
-  },
-  scrollContent: {
-    paddingBottom: verticalScale(4),
-  },
-
-  // Date Header
   dateHeader: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
@@ -174,26 +152,22 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(16),
     textAlign: "left",
   },
-
-  // Event Container
   eventContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
+    marginBottom: verticalScale(20),
   },
   colorBar: {
     width: scale(4),
     borderRadius: scale(2),
     alignSelf: "stretch",
     marginRight: scale(12),
-    minHeight: verticalScale(60),
+    minHeight: verticalScale(50),
   },
-  eventContent: {
-    flex: 1,
-    alignItems: "flex-start",
-  },
+  eventContent: { flex: 1, alignItems: "flex-start" },
   titleText: {
     ...TextStyles.bodyLargeMedium,
-    fontSize: moderateScale(16),
+    fontSize: isSmallDevice ? moderateScale(15) : moderateScale(16),
     lineHeight: moderateScale(24),
     color: palette.gray500,
     textAlign: "left",
@@ -201,7 +175,7 @@ const styles = StyleSheet.create({
   },
   timeText: {
     ...TextStyles.bodyMediumRegular,
-    fontSize: moderateScale(14),
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
     lineHeight: moderateScale(20),
     color: palette.gray400,
     textAlign: "left",
@@ -209,17 +183,19 @@ const styles = StyleSheet.create({
   },
   noteText: {
     ...TextStyles.bodyMediumRegular,
-    fontSize: moderateScale(14),
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
     lineHeight: moderateScale(20),
     color: palette.gray400,
     textAlign: "left",
   },
-
-  // Button
-  buttonContainer: {
-    marginTop: verticalScale(16),
+  editButton: { borderRadius: scale(100), overflow: "hidden" },
+  editButtonGradient: {
+    paddingVertical: verticalScale(14),
+    paddingHorizontal: scale(24),
+    alignItems: "center",
+    justifyContent: "center",
   },
-  buttonText: {
+  editButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",

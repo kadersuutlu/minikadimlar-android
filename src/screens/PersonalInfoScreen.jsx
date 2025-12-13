@@ -142,7 +142,7 @@ const PersonalInfoScreen = () => {
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
+              <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
               <Text style={styles.title}>Kişisel Bilgilerim</Text>
@@ -259,13 +259,13 @@ const styles = StyleSheet.create({
     paddingBottom: moderateScale(20),
   },
 
-  // Header
+  // Header - ProfileScreen ile aynı
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: moderateScale(-60),
+    marginBottom: moderateScale(30),
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -273,6 +273,8 @@ const styles = StyleSheet.create({
   },
   arrowLeftIcon: {
     fill: palette.gray500,
+    borderColor: palette.gray500,
+    borderWidth: 1.5,
   },
   notificationIcon: {
     fill: palette.gray500,
@@ -315,7 +317,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderRadius: scale(23.5),
     margin: 0,
-    borderWidth: 0,
+    borderWidth: 0.5,
     borderColor: palette.gradients.gradient1,
   },
   cancelButtonText: {

@@ -364,7 +364,7 @@ const HomeScreen = () => {
             onPress={handleEditBaby}
             activeOpacity={0.8}
           >
-            <BabyCardButton width={32} height={32} />
+            <BabyCardButton width={36} height={36} />
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -410,12 +410,12 @@ const HomeScreen = () => {
 
       {/* Header Section */}
       <View style={styles.headerContainer}>
-        <HomeRectangle
+        {/* <HomeRectangle
           width={width + 20}
           height={233}
           style={styles.waveBackground}
           preserveAspectRatio="none"
-        />
+        /> */}
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
 
         {/* User Info */}
@@ -467,7 +467,7 @@ const HomeScreen = () => {
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
           <TouchableOpacity style={styles.activityCard}>
             <View style={styles.activityIcon}>
-              <FluentEmoji width={24} height={24} style={styles.emojiImage} />
+              <FluentEmoji width={28} height={28} style={styles.emojiImage} />
             </View>
             <Text style={styles.activityText}>Bebeğiniz Bugün Nasıl?</Text>
             <ArrowRight width={24} height={24} style={styles.chevron} />
@@ -641,14 +641,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 4,
   },
-  waveBackground: {
-    position: "absolute",
-    top: 0,
-    left: -10,
-    right: -10,
-    height: 240,
-    zIndex: 0,
-  },
+  // waveBackground: {
+  //   position: "absolute",
+  //   top: 0,
+  //   left: -10,
+  //   right: -10,
+  //   height: 240,
+  //   zIndex: 0,
+  // },
   headerContainer: {
     position: "relative",
     paddingHorizontal: scale(16),
@@ -661,18 +661,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: verticalScale(16),
+    marginBottom: verticalScale(10),
     zIndex: 1,
   },
   userSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 0,
   },
   userAvatar: {
     width: scale(52),
-    height: scale(52),
-    marginLeft: scale(8),
+    height: scale(40),
   },
   userTextContainer: {
     justifyContent: "center",
@@ -691,7 +689,6 @@ const styles = StyleSheet.create({
     padding: scale(4),
     position: "relative",
     justifyContent: "center",
-    marginRight: scale(11),
   },
   notificationImage: {
     width: scale(24),
@@ -848,14 +845,16 @@ const styles = StyleSheet.create({
     marginHorizontal: scale(16),
     marginTop: 0,
     marginBottom: verticalScale(-4),
-    borderRadius: scale(12),
+    borderRadius: scale(8),
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(13),
-    shadowColor: "#7B7B7B",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderColor: palette.gray50,
+    borderWidth: 1,
+    // shadowColor: "#7B7B7B",
+    // shadowOffset: { width: 0, height: 2 },
+    // shadowOpacity: 0.1,
+    // shadowRadius: 8,
+    // elevation: 3,
   },
   cardTitle: {
     ...TextStyles.h7SemiBold,
@@ -866,7 +865,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FEF6F7",
     borderWidth: 1,
     borderColor: "#FADEE3",
-    borderRadius: scale(12),
+    borderRadius: scale(8),
     paddingRight: scale(16),
     paddingLeft: scale(8),
     paddingVertical: verticalScale(8),
@@ -905,11 +904,13 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(16),
     borderRadius: scale(16),
     padding: scale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderColor: palette.gray50,
+    borderWidth: 1,
+    // shadowColor: "#000",
+    // shadowOffset: { width: 0, height: 2 },
+    // shadowOpacity: 0.1,
+    // shadowRadius: 8,
+    // elevation: 3,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -942,11 +943,11 @@ const styles = StyleSheet.create({
     height: verticalScale(160),
     borderRadius: scale(12),
     backgroundColor: palette.white,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    // shadowColor: "#000",
+    // shadowOffset: { width: 0, height: 2 },
+    // shadowOpacity: 0.05,
+    // shadowRadius: 8,
+    // elevation: 2,
     overflow: "hidden",
   },
   contentImageContainer: {
@@ -963,26 +964,26 @@ const styles = StyleSheet.create({
     right: moderateScale(12),
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
+    // shadowColor: "#000",
+    // shadowOffset: { width: 0, height: 1 },
+    // shadowOpacity: 0.2,
+    // shadowRadius: 2,
+    // elevation: 3,
     zIndex: 10,
   },
   redTextArea: {
     backgroundColor: "#E6E0DE",
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(12),
-    borderBottomLeftRadius: scale(24),
-    borderBottomRightRadius: scale(24),
+    borderBottomLeftRadius: scale(12),
+    borderBottomRightRadius: scale(12),
   },
   purpleTextArea: {
     backgroundColor: "#ECDCEF",
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(12),
-    borderBottomLeftRadius: scale(24),
-    borderBottomRightRadius: scale(24),
+    borderBottomLeftRadius: scale(12),
+    borderBottomRightRadius: scale(12),
   },
   blueTextArea: {
     backgroundColor: "#E0F2FE",
@@ -1012,11 +1013,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     position: "relative",
     backgroundColor: palette.white,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: palette.gray50,
+    // shadowColor: "#000",
+    // shadowOffset: { width: 0, height: 2 },
+    // shadowOpacity: 0.05,
+    // shadowRadius: 8,
+    // elevation: 2,
   },
   parentContentImageContainer: {
     position: "relative",
@@ -1029,15 +1032,15 @@ const styles = StyleSheet.create({
   },
   parentBookmarkIcon: {
     position: "absolute",
-    top: moderateScale(12),
-    right: moderateScale(12),
+    top: moderateScale(6),
+    right: moderateScale(4),
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
+    // shadowColor: "#000",
+    // shadowOffset: { width: 0, height: 1 },
+    // shadowOpacity: 0.2,
+    // shadowRadius: 2,
+    // elevation: 3,
     zIndex: 10,
   },
   parentContentTitleContainer: {
@@ -1046,7 +1049,7 @@ const styles = StyleSheet.create({
     left: moderateScale(8),
     backgroundColor: palette.white,
     paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(6),
+    paddingVertical: moderateScale(4),
     borderRadius: moderateScale(16),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -1055,7 +1058,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   parentContentTitle: {
-    ...TextStyles.bodySmallSemibold,
+    ...TextStyles.bodySmallSemiBold,
     color: palette.gray500,
   },
 
@@ -1065,11 +1068,9 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(12),
     borderRadius: moderateScale(16),
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    //
+    borderColor: palette.gray50,
+    borderWith: 1,
     height: verticalScale(120),
     position: "relative",
   },

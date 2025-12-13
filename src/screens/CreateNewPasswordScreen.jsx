@@ -47,6 +47,7 @@ const CreateNewPasswordScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [touched, setTouched] = useState({
+    password: false,
     confirmPassword: false,
   });
 
@@ -75,11 +76,13 @@ const CreateNewPasswordScreen = () => {
   // Handle password change
   const handlePasswordChange = (text) => {
     setPassword(text);
-    // Confirm password check
-    if (confirmPassword.trim() !== "" && text !== confirmPassword) {
-      setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
-    } else if (text === confirmPassword && confirmPassword.trim() !== "") {
-      setConfirmPasswordError("");
+    // Eğer confirm password touched ise ve eşleşmiyorsa error göster
+    if (touched.confirmPassword && confirmPassword.trim() !== "") {
+      if (text !== confirmPassword) {
+        setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+      } else {
+        setConfirmPasswordError("");
+      }
     }
   };
 
@@ -95,8 +98,27 @@ const CreateNewPasswordScreen = () => {
     }
   };
 
+  // Handle confirm password blur
+  const handleConfirmPasswordBlur = () => {
+    setTouched((prev) => ({ ...prev, confirmPassword: true }));
+    if (confirmPassword.trim() !== "" && confirmPassword !== password) {
+      setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+    } else {
+      setConfirmPasswordError("");
+    }
+  };
+
   // Handle submit
   const handleSubmit = () => {
+    // Tüm alanları touched yap
+    setTouched({ password: true, confirmPassword: true });
+
+    // Validasyon kontrolü
+    if (confirmPassword !== password) {
+      setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+      return;
+    }
+
     if (isFormValid()) {
       console.log("Yeni şifre oluşturuldu");
       // API call here
@@ -105,20 +127,8 @@ const CreateNewPasswordScreen = () => {
 
   // Dynamic styles
   const dynamicStyles = {
-    logoWidth: isSmallDevice ? moderateScale(40) : moderateScale(60),
-    logoHeight: isSmallDevice ? moderateScale(70) : moderateScale(90),
-  };
-
-  // Variant belirleme
-  const getPasswordVariant = () => {
-    if (password.length > 0) return "filled";
-    return "empty";
-  };
-
-  const getConfirmPasswordVariant = () => {
-    if (touched.confirmPassword && confirmPasswordError) return "error";
-    if (confirmPassword.length > 0) return "filled";
-    return "empty";
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   return (
@@ -190,6 +200,7 @@ const CreateNewPasswordScreen = () => {
                   placeholder="Lütfen Şifrenizi Tekrar Girin"
                   value={confirmPassword}
                   onChangeText={handleConfirmPasswordChange}
+                  onBlur={handleConfirmPasswordBlur}
                   secureTextEntry={true}
                   helperText={
                     touched.confirmPassword && confirmPasswordError
@@ -239,9 +250,9 @@ const styles = StyleSheet.create({
 
   // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: scale(0),
+    paddingHorizontal: scale(16),
     paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
+    paddingBottom: verticalScale(8),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -256,13 +267,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
     left: scale(16),
-    top: verticalScale(24),
     zIndex: 1,
   },
   logoContainer: {
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================
@@ -286,7 +295,7 @@ const styles = StyleSheet.create({
   // ==================== Form Styles ====================
   formContainer: {},
   inputSpacing: {
-    marginBottom: verticalScale(32),
+    marginBottom: verticalScale(16),
   },
 
   // ==================== Button Styles ====================

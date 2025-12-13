@@ -262,13 +262,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
-  // Picker Column Component
-  const PickerColumn = ({
+  // Date Picker Column Component (farklı stiller için)
+  const DatePickerColumn = ({
     data,
     selectedValue,
     onValueChange,
     format,
-    style,
+    type, // 'day', 'month', 'year'
   }) => {
     const scrollViewRef = useRef(null);
 
@@ -292,8 +292,28 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       }
     };
 
+    const getTextStyle = (isSelected) => {
+      if (type === "day") {
+        return isSelected
+          ? styles.dateDayTextSelected
+          : styles.dateDayTextUnselected;
+      } else {
+        // month ve year aynı stil
+        return isSelected
+          ? styles.dateMonthYearTextSelected
+          : styles.dateMonthYearTextUnselected;
+      }
+    };
+
     return (
-      <View style={[styles.pickerColumn, style]}>
+      <View
+        style={[
+          styles.pickerColumn,
+          type === "day" && styles.dayColumn,
+          type === "month" && styles.monthColumn,
+          type === "year" && styles.yearColumn,
+        ]}
+      >
         <ScrollView
           ref={scrollViewRef}
           showsVerticalScrollIndicator={false}
@@ -309,10 +329,68 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             return (
               <TouchableOpacity
                 key={index}
-                style={[
-                  styles.pickerItem,
-                  isSelected && styles.pickerItemSelected,
-                ]}
+                style={styles.pickerItem}
+                onPress={() => {
+                  onValueChange(item);
+                  scrollViewRef.current?.scrollTo({
+                    y: index * ITEM_HEIGHT,
+                    animated: true,
+                  });
+                }}
+              >
+                <Text style={getTextStyle(isSelected)}>
+                  {format ? format(item) : item}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  };
+
+  // Time Picker Column Component (saat seçimi için - mevcut stil korunuyor)
+  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+    const scrollViewRef = useRef(null);
+
+    useEffect(() => {
+      const index = data.findIndex((item) => item === selectedValue);
+      if (index !== -1 && scrollViewRef.current) {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          });
+        }, 100);
+      }
+    }, [data, selectedValue]);
+
+    const handleScroll = (event) => {
+      const yOffset = event.nativeEvent.contentOffset.y;
+      const index = Math.round(yOffset / ITEM_HEIGHT);
+      if (data[index] !== undefined && data[index] !== selectedValue) {
+        onValueChange(data[index]);
+      }
+    };
+
+    return (
+      <View style={[styles.pickerColumn, styles.timeColumn]}>
+        <ScrollView
+          ref={scrollViewRef}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={handleScroll}
+          contentContainerStyle={{
+            paddingVertical: ITEM_HEIGHT,
+          }}
+        >
+          {data.map((item, index) => {
+            const isSelected = item === selectedValue;
+            return (
+              <TouchableOpacity
+                key={index}
+                style={styles.pickerItem}
                 onPress={() => {
                   onValueChange(item);
                   scrollViewRef.current?.scrollTo({
@@ -322,10 +400,11 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
                 }}
               >
                 <Text
-                  style={[
-                    styles.pickerText,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
+                  style={
+                    isSelected
+                      ? styles.timeTextSelected
+                      : styles.timeTextUnselected
+                  }
                 >
                   {format ? format(item) : item}
                 </Text>
@@ -360,30 +439,30 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
           <View style={styles.pickersRow}>
             {/* Day Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={days}
               selectedValue={tempDay}
               onValueChange={setTempDay}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.dayColumn}
+              type="day"
             />
 
             {/* Month Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={generateArray(0, 11)}
               selectedValue={tempMonth}
               onValueChange={setTempMonth}
               format={(val) => months[val]}
-              style={styles.monthColumn}
+              type="month"
             />
 
             {/* Year Column */}
-            <PickerColumn
+            <DatePickerColumn
               data={years}
               selectedValue={tempYear}
               onValueChange={setTempYear}
               format={(val) => val.toString()}
-              style={styles.yearColumn}
+              type="year"
             />
           </View>
         </View>
@@ -422,23 +501,21 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
           <View style={styles.timePickersRow}>
             {/* Hour Column */}
-            <PickerColumn
+            <TimePickerColumn
               data={hours}
               selectedValue={tempHour}
               onValueChange={setTempHour}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
             />
 
             <Text style={styles.timeSeparator}>:</Text>
 
             {/* Minute Column */}
-            <PickerColumn
+            <TimePickerColumn
               data={minutes}
               selectedValue={tempMinute}
               onValueChange={setTempMinute}
               format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
             />
           </View>
         </View>
@@ -625,7 +702,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingVertical: verticalScale(16),
   },
   backButton: {
     width: scale(40),
@@ -802,15 +879,39 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  pickerItemSelected: {},
-  pickerText: {
+
+  // Date Picker Text Styles
+  // Gün - Seçilmemiş: h7Medium, gray200
+  dateDayTextUnselected: {
     ...TextStyles.h7Medium,
-    color: palette.gray300,
+    color: palette.gray200,
   },
-  pickerTextSelected: {
+  // Gün - Seçilmiş: h6Medium, gray500
+  dateDayTextSelected: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
   },
+  // Ay ve Yıl - Seçilmemiş: h6Medium, gray200
+  dateMonthYearTextUnselected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray200,
+  },
+  // Ay ve Yıl - Seçilmiş: h5Medium, gray500
+  dateMonthYearTextSelected: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+
+  // Time Picker Text Styles (mevcut stil korunuyor)
+  timeTextUnselected: {
+    ...TextStyles.h4Regular,
+    color: palette.gray200,
+  },
+  timeTextSelected: {
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+  },
+
   timeSeparator: {
     ...TextStyles.h5Medium,
     color: palette.gray500,

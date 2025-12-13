@@ -19,18 +19,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Modal from "react-native-modal";
-
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-
-// Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
-
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BabyHeight from "../../assets/icons/BabyHeight.svg";
@@ -44,56 +36,72 @@ import BabyGrowthWeight from "../../assets/icons/SavedGrowthWeight.svg";
 import BabyGrowthHead from "../../assets/icons/SavedGrowthHead.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 
-// Developer Mode
 const DEVELOPER_MODE = true;
+const ITEM_HEIGHT = verticalScale(50);
+const VISIBLE_ITEMS = 3;
 
 const MyBabyGrowthTrackingScreen = () => {
   const navigation = useNavigation();
-  const { width, height } = useWindowDimensions();
   const { addGrowthRecord, growthRecords, clearGrowthRecords } = useAuth();
 
   const [activeTab, setActiveTab] = useState("boy");
   const [dateModalVisible, setDateModalVisible] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [tempSelectedDate, setTempSelectedDate] = useState("");
   const [valueInput, setValueInput] = useState("");
   const [longPressCount, setLongPressCount] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
-  const valueInputRef = useRef(null);
+  // Picker temp values
+  const [tempDay, setTempDay] = useState(new Date().getDate());
+  const [tempMonth, setTempMonth] = useState(new Date().getMonth());
+  const [tempYear, setTempYear] = useState(new Date().getFullYear());
 
-  // Keyboard listeners
+  const valueInputRef = useRef(null);
+  const months = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+  ];
+
   useEffect(() => {
-    const keyboardWillShow = Keyboard.addListener(
+    const show = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       () => setIsKeyboardVisible(true)
     );
-    const keyboardWillHide = Keyboard.addListener(
+    const hide = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
       () => setIsKeyboardVisible(false)
     );
-
     return () => {
-      keyboardWillShow.remove();
-      keyboardWillHide.remove();
+      show.remove();
+      hide.remove();
     };
   }, []);
 
   const handleBackPress = () => navigation.goBack();
 
-  const mockDates = [
-    { day: "22", month: "Ağustos", year: "2024" },
-    { day: "23", month: "Eylül", year: "2025" },
-    { day: "24", month: "Ekim", year: "2026" },
-  ];
-
-  const handleDateSelect = (dateObj) => {
-    const dateString = `${dateObj.day} ${dateObj.month} ${dateObj.year}`;
-    setTempSelectedDate(dateString);
-  };
-
   const handleDateModalOpen = () => {
-    setTempSelectedDate(selectedDate);
+    if (selectedDate) {
+      const parts = selectedDate.split(" ");
+      if (parts.length === 3) {
+        setTempDay(parseInt(parts[0]));
+        setTempMonth(months.indexOf(parts[1]));
+        setTempYear(parseInt(parts[2]));
+      }
+    } else {
+      setTempDay(new Date().getDate());
+      setTempMonth(new Date().getMonth());
+      setTempYear(new Date().getFullYear());
+    }
     setDateModalVisible(true);
     StatusBar.setBarStyle("light-content");
   };
@@ -102,29 +110,19 @@ const MyBabyGrowthTrackingScreen = () => {
     setDateModalVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
-
   const handleDateSave = () => {
-    if (tempSelectedDate) {
-      setSelectedDate(tempSelectedDate);
-    }
+    setSelectedDate(`${tempDay} ${months[tempMonth]} ${tempYear}`);
     handleDateModalClose();
   };
 
   const handleSave = async () => {
-    if (!valueInput || !selectedDate) {
-      return;
-    }
-
+    if (!valueInput || !selectedDate) return;
     const numericValue = parseFloat(valueInput.replace(",", "."));
-    if (isNaN(numericValue)) {
-      return;
-    }
-
-    const result = await addGrowthRecord(activeTab, {
+    if (isNaN(numericValue)) return;
+    await addGrowthRecord(activeTab, {
       date: selectedDate,
       value: numericValue,
     });
-
     setValueInput("");
     setSelectedDate("");
     Keyboard.dismiss();
@@ -133,13 +131,11 @@ const MyBabyGrowthTrackingScreen = () => {
   const getRecords = () => {
     try {
       const records = growthRecords?.[activeTab];
-      if (!records || !Array.isArray(records)) {
-        return [];
-      }
+      if (!records || !Array.isArray(records)) return [];
       return records.filter(
         (r) => r && typeof r === "object" && r.value !== undefined
       );
-    } catch (error) {
+    } catch {
       return [];
     }
   };
@@ -147,26 +143,17 @@ const MyBabyGrowthTrackingScreen = () => {
   const getLastValue = () => {
     try {
       const records = growthRecords?.[activeTab];
-      if (!records || !Array.isArray(records) || records.length === 0) {
+      if (!records || !Array.isArray(records) || records.length === 0)
         return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
-      }
       const last = records[0];
-      if (
-        last &&
-        typeof last === "object" &&
-        "value" in last &&
-        last.value !== undefined
-      ) {
-        const unit = activeTab === "kilo" ? "g" : "cm";
-        return `${last.value} ${unit}`;
-      }
+      if (last && "value" in last && last.value !== undefined)
+        return `${last.value} ${activeTab === "kilo" ? "g" : "cm"}`;
       return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
-    } catch (error) {
+    } catch {
       return activeTab === "kilo" ? "0.00 g" : "0.00 cm";
     }
   };
 
-  // Developer Mode
   const handleClearData = () => {
     Alert.alert(
       "Verileri Temizle",
@@ -178,9 +165,7 @@ const MyBabyGrowthTrackingScreen = () => {
           style: "destructive",
           onPress: async () => {
             const result = await clearGrowthRecords();
-            if (result.success) {
-              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-            }
+            if (result.success) Alert.alert("Başarılı", "Tüm kayıtlar silindi");
           },
         },
       ]
@@ -197,48 +182,118 @@ const MyBabyGrowthTrackingScreen = () => {
     }
   };
 
-  const renderRecordItem = ({ item, index }) => {
-    try {
-      if (!item || typeof item !== "object") {
-        return null;
-      }
+  const generateArray = (start, end) =>
+    Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
+  const years = generateArray(
+    new Date().getFullYear() - 2,
+    new Date().getFullYear() + 2
+  );
 
-      const value =
-        item.value !== undefined && item.value !== null
-          ? String(item.value)
-          : "0";
-      const date = item.date ? String(item.date) : "";
+  // Date Picker Column - Yeni stiller
+  const DatePickerColumn = ({
+    data,
+    selectedValue,
+    onValueChange,
+    format,
+    colType,
+  }) => {
+    const scrollRef = useRef(null);
+    useEffect(() => {
+      const idx = data.findIndex((i) => i === selectedValue);
+      if (idx !== -1 && scrollRef.current)
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({
+              y: idx * ITEM_HEIGHT,
+              animated: false,
+            }),
+          100
+        );
+    }, [data, selectedValue]);
+    const onScroll = (e) => {
+      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+      if (data[idx] !== undefined && data[idx] !== selectedValue)
+        onValueChange(data[idx]);
+    };
+    const getTextStyle = (isSelected) => {
+      if (colType === "day")
+        return isSelected
+          ? styles.dateDayTextSelected
+          : styles.dateDayTextUnselected;
+      return isSelected
+        ? styles.dateMonthYearTextSelected
+        : styles.dateMonthYearTextUnselected;
+    };
+    return (
+      <View
+        style={[
+          styles.pickerColumn,
+          colType === "day" && styles.dayColumn,
+          colType === "month" && styles.monthColumn,
+          colType === "year" && styles.yearColumn,
+        ]}
+      >
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={onScroll}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+        >
+          {data.map((item, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.pickerItem}
+              onPress={() => {
+                onValueChange(item);
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
+              }}
+            >
+              <Text style={getTextStyle(item === selectedValue)}>
+                {format ? format(item) : item}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  };
 
-      return (
-        <View style={styles.recordItem}>
-          {activeTab === "boy" && (
-            <BabyGrowthHeight width={scale(40)} height={scale(40)} />
-          )}
-          {activeTab === "kilo" && (
-            <BabyGrowthWeight width={scale(40)} height={scale(40)} />
-          )}
-          {activeTab === "bas" && (
-            <BabyGrowthHead width={scale(40)} height={scale(40)} />
-          )}
-
-          <View style={styles.recordInfo}>
-            <Text style={styles.recordType}>
-              {activeTab === "boy"
-                ? "Boy"
-                : activeTab === "kilo"
-                ? "Kilo"
-                : "Baş Çevresi"}
-            </Text>
-            <Text style={styles.recordValue}>
-              {value} {activeTab === "kilo" ? "g" : "cm"}
-            </Text>
-          </View>
-          <Text style={styles.recordDate}>{date}</Text>
+  const renderRecordItem = ({ item }) => {
+    if (!item || typeof item !== "object") return null;
+    const value = item.value !== undefined ? String(item.value) : "0";
+    const date = item.date ? String(item.date) : "";
+    return (
+      <View style={styles.recordItem}>
+        {activeTab === "boy" && (
+          <BabyGrowthHeight width={scale(40)} height={scale(40)} />
+        )}
+        {activeTab === "kilo" && (
+          <BabyGrowthWeight width={scale(40)} height={scale(40)} />
+        )}
+        {activeTab === "bas" && (
+          <BabyGrowthHead width={scale(40)} height={scale(40)} />
+        )}
+        <View style={styles.recordInfo}>
+          <Text style={styles.recordType}>
+            {activeTab === "boy"
+              ? "Boy"
+              : activeTab === "kilo"
+              ? "Kilo"
+              : "Baş Çevresi"}
+          </Text>
+          <Text style={styles.recordValue}>
+            {value} {activeTab === "kilo" ? "g" : "cm"}
+          </Text>
         </View>
-      );
-    } catch (error) {
-      return null;
-    }
+        <Text style={styles.recordDate}>{date}</Text>
+      </View>
+    );
   };
 
   const renderTabButton = (key, label) => {
@@ -282,50 +337,32 @@ const MyBabyGrowthTrackingScreen = () => {
       <View style={styles.dateModalWrapper}>
         <View style={styles.modalHandle} />
         <Text style={styles.datePickerTitle}>Tarih Seç</Text>
-
         <View style={styles.pickerContainer}>
-          {mockDates.map((dateObj, index) => {
-            const dateString = `${dateObj.day} ${dateObj.month} ${dateObj.year}`;
-            const isSelected = tempSelectedDate === dateString;
-
-            return (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.pickerRow,
-                  isSelected && styles.pickerRowSelected,
-                ]}
-                onPress={() => handleDateSelect(dateObj)}
-              >
-                <Text
-                  style={[
-                    styles.pickerDay,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
-                >
-                  {dateObj.day}
-                </Text>
-                <Text
-                  style={[
-                    styles.pickerMonth,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
-                >
-                  {dateObj.month}
-                </Text>
-                <Text
-                  style={[
-                    styles.pickerYear,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
-                >
-                  {dateObj.year}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          <View style={styles.pickerSelector} />
+          <View style={styles.pickersRow}>
+            <DatePickerColumn
+              data={days}
+              selectedValue={tempDay}
+              onValueChange={setTempDay}
+              format={(v) => v.toString().padStart(2, "0")}
+              colType="day"
+            />
+            <DatePickerColumn
+              data={generateArray(0, 11)}
+              selectedValue={tempMonth}
+              onValueChange={setTempMonth}
+              format={(v) => months[v]}
+              colType="month"
+            />
+            <DatePickerColumn
+              data={years}
+              selectedValue={tempYear}
+              onValueChange={setTempYear}
+              format={(v) => v.toString()}
+              colType="year"
+            />
+          </View>
         </View>
-
         <TouchableOpacity style={styles.saveButton} onPress={handleDateSave}>
           <LinearGradient
             colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
@@ -372,7 +409,6 @@ const MyBabyGrowthTrackingScreen = () => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Tab Container */}
       <View style={styles.tabContainer}>
         {renderTabButton("boy", "Boy")}
         {renderTabButton("kilo", "Kilo")}
@@ -389,7 +425,6 @@ const MyBabyGrowthTrackingScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
-            {/* Top Section */}
             <View style={styles.topSection}>
               <Text style={styles.totalLabel}>
                 {activeTab === "boy"
@@ -399,7 +434,6 @@ const MyBabyGrowthTrackingScreen = () => {
                   : "Son Ölçülen Baş Çevresi"}
               </Text>
               <Text style={styles.totalValue}>{lastValueText}</Text>
-
               {activeTab === "boy" &&
                 (hasRecords ? (
                   <BabyHeight width={scale(93)} height={scale(93)} />
@@ -420,7 +454,6 @@ const MyBabyGrowthTrackingScreen = () => {
                 ))}
             </View>
 
-            {/* Date Input */}
             <TouchableOpacity
               style={styles.inputWrapper}
               onPress={handleDateModalOpen}
@@ -444,7 +477,6 @@ const MyBabyGrowthTrackingScreen = () => {
               </View>
             </TouchableOpacity>
 
-            {/* Value Input */}
             <TouchableOpacity
               style={styles.inputWrapper}
               onPress={() => valueInputRef.current?.focus()}
@@ -480,7 +512,6 @@ const MyBabyGrowthTrackingScreen = () => {
               />
             </TouchableOpacity>
 
-            {/* Add Button */}
             <TouchableOpacity
               style={styles.addButton}
               onPress={handleSave}
@@ -504,7 +535,6 @@ const MyBabyGrowthTrackingScreen = () => {
               </LinearGradient>
             </TouchableOpacity>
 
-            {/* Records Section */}
             <View style={styles.recordsSection}>
               <View style={styles.recordsHeader}>
                 <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
@@ -517,7 +547,6 @@ const MyBabyGrowthTrackingScreen = () => {
                   </TouchableOpacity>
                 )}
               </View>
-
               {getRecords().length === 0 ? (
                 <View style={styles.emptyState}>
                   {activeTab === "boy" && (
@@ -547,8 +576,6 @@ const MyBabyGrowthTrackingScreen = () => {
       </KeyboardAvoidingView>
 
       {renderDateModal()}
-
-      {/* Developer Mode Badge */}
       {DEVELOPER_MODE && (
         <View style={styles.devModeBadge}>
           <Text style={styles.devModeBadgeText}>DEV MODE</Text>
@@ -561,18 +588,13 @@ const MyBabyGrowthTrackingScreen = () => {
 export default MyBabyGrowthTrackingScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.white,
-  },
+  container: { flex: 1, backgroundColor: palette.white },
   gradientContainer: {
     width: "100%",
     paddingBottom: verticalScale(24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -580,21 +602,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(16),
   },
-  backButton: {
-    width: scale(40),
-  },
+  backButton: { width: scale(40) },
   title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    width: scale(40),
-    alignItems: "flex-end",
-  },
-
-  // Tab Container
+  notificationButton: { width: scale(40), alignItems: "flex-end" },
   tabContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -623,36 +638,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(20),
     alignItems: "center",
   },
-  tabText: {
-    fontWeight: "600",
-    fontSize: moderateScale(14),
-  },
-  activeTabText: {
-    ...TextStyles.bodyMediumMedium,
-    color: palette.white,
-  },
-  inactiveTabText: {
-    ...TextStyles.bodyMediumMedium,
-    color: palette.gray500,
-  },
-
-  // Content
-  scrollView: {
-    flex: 1,
-  },
-  scrollViewContent: {
-    paddingBottom: verticalScale(40),
-  },
-  content: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(30),
-  },
-
-  // Top Section
-  topSection: {
-    alignItems: "center",
-    marginBottom: verticalScale(32),
-  },
+  tabText: { fontWeight: "600", fontSize: moderateScale(14) },
+  activeTabText: { ...TextStyles.bodyMediumMedium, color: palette.white },
+  inactiveTabText: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
+  scrollView: { flex: 1 },
+  scrollViewContent: { paddingBottom: verticalScale(40) },
+  content: { paddingHorizontal: scale(16), paddingTop: verticalScale(30) },
+  topSection: { alignItems: "center", marginBottom: verticalScale(32) },
   totalLabel: {
     color: palette.gray400,
     marginBottom: verticalScale(8),
@@ -663,11 +655,7 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     marginBottom: verticalScale(16),
   },
-
-  // Input
-  inputWrapper: {
-    marginTop: verticalScale(8),
-  },
+  inputWrapper: { marginTop: verticalScale(8) },
   inputLabel: {
     marginBottom: verticalScale(8),
     ...TextStyles.h7Medium,
@@ -681,20 +669,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     backgroundColor: palette.white,
   },
-  inputText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray300,
-  },
-  placeholderText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray300,
-  },
-
-  // Add Button
-  addButton: {
-    alignSelf: "center",
-    marginTop: verticalScale(32),
-  },
+  inputText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
+  placeholderText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
+  addButton: { alignSelf: "center", marginTop: verticalScale(32) },
   manualButtonGradient: {
     paddingVertical: verticalScale(12),
     paddingHorizontal: scale(24),
@@ -709,37 +686,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: scale(12),
   },
-  manualButtonText: {
-    ...TextStyles.h5Medium,
-    color: palette.white,
-  },
-
-  // Records Section
-  recordsSection: {
-    marginTop: verticalScale(16),
-  },
+  manualButtonText: { ...TextStyles.h5Medium, color: palette.white },
+  recordsSection: { marginTop: verticalScale(16) },
   recordsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: verticalScale(16),
   },
-  recordsTitle: {
-    ...TextStyles.h6SemiBold,
-    color: palette.gray500,
-  },
+  recordsTitle: { ...TextStyles.h6SemiBold, color: palette.gray500 },
   clearButton: {
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(6),
     backgroundColor: "#FF4444",
     borderRadius: scale(8),
   },
-  clearButtonText: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.white,
-  },
-
-  // Record Item
+  clearButtonText: { ...TextStyles.bodySmallMedium, color: palette.white },
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -751,24 +713,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: palette.gray300,
   },
-  recordInfo: {
-    flex: 1,
-    marginLeft: scale(12),
-  },
-  recordType: {
-    ...TextStyles.bodyMediumMedium,
-    color: palette.gray500,
-  },
-  recordValue: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-  },
-  recordDate: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-  },
-
-  // Empty State
+  recordInfo: { flex: 1, marginLeft: scale(12) },
+  recordType: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
+  recordValue: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+  recordDate: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
   emptyState: {
     alignItems: "center",
     paddingVertical: verticalScale(16),
@@ -782,12 +730,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: moderateScale(14),
   },
-
-  // Modal
-  modalOverlay: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  modalOverlay: { justifyContent: "flex-end", margin: 0 },
   dateModalWrapper: {
     backgroundColor: palette.white,
     paddingHorizontal: scale(20),
@@ -811,59 +754,53 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
+    paddingBottom: verticalScale(12),
   },
   pickerContainer: {
+    position: "relative",
+    height: ITEM_HEIGHT * VISIBLE_ITEMS,
     marginBottom: verticalScale(24),
   },
-  pickerRow: {
+  pickerSelector: {
+    position: "absolute",
+    top: ITEM_HEIGHT,
+    left: 0,
+    right: 0,
+    height: ITEM_HEIGHT,
+    backgroundColor: palette.gray50 || "#F3F4F6",
+    borderRadius: scale(12),
+    zIndex: 0,
+  },
+  pickersRow: {
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+  },
+  pickerColumn: { flex: 1, height: "100%" },
+  dayColumn: { flex: 0.8 },
+  monthColumn: { flex: 1.2 },
+  yearColumn: { flex: 1 },
+  pickerItem: {
+    height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(20),
-    gap: scale(40),
   },
-  pickerRowSelected: {
-    backgroundColor: palette.gray50 || "#F0F0F0",
-    borderRadius: scale(12),
-    marginHorizontal: 0,
-  },
-  pickerDay: {
+  // Yeni Date Picker stilleri
+  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(30),
+    color: palette.gray200,
   },
-  pickerMonth: {
-    ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(80),
-  },
-  pickerYear: {
-    ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(50),
-  },
-  pickerTextSelected: {
-    ...TextStyles.h5Medium,
-    color: palette.gray500,
-  },
-  saveButton: {
-    marginTop: verticalScale(8),
-  },
+  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
+  saveButton: { marginTop: verticalScale(8) },
   saveButtonGradient: {
     paddingVertical: verticalScale(12),
     borderRadius: scale(100),
     alignItems: "center",
   },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
-
-  // Developer Mode
+  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),

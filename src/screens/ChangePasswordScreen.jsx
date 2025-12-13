@@ -112,6 +112,8 @@ const ChangePasswordScreen = () => {
     return "clicked";
   };
 
+  const handleBackPress = () => navigation.goBack();
+
   return (
     <View style={styles.container}>
       <StatusBar
@@ -122,35 +124,29 @@ const ChangePasswordScreen = () => {
 
       {/* Header Gradient */}
       <LinearGradient
-        colors={palette.gradients.gradient4}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={[
           styles.gradientContainer,
-          {
-            height:
-              moderateScale(150) + (Platform.OS === "ios" ? insets.top : 24),
-          },
+          { height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24) },
         ]}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
-        <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
-            >
-              <ArrowLeft
-                width={scale(24)}
-                height={scale(24)}
-                style={styles.arrowIcon}
-              />
+            <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
+              <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Şifremi Değiştir</Text>
-            <Notification
-              width={scale(32)}
-              height={scale(32)}
-              style={styles.notificationIcon}
-            />
+            <View>
+              <Text style={styles.title}>Şifremi Değiştir</Text>
+            </View>
+            <View>
+              <Notification
+                width={32}
+                height={32}
+                style={styles.notificationIcon}
+              />
+            </View>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -166,9 +162,8 @@ const ChangePasswordScreen = () => {
           {/* Current Password */}
           <View style={styles.inputContainer}>
             <CustomInput
-              variant={getCurrentPasswordVariant()}
-              label="Mevcut Şifre"
-              placeholder="Mevcut şifrenizi girin"
+              variant="clicked"
+              label="Mevcut Şifre*"
               value={currentPassword}
               onChangeText={(text) => {
                 setCurrentPassword(text);
@@ -192,9 +187,8 @@ const ChangePasswordScreen = () => {
 
           {/* New Password */}
           <CustomInput
-            variant={getNewPasswordVariant()}
-            label="Yeni Şifre"
-            placeholder="Yeni şifrenizi girin"
+            variant="clicked"
+            label="Yeni Şifre*"
             value={newPassword}
             onChangeText={(text) => {
               setNewPassword(text);
@@ -211,9 +205,8 @@ const ChangePasswordScreen = () => {
 
           {/* Confirm New Password */}
           <CustomInput
-            variant={getConfirmPasswordVariant()}
-            label="Yeni Şifre (Tekrar)"
-            placeholder="Yeni şifrenizi tekrar girin"
+            variant="clicked"
+            label="Yeni Şifre (Tekrar)*"
             value={confirmPassword}
             onChangeText={(text) => {
               setConfirmPassword(text);
@@ -250,7 +243,7 @@ const ChangePasswordScreen = () => {
               <CustomButton
                 title="Vazgeç"
                 variant="off"
-                onPress={() => navigation.goBack()}
+                onPress={handleBackPress}
                 style={styles.gradientBorderButton}
                 textStyle={styles.cancelButtonText}
               />
@@ -273,7 +266,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-  headerSafeArea: {
+  safeArea: {
     flex: 1,
     paddingHorizontal: scale(16),
   },
@@ -285,24 +278,25 @@ const styles = StyleSheet.create({
     paddingBottom: moderateScale(20),
   },
 
-  // ==================== Header Styles ====================
+  // ==================== Header Styles - ProfileScreen ile aynı ====================
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: scale(16),
-    marginTop: moderateScale(-64),
+    marginBottom: moderateScale(30),
   },
-  headerTitle: {
+  title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
   },
-  arrowIcon: {
-    color: palette.gray500,
+  arrowLeftIcon: {
+    fill: palette.gray500,
+    borderColor: palette.gray500,
+    borderWidth: 1.5,
   },
   notificationIcon: {
-    color: palette.gray500,
+    fill: palette.gray500,
   },
 
   // ==================== Form Styles ====================

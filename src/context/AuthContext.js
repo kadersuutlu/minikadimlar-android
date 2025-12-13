@@ -65,6 +65,7 @@ const AUTH_ACTIONS = {
   UPDATE_CALENDAR_EVENT: "UPDATE_CALENDAR_EVENT",
   DELETE_CALENDAR_EVENT: "DELETE_CALENDAR_EVENT",
   CLEAR_CALENDAR_EVENTS: "CLEAR_CALENDAR_EVENTS",
+  DELETE_NUTRITION_RECORD: "DELETE_NUTRITION_RECORD",
 };
 
 // Yardımcı fonksiyon: growthRecords'un geçerli olduğundan emin ol
@@ -318,6 +319,14 @@ const authReducer = (state, action) => {
           appointments: [],
         },
       };
+    case AUTH_ACTIONS.DELETE_NUTRITION_RECORD:
+      return {
+        ...state,
+        nutritionRecords: state.nutritionRecords.filter(
+          (record) => record.id !== action.payload
+        ),
+      };
+
     default:
       return state;
   }
@@ -974,6 +983,25 @@ export const AuthProvider = ({ children }) => {
       return { success: true };
     } catch (error) {
       console.error("Error clearing nutrition records:", error);
+      return { success: false, error: error.message };
+    }
+  };
+  const deleteNutritionRecord = async (recordId) => {
+    try {
+      const storedData = await AsyncStorage.getItem("nutritionRecords");
+      const current = storedData ? JSON.parse(storedData) : [];
+      const updated = current.filter((record) => record.id !== recordId);
+
+      await AsyncStorage.setItem("nutritionRecords", JSON.stringify(updated));
+
+      dispatch({
+        type: AUTH_ACTIONS.DELETE_NUTRITION_RECORD,
+        payload: recordId,
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error("Error deleting nutrition record:", error);
       return { success: false, error: error.message };
     }
   };
@@ -1901,6 +1929,7 @@ export const AuthProvider = ({ children }) => {
     clearAllTrackingData,
     addFirstMomentRecord,
     clearFirstMomentRecords,
+    deleteNutritionRecord,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

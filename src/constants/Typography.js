@@ -17,16 +17,17 @@ export const FontFamily = {
 
 // Font boyutları - cihaza göre ayarlanmış (daha belirgin fark)
 const baseFontSizes = {
-  "2xs": isCompactScreen ? 8 : 10,
-  xs: isCompactScreen ? 10 : 12,
-  sm: isCompactScreen ? 12 : 14,
-  md: isCompactScreen ? 14 : 16,
-  base: isCompactScreen ? 16 : 18,
-  lg: isCompactScreen ? 18 : 20,
-  xl: isCompactScreen ? 20 : 24,
+  "3xs": isCompactScreen ? 10 : 12,
+  "2xs": isCompactScreen ? 12 : 14,
+  xs: isCompactScreen ? 14 : 16,
+  sm: isCompactScreen ? 16 : 18,
+  md: isCompactScreen ? 18 : 20,
+  base: isCompactScreen ? 18 : 20,
+  lg: isCompactScreen ? 20 : 22,
+  xl: isCompactScreen ? 22 : 24,
   "2xl": isCompactScreen ? 24 : 28,
   "3xl": isCompactScreen ? 26 : 30,
-  "4xl": isCompactScreen ? 30 : 34,
+  "4xl": isCompactScreen ? 34 : 38,
 };
 
 // Responsive font boyutları
@@ -39,7 +40,7 @@ export const FontSize = Object.keys(baseFontSizes).reduce((acc, key) => {
 const baseH1 = {
   fontSize: FontSize["4xl"],
   lineHeight: FontSize["4xl"] * 1.2,
-  letterSpacing: 0.2,
+  letterSpacing: -0.2,
 };
 const baseH2 = {
   fontSize: FontSize["3xl"],
@@ -59,47 +60,48 @@ const baseH4 = {
 const baseH5 = {
   fontSize: FontSize.lg,
   lineHeight: FontSize.lg * 1.5,
-  letterSpacing: 0.2,
+  letterSpacing: -0.2,
 };
 const baseH6 = {
   fontSize: FontSize.base,
   lineHeight: FontSize.base * 1.6,
-  letterSpacing: 0.2,
+  letterSpacing: -0.2,
 };
 const baseH7 = {
-  fontSize: FontSize.md,
-  lineHeight: FontSize.md * 1.5,
-  letterSpacing: 0.2,
+  fontSize: FontSize.sm,
+  lineHeight: FontSize.sm * 1.5,
+  letterSpacing: -0.2,
 };
 const bodyLarge = {
-  fontSize: FontSize.md,
-  lineHeight: FontSize.md * 1.5,
-  letterSpacing: 0.2,
-};
-const bodyMedium = {
   fontSize: FontSize.sm,
-  lineHeight: FontSize.sm * 1.4,
-  letterSpacing: 0.2,
+  lineHeight: FontSize.sm * 1.5,
+  letterSpacing: -0.2,
+};
+
+const bodyMedium = {
+  fontSize: FontSize.xs,
+  lineHeight: FontSize.xs * 1.4,
+  letterSpacing: -0.2,
 };
 const bodySmall = {
-  fontSize: FontSize.xs,
-  lineHeight: FontSize.xs * 1.4,
-  letterSpacing: 0.2,
+  fontSize: FontSize["2xs"],
+  lineHeight: FontSize["2xs"] * 1.4,
+  letterSpacing: -0.2,
 };
 const label = {
-  fontSize: FontSize.sm,
-  lineHeight: FontSize.sm * 1.4,
-  letterSpacing: 0.2,
-};
-const labelSmall = {
   fontSize: FontSize.xs,
   lineHeight: FontSize.xs * 1.4,
-  letterSpacing: 0.2,
+  letterSpacing: -0.2,
 };
-const labelXSmall = {
+const labelSmall = {
   fontSize: FontSize["2xs"],
   lineHeight: FontSize["2xs"] * 1.4,
   letterSpacing: 0.2,
+};
+const labelXSmall = {
+  fontSize: FontSize["3xs"],
+  lineHeight: FontSize["3xs"] * 1.4,
+  letterSpacing: -0.2,
 };
 
 // Hazır text stilleri

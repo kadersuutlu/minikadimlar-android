@@ -188,7 +188,7 @@ const BabiesScreen = () => {
         onPress={() => handleEditBaby(item)}
         activeOpacity={0.7}
       >
-        <Edit width={24} height={24} style={styles.editIcon} />
+        <Edit width={28} height={28} style={styles.editIcon} />
       </TouchableOpacity>
     </View>
   );
@@ -204,43 +204,48 @@ const BabiesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
-        style={[
-          styles.gradientContainer,
-          { height: moderateScale(220) + (Platform.OS === "ios" ? 44 : 24) },
-        ]}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <View style={styles.cloudsContainer}>
-          <Clouds
-            width={width + scale(50)}
-            height={verticalScale(350)}
-            preserveAspectRatio="xMidYMid slice"
-            style={styles.cloudsImage}
-          />
-        </View>
-
-        <SafeAreaView style={styles.safeArea} edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
-            </TouchableOpacity>
-            <View>
-              <Text style={styles.title}>Bebeklerim</Text>
-            </View>
-            <View>
-              <Notification
-                width={32}
-                height={32}
-                style={styles.notificationIcon}
-              />
-            </View>
+      {/* Header with Gradient and Clouds */}
+      <View style={styles.headerWrapper}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+          style={styles.gradientContainer}
+          start={{ x: 0.84, y: 0 }}
+          end={{ x: 0.61, y: 1 }}
+        >
+          {/* Clouds inside gradient */}
+          <View style={styles.cloudsContainer}>
+            <Clouds
+              width={width * 1.1}
+              height={verticalScale(260)}
+              preserveAspectRatio="xMidYMid slice"
+            />
           </View>
-        </SafeAreaView>
-      </LinearGradient>
 
+          <SafeAreaView style={styles.safeArea} edges={["top"]}>
+            <View style={styles.header}>
+              <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
+                <ArrowLeft
+                  width={28}
+                  height={28}
+                  style={styles.arrowLeftIcon}
+                />
+              </TouchableOpacity>
+              <View>
+                <Text style={styles.title}>Bebeklerim</Text>
+              </View>
+              <View>
+                <Notification
+                  width={32}
+                  height={32}
+                  style={styles.notificationIcon}
+                />
+              </View>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+      </View>
+
+      {/* Content */}
       <View style={styles.content}>
         <Text style={styles.sectionTitle}>Bebekleriniz</Text>
 
@@ -291,40 +296,40 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
+
+  // Header Wrapper - bulutların taşması için
+  headerWrapper: {
+    overflow: "visible",
+    zIndex: 1,
+  },
   gradientContainer: {
     width: "100%",
+    height: moderateScale(200) + (Platform.OS === "ios" ? 44 : 24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
-    position: "relative",
-    overflow: "hidden",
+    overflow: "visible",
   },
+
+  // Clouds - gradient içinde, alt kısımda
   cloudsContainer: {
     position: "absolute",
-    top: verticalScale(-80),
-    left: scale(-20),
-    width: "120%",
+    bottom: -verticalScale(60),
+    left: -scale(30),
+    right: -scale(30),
     zIndex: 1,
-    opacity: 0.9,
   },
-  cloudsImage: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
+
   safeArea: {
-    flex: 1,
     paddingHorizontal: scale(16),
     zIndex: 2,
   },
 
-  // Header
+  // Header - ProfileScreen ile aynı
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: moderateScale(12),
+    paddingTop: Platform.OS === "android" ? verticalScale(24) : 0,
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -332,6 +337,8 @@ const styles = StyleSheet.create({
   },
   arrowLeftIcon: {
     fill: palette.gray500,
+    borderColor: palette.gray500,
+    borderWidth: 1.5,
   },
   notificationIcon: {
     fill: palette.gray500,
@@ -341,7 +348,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: scale(16),
-    paddingTop: moderateScale(24),
+    paddingTop: moderateScale(72),
   },
   sectionTitle: {
     ...TextStyles.h6Medium,

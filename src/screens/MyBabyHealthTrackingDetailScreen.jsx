@@ -18,18 +18,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import Modal from "react-native-modal";
 import Svg, { Path } from "react-native-svg";
-
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-
-// Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
-
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import ToothIcon from "../../assets/icons/ToothIconBackground.svg";
@@ -37,7 +29,6 @@ import ThermometerIcon from "../../assets/icons/ThermometerIconBackground.svg";
 import SyringeIcon from "../../assets/icons/SyringeIconBackground.svg";
 import PillIcon from "../../assets/icons/PillIconBackground.svg";
 
-// Calendar Icon Component
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -50,8 +41,6 @@ const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
     />
   </Svg>
 );
-
-// Clock Icon Component
 const ClockIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -77,35 +66,23 @@ const VISIBLE_ITEMS = 3;
 const MyBabyHealthTrackingDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
   const { type } = route.params;
   const { addHealthTrackingRecord } = useAuth();
 
-  // Date state (for all types)
   const [selectedDate, setSelectedDate] = useState(null);
-
-  // Time state (only for medicine)
   const [selectedTime, setSelectedTime] = useState(null);
-
-  // Modal visibility
   const [isDatePickerVisible, setDatePickerVisible] = useState(false);
   const [isTimePickerVisible, setTimePickerVisible] = useState(false);
-
-  // Notes
   const [notes, setNotes] = useState("");
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const notesInputRef = useRef(null);
 
-  // Temp values for date picker
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
-
-  // Temp values for time picker
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
 
-  // Months array
   const months = [
     "Ocak",
     "Şubat",
@@ -120,13 +97,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
     "Kasım",
     "Aralık",
   ];
-
   const handleBackPress = () => navigation.goBack();
-
-  // Check if this is medicine type (needs time picker)
   const isMedicineType = type === "medicine";
 
-  // Get config based on type
   const getConfig = () => {
     switch (type) {
       case "tooth":
@@ -172,91 +145,75 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const config = getConfig();
 
-  // Format functions
-  const formatDate = (date) => {
-    if (!date) return "";
-    return `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${
-      date.year
-    }`;
-  };
+  const formatDate = (date) =>
+    date
+      ? `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${
+          date.year
+        }`
+      : "";
+  const formatTime = (time) =>
+    time
+      ? `${time.hour.toString().padStart(2, "0")}:${time.minute
+          .toString()
+          .padStart(2, "0")}`
+      : "";
 
-  const formatTime = (time) => {
-    if (!time) return "";
-    return `${time.hour.toString().padStart(2, "0")}:${time.minute
-      .toString()
-      .padStart(2, "0")}`;
-  };
-
-  // Open picker handlers
   const openDatePicker = () => {
-    const current = selectedDate || {
+    const c = selectedDate || {
       day: new Date().getDate(),
       month: new Date().getMonth(),
       year: new Date().getFullYear(),
     };
-    setTempDay(current.day);
-    setTempMonth(current.month);
-    setTempYear(current.year);
+    setTempDay(c.day);
+    setTempMonth(c.month);
+    setTempYear(c.year);
     setDatePickerVisible(true);
     StatusBar.setBarStyle("light-content");
   };
 
   const openTimePicker = () => {
-    const current = selectedTime || {
+    const c = selectedTime || {
       hour: new Date().getHours(),
       minute: new Date().getMinutes(),
     };
-    setTempHour(current.hour);
-    setTempMinute(current.minute);
+    setTempHour(c.hour);
+    setTempMinute(c.minute);
     setTimePickerVisible(true);
     StatusBar.setBarStyle("light-content");
   };
 
-  // Confirm handlers
   const handleConfirmDate = () => {
     setSelectedDate({ day: tempDay, month: tempMonth, year: tempYear });
     setDatePickerVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
-
   const handleConfirmTime = () => {
     setSelectedTime({ hour: tempHour, minute: tempMinute });
     setTimePickerVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
-
   const handleCloseModal = () => {
     setDatePickerVisible(false);
     setTimePickerVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
 
-  // Form validation
-  const isFormValid = () => {
-    if (isMedicineType) {
-      return selectedDate && selectedTime && notes.trim() !== "";
-    }
-    return selectedDate && notes.trim() !== "";
-  };
+  const isFormValid = () =>
+    isMedicineType
+      ? selectedDate && selectedTime && notes.trim() !== ""
+      : selectedDate && notes.trim() !== "";
 
-  // Save handler
   const handleSave = async () => {
     if (!isFormValid()) return;
-
     let dateString = formatDate(selectedDate);
-    if (isMedicineType && selectedTime) {
+    if (isMedicineType && selectedTime)
       dateString += `, ${formatTime(selectedTime)}`;
-    }
-
-    const recordData = {
-      type: type,
+    const result = await addHealthTrackingRecord({
+      type,
       date: dateString,
       notes: notes.trim(),
       time: new Date().toISOString(),
-    };
-
-    const result = await addHealthTrackingRecord(recordData);
-
+    });
     if (result.success) {
       setSelectedDate(null);
       setSelectedTime(null);
@@ -266,97 +223,155 @@ const MyBabyHealthTrackingDetailScreen = () => {
     }
   };
 
-  // Generate arrays
-  const generateArray = (start, end) => {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  };
-
-  const getDaysInMonth = (month, year) => {
-    return new Date(year, month + 1, 0).getDate();
-  };
-
-  const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
+  const generateArray = (start, end) =>
+    Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
   const years = generateArray(
     new Date().getFullYear() - 2,
     new Date().getFullYear() + 2
   );
-  const hours = generateArray(0, 23);
-  const minutes = generateArray(0, 59);
+  const hoursArr = generateArray(0, 23);
+  const minutesArr = generateArray(0, 59);
 
-  // Picker Column Component
-  const PickerColumn = ({
+  // Date Picker Column - Sadece medicine için yeni stiller
+  const DatePickerColumn = ({
     data,
     selectedValue,
     onValueChange,
     format,
-    style,
+    colType,
   }) => {
-    const scrollViewRef = useRef(null);
-
+    const scrollRef = useRef(null);
     useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current) {
-        setTimeout(() => {
-          scrollViewRef.current?.scrollTo({
-            y: index * ITEM_HEIGHT,
-            animated: false,
-          });
-        }, 100);
-      }
+      const idx = data.findIndex((i) => i === selectedValue);
+      if (idx !== -1 && scrollRef.current)
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({
+              y: idx * ITEM_HEIGHT,
+              animated: false,
+            }),
+          100
+        );
     }, [data, selectedValue]);
+    const onScroll = (e) => {
+      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+      if (data[idx] !== undefined && data[idx] !== selectedValue)
+        onValueChange(data[idx]);
+    };
 
-    const handleScroll = (event) => {
-      const yOffset = event.nativeEvent.contentOffset.y;
-      const index = Math.round(yOffset / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue) {
-        onValueChange(data[index]);
+    const getTextStyle = (isSelected) => {
+      if (isMedicineType) {
+        // Medicine için yeni stiller
+        if (colType === "day")
+          return isSelected
+            ? styles.dateDayTextSelected
+            : styles.dateDayTextUnselected;
+        return isSelected
+          ? styles.dateMonthYearTextSelected
+          : styles.dateMonthYearTextUnselected;
       }
+      // Diğer tipler için eski stiller
+      return isSelected ? styles.pickerTextSelected : styles.pickerText;
     };
 
     return (
-      <View style={[styles.pickerColumn, style]}>
+      <View
+        style={[
+          styles.pickerColumn,
+          colType === "day" && styles.dayColumn,
+          colType === "month" && styles.monthColumn,
+          colType === "year" && styles.yearColumn,
+        ]}
+      >
         <ScrollView
-          ref={scrollViewRef}
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
           snapToInterval={ITEM_HEIGHT}
           decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
+          onMomentumScrollEnd={onScroll}
           contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
         >
-          {data.map((item, index) => {
-            const isSelected = item === selectedValue;
-            return (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.pickerItem,
-                  isSelected && styles.pickerItemSelected,
-                ]}
-                onPress={() => {
-                  onValueChange(item);
-                  scrollViewRef.current?.scrollTo({
-                    y: index * ITEM_HEIGHT,
-                    animated: true,
-                  });
-                }}
-              >
-                <Text
-                  style={[
-                    styles.pickerText,
-                    isSelected && styles.pickerTextSelected,
-                  ]}
-                >
-                  {format ? format(item) : item}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          {data.map((item, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.pickerItem}
+              onPress={() => {
+                onValueChange(item);
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
+              }}
+            >
+              <Text style={getTextStyle(item === selectedValue)}>
+                {format ? format(item) : item}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
       </View>
     );
   };
 
-  // Date Picker Modal
+  // Time Picker Column - Sadece medicine için yeni stiller
+  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+    const scrollRef = useRef(null);
+    useEffect(() => {
+      const idx = data.findIndex((i) => i === selectedValue);
+      if (idx !== -1 && scrollRef.current)
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({
+              y: idx * ITEM_HEIGHT,
+              animated: false,
+            }),
+          100
+        );
+    }, [data, selectedValue]);
+    const onScroll = (e) => {
+      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+      if (data[idx] !== undefined && data[idx] !== selectedValue)
+        onValueChange(data[idx]);
+    };
+    return (
+      <View style={[styles.pickerColumn, styles.timeColumn]}>
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={onScroll}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+        >
+          {data.map((item, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.pickerItem}
+              onPress={() => {
+                onValueChange(item);
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
+              }}
+            >
+              <Text
+                style={
+                  item === selectedValue
+                    ? styles.timeTextSelected
+                    : styles.timeTextUnselected
+                }
+              >
+                {format ? format(item) : item}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  };
+
   const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -373,35 +388,32 @@ const MyBabyHealthTrackingDetailScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Tarih Seç</Text>
-
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
-
           <View style={styles.pickersRow}>
-            <PickerColumn
+            <DatePickerColumn
               data={days}
               selectedValue={tempDay}
               onValueChange={setTempDay}
-              format={(val) => val.toString().padStart(2, "0")}
-              style={styles.dayColumn}
+              format={(v) => v.toString().padStart(2, "0")}
+              colType="day"
             />
-            <PickerColumn
+            <DatePickerColumn
               data={generateArray(0, 11)}
               selectedValue={tempMonth}
               onValueChange={setTempMonth}
-              format={(val) => months[val]}
-              style={styles.monthColumn}
+              format={(v) => months[v]}
+              colType="month"
             />
-            <PickerColumn
+            <DatePickerColumn
               data={years}
               selectedValue={tempYear}
               onValueChange={setTempYear}
-              format={(val) => val.toString()}
-              style={styles.yearColumn}
+              format={(v) => v.toString()}
+              colType="year"
             />
           </View>
         </View>
-
         <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
           <LinearGradient
             colors={palette.gradients.gradient1}
@@ -416,7 +428,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
     </Modal>
   );
 
-  // Time Picker Modal
   const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -433,29 +444,24 @@ const MyBabyHealthTrackingDetailScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Saat Seç</Text>
-
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
-
           <View style={styles.timePickersRow}>
-            <PickerColumn
-              data={hours}
+            <TimePickerColumn
+              data={hoursArr}
               selectedValue={tempHour}
               onValueChange={setTempHour}
-              format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
+              format={(v) => v.toString().padStart(2, "0")}
             />
             <Text style={styles.timeSeparator}>:</Text>
-            <PickerColumn
-              data={minutes}
+            <TimePickerColumn
+              data={minutesArr}
               selectedValue={tempMinute}
               onValueChange={setTempMinute}
-              format={(val) => val.toString().padStart(2, "0")}
-              style={styles.timeColumn}
+              format={(v) => v.toString().padStart(2, "0")}
             />
           </View>
         </View>
-
         <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
           <LinearGradient
             colors={palette.gradients.gradient1}
@@ -470,7 +476,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
     </Modal>
   );
 
-  // Selector Button Component
   const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
     <TouchableOpacity
       style={[styles.selectorButton, style]}
@@ -522,15 +527,11 @@ const MyBabyHealthTrackingDetailScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
-            {/* Icon Section */}
             <View style={styles.topSection}>{config.icon}</View>
 
-            {/* Date/Time Section */}
             <View style={styles.inputSection}>
               <Text style={styles.inputLabel}>{config.subtitle}</Text>
-
               {isMedicineType ? (
-                // Medicine type: Date and Time separate
                 <View style={styles.selectorRow}>
                   <SelectorButton
                     icon={
@@ -552,7 +553,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
                   />
                 </View>
               ) : (
-                // Other types: Only Date
                 <SelectorButton
                   icon={
                     <CalendarIcon size={scale(20)} color={palette.gray300} />
@@ -565,7 +565,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
               )}
             </View>
 
-            {/* Notes Section */}
             <TouchableOpacity
               style={styles.inputSection}
               onPress={() => notesInputRef.current?.focus()}
@@ -591,7 +590,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
               <Text style={styles.charCount}>{notes.length}/200</Text>
             </TouchableOpacity>
 
-            {/* Save Button */}
             <TouchableOpacity
               style={styles.addButton}
               onPress={handleSave}
@@ -615,14 +613,11 @@ const MyBabyHealthTrackingDetailScreen = () => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Date Picker Modal */}
       <DatePickerModal
         visible={isDatePickerVisible}
         onConfirm={handleConfirmDate}
         onCancel={handleCloseModal}
       />
-
-      {/* Time Picker Modal (only for medicine) */}
       {isMedicineType && (
         <TimePickerModal
           visible={isTimePickerVisible}
@@ -637,18 +632,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
 export default MyBabyHealthTrackingDetailScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.white,
-  },
+  container: { flex: 1, backgroundColor: palette.white },
   gradientContainer: {
     width: "100%",
     paddingBottom: verticalScale(24),
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -656,63 +646,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(12),
   },
-  backButton: {
-    width: scale(40),
-  },
+  backButton: { width: scale(40) },
   headerMainTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    width: scale(40),
-    alignItems: "flex-end",
-  },
-
-  // Title Section
+  notificationButton: { width: scale(40), alignItems: "flex-end" },
   titleSection: {
     paddingTop: verticalScale(32),
     paddingHorizontal: scale(16),
     backgroundColor: palette.white,
     alignItems: "center",
   },
-  pageTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-  },
-
-  // Content
-  scrollView: {
-    flex: 1,
-  },
-  scrollViewContent: {
-    paddingBottom: verticalScale(40),
-  },
-  content: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(30),
-  },
-  topSection: {
-    alignItems: "center",
-    marginBottom: verticalScale(32),
-  },
-
-  // Input Section
-  inputSection: {
-    marginTop: verticalScale(16),
-  },
+  pageTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  scrollView: { flex: 1 },
+  scrollViewContent: { paddingBottom: verticalScale(40) },
+  content: { paddingHorizontal: scale(16), paddingTop: verticalScale(30) },
+  topSection: { alignItems: "center", marginBottom: verticalScale(32) },
+  inputSection: { marginTop: verticalScale(16) },
   inputLabel: {
     marginBottom: verticalScale(8),
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
-
-  // Selector Buttons
-  selectorRow: {
-    flexDirection: "row",
-    gap: scale(12),
-  },
+  selectorRow: { flexDirection: "row", gap: scale(12) },
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -724,22 +683,14 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     backgroundColor: palette.white,
   },
-  halfSelector: {
-    flex: 1,
-  },
-  fullSelector: {
-    width: "100%",
-  },
+  halfSelector: { flex: 1 },
+  fullSelector: { width: "100%" },
   selectorText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: {
-    color: palette.gray500,
-  },
-
-  // Text Area
+  selectorTextFilled: { color: palette.gray500 },
   textAreaInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -751,18 +702,13 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumRegular,
     color: palette.gray500,
   },
-  textAreaInputFocused: {
-    borderColor: palette.blue500,
-    borderWidth: 1,
-  },
+  textAreaInputFocused: { borderColor: palette.blue500, borderWidth: 1 },
   charCount: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
     marginTop: verticalScale(4),
   },
-
-  // Main Save Button
   addButton: {
     alignSelf: "center",
     marginTop: verticalScale(32),
@@ -775,16 +721,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  mainButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
-
-  // Modal
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  mainButtonText: { ...TextStyles.h6Medium, color: palette.white },
+  modal: { justifyContent: "flex-end", margin: 0 },
   modalContent: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
@@ -811,8 +749,6 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray50 || "#F0F0F0",
     paddingBottom: verticalScale(12),
   },
-
-  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
@@ -840,58 +776,40 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-
-  // Picker Columns
-  pickerColumn: {
-    flex: 1,
-    height: "100%",
-  },
-  dayColumn: {
-    flex: 0.8,
-  },
-  monthColumn: {
-    flex: 1.2,
-  },
-  yearColumn: {
-    flex: 1,
-  },
-  timeColumn: {
-    flex: 1,
-    maxWidth: scale(80),
-  },
-
-  // Picker Item
+  pickerColumn: { flex: 1, height: "100%" },
+  dayColumn: { flex: 0.8 },
+  monthColumn: { flex: 1.2 },
+  yearColumn: { flex: 1 },
+  timeColumn: { flex: 1, maxWidth: scale(80) },
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  pickerItemSelected: {},
-  pickerText: {
-    ...TextStyles.h7Medium,
-    color: palette.gray300,
-  },
-  pickerTextSelected: {
+  // Eski stiller (diğer tipler için)
+  pickerText: { ...TextStyles.h7Medium, color: palette.gray300 },
+  pickerTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  // Yeni Date Picker stilleri (medicine için)
+  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
-    color: palette.gray500,
+    color: palette.gray200,
   },
+  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
+  // Yeni Time Picker stilleri (medicine için)
+  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
+  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
   timeSeparator: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h2Medium,
     color: palette.gray500,
     marginHorizontal: scale(8),
   },
-
-  // Modal Save Button
-  saveButton: {
-    marginTop: verticalScale(8),
-  },
+  saveButton: { marginTop: verticalScale(8) },
   saveButtonGradient: {
     paddingVertical: verticalScale(12),
     borderRadius: scale(100),
     alignItems: "center",
   },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
 });

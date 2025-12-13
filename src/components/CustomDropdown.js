@@ -49,15 +49,11 @@ const CustomDropdown = ({
     if (!disabled) {
       if (!isOpen && dropdownRef.current) {
         dropdownRef.current.measureInWindow((x, y, width, height) => {
-          // Android'de StatusBar yüksekliğini hesaba kat
-          const statusBarHeight =
-            Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
           setDropdownLayout({
             x,
-            y: y,
+            y,
             width,
             height,
-            statusBarHeight,
           });
         });
       }
@@ -77,18 +73,6 @@ const CustomDropdown = ({
     options.length * ITEM_HEIGHT,
     verticalScale(180)
   );
-
-  // Yukarı mı aşağı mı açılacak hesapla
-  const spaceBelow = SCREEN_HEIGHT - dropdownLayout.y - dropdownLayout.height;
-  const spaceAbove = dropdownLayout.y;
-
-  // Eğer aşağıda yeterli yer yoksa ve yukarıda daha fazla yer varsa yukarı aç
-  const shouldOpenUpward =
-    spaceBelow < maxMenuHeight + 20 && spaceAbove > spaceBelow;
-
-  // Gerçek menu yüksekliği (yer kısıtlamasına göre)
-  const availableSpace = shouldOpenUpward ? spaceAbove - 20 : spaceBelow - 20;
-  const menuHeight = Math.min(maxMenuHeight, availableSpace);
 
   return (
     <View style={[styles.wrapper, style]}>
@@ -158,16 +142,9 @@ const CustomDropdown = ({
                       dropdownLayout.width > 0
                         ? dropdownLayout.width
                         : SCREEN_WIDTH - scale(32),
-                    maxHeight: menuHeight,
-                    // Yukarı veya aşağı aç
-                    ...(shouldOpenUpward
-                      ? {
-                          bottom: SCREEN_HEIGHT - dropdownLayout.y + scale(4),
-                        }
-                      : {
-                          top:
-                            dropdownLayout.y + dropdownLayout.height + scale(4),
-                        }),
+                    maxHeight: maxMenuHeight,
+                    // SADECE AŞAĞI AÇ - yukarı açma mantığını kaldır
+                    top: dropdownLayout.y + dropdownLayout.height + scale(8),
                   },
                 ]}
               >
@@ -175,7 +152,7 @@ const CustomDropdown = ({
                   showsVerticalScrollIndicator={true}
                   bounces={false}
                   nestedScrollEnabled={true}
-                  style={{ maxHeight: menuHeight }}
+                  style={{ maxHeight: maxMenuHeight }}
                 >
                   {options.map((option, index) => (
                     <React.Fragment key={option.value}>

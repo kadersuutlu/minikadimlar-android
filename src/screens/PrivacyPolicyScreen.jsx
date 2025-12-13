@@ -43,15 +43,15 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-            <ArrowLeft width={24} height={24} style={styles.arrowLeftIcon} />
+            <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
             <Text style={styles.title}>Gizlilik Sözleşmesi</Text>
           </View>
           <View>
             <Notification
-              width={32}
-              height={32}
+              width={36}
+              height={36}
               style={styles.notificationIcon}
             />
           </View>
@@ -111,7 +111,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: moderateScale(12),
-    paddingHorizontal: scale(16),
     paddingBottom: moderateScale(32),
   },
   titleContainer: {

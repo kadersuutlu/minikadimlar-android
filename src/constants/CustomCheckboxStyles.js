@@ -67,15 +67,22 @@ export const CustomCheckboxStyles = {
   container: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginVertical: verticalScale(4),
+    marginVertical: verticalScale(6),
     paddingRight: scale(8),
-    flexShrink: 1,
-    flex: 1,
   },
 
   checkboxWrapper: {
-    marginTop: verticalScale(2), // Text ile hizalama için
+    paddingTop: verticalScale(1),
   },
+
+  labelComponentContainer: {
+    marginLeft: scale(8),
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+  },
+
   //labelStillerine bak tekrardan
   // Label stilleri
   label: {
@@ -102,9 +109,11 @@ export const CustomCheckboxStyles = {
     },
   },
   labelComponentContainer: {
-    marginLeft: 4,
-    flexShrink: 1,
+    marginLeft: scale(8),
+    flex: 1,
+    flexDirection: "row",
     flexWrap: "wrap",
+    alignItems: "flex-start",
   },
 
   // SVG stilleri

@@ -34,7 +34,7 @@ import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRect
 
 const BabySleepTrackingStartSleepScreen = () => {
   const navigation = useNavigation();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { getTodaySleepRecords, calculateTotalSleep, addSleepRecord } =
     useAuth();
 
@@ -107,11 +107,14 @@ const BabySleepTrackingStartSleepScreen = () => {
     navigation.goBack();
   };
 
+  // Gradient yüksekliği - ekranın %60'ı
+  const gradientHeight = height * 0.64;
+
   return (
     <View style={styles.container}>
       <LinearGradient
         colors={palette.gradients.gradient4 || ["#D6E4FF", "#FDE0FF"]}
-        style={styles.gradientContainer}
+        style={[styles.gradientContainer, { height: gradientHeight }]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
       >
@@ -238,9 +241,9 @@ const styles = StyleSheet.create({
   },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(20),
   },
   safeArea: {
+    flex: 1,
     paddingHorizontal: scale(16),
   },
   bottomSafeArea: {
@@ -252,8 +255,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 0,
-    paddingVertical: verticalScale(12),
+    paddingTop: verticalScale(8),
   },
   headerTitle: {
     ...TextStyles.h5SemiBold,
@@ -262,7 +264,8 @@ const styles = StyleSheet.create({
 
   // All Content
   allContent: {
-    paddingTop: verticalScale(32),
+    flex: 1,
+    paddingTop: verticalScale(24),
     paddingHorizontal: scale(16),
   },
 
@@ -271,7 +274,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: scale(24),
-    marginBottom: verticalScale(32),
   },
   sleepTitle: {
     gap: verticalScale(2),
@@ -287,9 +289,9 @@ const styles = StyleSheet.create({
 
   // Timer Section
   timerSection: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(32),
     width: "100%",
   },
   outherRound: {
@@ -339,7 +341,7 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     alignSelf: "center",
-    marginBottom: verticalScale(20),
+    marginBottom: verticalScale(48),
   },
   buttonContent: {
     flexDirection: "row",
@@ -360,6 +362,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: scale(30),
     paddingHorizontal: scale(16),
     paddingTop: verticalScale(24),
+    marginTop: -scale(20),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -376,13 +379,13 @@ const styles = StyleSheet.create({
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
     paddingLeft: scale(16),
-    marginBottom: verticalScale(24),
+    marginBottom: verticalScale(16),
   },
   sleephistoryContent: {
     alignItems: "center",
     justifyContent: "center",
     gap: verticalScale(12),
-    paddingTop: verticalScale(32),
+    paddingTop: verticalScale(20),
   },
   sleephistorysubTitle: {
     ...TextStyles.h7Medium,

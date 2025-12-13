@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   StatusBar,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
@@ -25,6 +26,18 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
     onSelectType(type);
   };
 
+  const handleModalShow = () => {
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
+    }
+  };
+
+  const handleModalHide = () => {
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("transparent", true);
+    }
+  };
+
   return (
     <Modal
       isVisible={visible}
@@ -38,35 +51,29 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
       hideModalContentWhileAnimating={true}
       style={styles.modal}
       statusBarTranslucent
-      onModalShow={() => {
-        StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
-      }}
-      onModalHide={() => {
-        StatusBar.setBackgroundColor("transparent", true);
-      }}
+      onModalShow={handleModalShow}
+      onModalHide={handleModalHide}
     >
       <View style={[styles.modalContainer, { width: width - scale(32) }]}>
-        <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-          {/* Randevu Ekle */}
-          <TouchableOpacity
-            style={styles.optionButton}
-            activeOpacity={0.7}
-            onPress={() => handleSelect("randevu")}
-          >
-            <Text style={styles.optionText}>Randevu Ekle</Text>
-          </TouchableOpacity>
+        {/* Randevu Ekle */}
+        <TouchableOpacity
+          style={styles.optionButton}
+          activeOpacity={0.7}
+          onPress={() => handleSelect("randevu")}
+        >
+          <Text style={styles.optionText}>Randevu Ekle</Text>
+        </TouchableOpacity>
 
-          <View style={styles.divider} />
+        <View style={styles.divider} />
 
-          {/* Hatırlatıcı Ekle */}
-          <TouchableOpacity
-            style={styles.optionButton}
-            activeOpacity={0.7}
-            onPress={() => handleSelect("hatirlatma")}
-          >
-            <Text style={styles.optionText}>Hatırlatıcı Ekle</Text>
-          </TouchableOpacity>
-        </SafeAreaView>
+        {/* Hatırlatıcı Ekle */}
+        <TouchableOpacity
+          style={styles.optionButton}
+          activeOpacity={0.7}
+          onPress={() => handleSelect("hatirlatma")}
+        >
+          <Text style={styles.optionText}>Hatırlatıcı Ekle</Text>
+        </TouchableOpacity>
       </View>
     </Modal>
   );
@@ -83,9 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderRadius: scale(16),
     overflow: "hidden",
-  },
-  safeArea: {
-    paddingVertical: verticalScale(16),
+    paddingVertical: verticalScale(8),
   },
   optionButton: {
     paddingVertical: verticalScale(16),

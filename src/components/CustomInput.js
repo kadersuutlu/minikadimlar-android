@@ -4,83 +4,67 @@ import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import {
   CustomInputStyles,
   InputVariants,
-
 } from "../constants/CustomInputStyles";
-// import Icon from 'react-native-vector-icons/MaterialIcons';
+import { TextStyles } from "../constants/Typography";
+import { scale } from "../utils/responsive";
+import { palette } from "../constants/Colors";
+
+// SVG Icons
+import Eye from "../../assets/icons/Eye.svg";
+import EyeClosed from "../../assets/icons/EyeClosed.svg";
 
 const CustomInput = ({
-  // Varyant seçimi
-  variant = "empty", // empty, dolu, rightFooter, rightFooter_filled, error, variant6
-
-  // Temel props
+  variant = "empty",
   label,
-  placeholder = "Input",
+  placeholder = "",
   value,
   onChangeText,
-
-  // Opsiyonel metinler
-  helperText = "Lütfen..",
+  onBlur,
+  helperText = "",
   footerLinkText,
   onFooterLinkPress,
-
-  // İkonlar (varyanta göre gösterilir)
-  leftIconName = "person-outline",
-  rightIconName = "lock-outline",
-
-  // Özelleştirme
+  secureTextEntry = false,
   style,
   containerStyle,
   inputStyle,
   labelStyle,
-
   ...props
 }) => {
-  // Seçili varyant
-  const variantStyle = InputVariants[variant] || InputVariants.empty;
+  const [isFocused, setIsFocused] = useState(false);
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
-  // Otomatik ayarlamalar
+  const hasError = helperText && helperText.length > 0;
+  const variantStyle = InputVariants[variant] || InputVariants.empty;
   const isDisabled = variantStyle.disabled || false;
   const hasValue = variant === "dolu" || variant === "rightFooter_filled";
-  const showError = variant === "error";
+
+  const containerBorderStyle = hasError
+    ? { borderColor: "#D03E3E", borderWidth: 1 }
+    : {};
+
+  const togglePasswordVisibility = () => {
+    setIsPasswordVisible(!isPasswordVisible);
+  };
 
   return (
     <View style={[CustomInputStyles.inputWrapper, style]}>
       {/* Label */}
       {label && (
-        <Text style={[CustomInputStyles.label, labelStyle]}>{label}</Text>
+        <Text
+          style={[
+            CustomInputStyles.label,
+            hasError && { color: "#5E656D" },
+            labelStyle,
+          ]}
+        >
+          {label}
+        </Text>
       )}
 
       {/* Input Container */}
-      <View style={[variantStyle.container, containerStyle]}>
-        {/* Sol İkon */}
-        {variantStyle.showLeftIcon && (
-          <View style={CustomInputStyles.leftIcon}>
-            {/* <Icon 
-              name={leftIconName} 
-              size={CustomInputStyles.icon.size} 
-              color={CustomInputStyles.icon.color} 
-            /> */}
-            <Text>👤</Text>
-          </View>
-        )}
-        {/* ➤ REAL PLACEHOLDER yerine kendi styled placeholder'ımız */}
-        {!value && variantStyle.placeHolderTextStyle && (
-          <Text
-            style={[
-              variantStyle.placeHolderTextStyle,
-              {
-                color: variantStyle.placeholderColor,
-                position: "absolute",
-                left: 12,
-                top: 12,
-                zIndex: 10,
-              },
-            ]}
-          >
-            {placeholder}
-          </Text>
-        )}
-
+      <View
+        style={[variantStyle.container, containerBorderStyle, containerStyle]}
+      >
         {/* Text Input */}
         <TextInput
           style={[
@@ -88,39 +72,58 @@ const CustomInput = ({
             isDisabled && CustomInputStyles.inputDisabled,
             inputStyle,
           ]}
-          placeholder={null}
+          placeholder={placeholder}
+          placeholderTextColor={variantStyle.placeholderColor}
           value={hasValue ? value || "Lütfen.." : value}
           onChangeText={onChangeText}
+          onFocus={() => setIsFocused(true)}
+          onBlur={(e) => {
+            setIsFocused(false);
+            if (onBlur) onBlur(e);
+          }}
           editable={!isDisabled}
+          secureTextEntry={secureTextEntry && !isPasswordVisible}
           {...props}
         />
 
-        {/* Sağ İkon */}
-        {variantStyle.showRightIcon && (
-          <TouchableOpacity style={CustomInputStyles.rightIcon}>
-            {/* <Icon 
-              name={rightIconName} 
-              size={CustomInputStyles.icon.size} 
-              color={CustomInputStyles.icon.color} 
-            /> */}
-            <Text>🔒</Text>
+        {/* Şifre Göster/Gizle İkonu */}
+        {secureTextEntry && (
+          <TouchableOpacity
+            onPress={togglePasswordVisibility}
+            style={CustomInputStyles.passwordToggle}
+            activeOpacity={0.7}
+          >
+            {isPasswordVisible ? (
+              <EyeClosed
+                width={scale(24)}
+                height={scale(24)}
+                color={palette.gray400}
+              />
+            ) : (
+              <Eye
+                width={scale(24)}
+                height={scale(24)}
+                color={palette.gray400}
+              />
+            )}
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Helper Text (Error varyantında) */}
-      {variantStyle.showHelperText && (
+      {/* Helper Text (Error) */}
+      {helperText ? (
         <Text
-          style={[
-            CustomInputStyles.helperText,
-            { color: variantStyle.helperTextColor || "#757575" },
-          ]}
+          style={{
+            ...TextStyles.labelSmallRegular,
+            color: "#D03E3E",
+            marginTop: 6,
+          }}
         >
           {helperText}
         </Text>
-      )}
+      ) : null}
 
-      {/* Footer Link (RightFooter varyantlarında) */}
+      {/* Footer Link */}
       {variantStyle.showFooterLink && (
         <TouchableOpacity onPress={onFooterLinkPress}>
           <Text style={CustomInputStyles.footerLink}>

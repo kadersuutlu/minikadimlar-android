@@ -2,8 +2,8 @@
 import { Dimensions, PixelRatio, Platform } from "react-native";
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-// DEBUG - Bu satırı ekle
-console.log("RESPONSIVE - SCREEN_WIDTH:", SCREEN_WIDTH);
+// // DEBUG - Bu satırı ekle
+// console.log("RESPONSIVE - SCREEN_WIDTH:", SCREEN_WIDTH);
 // 🎯 Tasarım referansı: iPhone X (375 × 812)
 const BASE_WIDTH = 375;
 const BASE_HEIGHT = 812;

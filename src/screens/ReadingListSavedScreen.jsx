@@ -110,7 +110,7 @@ const ReadingListSavedScreen = () => {
         <View style={styles.contentHeader}>
           <View style={styles.contentTextContainer}>
             <Text style={styles.contentTitle}>{item.title}</Text>
-            <Text style={styles.contentDescription} numberOfLines={2}>
+            <Text style={styles.contentDescription} numberOfLines={3}>
               {item.description}
             </Text>
           </View>
@@ -119,7 +119,7 @@ const ReadingListSavedScreen = () => {
             onPress={() => handleToggleBookmark(item.id)}
             activeOpacity={0.7}
           >
-            <BookmarksFull width={24} height={24} />
+            <BookmarksFull width={28} height={28} />
           </TouchableOpacity>
         </View>
       </View>
@@ -415,21 +415,22 @@ const styles = StyleSheet.create({
   },
   contentTextContainer: {
     flex: 1,
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(8),
+    marginBottom: verticalScale(4),
   },
   contentDescription: {
-    ...TextStyles.bodySmallRegular,
+    ...TextStyles.labelXSmallMedium,
     color: palette.gray400,
-    lineHeight: moderateScale(20),
+    lineHeight: moderateScale(16),
   },
   bookmarkIcon: {
     padding: scale(4),
     marginTop: verticalScale(-4),
+    marginRight: moderateScale(-4),
   },
 
   // Empty State
@@ -437,12 +438,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: scale(32),
+
     paddingVertical: verticalScale(20),
     marginTop: verticalScale(-160),
   },
   emptyStateContent: {
     width: "100%",
+
     alignItems: "center",
   },
   emptyIllustration: {
@@ -454,9 +456,7 @@ const styles = StyleSheet.create({
   emptyStateFirstLine: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    textAlign: "left",
-    alignSelf: "flex-start",
-    paddingLeft: scale(28),
+    textAlign: "center",
   },
   emptyStateSecondLine: {
     ...TextStyles.h6SemiBold,

@@ -266,6 +266,7 @@ const AddYourFirstBabyScreen = () => {
                 />
 
                 {/* Gender Selection */}
+                {/* Gender Selection */}
                 <View style={styles.genderSection}>
                   <Text style={styles.labelStyle}>Bebeğinizin Cinsiyeti*</Text>
                   <View style={styles.genderButtonsRow}>
@@ -275,21 +276,7 @@ const AddYourFirstBabyScreen = () => {
                       isSelected={gender === "female"}
                       onPress={() => setGender("female")}
                       variant="female"
-                      icon={
-                        <Women
-                          width={scale(20)}
-                          height={scale(20)}
-                          fill={
-                            gender === "female" ? "#FFFFFF" : palette.gray500
-                          }
-                          stroke={
-                            gender === "female" ? "#FFFFFF" : palette.gray500
-                          }
-                          color={
-                            gender === "female" ? "#FFFFFF" : palette.gray500
-                          }
-                        />
-                      }
+                      icon={<Women width={scale(20)} height={scale(20)} />}
                     />
 
                     <CustomRadioButton
@@ -298,19 +285,7 @@ const AddYourFirstBabyScreen = () => {
                       isSelected={gender === "male"}
                       onPress={() => setGender("male")}
                       variant="male"
-                      icon={
-                        <Man
-                          width={scale(20)}
-                          height={scale(20)}
-                          fill={gender === "male" ? "#FFFFFF" : palette.gray500}
-                          stroke={
-                            gender === "male" ? "#FFFFFF" : palette.gray500
-                          }
-                          color={
-                            gender === "male" ? "#FFFFFF" : palette.gray500
-                          }
-                        />
-                      }
+                      icon={<Man width={scale(20)} height={scale(20)} />}
                     />
                   </View>
                 </View>

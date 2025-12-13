@@ -43,17 +43,17 @@ const EmailSentSuccessMessage = () => {
 
   // Dynamic styles
   const dynamicStyles = {
-    logoWidth: isSmallDevice ? moderateScale(40) : moderateScale(60),
-    logoHeight: isSmallDevice ? moderateScale(70) : moderateScale(90),
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   // Dynamic text content based on screen size
   const titleText = isSmallDevice
-    ? "Şifre Yenileme\nBağlantınızı Gönderdik"
+    ? "Şifre Yenileme Bağlantınızı\nGönderdik"
     : "Şifre Yenileme Bağlantınızı\nGönderdik";
 
   const subtitleText = isSmallDevice
-    ? "zynp@gmail.com mail adresinize\nşifre yenileme bağlantınızı\ngönderdik."
+    ? "zynp@gmail.com mail adresinize şifre yenileme\nbağlantınızı gönderdik."
     : "zynp@gmail.com mail adresinize şifre yenileme\nbağlantınızı gönderdik.";
 
   return (
@@ -144,12 +144,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingBottom: verticalScale(40),
   },
-
   // ==================== Header Styles ====================
   header: {
     paddingHorizontal: scale(16),
     paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
+    paddingBottom: verticalScale(8),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -169,7 +168,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================

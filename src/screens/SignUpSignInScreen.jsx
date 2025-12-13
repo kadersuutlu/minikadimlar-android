@@ -54,10 +54,7 @@ const SignUpSignInScreen = ({ navigation }) => {
   const dynamicStyles = {
     logoWidth: isTablet ? moderateScale(240) : moderateScale(200),
     logoHeight: isTablet ? moderateScale(312) : moderateScale(260),
-    buttonBottomPadding: Math.max(
-      verticalScale(20),
-      insets.bottom + verticalScale(10)
-    ),
+    buttonBottomPadding: verticalScale(24), // Sabit değer
   };
 
   return (
@@ -186,7 +183,7 @@ const styles = StyleSheet.create({
     flex: 1,
     zIndex: 2,
     justifyContent: "space-between",
-    paddingHorizontal: scale(24),
+    paddingHorizontal: scale(16),
     paddingTop: verticalScale(40),
   },
   logoContainer: {

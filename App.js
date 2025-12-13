@@ -181,7 +181,7 @@ export default function App() {
         <StatusBar translucent backgroundColor="transparent" style="dark" />
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Onboarding"
+            initialRouteName="Main"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,

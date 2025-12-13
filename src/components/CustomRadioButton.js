@@ -33,10 +33,9 @@ const CustomRadioButton = ({
 
     return React.cloneElement(icon, {
       color: iconColor,
-      fill: iconColor,
-      stroke: iconColor,
-      // SVG içindeki tüm path'ler için
-      style: { color: iconColor },
+      fill: isSelected ? "none" : "none", // İçi boş
+      stroke: iconColor, // Kenarlık rengi
+      strokeWidth: 1.5, // Kenarlık kalınlığı
     });
   };
 

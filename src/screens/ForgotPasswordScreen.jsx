@@ -97,7 +97,7 @@ const ForgotPasswordScreen = () => {
         currentUser && currentUser.email.toLowerCase() === email.toLowerCase();
 
       if (!userExistsInList && !isCurrentUser) {
-        setError("Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.");
+        setError("Bu e-mail adresi kayıtlı değil.");
         return;
       }
 
@@ -112,8 +112,8 @@ const ForgotPasswordScreen = () => {
 
   // Dynamic styles
   const dynamicStyles = {
-    logoWidth: isSmallDevice ? moderateScale(40) : moderateScale(60),
-    logoHeight: isSmallDevice ? moderateScale(70) : moderateScale(90),
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   // Variant belirleme
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   // ==================== Header Styles ====================
   header: {
     paddingHorizontal: scale(16),
-    paddingTop: verticalScale(4),
+    paddingTop: verticalScale(8),
     paddingBottom: verticalScale(8),
     flexDirection: "row",
     alignItems: "center",
@@ -250,7 +250,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-5),
   },
 
   // ==================== Content Styles ====================
