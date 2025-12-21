@@ -17,6 +17,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -110,23 +117,6 @@ const PersonalInfoScreen = () => {
   };
 
   const handleBackPress = () => navigation.goBack();
-
-  // Variant belirleme
-  const getNameVariant = () => {
-    if (name.length > 0) return "filled";
-    return "empty";
-  };
-
-  const getEmailVariant = () => {
-    if (!emailRegex.test(email) && email.length > 0) return "error";
-    if (email.length > 0) return "filled";
-    return "empty";
-  };
-
-  const getPhoneVariant = () => {
-    if (number.length > 3) return "filled"; // +90'dan uzunsa
-    return "empty";
-  };
 
   return (
     <View style={styles.container}>
@@ -249,23 +239,23 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   scrollContainer: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: moderateScale(20),
+    paddingBottom: VerticalSpacing.lg,
   },
 
-  // Header - ProfileScreen ile aynı
+  // Header
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: moderateScale(30),
+    marginBottom: VerticalSpacing["2xl"],
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -282,21 +272,21 @@ const styles = StyleSheet.create({
 
   // Form
   formContainer: {
-    paddingHorizontal: scale(16),
-    marginTop: moderateScale(56),
+    paddingHorizontal: HorizontalSpacing.md,
+    marginTop: VerticalSpacing["4xl"],
   },
   inputSpacing: {
-    marginBottom: moderateScale(16),
+    marginBottom: VerticalSpacing.md,
   },
 
   // Bottom Buttons
   bottomContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   bottomButtonsContainer: {
-    paddingVertical: moderateScale(16),
-    gap: moderateScale(16),
+    paddingVertical: VerticalSpacing.md,
+    gap: Gap.md,
   },
   submitButton: {
     width: "100%",

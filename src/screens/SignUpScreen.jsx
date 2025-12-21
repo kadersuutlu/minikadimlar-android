@@ -1,5 +1,5 @@
 // screens/SignUpScreen.js
-import React, { useReducer, useState } from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -11,19 +11,23 @@ import {
   Modal,
   TouchableWithoutFeedback,
   useWindowDimensions,
+  Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import { InputVariants } from "../constants/CustomInputStyles";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -46,14 +50,13 @@ import { useAuth } from "../context/AuthContext";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
 
+// Tam ekran yüksekliği (navigation bar dahil)
+const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
+
 const SignUpScreen = () => {
   const navigation = useNavigation();
-  // Debug için ekle
-  console.log("deviceSize:", deviceSize);
-  console.log("Screen width:", width);
   const { register } = useAuth();
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
 
   // Form states
   const [name, setName] = useState("");
@@ -78,33 +81,12 @@ const SignUpScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalContent, setModalContent] = useState({ title: "", content: "" });
 
-  // Dinamik text stilleri - cihaz boyutuna göre
-  // Dinamik text stilleri - cihaz boyutuna göre
-  const isCompactScreen =
-    deviceSize === "small" || deviceSize === "xs" || deviceSize === "medium";
+  // StatusBar yüksekliği
+  const statusBarHeight = StatusBar.currentHeight || verticalScale(44);
 
-  // const styles = {
-  //   subtitle: {
-  //     ...(isCompactScreen
-  //       ? TextStyles.bodyMediumRegular
-  //       : TextStyles.bodyLargeRegular),
-  //     textAlign: "center",
-  //     color: palette.gray400,
-  //   },
-  //   checkboxLabel: {
-  //     ...(isCompactScreen
-  //       ? TextStyles.bodySmallRegular
-  //       : TextStyles.bodyMediumRegular),
-  //     color: palette.gray300,
-  //   },
-  //   link: {
-  //     textDecorationLine: "underline",
-  //     ...(isCompactScreen
-  //       ? TextStyles.bodySmallMedium
-  //       : TextStyles.bodyMediumMedium),
-  //     color: palette.gray400,
-  //   },
-  // };
+  // Bottom padding (navigation bar için)
+  const bottomPadding =
+    Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
 
   // Modal içerikleri
   const openModal = (type) => {
@@ -161,13 +143,11 @@ const SignUpScreen = () => {
         if (!emailRegex.test(value))
           return "Lütfen geçerli bir email adresi girin.";
         return undefined;
-      case "password":
-        if (!value.trim()) return "Şifre boş bırakılamaz.";
-        return undefined;
       default:
         return undefined;
     }
   };
+
   // Handle input change
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
@@ -187,7 +167,7 @@ const SignUpScreen = () => {
     handleChange("number", formatted);
   };
 
-  // Handle blur - CustomInput'un onBlur'u yok, bu yüzden kullanmıyoruz
+  // Handle blur
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
     const valueMap = { name, email, password, number };
@@ -198,10 +178,10 @@ const SignUpScreen = () => {
   // Form validation
   const isFormValid = () => {
     const emailError = validateField("email", email);
-    const passwordError = validateField("password", password);
+    const hasPassword = password.trim().length > 0;
     const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
 
-    return !emailError && !passwordError && termsAccepted;
+    return !emailError && hasPassword && termsAccepted;
   };
 
   // Handle submit
@@ -209,16 +189,14 @@ const SignUpScreen = () => {
     setTouched({ email: true, password: true });
 
     const emailError = validateField("email", email);
-    const passwordError = validateField("password", password);
 
     setErrors({
       email: emailError,
-      password: passwordError,
     });
 
     if (
       emailError ||
-      passwordError ||
+      !password.trim() ||
       !kvkkAccepted ||
       !userAgreement ||
       !privacyPolicy
@@ -248,21 +226,13 @@ const SignUpScreen = () => {
     logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
-  // Variant belirleme fonksiyonu
-  const getInputVariant = (field) => {
-    if (touched[field] && errors[field]) return "error";
-    const valueMap = { name, email, password, number };
-    if (valueMap[field] && valueMap[field].length > 0) return "filled";
-    return "empty";
-  };
-
   return (
     <View style={styles.container}>
       {/* StatusBar */}
       <StatusBar
         barStyle="dark-content"
         backgroundColor="transparent"
-        translucent={Platform.OS === "android"}
+        translucent={true}
       />
 
       <LinearGradient
@@ -293,7 +263,10 @@ const SignUpScreen = () => {
           {/* Content */}
           <ScrollView
             style={styles.scrollContainer}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: bottomPadding },
+            ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -349,11 +322,7 @@ const SignUpScreen = () => {
                   placeholder="Şifrenizi Belirleyin"
                   value={password}
                   onChangeText={(t) => handleChange("password", t)}
-                  onBlur={() => handleBlur("password")}
                   secureTextEntry={true}
-                  helperText={
-                    touched.password && errors.password ? errors.password : ""
-                  }
                   style={styles.inputSpacing}
                 />
 
@@ -492,12 +461,7 @@ const SignUpScreen = () => {
               <Text style={styles.modalText}>{modalContent.content}</Text>
             </ScrollView>
 
-            <View
-              style={[
-                styles.modalFooter,
-                { paddingBottom: Math.max(verticalScale(20), insets.bottom) },
-              ]}
-            >
+            <View style={styles.modalFooter}>
               <CustomButton
                 title="Okudum, Onaylıyorum"
                 variant="active"
@@ -517,10 +481,10 @@ const styles = StyleSheet.create({
   // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: palette.white,
   },
   gradientContainer: {
     flex: 1,
+    minHeight: SCREEN_HEIGHT,
   },
   safeArea: {
     flex: 1,
@@ -534,9 +498,9 @@ const styles = StyleSheet.create({
 
   // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -550,25 +514,26 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: scale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
   },
+
   // ==================== Content Styles ====================
   content: {
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
   },
   title: {
     ...TextStyles.h4SemiBold,
     textAlign: "center",
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
     color: palette.gray900,
   },
   subTitle: {
@@ -578,27 +543,32 @@ const styles = StyleSheet.create({
   },
 
   // ==================== Form Styles ====================
-
-  // inputSpacing: {
-  //   marginBottom: verticalScale(12),
-  // },
+  formContainer: {
+    gap: VerticalGap.sm,
+  },
+  inputSpacing: {
+    // Input componentinin kendi spacing'i var
+  },
 
   // ==================== Checkbox Styles ====================
   checkboxContainer: {
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
+    gap: VerticalGap.xs,
   },
   checkboxLabel: {
     ...TextStyles.bodyMediumRegular,
-
     color: palette.gray400,
+    flexShrink: 1,
   },
   link: {
     ...TextStyles.bodyMediumMedium,
     textDecorationLine: "underline",
+    color: palette.gray400,
   },
+
   // ==================== Button Styles ====================
   bottomButtonContainer: {
-    marginTop: verticalScale(20),
+    marginTop: VerticalSpacing.lg,
   },
   submitButton: {
     width: "100%",
@@ -612,8 +582,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(16),
-    marginBottom: verticalScale(40),
+    marginTop: VerticalSpacing.md,
+    marginBottom: VerticalSpacing["3xl"],
   },
   subContentText: {
     ...TextStyles.bodyMediumRegular,
@@ -622,7 +592,7 @@ const styles = StyleSheet.create({
   signInLinkMask: {
     ...TextStyles.bodyLargeSemiBold,
     textDecorationLine: "underline",
-    marginLeft: scale(6),
+    marginLeft: HorizontalSpacing.xs,
   },
 
   // ==================== Modal Styles ====================
@@ -641,14 +611,14 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     backgroundColor: palette.white,
-    borderTopLeftRadius: scale(32),
-    borderTopRightRadius: scale(32),
+    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
+    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
     flexDirection: "column",
   },
   modalHeader: {
-    paddingHorizontal: scale(24),
-    paddingBottom: verticalScale(8),
-    paddingTop: verticalScale(50),
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingBottom: VerticalSpacing.xs,
+    paddingTop: VerticalSpacing["4xl"],
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -661,11 +631,11 @@ const styles = StyleSheet.create({
   },
   modalScroll: {
     flex: 1,
-    paddingHorizontal: scale(24),
+    paddingHorizontal: HorizontalSpacing.xl,
   },
   modalContentContainer: {
-    paddingTop: verticalScale(20),
-    paddingBottom: verticalScale(20),
+    paddingTop: VerticalSpacing.lg,
+    paddingBottom: VerticalSpacing.lg,
     minHeight: verticalScale(400),
   },
   modalText: {
@@ -674,13 +644,14 @@ const styles = StyleSheet.create({
     textAlign: "justify",
   },
   modalFooter: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xl,
     backgroundColor: palette.white,
   },
   modalButton: {
     width: "100%",
-    borderRadius: scale(24),
+    borderRadius: ComponentSpacing.button.borderRadius,
   },
   modalButtonText: {
     ...TextStyles.h6Medium,

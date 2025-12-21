@@ -18,6 +18,13 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -297,7 +304,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background50 || "#FAFAFA",
   },
 
-  // Header Wrapper - bulutların taşması için
+  // Header Wrapper
   headerWrapper: {
     overflow: "visible",
     zIndex: 1,
@@ -310,26 +317,26 @@ const styles = StyleSheet.create({
     overflow: "visible",
   },
 
-  // Clouds - gradient içinde, alt kısımda
+  // Clouds
   cloudsContainer: {
     position: "absolute",
     bottom: -verticalScale(60),
-    left: -scale(30),
-    right: -scale(30),
+    left: -HorizontalSpacing["2xl"],
+    right: -HorizontalSpacing["2xl"],
     zIndex: 1,
   },
 
   safeArea: {
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
     zIndex: 2,
   },
 
-  // Header - ProfileScreen ile aynı
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: Platform.OS === "android" ? verticalScale(24) : 0,
+    paddingTop: Platform.OS === "android" ? VerticalSpacing.xl : 0,
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -347,17 +354,17 @@ const styles = StyleSheet.create({
   // Content
   content: {
     flex: 1,
-    paddingHorizontal: scale(16),
-    paddingTop: moderateScale(72),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["6xl"],
   },
   sectionTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
-    marginBottom: moderateScale(12),
+    marginBottom: VerticalSpacing.sm,
   },
   listContainer: {
     flexGrow: 1,
-    paddingBottom: moderateScale(12),
+    paddingBottom: VerticalSpacing.sm,
   },
 
   // Baby Item
@@ -366,7 +373,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: palette.white,
-    padding: moderateScale(16),
+    padding: HorizontalSpacing.md,
     borderRadius: moderateScale(18),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -386,13 +393,13 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray50 || "#F0F0F0",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: moderateScale(16),
+    marginRight: HorizontalSpacing.md,
   },
   babyPhoto: {
     width: moderateScale(60),
     height: moderateScale(60),
     borderRadius: moderateScale(30),
-    marginRight: moderateScale(16),
+    marginRight: HorizontalSpacing.md,
   },
   babyDetails: {
     flex: 1,
@@ -400,7 +407,7 @@ const styles = StyleSheet.create({
   babyName: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   ageContainer: {
     flexDirection: "row",
@@ -417,14 +424,14 @@ const styles = StyleSheet.create({
     textDecorationLine: "none",
   },
   editButton: {
-    padding: moderateScale(0),
+    padding: 0,
     marginTop: -36,
   },
   editIcon: {
     fill: palette.gray500,
   },
   separator: {
-    height: moderateScale(12),
+    height: VerticalSpacing.sm,
   },
 
   // Empty State
@@ -432,25 +439,25 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: moderateScale(60),
+    paddingVertical: VerticalSpacing["4xl"],
   },
   emptyTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
   emptySubtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
     textAlign: "center",
-    paddingHorizontal: moderateScale(32),
+    paddingHorizontal: HorizontalSpacing["2xl"],
   },
 
   // Bottom
   bottomContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
-    paddingHorizontal: scale(16),
-    paddingVertical: moderateScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.md,
   },
   addButton: {
     width: "100%",

@@ -36,6 +36,7 @@ const CustomRadioButton = ({
       fill: isSelected ? "none" : "none", // İçi boş
       stroke: iconColor, // Kenarlık rengi
       strokeWidth: 1.5, // Kenarlık kalınlığı
+      color: iconColor,
     });
   };
 
@@ -116,7 +117,11 @@ const styles = StyleSheet.create({
     borderRadius: scale(12) - BORDER_WIDTH,
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: scale(16),
+    paddingLeft: scale(-16),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center", // ✅ ORTA
+    gap: scale(8),
   },
   selectedContainer: {
     width: "100%",
@@ -124,7 +129,11 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: scale(16),
+    paddingLeft: scale(-16),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center", // ✅ ORTA
+    gap: scale(8),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,

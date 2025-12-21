@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   Text,
-  TouchableOpacity,
   Platform,
   StatusBar,
   useWindowDimensions,
@@ -19,10 +18,13 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
-  ButtonVariants,
-  ButtonBaseStyles,
-  ButtonDimensions,
-} from "../constants/CustomButtonStyles";
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  LayoutSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -60,11 +62,6 @@ const SignUpSignInScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       {/* StatusBar - iOS ve Android uyumlu */}
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor="transparent"
-        translucent={Platform.OS === "android"}
-      />
 
       <LinearGradient
         colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
@@ -153,7 +150,7 @@ const styles = StyleSheet.create({
   // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: palette.white,
+    backgroundColor: "transparent",
   },
   gradientContainer: {
     flex: 1,
@@ -183,8 +180,8 @@ const styles = StyleSheet.create({
     flex: 1,
     zIndex: 2,
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["3xl"],
   },
   logoContainer: {
     alignItems: "center",
@@ -192,7 +189,7 @@ const styles = StyleSheet.create({
 
   // ==================== Text Styles ====================
   textContainer: {
-    paddingBottom: verticalScale(60),
+    paddingBottom: VerticalSpacing["6xl"],
     alignItems: "center",
   },
   maskedViewContainer: {
@@ -216,16 +213,17 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyLargeRegular,
     color: palette.gray600,
     textAlign: "center",
-    paddingHorizontal: scale(isSmallDevice ? 16 : 20),
-    marginTop: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md, // scale(isSmallDevice ? 16 : 20) → sabit md
+    marginTop: VerticalSpacing.xs, // verticalScale(8) → xs
   },
 
   // ==================== Button Styles ====================
   buttonsContainer: {
     width: "100%",
+    paddingBottom: VerticalSpacing.xl,
   },
   signUpButton: {
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
   },
   buttonText: {
     ...TextStyles.h6Medium,

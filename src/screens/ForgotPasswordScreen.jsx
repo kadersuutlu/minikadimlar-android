@@ -21,6 +21,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -116,13 +123,6 @@ const ForgotPasswordScreen = () => {
     logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
-  // Variant belirleme
-  const getInputVariant = () => {
-    if (error) return "error";
-    if (email.length > 0) return "filled";
-    return "empty";
-  };
-
   return (
     <View style={styles.container}>
       {/* StatusBar */}
@@ -207,7 +207,7 @@ const ForgotPasswordScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  // ==================== Container Styles ====================
+  // Container Styles
   container: {
     flex: 1,
     backgroundColor: palette.white,
@@ -223,14 +223,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: verticalScale(40),
+    paddingBottom: VerticalSpacing["3xl"],
   },
 
-  // ==================== Header Styles ====================
+  // Header Styles
   header: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: scale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
@@ -252,31 +252,30 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // ==================== Content Styles ====================
+  // Content Styles
   content: {
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   textContainer: {
-    marginBottom: verticalScale(32),
-    marginTop: verticalScale(12),
+    marginBottom: VerticalSpacing["2xl"],
+    marginTop: VerticalSpacing.sm,
   },
   title: {
     ...TextStyles.h5Medium,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
     color: palette.gray900,
   },
   subtitle: {
     ...TextStyles.bodyMediumRegular,
-
     color: palette.gray400,
   },
 
-  // ==================== Form Styles ====================
+  // Form Styles
   formContainer: {},
 
-  // ==================== Button Styles ====================
+  // Button Styles
   bottomButtonContainer: {
-    marginTop: verticalScale(20),
+    marginTop: VerticalSpacing.lg,
   },
   submitButton: {
     width: "100%",

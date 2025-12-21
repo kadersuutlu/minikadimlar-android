@@ -9,6 +9,8 @@ import {
   Platform,
   StatusBar,
   useWindowDimensions,
+  KeyboardAvoidingView,
+  Dimensions,
 } from "react-native";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,10 +21,12 @@ import { useNavigation } from "@react-navigation/native";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
-  ButtonVariants,
-  ButtonBaseStyles,
-  ButtonDimensions,
-} from "../constants/CustomButtonStyles";
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -30,7 +34,6 @@ import {
   verticalScale,
   moderateScale,
   isSmallDevice,
-  SCREEN,
 } from "../utils/responsive";
 
 // Components
@@ -44,6 +47,9 @@ import { useAuth } from "../context/AuthContext";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
 
+// Tam ekran yüksekliği
+const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
+
 const SignInScreen = () => {
   const navigation = useNavigation();
   const { login } = useAuth();
@@ -55,6 +61,13 @@ const SignInScreen = () => {
   const [touched, setTouched] = useState({});
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+
+  // StatusBar yüksekliği
+  const statusBarHeight = StatusBar.currentHeight || verticalScale(44);
+
+  // Bottom padding
+  const bottomPadding =
+    Platform.OS === "android" ? verticalScale(48) : VerticalSpacing.xl;
 
   // Handlers
   const handleBackPress = () => navigation.goBack();
@@ -157,12 +170,10 @@ const SignInScreen = () => {
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
       <StatusBar
-        backgroundColor={
-          Platform.OS === "android" ? palette.white : "transparent"
-        }
         barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={true}
       />
 
       <LinearGradient
@@ -172,11 +183,8 @@ const SignInScreen = () => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Header */}
-        <SafeAreaView
-          edges={["top"]}
-          style={{ backgroundColor: palette.white }}
-        >
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
               onPress={handleBackPress}
@@ -189,105 +197,110 @@ const SignInScreen = () => {
               <Logo width={logoSize.width} height={logoSize.height} />
             </View>
           </View>
-        </SafeAreaView>
 
-        {/* Content */}
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            {/* Title */}
-            <View style={styles.textContainer}>
-              <Text style={styles.title}>Giriş Yap</Text>
-              <Text style={styles.subtitle}>
-                Lütfen Üyelik Bilgilerinizi Girin
-              </Text>
-            </View>
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: bottomPadding },
+            ]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title */}
+              <View style={styles.textContainer}>
+                <Text style={styles.title}>Giriş Yap</Text>
+                <Text style={styles.subtitle}>
+                  Lütfen Üyelik Bilgilerinizi Girin
+                </Text>
+              </View>
 
-            {/* Form */}
-            <View style={styles.formContainer}>
-              {/* Email Input */}
-              <CustomInput
-                variant="filled"
-                label="E-Mail*"
-                placeholder="E-Mail Adresinizi Girin"
-                value={email}
-                onChangeText={handleEmailChange}
-                onBlur={handleEmailBlur}
-                keyboardType="email-address"
-                helperText={touched.email && emailError ? emailError : ""}
-                style={{ marginBottom: verticalScale(16) }} // Ekstra boşluk
-                required
-              />
-            </View>
+              {/* Form */}
+              <View style={styles.formContainer}>
+                {/* Email Input */}
+                <CustomInput
+                  variant="filled"
+                  label="E-Mail*"
+                  placeholder="E-Mail Adresinizi Girin"
+                  value={email}
+                  onChangeText={handleEmailChange}
+                  onBlur={handleEmailBlur}
+                  keyboardType="email-address"
+                  helperText={touched.email && emailError ? emailError : ""}
+                  required
+                />
 
-            {/* Password Input */}
-            <View>
-              <CustomInput
-                variant="filled"
-                label="Şifre*"
-                placeholder="Şifrenizi Girin"
-                required
-                value={password}
-                onChangeText={handlePasswordChange}
-                onBlur={handlePasswordBlur}
-                secureTextEntry
-                showPasswordToggle
-                helperText={
-                  touched.password && passwordError ? passwordError : ""
-                }
-                style={{ marginBottom: verticalScale(16) }} // Ekstra boşluk
-              />
+                {/* Password Input */}
+                <View>
+                  <CustomInput
+                    variant="filled"
+                    label="Şifre*"
+                    placeholder="Şifrenizi Girin"
+                    required
+                    value={password}
+                    onChangeText={handlePasswordChange}
+                    onBlur={handlePasswordBlur}
+                    secureTextEntry
+                    showPasswordToggle
+                    helperText={
+                      touched.password && passwordError ? passwordError : ""
+                    }
+                  />
 
-              <View style={styles.passwordFooter}>
-                <View style={{ flex: 1 }} />
-                <TouchableOpacity
-                  onPress={() => navigation.navigate("ForgotPassword")}
-                  style={styles.forgotPasswordButton}
-                >
-                  <Text style={styles.forgotPasswordText}>Şifremi Unuttum</Text>
-                </TouchableOpacity>
+                  <View style={styles.passwordFooter}>
+                    <View style={{ flex: 1 }} />
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate("ForgotPassword")}
+                      style={styles.forgotPasswordButton}
+                    >
+                      <Text style={styles.forgotPasswordText}>
+                        Şifremi Unuttum
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+
+              {/* Button & Footer - ScrollView içinde, sabit değil */}
+              <View style={styles.buttonWrapper}>
+                <CustomButton
+                  title="Devam Et"
+                  variant={isFormValid() ? "active" : "disabled"}
+                  onPress={handleSubmit}
+                  disabled={!isFormValid()}
+                  style={styles.button}
+                  textStyle={styles.buttonText}
+                />
+
+                <View style={styles.subContent}>
+                  <Text style={styles.noAccountText}>Hesabınız Yok Mu?</Text>
+
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate("SignUp")}
+                  >
+                    <MaskedView
+                      maskElement={
+                        <Text style={styles.signUpLinkText}>Kayıt Ol</Text>
+                      }
+                    >
+                      <LinearGradient
+                        colors={palette.gradients.gradient1}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                      >
+                        <Text style={[styles.signUpLinkText, { opacity: 0 }]}>
+                          Kayıt Ol
+                        </Text>
+                      </LinearGradient>
+                    </MaskedView>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
-
-        {/* Fixed Bottom Button */}
-        <View style={styles.buttonWrapper}>
-          <CustomButton
-            title="Devam Et"
-            variant={isFormValid() ? "active" : "disabled"}
-            onPress={handleSubmit}
-            disabled={!isFormValid()}
-            style={styles.button}
-            textStyle={styles.buttonText}
-          />
-
-          <View style={styles.subContent}>
-            <Text style={styles.noAccountText}>Hesabınız Yok Mu?</Text>
-
-            <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
-              <MaskedView
-                maskElement={
-                  <Text style={styles.signUpLinkText}>Kayıt Ol</Text>
-                }
-              >
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                >
-                  <Text style={[styles.signUpLinkText, { opacity: 0 }]}>
-                    Kayıt Ol
-                  </Text>
-                </LinearGradient>
-              </MaskedView>
-            </TouchableOpacity>
-          </View>
-        </View>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
@@ -297,10 +310,10 @@ const styles = StyleSheet.create({
   // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: palette.white,
   },
   gradientContainer: {
     flex: 1,
+    minHeight: SCREEN_HEIGHT,
   },
   safeArea: {
     flex: 1,
@@ -311,17 +324,17 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
+
   // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
-    marginTop: Platform.OS === "android" ? verticalScale(-12) : 0,
   },
-
   backButton: {
     width: moderateScale(40),
     height: moderateScale(40),
@@ -330,7 +343,7 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: scale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
@@ -340,21 +353,20 @@ const styles = StyleSheet.create({
 
   // ==================== Content Styles ====================
   content: {
-    paddingHorizontal: scale(16),
+    flex: 1,
+    paddingHorizontal: HorizontalSpacing.md,
+    justifyContent: "space-between",
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
   },
   title: {
     ...TextStyles.h4SemiBold,
     textAlign: "center",
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
     color: palette.gray900,
   },
-
-  // ==================== Form Styles ====================
-
   subtitle: {
     ...TextStyles.bodyLargeRegular,
     textAlign: "center",
@@ -362,15 +374,14 @@ const styles = StyleSheet.create({
   },
 
   // ==================== Form Styles ====================
-
-  inputLabel: {
-    ...TextStyles.labelMedium,
+  formContainer: {
+    gap: VerticalGap.md,
   },
   passwordFooter: {
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
-    marginTop: verticalScale(-8),
+    marginTop: VerticalSpacing["2xs"],
   },
   forgotPasswordButton: {},
   forgotPasswordText: {
@@ -381,15 +392,12 @@ const styles = StyleSheet.create({
 
   // ==================== Button Styles ====================
   buttonWrapper: {
-    position: "absolute",
-    left: scale(16),
-    right: scale(16),
-    bottom:
-      Platform.OS === "ios"
-        ? (SCREEN.safeArea?.bottom || 0) + verticalScale(20)
-        : verticalScale(50),
+    marginTop: "auto",
+    paddingTop: VerticalSpacing["2xl"],
   },
-
+  button: {
+    width: "100%",
+  },
   buttonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
@@ -399,7 +407,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
   },
   noAccountText: {
     ...TextStyles.bodyMediumRegular,
@@ -408,7 +416,7 @@ const styles = StyleSheet.create({
   signUpLinkText: {
     ...TextStyles.bodyLargeSemiBold,
     textDecorationLine: "underline",
-    marginLeft: scale(6),
+    marginLeft: HorizontalSpacing.xs,
   },
 });
 

@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,6 +17,13 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -90,7 +98,7 @@ const styles = StyleSheet.create({
   },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
@@ -100,8 +108,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
   backButton: {
     width: scale(40),
@@ -123,45 +131,51 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: verticalScale(40),
+    paddingBottom: VerticalSpacing["3xl"],
   },
   content: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
   },
 
   // White Container
   whiteContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(16),
-    padding: scale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    padding: HorizontalSpacing.md,
     position: "relative",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
   mainImage: {
     width: "100%",
     height: verticalScale(250),
     borderRadius: scale(12),
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
   },
   momentTitle: {
     ...TextStyles.courgetteRegular20,
     color: palette.gray500,
-    marginBottom: verticalScale(12),
+    marginBottom: VerticalSpacing.sm,
   },
   momentNotes: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
-    marginBottom: verticalScale(60),
+    marginBottom: VerticalSpacing["4xl"],
   },
   editButton: {
     position: "absolute",
-    bottom: scale(16),
-    right: scale(16),
+    bottom: HorizontalSpacing.md,
+    right: HorizontalSpacing.md,
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),

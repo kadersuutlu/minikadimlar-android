@@ -20,6 +20,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -91,25 +98,6 @@ const ChangePasswordScreen = () => {
       console.error("Şifre değiştirme hatası:", error);
       setErrorMessage("Şifre değiştirme sırasında bir hata oluştu.");
     }
-  };
-
-  // Variant belirleme
-  const getCurrentPasswordVariant = () => {
-    if (currentPasswordError) return "error";
-    if (currentPassword.length > 0) return "clicked";
-    return "clicked";
-  };
-
-  const getNewPasswordVariant = () => {
-    if (errorMessage && newPassword !== confirmPassword) return "error";
-    if (newPassword.length > 0) return "clicked";
-    return "clicked";
-  };
-
-  const getConfirmPasswordVariant = () => {
-    if (errorMessage && newPassword !== confirmPassword) return "error";
-    if (confirmPassword.length > 0) return "clicked";
-    return "clicked";
   };
 
   const handleBackPress = () => navigation.goBack();
@@ -256,7 +244,6 @@ const ChangePasswordScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  // ==================== Container Styles ====================
   container: {
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
@@ -268,23 +255,23 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   scrollContainer: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: moderateScale(20),
+    paddingBottom: VerticalSpacing.lg,
   },
 
-  // ==================== Header Styles - ProfileScreen ile aynı ====================
+  // Header
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: moderateScale(30),
+    marginBottom: VerticalSpacing["2xl"],
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -299,29 +286,29 @@ const styles = StyleSheet.create({
     fill: palette.gray500,
   },
 
-  // ==================== Form Styles ====================
+  // Form
   formContainer: {
-    paddingHorizontal: scale(16),
-    marginTop: moderateScale(56),
-    gap: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    marginTop: VerticalSpacing["4xl"],
+    gap: VerticalGap.sm,
   },
   inputContainer: {
-    marginBottom: moderateScale(16),
+    marginBottom: VerticalSpacing.md,
   },
   inputSpacing: {
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
 
-  // ==================== Password Footer ====================
+  // Password Footer
   passwordFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: verticalScale(4),
+    marginTop: VerticalSpacing["2xs"],
   },
   forgotPasswordButton: {
-    marginLeft: scale(8),
-    marginBottom: verticalScale(-16),
+    marginLeft: HorizontalSpacing.xs,
+    marginBottom: -VerticalSpacing.md,
   },
   forgotPasswordText: {
     ...TextStyles.labelSmallRegular,
@@ -329,14 +316,14 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
 
-  // ==================== Bottom Buttons ====================
+  // Bottom Buttons
   bottomContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   bottomButtonsContainer: {
-    paddingVertical: moderateScale(16),
-    gap: moderateScale(16),
+    paddingVertical: VerticalSpacing.md,
+    gap: Gap.md,
   },
   submitButton: {
     width: "100%",

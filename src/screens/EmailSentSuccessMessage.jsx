@@ -20,6 +20,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -125,7 +132,7 @@ const EmailSentSuccessMessage = () => {
 };
 
 const styles = StyleSheet.create({
-  // ==================== Container Styles ====================
+  // Container Styles
   container: {
     flex: 1,
     backgroundColor: palette.white,
@@ -141,14 +148,15 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing["3xl"],
   },
-  // ==================== Header Styles ====================
+
+  // Header Styles
   header: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -162,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: scale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
@@ -170,7 +178,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // ==================== Content Styles ====================
+  // Content Styles
   content: {
     width: "100%",
   },
@@ -179,21 +187,21 @@ const styles = StyleSheet.create({
   },
   title: {
     ...TextStyles.h5Medium,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
     color: palette.gray900,
     textAlign: "left",
   },
   subtitle: {
     ...TextStyles.bodyMediumRegular,
-    marginBottom: verticalScale(108),
+    marginBottom: VerticalSpacing["4xl"],
     color: palette.gray400,
     lineHeight: moderateScale(20),
   },
 
-  // ==================== Button Styles ====================
+  // Button Styles
   buttonWrapper: {
     width: "100%",
-    marginTop: verticalScale(12),
+    marginTop: VerticalSpacing.sm,
   },
   submitButton: {
     width: "100%",

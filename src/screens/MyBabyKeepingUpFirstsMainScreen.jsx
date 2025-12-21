@@ -23,6 +23,13 @@ import Modal from "react-native-modal";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -331,68 +338,53 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               style={styles.saveButton}
               textStyle={styles.saveButtonText}
             />
+          </View>
 
-            {/* History Section */}
-            <View style={styles.historySection}>
-              <View style={styles.historyHeader}>
-                <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
-                {DEVELOPER_MODE && firstMomentRecords.length > 0 && (
-                  <TouchableOpacity
-                    onPress={handleClearData}
-                    style={styles.clearButton}
-                  >
-                    <Text style={styles.clearButtonText}>Temizle</Text>
-                  </TouchableOpacity>
-                )}
+          {/* History Section - Full width like Beslenme */}
+          <View style={styles.historySection}>
+            <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
+            {firstMomentRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                <BabyFirstsIconEmpty
+                  width={ComponentSpacing.emptyState.iconSize}
+                  height={ComponentSpacing.emptyState.iconSize}
+                />
+                <Text style={styles.emptyStateText} numberOfLines={2}>
+                  {"Henüz bebeğinizin bir ilkini\nkaydetmediniz"}
+                </Text>
               </View>
-
-              {firstMomentRecords.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <BabyFirstsIconEmpty width={scale(60)} height={scale(60)} />
-                  <Text style={styles.emptyStateText}>
-                    Henüz bebeğinizin bir ilkini kaydetmediniz
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.historyCard}>
-                  {firstMomentRecords.map((record, index) => (
-                    <View key={record.id}>
-                      <TouchableOpacity
-                        style={styles.historyItem}
-                        onPress={() => handleRecordPress(record)}
-                        activeOpacity={0.7}
-                      >
-                        <View style={styles.historyIconContainer}>
-                          {record.photo ? (
-                            <Image
-                              source={{ uri: record.photo }}
-                              style={styles.historyItemImage}
-                            />
-                          ) : (
-                            <BabyFirstsIcon
-                              width={scale(44)}
-                              height={scale(44)}
-                            />
-                          )}
-                        </View>
-                        <View style={styles.historyItemContent}>
-                          <Text style={styles.historyItemTitle}>
-                            {record.title}
-                          </Text>
-                          <Text style={styles.historyItemDate}>
-                            {record.date}
-                          </Text>
-                        </View>
-                        <ArrowRight width={scale(24)} height={scale(24)} />
-                      </TouchableOpacity>
-                      {index < firstMomentRecords.length - 1 && (
-                        <View style={styles.historyDivider} />
+            ) : (
+              firstMomentRecords.map((record, index) => (
+                <View key={record.id}>
+                  <TouchableOpacity
+                    style={styles.historyItem}
+                    onPress={() => handleRecordPress(record)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.historyIconContainer}>
+                      {record.photo ? (
+                        <Image
+                          source={{ uri: record.photo }}
+                          style={styles.historyItemImage}
+                        />
+                      ) : (
+                        <BabyFirstsIcon width={scale(44)} height={scale(44)} />
                       )}
                     </View>
-                  ))}
+                    <View style={styles.historyItemContent}>
+                      <Text style={styles.historyItemTitle}>
+                        {record.title}
+                      </Text>
+                      <Text style={styles.historyItemDate}>{record.date}</Text>
+                    </View>
+                    <ArrowRight width={scale(24)} height={scale(24)} />
+                  </TouchableOpacity>
+                  {index < firstMomentRecords.length - 1 && (
+                    <View style={styles.historyDivider} />
+                  )}
                 </View>
-              )}
-            </View>
+              ))
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -511,11 +503,11 @@ export default MyBabyKeepingUpFirstsMainScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.white,
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
@@ -525,8 +517,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
   backButton: {
     width: scale(40),
@@ -547,19 +539,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollViewContent: {
-    paddingBottom: verticalScale(40),
+    paddingBottom: VerticalSpacing["3xl"],
   },
   content: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["2xl"],
+    backgroundColor: palette.white,
   },
 
   // Input Wrapper
   inputWrapper: {
-    marginTop: verticalScale(12),
+    marginTop: VerticalSpacing.sm,
   },
   inputLabel: {
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
@@ -567,16 +560,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(16),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
   },
   textAreaInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(16),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
     minHeight: verticalScale(120),
     ...TextStyles.bodyMediumRegular,
@@ -596,12 +589,12 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
-    marginTop: verticalScale(4),
+    marginTop: VerticalSpacing["2xs"],
   },
 
   // Photo Section
   photoSection: {
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
     alignItems: "center",
   },
   addPhotoButton: {
@@ -610,7 +603,7 @@ const styles = StyleSheet.create({
     borderWidth: scale(12),
     borderColor: palette.gray50 || "#FAFAFA",
     borderRadius: scale(12),
-    paddingVertical: verticalScale(24),
+    paddingVertical: VerticalSpacing.xl,
     backgroundColor: palette.white,
   },
   addPhotoCircle: {
@@ -619,7 +612,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(30),
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
   addPhotoText: {
     ...TextStyles.h7Regular,
@@ -634,8 +627,8 @@ const styles = StyleSheet.create({
   },
   removePhotoButton: {
     position: "absolute",
-    top: verticalScale(8),
-    right: scale(8),
+    top: VerticalSpacing.xs,
+    right: HorizontalSpacing.xs,
     width: scale(28),
     height: scale(28),
     borderRadius: scale(14),
@@ -650,70 +643,68 @@ const styles = StyleSheet.create({
 
   // Save Button
   saveButton: {
-    marginTop: verticalScale(24),
+    marginTop: VerticalSpacing.xl,
   },
   saveButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
   },
 
-  // History Section
+  // History Section - Full width like Beslenme
   historySection: {
-    marginTop: verticalScale(32),
-  },
-  historyHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: verticalScale(16),
+    flex: 1,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
   },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
+    marginLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
   },
-  clearButton: {
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
-    backgroundColor: "#FF4444",
-    borderRadius: scale(8),
-  },
-  clearButtonText: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.white,
-  },
+
+  // Empty State
   emptyState: {
     alignItems: "center",
-    paddingVertical: verticalScale(32),
-    backgroundColor: palette.white,
-    borderTopLeftRadius: scale(36),
-    borderTopRightRadius: scale(36),
-    borderWidth: 1,
-    borderColor: palette.white,
+    paddingVertical: ComponentSpacing.emptyState.paddingVertical,
+    paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
+    gap: ComponentSpacing.emptyState.gap,
   },
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
   },
 
-  // History Card
-  historyCard: {
-    backgroundColor: palette.white,
-    borderRadius: scale(12),
-    borderWidth: 0.5,
-    borderColor: palette.gray100 || "#E8E8E8",
-    overflow: "hidden",
-  },
+  // History Item
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.white,
-    padding: scale(16),
+    borderRadius: scale(12),
+    padding: HorizontalSpacing.md,
   },
   historyDivider: {
     height: 1,
     backgroundColor: palette.gray100 || "#E8E8E8",
-    marginHorizontal: scale(16),
+    marginHorizontal: HorizontalSpacing.md,
   },
   historyIconContainer: {
     width: scale(60),
@@ -723,7 +714,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
-    marginRight: scale(12),
+    marginRight: HorizontalSpacing.sm,
   },
   historyItemImage: {
     width: "100%",
@@ -735,7 +726,7 @@ const styles = StyleSheet.create({
   historyItemTitle: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   historyItemDate: {
     ...TextStyles.bodySmallRegular,
@@ -749,9 +740,9 @@ const styles = StyleSheet.create({
   },
   dateModalWrapper: {
     backgroundColor: palette.white,
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    paddingBottom: verticalScale(32),
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingTop: VerticalSpacing.sm,
+    paddingBottom: VerticalSpacing["2xl"],
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
@@ -761,27 +752,27 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(2),
     alignSelf: "center",
-    marginBottom: verticalScale(20),
+    marginBottom: VerticalSpacing.lg,
   },
   datePickerTitle: {
     ...TextStyles.h6Medium,
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
     textAlign: "center",
     color: palette.gray500,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
-    paddingBottom: verticalScale(12),
+    paddingBottom: VerticalSpacing.sm,
   },
   pickerContainer: {
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
   },
   pickerRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(20),
-    gap: scale(40),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.lg,
+    gap: Gap["3xl"],
   },
   pickerRowSelected: {
     backgroundColor: palette.gray50 || "#F0F0F0",
@@ -811,15 +802,15 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
   modalSaveButton: {
-    marginTop: verticalScale(8),
+    marginTop: VerticalSpacing.xs,
   },
 
   // Photo Modal
   photoModalWrapper: {
     backgroundColor: palette.white,
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    paddingBottom: verticalScale(32),
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingTop: VerticalSpacing.sm,
+    paddingBottom: VerticalSpacing["2xl"],
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
@@ -827,13 +818,13 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: verticalScale(16),
-    paddingBottom: verticalScale(12),
+    marginBottom: VerticalSpacing.md,
+    paddingBottom: VerticalSpacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
   photoModalButton: {
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
@@ -852,8 +843,8 @@ const styles = StyleSheet.create({
     top: verticalScale(100),
     right: 0,
     backgroundColor: "#FF4444",
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(4),
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing["2xs"],
     borderTopLeftRadius: scale(8),
     borderBottomLeftRadius: scale(8),
   },

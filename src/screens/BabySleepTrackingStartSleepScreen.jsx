@@ -17,6 +17,13 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -180,7 +187,10 @@ const BabySleepTrackingStartSleepScreen = () => {
         <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
         {todayRecords.length === 0 ? (
           <View style={styles.sleephistoryContent}>
-            <SleepingBabyEmpty width={scale(60)} height={scale(60)} />
+            <SleepingBabyEmpty
+              width={ComponentSpacing.emptyState.iconSize}
+              height={ComponentSpacing.emptyState.iconSize}
+            />
             <Text style={styles.sleephistorysubTitle}>
               Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
             </Text>
@@ -244,7 +254,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   bottomSafeArea: {
     backgroundColor: palette.white,
@@ -255,7 +265,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: verticalScale(8),
+    paddingTop: VerticalSpacing.xs,
   },
   headerTitle: {
     ...TextStyles.h5SemiBold,
@@ -265,18 +275,18 @@ const styles = StyleSheet.create({
   // All Content
   allContent: {
     flex: 1,
-    paddingTop: verticalScale(24),
-    paddingHorizontal: scale(16),
+    paddingTop: VerticalSpacing.xl,
+    paddingHorizontal: HorizontalSpacing.md,
   },
 
   // Top Section
   topSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(24),
+    gap: Gap.xl,
   },
   sleepTitle: {
-    gap: verticalScale(2),
+    gap: VerticalGap.xs,
   },
   totalSleepTime: {
     ...TextStyles.bodyMediumRegular,
@@ -311,7 +321,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#768CEF",
     alignItems: "center",
     justifyContent: "center",
-    gap: verticalScale(8),
+    gap: VerticalGap.sm,
     ...Platform.select({
       ios: {
         shadowColor: "#9198D4",
@@ -336,18 +346,18 @@ const styles = StyleSheet.create({
   // Button
   buttonGradient: {
     borderRadius: scale(32),
-    paddingHorizontal: scale(24),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingVertical: VerticalSpacing.sm,
   },
   buttonContainer: {
     alignSelf: "center",
-    marginBottom: verticalScale(48),
+    marginBottom: VerticalSpacing["4xl"],
   },
   buttonContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: scale(10),
+    gap: Gap.sm,
   },
   buttonText: {
     ...TextStyles.h6Medium,
@@ -360,8 +370,8 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(30),
     borderTopRightRadius: scale(30),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
     marginTop: -scale(20),
     ...Platform.select({
       ios: {
@@ -378,14 +388,14 @@ const styles = StyleSheet.create({
   sleephistoryTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    paddingLeft: scale(16),
-    marginBottom: verticalScale(16),
+    paddingLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
   },
   sleephistoryContent: {
     alignItems: "center",
     justifyContent: "center",
-    gap: verticalScale(12),
-    paddingTop: verticalScale(20),
+    gap: ComponentSpacing.emptyState.gap,
+    paddingTop: VerticalSpacing.lg,
   },
   sleephistorysubTitle: {
     ...TextStyles.h7Medium,
@@ -400,9 +410,9 @@ const styles = StyleSheet.create({
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(16),
-    gap: scale(12),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: Gap.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },

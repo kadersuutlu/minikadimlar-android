@@ -16,6 +16,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -89,8 +96,8 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     backgroundColor: palette.background50 || "#FAFAFA",
-    paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing.md,
   },
   bottomSafeArea: {
     flex: 0,
@@ -101,8 +108,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing["3xl"],
   },
 
   // Header
@@ -110,8 +117,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: moderateScale(12),
-    paddingBottom: moderateScale(32),
+    paddingTop: VerticalSpacing.sm,
+    paddingBottom: VerticalSpacing["2xl"],
   },
   titleContainer: {
     flex: 1,
@@ -133,8 +140,8 @@ const styles = StyleSheet.create({
   whiteContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(16),
-    padding: scale(16),
-    paddingTop: verticalScale(40),
+    padding: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["3xl"],
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,

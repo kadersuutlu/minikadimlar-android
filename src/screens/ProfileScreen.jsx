@@ -19,10 +19,12 @@ import { useNavigation } from "@react-navigation/native";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
-  ButtonVariants,
-  ButtonBaseStyles,
-  ButtonDimensions,
-} from "../constants/CustomButtonStyles";
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -163,7 +165,7 @@ const ProfileScreen = () => {
           </View>
         </View>
 
-        {/* Footer Links - content dışına taşındı */}
+        {/* Footer Links */}
         <View style={styles.subContent}>
           <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
             <Text style={styles.linkText}>Kullanıcı Sözleşmesi</Text>
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   bottomSafeArea: {
     flex: 0,
@@ -263,12 +265,12 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: verticalScale(20),
+    paddingBottom: VerticalSpacing.lg,
     justifyContent: "space-between",
   },
   content: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.md,
   },
 
   // Header
@@ -277,7 +279,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: moderateScale(30),
+    marginBottom: VerticalSpacing["2xl"],
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -294,27 +296,27 @@ const styles = StyleSheet.create({
 
   // Profile Section
   profileContainer: {
-    marginTop: moderateScale(50),
-    marginBottom: moderateScale(8),
+    marginTop: VerticalSpacing["4xl"],
+    marginBottom: VerticalSpacing.xs,
   },
   profileTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
   },
   sectionContainer: {
-    marginTop: moderateScale(16),
+    marginTop: VerticalSpacing.md,
   },
   sectionTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray600,
-    marginBottom: moderateScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
 
   // Menu
   menuContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(12),
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -325,7 +327,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#EFEFEF",
   },
@@ -346,7 +348,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
   },
   logoutText: {
     ...TextStyles.h7Medium,
@@ -362,9 +364,8 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(-4), // ← 145'ten 32'ye düşür
-
-    gap: moderateScale(12),
+    marginBottom: -VerticalSpacing["2xs"],
+    gap: Gap.md,
   },
   linkText: {
     ...TextStyles.bodyMediumRegular,
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
-    padding: scale(16),
+    padding: HorizontalSpacing.md,
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -2 },
@@ -399,10 +400,9 @@ const styles = StyleSheet.create({
   },
   modalButtons: {
     width: "100%",
-    marginTop: moderateScale(24),
-    gap: moderateScale(16),
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
   },
-
   modalButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,

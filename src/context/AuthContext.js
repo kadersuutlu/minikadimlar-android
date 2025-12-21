@@ -18,8 +18,8 @@ const initialState = {
     bas: [],
   },
   calendarEvents: {
-    reminders: [], // Hatırlatmalar
-    appointments: [], // Randevular
+    reminders: [],
+    appointments: [],
   },
   isAuthenticated: false,
   loading: true,
@@ -262,6 +262,7 @@ const authReducer = (state, action) => {
 
     case AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS:
       return { ...state, healthTrackingRecords: [] };
+
     case AUTH_ACTIONS.SET_FIRST_MOMENT_RECORDS:
       return { ...state, firstMomentRecords: action.payload };
 
@@ -319,6 +320,7 @@ const authReducer = (state, action) => {
           appointments: [],
         },
       };
+
     case AUTH_ACTIONS.DELETE_NUTRITION_RECORD:
       return {
         ...state,
@@ -340,10 +342,19 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     loadStoredData();
   }, []);
-  // Mock data yükleme fonksiyonu
+
+  // Yardımcı fonksiyon: Bugünün belirli bir saatinde Date oluştur
+  const createTodayDate = (hours, minutes = 0, seconds = 0) => {
+    const date = new Date();
+    date.setHours(hours, minutes, seconds, 0);
+    return date;
+  };
+
+  // Mock data yükleme fonksiyonu - DÜZELTİLMİŞ
   const loadMockData = async () => {
     try {
       const today = new Date();
+      const todayStr = today.toISOString().split("T")[0];
 
       // Mock veriler
       const mockReminders = [
@@ -351,7 +362,7 @@ export const AuthProvider = ({ children }) => {
           id: "reminder_1",
           type: "hatirlatma",
           title: "Yeni bez alınacak",
-          date: today.toISOString().split("T")[0],
+          date: todayStr,
           time: "08:00",
           createdAt: new Date().toISOString(),
         },
@@ -382,7 +393,7 @@ export const AuthProvider = ({ children }) => {
           id: "appointment_1",
           type: "randevu",
           title: "Doktor Randevusu",
-          date: today.toISOString().split("T")[0],
+          date: todayStr,
           time: "12:00",
           createdAt: new Date().toISOString(),
         },
@@ -408,34 +419,35 @@ export const AuthProvider = ({ children }) => {
         },
       ];
 
-      const todayDate = new Date();
+      // DÜZELTİLMİŞ: Her kayıt için yeni Date objesi oluştur
       const mockSleepRecords = [
         {
           id: "sleep_1",
-          startDate: new Date(todayDate.setHours(1, 0, 0, 0)).toISOString(),
-          endDate: new Date(todayDate.setHours(4, 30, 0, 0)).toISOString(),
+          startDate: createTodayDate(1, 0, 0).toISOString(),
+          endDate: createTodayDate(4, 30, 0).toISOString(),
           createdAt: today.toISOString(),
         },
         {
           id: "sleep_2",
-          startDate: new Date(todayDate.setHours(14, 0, 0, 0)).toISOString(),
-          endDate: new Date(todayDate.setHours(16, 0, 0, 0)).toISOString(),
+          startDate: createTodayDate(14, 0, 0).toISOString(),
+          endDate: createTodayDate(16, 0, 0).toISOString(),
           createdAt: today.toISOString(),
         },
         {
           id: "sleep_3",
-          startDate: new Date(todayDate.setHours(20, 0, 0, 0)).toISOString(),
-          endDate: new Date(todayDate.setHours(22, 30, 0, 0)).toISOString(),
+          startDate: createTodayDate(20, 0, 0).toISOString(),
+          endDate: createTodayDate(22, 30, 0).toISOString(),
           createdAt: today.toISOString(),
         },
       ];
 
+      // DÜZELTİLMİŞ: Her kayıt için yeni Date objesi oluştur
       const mockNutritionRecords = [
         {
           id: "nutrition_1",
           type: "breastfeeding",
-          startDate: new Date(new Date().setHours(8, 0, 0, 0)).toISOString(),
-          endDate: new Date(new Date().setHours(8, 30, 0, 0)).toISOString(),
+          startDate: createTodayDate(8, 0, 0).toISOString(),
+          endDate: createTodayDate(8, 30, 0).toISOString(),
           createdAt: today.toISOString(),
         },
         {
@@ -447,8 +459,8 @@ export const AuthProvider = ({ children }) => {
         {
           id: "nutrition_3",
           type: "breastfeeding",
-          startDate: new Date(new Date().setHours(12, 0, 0, 0)).toISOString(),
-          endDate: new Date(new Date().setHours(12, 20, 0, 0)).toISOString(),
+          startDate: createTodayDate(12, 0, 0).toISOString(),
+          endDate: createTodayDate(12, 20, 0).toISOString(),
           createdAt: today.toISOString(),
         },
       ];
@@ -477,7 +489,7 @@ export const AuthProvider = ({ children }) => {
           {
             id: "growth_boy_1",
             value: 57,
-            date: today.toISOString().split("T")[0],
+            date: todayStr,
             createdAt: today.toISOString(),
           },
         ],
@@ -485,7 +497,7 @@ export const AuthProvider = ({ children }) => {
           {
             id: "growth_kilo_1",
             value: 4,
-            date: today.toISOString().split("T")[0],
+            date: todayStr,
             createdAt: today.toISOString(),
           },
         ],
@@ -493,7 +505,7 @@ export const AuthProvider = ({ children }) => {
           {
             id: "growth_bas_1",
             value: 35,
-            date: today.toISOString().split("T")[0],
+            date: todayStr,
             createdAt: today.toISOString(),
           },
         ],
@@ -569,10 +581,16 @@ export const AuthProvider = ({ children }) => {
       );
 
       console.log("✅ Mock data loaded successfully!");
+      console.log("📅 Today's date:", todayStr);
+      console.log(
+        "😴 Sleep records:",
+        mockSleepRecords.map((r) => ({ id: r.id, start: r.startDate }))
+      );
     } catch (error) {
       console.error("Error loading mock data:", error);
     }
   };
+
   const loadStoredData = async () => {
     try {
       // MOCK DATA YÜKLE - Sadece development için
@@ -580,6 +598,7 @@ export const AuthProvider = ({ children }) => {
       if (!hasData) {
         await loadMockData();
       }
+
       const [
         userData,
         babiesData,
@@ -656,12 +675,14 @@ export const AuthProvider = ({ children }) => {
           payload: JSON.parse(bookmarksData),
         });
       }
+
       if (healthTrackingData) {
         dispatch({
           type: AUTH_ACTIONS.SET_HEALTH_TRACKING_RECORDS,
           payload: JSON.parse(healthTrackingData),
         });
       }
+
       const firstMomentData = await AsyncStorage.getItem("firstMomentRecords");
       if (firstMomentData) {
         dispatch({
@@ -684,25 +705,22 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== AUTH FUNCTIONS ====================
-  // Register function
   const register = async (userData) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
-      // Simulated API call - gerçek API ile değiştirin
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
       const mockUser = {
         id: Date.now().toString(),
         name: userData.name,
         email: userData.email,
-        phone: userData.phone || "", // Telefon yoksa boş string
+        phone: userData.phone || "",
         createdAt: new Date().toISOString(),
       };
 
       const mockToken = "mock_token_" + Date.now();
 
-      // Store user data and token
       await AsyncStorage.setItem("userToken", mockToken);
       await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
 
@@ -720,6 +738,7 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Kayıt başarısız" };
     }
   };
+
   const login = async (email, password) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
     try {
@@ -773,7 +792,7 @@ export const AuthProvider = ({ children }) => {
   const clearError = () => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR });
   };
-  // Update user profile
+
   const updateUser = async (userData) => {
     try {
       await AsyncStorage.setItem("userData", JSON.stringify(userData));
@@ -783,46 +802,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Change password function
   const changePassword = async (currentPassword, newPassword) => {
     try {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
-      // Mock validation for testing - gerçek API ile değiştirin
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // Test için: mevcut şifre "123456" olarak kabul edilsin
       if (currentPassword !== "123456") {
         dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
         return { success: false, error: "Mevcut şifre hatalı" };
       }
 
-      // Gerçek API call için:
-      /*
-      const token = await AsyncStorage.getItem("userToken");
-      const response = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: true };
-      } else {
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-        return { success: false, error: result.message };
-      }
-      */
-      // Mock success response
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
       return { success: true };
     } catch (error) {
@@ -937,31 +927,26 @@ export const AuthProvider = ({ children }) => {
   const calculateTotalFeeding = () => {
     const todayRecords = getTodayNutritionRecords();
 
-    let totalBreastfeedingMs = 0; // milisaniye
-    let totalBottle = 0; // ml
-    let totalSolidFood = 0; // adet
+    let totalBreastfeedingMs = 0;
+    let totalBottle = 0;
+    let totalSolidFood = 0;
 
     todayRecords.forEach((record) => {
       if (record.type === "breastfeeding" || record.type === "annesütü") {
-        // Emzirme - startDate ve endDate'den milisaniye cinsinden hesapla
         if (record.startDate && record.endDate) {
           const start = new Date(record.startDate).getTime();
           const end = new Date(record.endDate).getTime();
           totalBreastfeedingMs += end - start;
         } else if (record.duration) {
-          // Fallback: duration varsa kullan (dakika cinsinden)
           totalBreastfeedingMs += record.duration * 60 * 1000;
         }
       } else if (record.type === "bottle" || record.type === "biberon") {
-        // Biberon - ml cinsinden
         totalBottle += record.amount || 0;
       } else if (record.type === "solid" || record.type === "katıgıda") {
-        // Katı gıda - adet
         totalSolidFood += 1;
       }
     });
 
-    // Milisaniyeyi saat ve dakikaya çevir
     const totalMinutes = Math.floor(totalBreastfeedingMs / (1000 * 60));
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
@@ -969,7 +954,7 @@ export const AuthProvider = ({ children }) => {
     return {
       hours: hours,
       minutes: minutes,
-      breastfeeding: totalMinutes, // Geriye dönük uyumluluk için dakika cinsinden
+      breastfeeding: totalMinutes,
       bottle: totalBottle,
       solidFood: totalSolidFood,
       totalRecords: todayRecords.length,
@@ -986,6 +971,7 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+
   const deleteNutritionRecord = async (recordId) => {
     try {
       const storedData = await AsyncStorage.getItem("nutritionRecords");
@@ -1086,11 +1072,7 @@ export const AuthProvider = ({ children }) => {
       const storedData = await AsyncStorage.getItem("growthRecords");
       const current = storedData
         ? validateGrowthRecords(JSON.parse(storedData))
-        : {
-            boy: [],
-            kilo: [],
-            bas: [],
-          };
+        : { boy: [], kilo: [], bas: [] };
 
       current[type] = [newRecord, ...(current[type] || [])];
 
@@ -1174,7 +1156,6 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== KeepingUpFirst ====================
-
   const addFirstMomentRecord = async (recordData) => {
     try {
       const newRecord = {
@@ -1212,7 +1193,6 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== BABY MANAGEMENT FUNCTIONS ====================
-
   const fetchBabies = async () => {
     try {
       const storedBabies = await AsyncStorage.getItem("babies");
@@ -1317,11 +1297,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== CONTENT & BOOKMARK FUNCTIONS ====================
-
-  // Mock içerik verisi - Gerçek uygulamada API'den gelecek
   const getMockContents = () => {
     return [
-      // Baby contents
       {
         id: "baby1",
         category: "baby",
@@ -1334,7 +1311,7 @@ export const AuthProvider = ({ children }) => {
         category: "baby",
         title: "Rapunzel Masalı",
         description:
-          "Uzun saçlarıyla kulede yaşayan Rapunzel’in özgürlüğe yolculuğu.",
+          "Uzun saçlarıyla kulede yaşayan Rapunzel'in özgürlüğe yolculuğu.",
         image: "Story2",
       },
       {
@@ -1344,7 +1321,6 @@ export const AuthProvider = ({ children }) => {
         description: "Uykudan önce dinlenecek tatlı bir masal.",
         image: "Story3",
       },
-      // Parent contents
       {
         id: "parent1",
         category: "parent",
@@ -1410,10 +1386,7 @@ export const AuthProvider = ({ children }) => {
         payload: contentId,
       });
 
-      return {
-        success: true,
-        bookmarked: newBookmarks[contentId],
-      };
+      return { success: true, bookmarked: newBookmarks[contentId] };
     } catch (error) {
       console.error("Error toggling bookmark:", error);
       return { success: false, error: error.message };
@@ -1440,8 +1413,6 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== CALENDAR EVENT FUNCTIONS ====================
-
-  // Hatırlatma ekle
   const addReminder = async (reminderData) => {
     try {
       const newReminder = {
@@ -1472,7 +1443,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Randevu ekle
   const addAppointment = async (appointmentData) => {
     try {
       const newAppointment = {
@@ -1503,7 +1473,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Takvim etkinliği güncelle
   const updateCalendarEvent = async (eventType, eventId, updatedData) => {
     try {
       const storedData = await AsyncStorage.getItem("calendarEvents");
@@ -1531,7 +1500,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Takvim etkinliği sil
   const deleteCalendarEvent = async (eventType, eventId) => {
     try {
       const storedData = await AsyncStorage.getItem("calendarEvents");
@@ -1555,7 +1523,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Tarihe göre tüm etkinlikleri getir
   const getEventsByDate = (date) => {
     try {
       const dateString =
@@ -1568,10 +1535,7 @@ export const AuthProvider = ({ children }) => {
         state.calendarEvents.reminders.forEach((reminder) => {
           try {
             if (reminder.date === dateString) {
-              allEvents.push({
-                ...reminder,
-                eventType: "reminders",
-              });
+              allEvents.push({ ...reminder, eventType: "reminders" });
             }
           } catch (err) {
             console.error("Error processing reminder:", err);
@@ -1584,10 +1548,7 @@ export const AuthProvider = ({ children }) => {
         state.calendarEvents.appointments.forEach((appointment) => {
           try {
             if (appointment.date === dateString) {
-              allEvents.push({
-                ...appointment,
-                eventType: "appointments",
-              });
+              allEvents.push({ ...appointment, eventType: "appointments" });
             }
           } catch (err) {
             console.error("Error processing appointment:", err);
@@ -1595,7 +1556,7 @@ export const AuthProvider = ({ children }) => {
         });
       }
 
-      // Uyku kayıtlarını ekle (o gün için toplam)
+      // Uyku kayıtlarını ekle
       if (state.sleepRecords && Array.isArray(state.sleepRecords)) {
         const daySleepRecords = state.sleepRecords.filter((record) => {
           try {
@@ -1605,7 +1566,6 @@ export const AuthProvider = ({ children }) => {
             const recordDateString = recordDate.toISOString().split("T")[0];
             return recordDateString === dateString;
           } catch (err) {
-            console.error("Error processing sleep record:", err);
             return false;
           }
         });
@@ -1618,7 +1578,6 @@ export const AuthProvider = ({ children }) => {
               if (isNaN(start.getTime()) || isNaN(end.getTime())) return sum;
               return sum + Math.floor((end - start) / (1000 * 60));
             } catch (err) {
-              console.error("Error calculating sleep duration:", err);
               return sum;
             }
           }, 0);
@@ -1643,7 +1602,6 @@ export const AuthProvider = ({ children }) => {
             const recordDateString = recordDate.toISOString().split("T")[0];
             return recordDateString === dateString;
           } catch (err) {
-            console.error("Error processing nutrition record:", err);
             return false;
           }
         });
@@ -1699,7 +1657,6 @@ export const AuthProvider = ({ children }) => {
             const recordDateString = recordDate.toISOString().split("T")[0];
             return recordDateString === dateString;
           } catch (err) {
-            console.error("Error processing diaper record:", err);
             return false;
           }
         });
@@ -1731,7 +1688,6 @@ export const AuthProvider = ({ children }) => {
                     .split("T")[0];
                   return recordDateString === dateString;
                 } catch (err) {
-                  console.error("Error processing growth record:", err);
                   return false;
                 }
               });
@@ -1779,7 +1735,6 @@ export const AuthProvider = ({ children }) => {
               const recordDateString = recordDate.toISOString().split("T")[0];
               return recordDateString === dateString;
             } catch (err) {
-              console.error("Error processing health record:", err);
               return false;
             }
           }
@@ -1787,11 +1742,7 @@ export const AuthProvider = ({ children }) => {
 
         dayHealthRecords.forEach((record) => {
           try {
-            allEvents.push({
-              ...record,
-              type: "saglik",
-              date: dateString,
-            });
+            allEvents.push({ ...record, type: "saglik", date: dateString });
           } catch (err) {
             console.error("Error adding health record:", err);
           }
@@ -1808,18 +1759,13 @@ export const AuthProvider = ({ children }) => {
             const recordDateString = recordDate.toISOString().split("T")[0];
             return recordDateString === dateString;
           } catch (err) {
-            console.error("Error processing first moment record:", err);
             return false;
           }
         });
 
         dayFirstMoments.forEach((record) => {
           try {
-            allEvents.push({
-              ...record,
-              type: "ilkler",
-              date: dateString,
-            });
+            allEvents.push({ ...record, type: "ilkler", date: dateString });
           } catch (err) {
             console.error("Error adding first moment record:", err);
           }
@@ -1828,11 +1774,11 @@ export const AuthProvider = ({ children }) => {
 
       return allEvents;
     } catch (error) {
-      console.error("Error in getEventsByDate:", dateString, error);
+      console.error("Error in getEventsByDate:", error);
       return [];
     }
   };
-  // Tüm takvim etkinliklerini temizle
+
   const clearCalendarEvents = async () => {
     try {
       await AsyncStorage.removeItem("calendarEvents");

@@ -85,24 +85,7 @@ export const CustomDropdownStyles = {
 
   // Dropdown menu container
   menuContainer: {
-    position: "absolute",
-    top: "100%",
-    left: 0,
-    right: 0,
-    backgroundColor: palette.white,
-    borderWidth: DropdownDimensions.container.borderWidth,
-    borderColor: palette.gray200,
-    borderRadius: DropdownDimensions.container.borderRadius,
-    marginTop: verticalScale(4),
-    zIndex: 1000,
-    elevation: 5, // Android için
-    shadowColor: "#000", // iOS için
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    top: dropdownLayout.y + dropdownLayout.height + scale(8),
   },
 
   // Menu item

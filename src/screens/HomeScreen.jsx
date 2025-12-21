@@ -22,6 +22,14 @@ import { LinearGradient } from "expo-linear-gradient";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  LayoutSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -51,7 +59,7 @@ import Img4 from "../../assets/icons/Img4.png";
 import Img5 from "../../assets/icons/Img5.png";
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
 import BigHeart from "../../assets/icons/BigHeart.svg";
-import HomeRectangle from "../../assets/icons/HomeRectangle.svg";
+import HomeRectangle from "../../assets/icons/Rectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
@@ -410,12 +418,6 @@ const HomeScreen = () => {
 
       {/* Header Section */}
       <View style={styles.headerContainer}>
-        {/* <HomeRectangle
-          width={width + 20}
-          height={233}
-          style={styles.waveBackground}
-          preserveAspectRatio="none"
-        /> */}
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
 
         {/* User Info */}
@@ -639,21 +641,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 4,
+    paddingBottom: VerticalSpacing["2xs"], // verticalScale(4) -> VerticalSpacing["2xs"]
   },
-  // waveBackground: {
-  //   position: "absolute",
-  //   top: 0,
-  //   left: -10,
-  //   right: -10,
-  //   height: 240,
-  //   zIndex: 0,
-  // },
   headerContainer: {
     position: "relative",
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(16),
-    paddingBottom: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    paddingTop: VerticalSpacing.md, // VerticalSpacing.md
+    paddingBottom: VerticalSpacing.sm, // VerticalSpacing.sm
   },
 
   // User Info
@@ -661,7 +655,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: verticalScale(10),
+    marginBottom: VerticalSpacing.sm, // VerticalSpacing.sm
     zIndex: 1,
   },
   userSection: {
@@ -679,14 +673,14 @@ const styles = StyleSheet.create({
   greeting: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
-    marginBottom: verticalScale(2),
+    marginBottom: VerticalSpacing["2xs"], // verticalScale(4) -> VerticalSpacing["2xs"]
   },
   userName: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
   },
   notificationContainer: {
-    padding: scale(4),
+    padding: HorizontalSpacing["2xs"], // scale(4) -> HorizontalSpacing["2xs"]
     position: "relative",
     justifyContent: "center",
   },
@@ -707,7 +701,7 @@ const styles = StyleSheet.create({
   // Baby Card
   babyCard: {
     borderRadius: scale(12),
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md, // verticalScale(16) -> VerticalSpacing.md
     overflow: "hidden",
     height: verticalScale(135),
     zIndex: 1,
@@ -719,8 +713,8 @@ const styles = StyleSheet.create({
     borderRadius: scale(30),
   },
   babyCardInner: {
-    borderRadius: scale(16),
-    padding: scale(20),
+    borderRadius: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    padding: HorizontalSpacing.lg, // scale(20) -> HorizontalSpacing.lg
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -737,16 +731,16 @@ const styles = StyleSheet.create({
   },
   babyDetails: {
     flex: 1,
-    marginLeft: scale(16),
-    marginTop: verticalScale(-8),
+    marginLeft: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    marginTop: VerticalSpacing.xs, // verticalScale(-8) için yaklaşık değer
   },
   babyName: {
     ...TextStyles.h5SemiBold,
     color: palette.white,
-    marginRight: scale(8),
+    marginRight: HorizontalSpacing.xs, // scale(8) -> HorizontalSpacing.xs
   },
   babyAge: {
-    marginBottom: verticalScale(10),
+    marginBottom: VerticalSpacing.xs, // verticalScale(10) -> VerticalSpacing.xs
   },
   ageNumber: {
     ...TextStyles.h6SemiBold,
@@ -770,7 +764,7 @@ const styles = StyleSheet.create({
   },
   babyStats: {
     flexDirection: "row",
-    gap: scale(20),
+    gap: Gap.lg, // scale(20) -> Gap.lg
   },
   statContainer: {
     flexDirection: "row",
@@ -783,14 +777,14 @@ const styles = StyleSheet.create({
   // Add Baby Card
   addBabyCard: {
     height: verticalScale(135),
-    borderRadius: scale(16),
+    borderRadius: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.3)",
     borderStyle: "dashed",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: scale(20),
+    padding: HorizontalSpacing.lg, // scale(20) -> HorizontalSpacing.lg
     marginHorizontal: 0,
   },
   addBabyContent: {
@@ -800,7 +794,7 @@ const styles = StyleSheet.create({
   },
   addBabyAvatar: {
     borderRadius: scale(40),
-    marginRight: scale(16),
+    marginRight: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
     justifyContent: "center",
     alignItems: "center",
   },
@@ -824,7 +818,7 @@ const styles = StyleSheet.create({
   dotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: scale(8),
+    gap: Gap.sm, // scale(8) -> Gap.sm
     position: "relative",
     zIndex: 2,
   },
@@ -842,33 +836,28 @@ const styles = StyleSheet.create({
   // Activity Card
   activityCardContainer: {
     backgroundColor: palette.white,
-    marginHorizontal: scale(16),
+    marginHorizontal: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
     marginTop: 0,
-    marginBottom: verticalScale(-4),
-    borderRadius: scale(8),
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(13),
+    marginBottom: VerticalSpacing["2xs"], // verticalScale(-4) için
+    borderRadius: HorizontalSpacing.xs, // scale(8) -> HorizontalSpacing.xs
+    paddingHorizontal: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    paddingVertical: VerticalSpacing.sm, // verticalScale(13) -> VerticalSpacing.sm
     borderColor: palette.gray50,
     borderWidth: 1,
-    // shadowColor: "#7B7B7B",
-    // shadowOffset: { width: 0, height: 2 },
-    // shadowOpacity: 0.1,
-    // shadowRadius: 8,
-    // elevation: 3,
   },
   cardTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray600,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs, // verticalScale(8) -> VerticalSpacing.xs
   },
   activityCard: {
     backgroundColor: "#FEF6F7",
     borderWidth: 1,
     borderColor: "#FADEE3",
-    borderRadius: scale(8),
-    paddingRight: scale(16),
-    paddingLeft: scale(8),
-    paddingVertical: verticalScale(8),
+    borderRadius: HorizontalSpacing.xs, // scale(8) -> HorizontalSpacing.xs
+    paddingRight: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    paddingLeft: HorizontalSpacing.xs, // scale(8) -> HorizontalSpacing.xs
+    paddingVertical: VerticalSpacing.xs, // verticalScale(8) -> VerticalSpacing.xs
     height: moderateScale(50),
     flexDirection: "row",
     alignItems: "center",
@@ -879,8 +868,8 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   activityIcon: {
-    width: scale(48),
-    height: scale(48),
+    width: HorizontalSpacing["4xl"], // scale(48) -> HorizontalSpacing["4xl"]
+    height: HorizontalSpacing["4xl"], // scale(48) -> HorizontalSpacing["4xl"]
     marginRight: 0,
     justifyContent: "center",
     alignItems: "center",
@@ -900,27 +889,22 @@ const styles = StyleSheet.create({
   // Content Card
   contentCardContainer: {
     backgroundColor: palette.white,
-    marginHorizontal: scale(16),
-    marginTop: verticalScale(16),
-    borderRadius: scale(16),
-    padding: scale(16),
+    marginHorizontal: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    marginTop: VerticalSpacing.md, // verticalScale(16) -> VerticalSpacing.md
+    borderRadius: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    padding: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
     borderColor: palette.gray50,
     borderWidth: 1,
-    // shadowColor: "#000",
-    // shadowOffset: { width: 0, height: 2 },
-    // shadowOpacity: 0.1,
-    // shadowRadius: 8,
-    // elevation: 3,
   },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: verticalScale(12),
+    marginBottom: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
   },
   sectionTitle: {
     ...TextStyles.h7SemiBold,
-    marginBottom: verticalScale(-8),
+    marginBottom: VerticalSpacing.xs, // verticalScale(-8) için
     color: palette.gray600,
   },
   seeAllText: {
@@ -930,24 +914,19 @@ const styles = StyleSheet.create({
 
   // Horizontal Scroll
   horizontalScroll: {
-    marginTop: verticalScale(8),
+    marginTop: VerticalSpacing.xs, // verticalScale(8) -> VerticalSpacing.xs
   },
   horizontalScrollContent: {
-    paddingRight: scale(16),
-    gap: scale(12),
+    paddingRight: HorizontalSpacing.md, // scale(16) -> HorizontalSpacing.md
+    gap: Gap.md, // scale(12) -> Gap.md
   },
 
   // Story Card
   storyCard: {
     width: scale(180),
     height: verticalScale(160),
-    borderRadius: scale(12),
+    borderRadius: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
     backgroundColor: palette.white,
-    // shadowColor: "#000",
-    // shadowOffset: { width: 0, height: 2 },
-    // shadowOpacity: 0.05,
-    // shadowRadius: 8,
-    // elevation: 2,
     overflow: "hidden",
   },
   contentImageContainer: {
@@ -960,37 +939,32 @@ const styles = StyleSheet.create({
   },
   bookmarkIcon: {
     position: "absolute",
-    top: moderateScale(12),
-    right: moderateScale(12),
+    top: VerticalSpacing.sm, // moderateScale(12) -> VerticalSpacing.sm
+    right: HorizontalSpacing.sm, // moderateScale(12) -> HorizontalSpacing.sm
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
-    // shadowColor: "#000",
-    // shadowOffset: { width: 0, height: 1 },
-    // shadowOpacity: 0.2,
-    // shadowRadius: 2,
-    // elevation: 3,
     zIndex: 10,
   },
   redTextArea: {
     backgroundColor: "#E6E0DE",
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(12),
-    borderBottomLeftRadius: scale(12),
-    borderBottomRightRadius: scale(12),
+    paddingHorizontal: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
+    paddingVertical: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
+    borderBottomLeftRadius: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
+    borderBottomRightRadius: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
   },
   purpleTextArea: {
     backgroundColor: "#ECDCEF",
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(12),
-    borderBottomLeftRadius: scale(12),
-    borderBottomRightRadius: scale(12),
+    paddingHorizontal: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
+    paddingVertical: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
+    borderBottomLeftRadius: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
+    borderBottomRightRadius: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
   },
   blueTextArea: {
     backgroundColor: "#E0F2FE",
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(12),
-    borderBottomLeftRadius: scale(24),
-    borderBottomRightRadius: scale(24),
+    paddingHorizontal: HorizontalSpacing.sm, // scale(12) -> HorizontalSpacing.sm
+    paddingVertical: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
+    borderBottomLeftRadius: HorizontalSpacing.xl, // scale(24) -> HorizontalSpacing.xl
+    borderBottomRightRadius: HorizontalSpacing.xl, // scale(24) -> HorizontalSpacing.xl
   },
   contentTitle: {
     ...TextStyles.bodyMediumMedium,
@@ -1003,23 +977,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: verticalScale(24),
-    marginBottom: verticalScale(12),
+    marginTop: VerticalSpacing.xl, // verticalScale(24) -> VerticalSpacing.xl
+    marginBottom: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
   },
   parentContentCard: {
     width: moderateScale(200),
     height: verticalScale(118),
-    borderRadius: moderateScale(12),
+    borderRadius: HorizontalSpacing.sm, // moderateScale(12) -> HorizontalSpacing.sm
     overflow: "hidden",
     position: "relative",
     backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: palette.gray50,
-    // shadowColor: "#000",
-    // shadowOffset: { width: 0, height: 2 },
-    // shadowOpacity: 0.05,
-    // shadowRadius: 8,
-    // elevation: 2,
   },
   parentContentImageContainer: {
     position: "relative",
@@ -1033,24 +1002,19 @@ const styles = StyleSheet.create({
   parentBookmarkIcon: {
     position: "absolute",
     top: moderateScale(6),
-    right: moderateScale(4),
+    right: HorizontalSpacing["2xs"], // moderateScale(4) -> HorizontalSpacing["2xs"]
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
-    // shadowColor: "#000",
-    // shadowOffset: { width: 0, height: 1 },
-    // shadowOpacity: 0.2,
-    // shadowRadius: 2,
-    // elevation: 3,
     zIndex: 10,
   },
   parentContentTitleContainer: {
     position: "absolute",
-    bottom: moderateScale(8),
-    left: moderateScale(8),
+    bottom: VerticalSpacing.xs, // moderateScale(8) -> VerticalSpacing.xs
+    left: HorizontalSpacing.xs, // moderateScale(8) -> HorizontalSpacing.xs
     backgroundColor: palette.white,
-    paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(4),
-    borderRadius: moderateScale(16),
+    paddingHorizontal: HorizontalSpacing.sm, // moderateScale(12) -> HorizontalSpacing.sm
+    paddingVertical: VerticalSpacing["2xs"], // moderateScale(4) -> VerticalSpacing["2xs"]
+    borderRadius: HorizontalSpacing.md, // moderateScale(16) -> HorizontalSpacing.md
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -1064,13 +1028,12 @@ const styles = StyleSheet.create({
 
   // Discount Card
   discountCard: {
-    marginHorizontal: moderateScale(16),
-    marginTop: verticalScale(12),
-    borderRadius: moderateScale(16),
+    marginHorizontal: HorizontalSpacing.md, // moderateScale(16) -> HorizontalSpacing.md
+    marginTop: VerticalSpacing.sm, // verticalScale(12) -> VerticalSpacing.sm
+    borderRadius: HorizontalSpacing.md, // moderateScale(16) -> HorizontalSpacing.md
     overflow: "hidden",
-    //
     borderColor: palette.gray50,
-    borderWith: 1,
+    borderWidth: 1,
     height: verticalScale(120),
     position: "relative",
   },
@@ -1087,21 +1050,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(255, 255, 255, 0.1)",
     justifyContent: "center",
-    paddingHorizontal: moderateScale(20),
+    paddingHorizontal: HorizontalSpacing.lg, // moderateScale(20) -> HorizontalSpacing.lg
   },
   discountContent: {
-    marginTop: verticalScale(-24),
+    marginTop: VerticalSpacing.xl, // verticalScale(-24) için
     alignItems: "flex-start",
   },
   discountTitle: {
     ...TextStyles.h7Bold,
-    marginLeft: verticalScale(30),
+    marginLeft: VerticalSpacing["2xl"], // verticalScale(30) -> VerticalSpacing["2xl"]
     color: palette.gray500,
   },
   discountSubtitle: {
     ...TextStyles.labelXSmallMedium,
-    marginLeft: verticalScale(16),
-    marginBottom: verticalScale(16),
+    marginLeft: HorizontalSpacing.md, // verticalScale(16) -> HorizontalSpacing.md
+    marginBottom: VerticalSpacing.md, // verticalScale(16) -> VerticalSpacing.md
     color: palette.gray500,
   },
   decorativeStar: {

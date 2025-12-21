@@ -2,6 +2,14 @@
 import { Dimensions, PixelRatio, Platform } from "react-native";
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
+// 🔍 DEBUG - Sadece bir kere logla
+console.log("📱 DEVICE INFO:", {
+  width: SCREEN_WIDTH,
+  height: SCREEN_HEIGHT,
+  pixelRatio: PixelRatio.get(),
+  platform: Platform.OS,
+  physicalWidth: SCREEN_WIDTH * PixelRatio.get(), // Gerçek pixel genişliği
+});
 // // DEBUG - Bu satırı ekle
 // console.log("RESPONSIVE - SCREEN_WIDTH:", SCREEN_WIDTH);
 // 🎯 Tasarım referansı: iPhone X (375 × 812)
@@ -21,19 +29,17 @@ export const BREAKPOINTS = {
 
 // 🎯 Cihaz kategorisi string olarak
 export const deviceSize = (() => {
-  if (SCREEN_WIDTH <= 360) return "small";
-  if (SCREEN_WIDTH <= 390) return "small"; // ← 375'ten 390'a çıkar
-  if (SCREEN_WIDTH <= 414) return "medium"; // ← 411.43 buraya girer
-  if (SCREEN_WIDTH <= 430) return "large";
-  if (SCREEN_WIDTH < 768) return "xlarge";
+  if (SCREEN_WIDTH < 360) return "xs"; // Çok küçük telefonlar
+  if (SCREEN_WIDTH < 400) return "small"; // Pixel 4a (393), iPhone SE, vb.
+  if (SCREEN_WIDTH < 430) return "medium"; // iPhone 14, Pixel 7, vb.
+  if (SCREEN_WIDTH < 768) return "large"; // Büyük telefonlar
   return "tablet";
 })();
-
-// 🎯 Cihaz kategorileri
-export const isXSmallDevice = SCREEN_WIDTH < 340;
-export const isSmallDevice = SCREEN_WIDTH <= 414; // ← 375'ten 414'e çıkar
-export const isMediumDevice = SCREEN_WIDTH > 414 && SCREEN_WIDTH <= 430;
-export const isLargeDevice = SCREEN_WIDTH > 430 && SCREEN_WIDTH < 768;
+// 🎯 Cihaz kategorileri - Güncellenmiş
+export const isXSmallDevice = SCREEN_WIDTH < 360;
+export const isSmallDevice = SCREEN_WIDTH < 400; // 414'ten 400'e düşür
+export const isMediumDevice = SCREEN_WIDTH >= 400 && SCREEN_WIDTH < 430;
+export const isLargeDevice = SCREEN_WIDTH >= 430 && SCREEN_WIDTH < 768;
 export const isTablet = SCREEN_WIDTH >= 768;
 
 // 🎯 Ölçeklendirme limitleri

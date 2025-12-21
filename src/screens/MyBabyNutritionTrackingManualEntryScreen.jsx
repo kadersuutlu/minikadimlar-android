@@ -19,6 +19,13 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -578,7 +585,7 @@ const styles = StyleSheet.create({
   },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
@@ -588,8 +595,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
   backButton: {
     width: scale(40),
@@ -614,42 +621,42 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(32),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["2xl"],
   },
 
   // Top Section
   topSection: {
     alignItems: "center",
-    marginBottom: verticalScale(32),
+    marginBottom: VerticalSpacing["2xl"],
   },
   pageTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(32),
+    marginBottom: VerticalSpacing["2xl"],
   },
 
   // Input Section
   inputSection: {
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.xl,
   },
   inputLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(12),
+    marginBottom: VerticalSpacing.sm,
   },
 
   // Selector
   selectorRow: {
     flexDirection: "row",
-    gap: scale(12),
+    gap: Gap.md,
   },
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(8),
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
+    gap: Gap.sm,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
@@ -669,12 +676,12 @@ const styles = StyleSheet.create({
 
   // Bottom Button
   bottomButtonContainer: {
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.md,
     backgroundColor: palette.white,
   },
   submitButton: {
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
     width: "100%",
   },
   submitButtonText: {
@@ -691,10 +698,10 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
     paddingBottom:
-      Platform.OS === "ios" ? verticalScale(34) : verticalScale(24),
+      Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
   modalHandle: {
     width: scale(62),
@@ -702,14 +709,14 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray500,
     borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
   },
   modalTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: verticalScale(24),
-    paddingBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
@@ -718,7 +725,7 @@ const styles = StyleSheet.create({
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: verticalScale(32),
+    marginBottom: VerticalSpacing["2xl"],
   },
   pickerSelector: {
     position: "absolute",
@@ -780,12 +787,12 @@ const styles = StyleSheet.create({
   timeSeparator: {
     ...TextStyles.h5Medium,
     color: palette.gray500,
-    marginHorizontal: scale(8),
+    marginHorizontal: HorizontalSpacing.xs,
   },
 
   // Save Button
   saveButton: {
-    marginTop: verticalScale(8),
+    marginTop: VerticalSpacing.xs,
   },
   saveButtonText: {
     ...TextStyles.h6Medium,

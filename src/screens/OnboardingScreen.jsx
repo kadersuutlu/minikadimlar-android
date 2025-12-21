@@ -1,4 +1,3 @@
-// screens/OnboardingScreen.js
 import {
   View,
   StyleSheet,
@@ -13,17 +12,16 @@ import {
 } from "react-native-safe-area-context";
 
 // Constants
-import { Colors, palette } from "../constants/Colors";
-import { TextStyles, FontFamily } from "../constants/Typography";
-import {
-  ButtonVariants,
-  ButtonBaseStyles,
-  ButtonDimensions,
-} from "../constants/CustomButtonStyles";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
 
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ScreenInfo,
+} from "../constants/Spacing";
 // Utils
 import {
-  deviceSize,
   scale,
   verticalScale,
   moderateScale,
@@ -66,8 +64,8 @@ const OnboardingScreen = ({ navigation }) => {
   const dynamicStyles = {
     // Dekoratif elemanların pozisyonları - safe area'ya göre ayarlanmış
     topFlowerTop: verticalScale(18) + insets.top,
-    starLeftTop: verticalScale(560),
-    starRightTop: verticalScale(380),
+    starLeftTop: verticalScale(620),
+    starRightTop: verticalScale(440),
 
     // Logo boyutu - tablet için büyütme
     logoWidth: isTablet ? moderateScale(200) : moderateScale(160),
@@ -164,7 +162,9 @@ const OnboardingScreen = ({ navigation }) => {
 
               {/* Subtitle */}
               <Text style={styles.subtitle}>
-                Bebeğiniz büyürken, biz de sizin yol arkadaşınız olalım
+                {ScreenInfo.isShortScreen
+                  ? "Bebeğiniz büyürken, biz de\nsizin yol arkadaşınız olalım"
+                  : "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"}
               </Text>
             </View>
 
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   },
   rightBottleContainer: {
     position: "absolute",
-    top: verticalScale(280),
+    top: verticalScale(320),
     right: scale(56),
   },
   starLeftContainer: {
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     zIndex: 2,
-    paddingHorizontal: scale(24),
+    paddingHorizontal: HorizontalSpacing.xl,
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     ...TextStyles.h5Regular,
     color: palette.gray600,
     textAlign: "center",
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
     // paddingHorizontal: scale(isSmallDevice ? 0 : 12),
     whiteSpace: "pre-line",
     // iOS için text rendering iyileştirmesi
@@ -280,6 +280,7 @@ const styles = StyleSheet.create({
   // ==================== Button Styles ====================
   buttonContainer: {
     marginTop: "auto", // ← Butonu en alta it
+    paddingBottom: VerticalSpacing.xl,
   },
   buttonText: {
     ...TextStyles.h6Medium,

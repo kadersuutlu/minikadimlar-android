@@ -19,6 +19,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -281,8 +288,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
     position: "relative",
   },
   headerTitle: {
@@ -301,12 +308,12 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   headerIconButton: {
-    padding: scale(8),
-    marginRight: scale(-8),
+    padding: HorizontalSpacing.xs,
+    marginRight: -HorizontalSpacing.xs,
   },
   notificationButton: {
-    padding: scale(8),
-    marginRight: scale(-8),
+    padding: HorizontalSpacing.xs,
+    marginRight: -HorizontalSpacing.xs,
   },
   headerIcon: {
     tintColor: palette.gray500,
@@ -316,12 +323,12 @@ const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: verticalScale(10),
-    marginBottom: verticalScale(24),
+    marginTop: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing.xl,
   },
   tab: {
     flex: 1,
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     position: "relative",
   },
@@ -349,7 +356,7 @@ const styles = StyleSheet.create({
 
   // Search
   searchContainer: {
-    paddingHorizontal: scale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   searchInputContainer: {
     flexDirection: "row",
@@ -359,8 +366,8 @@ const styles = StyleSheet.create({
     borderColor: palette.gray100,
     height: verticalScale(40),
     borderRadius: scale(100),
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -368,7 +375,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   searchIcon: {
-    marginRight: scale(8),
+    marginRight: HorizontalSpacing.xs,
     tintColor: palette.gray400,
   },
   searchInput: {
@@ -389,11 +396,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: verticalScale(16),
+    paddingTop: VerticalSpacing.md,
   },
   contentList: {
-    paddingHorizontal: scale(16),
-    gap: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: VerticalGap.md,
   },
   contentCard: {
     flexDirection: "row",
@@ -420,7 +427,7 @@ const styles = StyleSheet.create({
   },
   contentInfo: {
     flex: 1,
-    padding: scale(12),
+    padding: HorizontalSpacing.sm,
     backgroundColor: "transparent",
     justifyContent: "center",
   },
@@ -430,12 +437,12 @@ const styles = StyleSheet.create({
   },
   contentTextContainer: {
     flex: 1,
-    marginRight: scale(8),
+    marginRight: HorizontalSpacing.xs,
   },
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   contentDescription: {
     ...TextStyles.labelXSmallMedium,
@@ -444,16 +451,16 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(16),
   },
   bookmarkIcon: {
-    padding: scale(4),
-    marginTop: verticalScale(-4),
-    marginRight: moderateScale(-4),
+    padding: HorizontalSpacing["2xs"],
+    marginTop: -VerticalSpacing["2xs"],
+    marginRight: -HorizontalSpacing["2xs"],
   },
 
   // Empty State
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: verticalScale(40),
+    paddingVertical: VerticalSpacing["3xl"],
   },
   emptyStateText: {
     ...TextStyles.bodyMediumMedium,

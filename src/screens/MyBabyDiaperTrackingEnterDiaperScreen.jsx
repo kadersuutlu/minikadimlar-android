@@ -1,4 +1,3 @@
-// screens/MyBabyDiaperTrackingEnterDiaperScreen.js
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -19,6 +18,13 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -458,9 +464,12 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     if (todayRecords.length === 0) {
       return (
         <View style={styles.emptyState}>
-          <Diaper width={scale(60)} height={scale(60)} />
-          <Text style={styles.emptyStateText}>
-            Bugün bebeğinizin bez değişimini{"\n"}kaydetmediniz
+          <Diaper
+            width={ComponentSpacing.emptyState.iconSize}
+            height={ComponentSpacing.emptyState.iconSize}
+          />
+          <Text style={styles.emptyStateText} numberOfLines={2}>
+            {"Bugün bebeğinizin bez değişimini\nkaydetmediniz"}
           </Text>
         </View>
       );
@@ -506,6 +515,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollViewContent}
       >
         <Text style={styles.newTitle}>Yeni Bez Bilgisi Ekle</Text>
         <View style={styles.contentSection}>
@@ -576,55 +586,86 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 export default MyBabyDiaperTrackingEnterDiaperScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#FAFAFA",
+  },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
-  backButton: { width: scale(40), alignItems: "flex-start" },
+  backButton: {
+    width: scale(40),
+    alignItems: "flex-start",
+  },
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: { width: scale(40), alignItems: "flex-end" },
-  scrollView: { flex: 1 },
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  // ScrollView
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    flexGrow: 1,
+  },
+
+  // New Title
   newTitle: {
     textAlign: "center",
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    marginTop: verticalScale(48),
+    marginTop: VerticalSpacing["4xl"],
   },
+
+  // Content Section
   contentSection: {
     alignItems: "center",
-    gap: verticalScale(24),
-    paddingTop: verticalScale(24),
-    paddingHorizontal: scale(16),
+    gap: VerticalGap.xl,
+    paddingTop: VerticalSpacing["3xl"],
+    paddingHorizontal: HorizontalSpacing.md,
   },
-  inputSection: { width: "100%" },
+
+  // Input Section
+  inputSection: {
+    width: "100%",
+  },
   sectionLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(12),
+    marginBottom: VerticalSpacing.sm,
   },
-  selectorRow: { flexDirection: "row", gap: scale(12) },
+  selectorRow: {
+    flexDirection: "row",
+    gap: Gap.md,
+  },
+
+  // Selector Button
   selectorButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(8),
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
+    gap: Gap.sm,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
@@ -635,15 +676,19 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: { color: palette.gray500 },
+  selectorTextFilled: {
+    color: palette.gray500,
+  },
+
+  // Save Button
   saveButtonWrapper: {
     alignSelf: "center",
-    marginTop: verticalScale(24),
+    marginTop: VerticalSpacing.xl,
     width: scale(200),
   },
   manualButtonGradient: {
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(24),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xl,
     borderRadius: scale(32),
     alignItems: "center",
     justifyContent: "center",
@@ -652,18 +697,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: scale(12),
+    gap: Gap.md,
   },
-  manualButtonText: { ...TextStyles.h6Medium, color: palette.white },
+  manualButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
+  // History Section
   historySection: {
-    flex: 1,
     backgroundColor: palette.white,
-    borderTopLeftRadius: scale(30),
-    borderTopRightRadius: scale(30),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(24),
-    marginTop: verticalScale(38),
+    borderTopLeftRadius: ComponentSpacing.historyCard.borderRadius,
+    borderTopRightRadius: ComponentSpacing.historyCard.borderRadius,
+    paddingHorizontal: ComponentSpacing.historyCard.paddingHorizontal,
+    paddingTop: ComponentSpacing.historyCard.paddingTop,
+    paddingBottom: ComponentSpacing.historyCard.paddingBottom,
+    marginTop: VerticalSpacing["4xl"],
+    minHeight: verticalScale(300),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -671,14 +721,16 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: { elevation: 4 },
+      android: {
+        elevation: 4,
+      },
     }),
   },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(16),
-    paddingHorizontal: scale(16),
+    marginBottom: ComponentSpacing.historyCard.titleMarginBottom,
+    paddingHorizontal: HorizontalSpacing.md,
   },
   historyItem: {
     flexDirection: "row",
@@ -687,38 +739,53 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderRadius: scale(12),
     padding: 0,
-    marginBottom: verticalScale(12),
-    marginHorizontal: scale(16),
+    marginBottom: VerticalSpacing.sm,
+    marginHorizontal: HorizontalSpacing.md,
   },
   historyItemContent: {
     flex: 1,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginLeft: scale(16),
+    marginLeft: HorizontalSpacing.md,
   },
   historyItemTitle: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(2),
+    marginBottom: VerticalSpacing["2xs"],
   },
-  historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray300 },
-  emptyState: { alignItems: "center", paddingVertical: verticalScale(24) },
+  historyItemTime: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
+  },
+
+  // Empty State
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: ComponentSpacing.emptyState.paddingVertical,
+    paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
+    gap: ComponentSpacing.emptyState.gap,
+  },
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginTop: verticalScale(12),
+    marginTop: VerticalSpacing.sm,
   },
-  modal: { justifyContent: "flex-end", margin: 0 },
+
+  // Modal
+  modal: {
+    justifyContent: "flex-end",
+    margin: 0,
+  },
   modalContent: {
     backgroundColor: palette.white,
-    borderTopLeftRadius: scale(24),
-    borderTopRightRadius: scale(24),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
+    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
+    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: ComponentSpacing.modal.paddingTop,
     paddingBottom:
-      Platform.OS === "ios" ? verticalScale(34) : verticalScale(24),
+      Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
   modalHandle: {
     width: scale(62),
@@ -726,21 +793,23 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray500,
     borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
   },
   modalTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: verticalScale(32),
-    paddingBottom: verticalScale(16),
+    marginBottom: VerticalSpacing["2xl"],
+    paddingBottom: VerticalSpacing.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
+
+  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: verticalScale(32),
+    marginBottom: VerticalSpacing["2xl"],
   },
   pickerSelector: {
     position: "absolute",
@@ -764,30 +833,72 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-  pickerColumn: { flex: 1, height: "100%" },
-  dayColumn: { flex: 0.8 },
-  monthColumn: { flex: 1.2 },
-  yearColumn: { flex: 1 },
-  timeColumn: { flex: 1, maxWidth: scale(80) },
+
+  // Picker Columns
+  pickerColumn: {
+    flex: 1,
+    height: "100%",
+  },
+  dayColumn: {
+    flex: 0.8,
+  },
+  monthColumn: {
+    flex: 1.2,
+  },
+  yearColumn: {
+    flex: 1,
+  },
+  timeColumn: {
+    flex: 1,
+    maxWidth: scale(80),
+  },
+
+  // Picker Item
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
-  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+
+  // Date Picker Text Styles
+  dateDayTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
+  },
+  dateDayTextSelected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
-  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
-  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
+  dateMonthYearTextSelected: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+
+  // Time Picker Text Styles
+  timeTextUnselected: {
+    ...TextStyles.h4Regular,
+    color: palette.gray300,
+  },
+  timeTextSelected: {
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+  },
   timeSeparator: {
     ...TextStyles.h2Medium,
     color: palette.gray500,
-    marginHorizontal: scale(8),
+    marginHorizontal: HorizontalSpacing.xs,
   },
-  saveButton: {},
-  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
+
+  // Save Button in Modal
+  saveButton: {
+    marginTop: VerticalSpacing.xs,
+  },
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
 });

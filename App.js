@@ -1,3 +1,5 @@
+import { DefaultTheme } from "@react-navigation/native";
+
 import React, { useState, useEffect } from "react";
 import { View, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -47,6 +49,15 @@ import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetail
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+// 🔧 DÜZELTME: transparent yerine background color
+const AppTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: "#F5F5F5", // ✅ Artık transparent değil
+  },
+};
+
 // 🧩 Baby Tab Stack Navigator
 function BabyStack() {
   return (
@@ -56,16 +67,6 @@ function BabyStack() {
         name="BabySleepTrackingStartSleep"
         component={BabySleepTrackingStartSleepScreen}
       />
-      {/* ✅ AddYourFirstBabyScreen modal olarak tanımlandı */}
-      {/* <Stack.Screen
-        name="AddYourFirstBaby"
-        component={AddYourFirstBabyScreen}
-        options={{
-          presentation: "modal",
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      /> */}
     </Stack.Navigator>
   );
 }
@@ -179,13 +180,16 @@ export default function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar translucent backgroundColor="transparent" style="dark" />
-        <NavigationContainer>
+        <NavigationContainer theme={AppTheme}>
           <Stack.Navigator
-            initialRouteName="Main"
+            initialRouteName="Onboarding"
             screenOptions={{
               headerShown: false,
               gestureEnabled: true,
               animationDuration: 800,
+              contentStyle: {
+                backgroundColor: "#F5F5F5", // ✅ Artık transparent değil
+              },
             }}
           >
             {/* Auth Screens */}
@@ -210,7 +214,7 @@ export default function App() {
               name="AddYourFirstBaby"
               component={AddYourFirstBabyScreen}
               options={{
-                presentation: "card", // Normal navigasyon için
+                presentation: "card",
                 headerShown: false,
                 gestureEnabled: true,
               }}

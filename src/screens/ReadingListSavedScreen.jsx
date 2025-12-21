@@ -17,6 +17,13 @@ import { useNavigation } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -290,8 +297,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
   headerTitle: {
     ...TextStyles.h5SemiBold,
@@ -304,7 +311,7 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   backButton: {
-    marginLeft: scale(8),
+    marginLeft: HorizontalSpacing.xs,
     zIndex: 3,
     backgroundColor: "transparent",
   },
@@ -312,7 +319,7 @@ const styles = StyleSheet.create({
     tintColor: palette.gray500,
   },
   notificationButton: {
-    padding: scale(8),
+    padding: HorizontalSpacing.xs,
     marginRight: 0,
   },
   notificationIcon: {
@@ -323,12 +330,12 @@ const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
-    marginTop: verticalScale(10),
-    marginBottom: verticalScale(24),
+    marginTop: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing.xl,
   },
   tab: {
     flex: 1,
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     position: "relative",
   },
@@ -373,11 +380,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: verticalScale(16),
+    paddingTop: VerticalSpacing.md,
   },
   contentList: {
-    paddingHorizontal: scale(16),
-    gap: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: VerticalGap.md,
   },
   contentCard: {
     flexDirection: "row",
@@ -404,8 +411,8 @@ const styles = StyleSheet.create({
   },
   contentInfo: {
     flex: 1,
-    padding: scale(16),
-    paddingLeft: scale(8),
+    padding: HorizontalSpacing.md,
+    paddingLeft: HorizontalSpacing.xs,
     backgroundColor: "transparent",
   },
   contentHeader: {
@@ -415,12 +422,12 @@ const styles = StyleSheet.create({
   },
   contentTextContainer: {
     flex: 1,
-    marginRight: scale(8),
+    marginRight: HorizontalSpacing.xs,
   },
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   contentDescription: {
     ...TextStyles.labelXSmallMedium,
@@ -428,9 +435,9 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(16),
   },
   bookmarkIcon: {
-    padding: scale(4),
-    marginTop: verticalScale(-4),
-    marginRight: moderateScale(-4),
+    padding: HorizontalSpacing["2xs"],
+    marginTop: -VerticalSpacing["2xs"],
+    marginRight: -HorizontalSpacing["2xs"],
   },
 
   // Empty State
@@ -438,19 +445,17 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-
-    paddingVertical: verticalScale(20),
-    marginTop: verticalScale(-160),
+    paddingVertical: VerticalSpacing.lg,
+    marginTop: -verticalScale(160),
   },
   emptyStateContent: {
     width: "100%",
-
     alignItems: "center",
   },
   emptyIllustration: {
     width: scale(280),
     height: verticalScale(200),
-    marginBottom: verticalScale(62),
+    marginBottom: VerticalSpacing["4xl"],
     resizeMode: "contain",
   },
   emptyStateFirstLine: {
@@ -463,7 +468,7 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     textAlign: "center",
     width: "100%",
-    marginBottom: verticalScale(6),
+    marginBottom: VerticalSpacing["2xs"],
   },
   emptyStateSubtitle: {
     ...TextStyles.bodyMediumRegular,

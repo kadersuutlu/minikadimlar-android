@@ -22,6 +22,13 @@ import Svg, { Path, Circle } from "react-native-svg";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 import { useAuth } from "../context/AuthContext";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -44,6 +51,7 @@ const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
     />
   </Svg>
 );
+
 const ClockIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -62,6 +70,7 @@ const ClockIcon = ({ size = 20, color = "#868C91" }) => (
     />
   </Svg>
 );
+
 const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -73,6 +82,7 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
     />
   </Svg>
 );
+
 const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <Circle cx="24" cy="24" r="24" fill={`${color}20`} />
@@ -241,7 +251,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     setBottleDate(null);
     setBottleTime(null);
   };
+
   const handleBackPress = () => navigation.goBack();
+
   const openBottleDatePicker = () => {
     const c = bottleDate || {
       day: new Date().getDate(),
@@ -253,6 +265,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     setTempYear(c.year);
     setBottleDatePickerVisible(true);
   };
+
   const openBottleTimePicker = () => {
     const c = bottleTime || {
       hour: new Date().getHours(),
@@ -262,25 +275,30 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     setTempMinute(c.minute);
     setBottleTimePickerVisible(true);
   };
+
   const handleConfirmBottleDate = () => {
     setBottleDate({ day: tempDay, month: tempMonth, year: tempYear });
     setBottleDatePickerVisible(false);
   };
+
   const handleConfirmBottleTime = () => {
     setBottleTime({ hour: tempHour, minute: tempMinute });
     setBottleTimePickerVisible(false);
   };
+
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
     setDeleteModalVisible(true);
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
+
   const confirmDelete = async () => {
     if (recordToDelete && deleteNutritionRecord)
       await deleteNutritionRecord(recordToDelete.id);
     setDeleteModalVisible(false);
     setRecordToDelete(null);
   };
+
   const cancelDelete = () => {
     setDeleteModalVisible(false);
     setRecordToDelete(null);
@@ -686,6 +704,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       </Text>
     </TouchableOpacity>
   );
+
   const renderRightActions = (record) => (
     <TouchableOpacity
       style={styles.deleteAction}
@@ -876,7 +895,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     <Text
                       style={[
                         styles.timerValue,
-                        { marginTop: verticalScale(8) },
+                        { marginTop: VerticalSpacing.xs },
                       ]}
                     >
                       {formatTimerTime(leftElapsedTime)}
@@ -904,7 +923,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     <Text
                       style={[
                         styles.timerValue,
-                        { marginTop: verticalScale(8) },
+                        { marginTop: VerticalSpacing.xs },
                       ]}
                     >
                       {formatTimerTime(rightElapsedTime)}
@@ -1017,9 +1036,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             <Text style={styles.historyTitle}>Beslenme Geçmişi</Text>
             {todayRecords.length === 0 ? (
               <View style={styles.emptyState}>
-                <BreastfeedingIconEmpty width={scale(60)} height={scale(60)} />
-                <Text style={styles.emptyStateText}>
-                  Bugün bebeğinizin beslenmesini{"\n"}kaydetmediniz
+                <BreastfeedingIconEmpty
+                  width={ComponentSpacing.emptyState.iconSize}
+                  height={ComponentSpacing.emptyState.iconSize}
+                />
+                <Text style={styles.emptyStateText} numberOfLines={2}>
+                  Bugün bebeğinizin beslenmesin{"\n"}kaydetmediniz
                 </Text>
               </View>
             ) : (
@@ -1060,41 +1082,59 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 export default MyBabyNutritionTrackingBreastfeedingLoginScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#FAFAFA",
+  },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
-  backButton: { width: scale(40), alignItems: "flex-start" },
+  backButton: {
+    width: scale(40),
+    alignItems: "flex-start",
+  },
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: { width: scale(40), alignItems: "flex-end" },
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  // Tabs
   tabContainer: {
     flexDirection: "row",
-    marginTop: verticalScale(10),
-    marginBottom: verticalScale(24),
+    marginTop: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing.xl,
   },
   tab: {
     flex: 1,
-    paddingVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     position: "relative",
   },
-  tabText: { ...TextStyles.h6SemiBold, color: palette.gray500 },
-  activeTabText: { color: palette.gray500 },
+  tabText: {
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+  },
+  activeTabText: {
+    color: palette.gray500,
+  },
   tabIndicatorContainer: {
     position: "absolute",
     bottom: 0,
@@ -1118,17 +1158,38 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "#D7D9DA",
   },
-  scrollView: { flex: 1 },
-  scrollViewContent: { flexGrow: 1 },
-  content: { paddingHorizontal: scale(16) },
-  topSection: { alignItems: "center", marginTop: verticalScale(16) },
-  totalLabel: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
-  totalValue: { ...TextStyles.h1Medium, color: palette.gray500 },
+
+  // ScrollView
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    flexGrow: 1,
+  },
+  content: {
+    paddingHorizontal: HorizontalSpacing.md,
+  },
+
+  // Top Section
+  topSection: {
+    alignItems: "center",
+    marginTop: VerticalSpacing.md,
+  },
+  totalLabel: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+  totalValue: {
+    ...TextStyles.h1Medium,
+    color: palette.gray500,
+  },
+
+  // Timer Section
   timerSection: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: scale(24),
-    marginBottom: verticalScale(32),
+    gap: Gap.xl,
+    marginBottom: VerticalSpacing["2xl"],
   },
   breastButton: {
     width: scale(130),
@@ -1150,19 +1211,28 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.5,
         shadowRadius: 32,
       },
-      android: { elevation: 8 },
+      android: {
+        elevation: 8,
+      },
     }),
   },
   breastLabel: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
-  activeBreastLabel: { color: palette.white },
-  timerValue: { ...TextStyles.h4Regular, color: palette.gray500 },
+  activeBreastLabel: {
+    color: palette.white,
+  },
+  timerValue: {
+    ...TextStyles.h4Regular,
+    color: palette.gray500,
+  },
+
+  // Manual Button
   manualButtonGradient: {
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(24),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xl,
     borderRadius: scale(32),
     alignItems: "center",
     justifyContent: "center",
@@ -1171,66 +1241,92 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: scale(12),
+    gap: Gap.md,
   },
-  manualButtonText: { ...TextStyles.h6Medium, color: palette.white },
+  manualButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
+  // Bottle Content
   bottleContent: {
     alignItems: "center",
-    gap: verticalScale(24),
-    paddingTop: verticalScale(24),
+    gap: VerticalGap.xl,
+    paddingTop: VerticalSpacing["2xs"],
   },
-  inputSection: { width: "100%" },
+  inputSection: {
+    width: "100%",
+  },
   inputLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
   amountInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(16),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
   },
-  amountInputText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
-  amountInputTextFilled: { color: palette.gray500 },
-  selectorRow: { flexDirection: "row", gap: scale(12) },
+  amountInputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+  },
+  amountInputTextFilled: {
+    color: palette.gray500,
+  },
+
+  // Selector
+  selectorRow: {
+    flexDirection: "row",
+    gap: Gap.md,
+  },
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(8),
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
+    gap: Gap.sm,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
     backgroundColor: palette.white,
   },
-  halfSelector: { flex: 1 },
+  halfSelector: {
+    flex: 1,
+  },
   selectorText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: { color: palette.gray500 },
-  saveBottleButtonWrapper: { alignSelf: "center", marginTop: verticalScale(8) },
+  selectorTextFilled: {
+    color: palette.gray500,
+  },
+  saveBottleButtonWrapper: {
+    alignSelf: "center",
+    marginTop: VerticalSpacing.xs,
+  },
   saveBottleButtonGradient: {
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(24),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xl,
     borderRadius: scale(32),
     alignItems: "center",
     justifyContent: "center",
   },
+
+  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(30),
     borderTopRightRadius: scale(30),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(24),
-    marginTop: verticalScale(38),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -1238,68 +1334,89 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: { elevation: 4 },
+      android: {
+        elevation: 4,
+      },
     }),
   },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginLeft: scale(16),
-    marginBottom: verticalScale(16),
+    marginLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.white,
     borderRadius: scale(12),
-    padding: scale(16),
+    padding: HorizontalSpacing.md,
   },
-  historyItemContent: { flex: 1, marginLeft: scale(16) },
+  historyItemContent: {
+    flex: 1,
+    marginLeft: HorizontalSpacing.md,
+  },
   historyItemTitle: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: verticalScale(2),
+    marginBottom: VerticalSpacing["2xs"],
   },
-  historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray400 },
+  historyItemTime: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+  },
   historyItemDuration: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
   },
+
+  // Delete Action
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
     alignItems: "center",
     width: scale(80),
     borderRadius: scale(12),
-    marginVertical: verticalScale(4),
+    marginVertical: VerticalSpacing["2xs"],
   },
   deleteActionText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
-    marginTop: verticalScale(4),
+    marginTop: VerticalSpacing["2xs"],
   },
-  emptyState: { alignItems: "center", paddingVertical: verticalScale(24) },
+
+  // Empty State
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: ComponentSpacing.emptyState.paddingVertical,
+    paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
+    gap: ComponentSpacing.emptyState.gap,
+  },
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
     textAlign: "center",
-    lineHeight: moderateScale(24),
   },
-  modal: { justifyContent: "flex-end", margin: 0 },
+
+  // Modal
+  modal: {
+    justifyContent: "flex-end",
+    margin: 0,
+  },
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
-    margin: scale(20),
+    margin: HorizontalSpacing.lg,
   },
   modalContent: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
     paddingBottom:
-      Platform.OS === "ios" ? verticalScale(34) : verticalScale(24),
+      Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
   modalHandle: {
     width: scale(62),
@@ -1307,21 +1424,23 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray500,
     borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
   },
   modalTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: verticalScale(24),
-    paddingBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
+
+  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: verticalScale(32),
+    marginBottom: VerticalSpacing["2xl"],
   },
   pickerSelector: {
     position: "absolute",
@@ -1348,8 +1467,8 @@ const styles = StyleSheet.create({
   amountPickerSelector: {
     position: "absolute",
     top: ITEM_HEIGHT,
-    left: scale(40),
-    right: scale(40),
+    left: HorizontalSpacing["3xl"],
+    right: HorizontalSpacing["3xl"],
     height: ITEM_HEIGHT,
     backgroundColor: palette.gray50 || "#F3F4F6",
     borderRadius: scale(8),
@@ -1361,65 +1480,117 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-  amountPickerColumn: { width: scale(50), height: "100%" },
+  amountPickerColumn: {
+    width: scale(50),
+    height: "100%",
+  },
   mlContainer: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: scale(8),
+    marginLeft: HorizontalSpacing.xs,
   },
-  mlText: { ...TextStyles.h5Medium, color: palette.gray500 },
-  pickerColumn: { flex: 1, height: "100%" },
-  dayColumn: { flex: 0.8 },
-  monthColumn: { flex: 1.2 },
-  yearColumn: { flex: 1 },
-  timeColumn: { flex: 1, maxWidth: scale(80) },
+  mlText: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+
+  // Picker Columns
+  pickerColumn: {
+    flex: 1,
+    height: "100%",
+  },
+  dayColumn: {
+    flex: 0.8,
+  },
+  monthColumn: {
+    flex: 1.2,
+  },
+  yearColumn: {
+    flex: 1,
+  },
+  timeColumn: {
+    flex: 1,
+    maxWidth: scale(80),
+  },
+
+  // Picker Item
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
-  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  dateDayTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
+  },
+  dateDayTextSelected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
-  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
-  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
-  amountTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
-  amountTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+  dateMonthYearTextSelected: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+  timeTextUnselected: {
+    ...TextStyles.h4Regular,
+    color: palette.gray300,
+  },
+  timeTextSelected: {
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+  },
+  amountTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
+  },
+  amountTextSelected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
   timeSeparator: {
     ...TextStyles.h2Medium,
     color: palette.gray500,
-    marginHorizontal: scale(8),
+    marginHorizontal: HorizontalSpacing.xs,
   },
-  saveButton: { marginTop: verticalScale(8) },
-  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
+
+  // Save Button
+  saveButton: {
+    marginTop: VerticalSpacing.xs,
+  },
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
+  // Delete Modal
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
-    padding: scale(24),
+    padding: HorizontalSpacing.xl,
     alignItems: "center",
     width: "100%",
   },
   deleteModalTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
   deleteModalSubtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
-    marginTop: verticalScale(8),
+    marginTop: VerticalSpacing.xs,
     textAlign: "center",
   },
   deleteModalButtons: {
     flexDirection: "row",
-    marginTop: verticalScale(24),
-    gap: scale(12),
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
     width: "100%",
   },
   deleteModalButtonOutline: {
@@ -1427,7 +1598,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.gray200 || "#E5E7EB",
     borderRadius: scale(100),
-    paddingVertical: verticalScale(14),
+    paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
   deleteModalButtonOutlineText: {
@@ -1440,8 +1611,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   deleteModalButtonGradient: {
-    paddingVertical: verticalScale(14),
+    paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: { ...TextStyles.h6Medium, color: palette.white },
+  deleteModalButtonFilledText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
 });

@@ -1,11 +1,11 @@
 // constants/Typography.js
 import { fontScale, deviceSize } from "../utils/responsive";
-console.log("TYPOGRAPHY - deviceSize:", deviceSize);
+// console.log("TYPOGRAPHY - deviceSize:", deviceSize);
 
 const isCompactScreen =
   deviceSize === "small" || deviceSize === "xs" || deviceSize === "medium";
 
-console.log("TYPOGRAPHY - isCompactScreen:", isCompactScreen);
+// console.log("TYPOGRAPHY - isCompactScreen:", isCompactScreen);
 // Font aileleri
 export const FontFamily = {
   light: "Montserrat-Light",
