@@ -5,6 +5,13 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -94,7 +101,6 @@ const CustomDatePicker = ({ value, onChange }) => {
     }
   };
 
-  // Scroll bittiğinde kesin güncelleme
   const handleDayScrollEnd = (event) => {
     const y = event.nativeEvent.contentOffset.y;
     const index = Math.round(y / ITEM_HEIGHT);
@@ -269,8 +275,8 @@ const styles = StyleSheet.create({
   selectionBox: {
     position: "absolute",
     top: ITEM_HEIGHT,
-    left: scale(10),
-    right: scale(10),
+    left: HorizontalSpacing.sm,
+    right: HorizontalSpacing.sm,
     height: ITEM_HEIGHT,
     backgroundColor: "rgba(243, 244, 246, 0.6)",
     borderRadius: scale(12),

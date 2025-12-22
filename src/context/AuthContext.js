@@ -1297,68 +1297,264 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ==================== CONTENT & BOOKMARK FUNCTIONS ====================
+  // AuthContext.js içindeki getMockContents fonksiyonunu bu şekilde güncelle:
+
   const getMockContents = () => {
     return [
       {
         id: "baby1",
         category: "baby",
         title: "Kırmızı Başlıklı Kız",
+        subtitle:
+          "Bir zamanlar, kırmızı peleriniyle herkesin tanıdığı sevimli bir kız varmış. Herkes ona Kırmızı Başlıklı Kız dermiş.",
         description: "Kırmızı başlığıyla ormanda yürüyen sevimli kızın masalı.",
         image: "Story1",
+        readingTime: 4,
+        fullContent: `Bir sabah annesi, ona bir sepet dolusu taze kek ve meyve verip demiş ki:
+— Büyükannen biraz hasta, bu sepeti ona götür ama yolda oyalanma.
+
+Kırmızı Başlıklı Kız sepeti almış, neşeyle ormana doğru yürümüş. Kuşlar şarkı söylüyor, kelebekler uçuşuyormuş. Yolda güzel çiçekler görmüş ve birkaç tanesini toplamak istemiş.
+
+O sırada karşısına kocaman ama meraklı bir kurt çıkmış. Kurt kötü biri değilmiş, sadece büyükannenin nerede yaşadığını merak etmiş. Kırmızı Başlıklı Kız da büyük bir nezaketle tarif etmiş.
+
+Kurt, Kırmızı Başlıklı Kız'dan önce büyükannenin evine gitmiş. Büyükannenin iyi olduğunu görünce ona yardım etmiş, evi süpürmüş, çiçekleri vazoya koymuş. Bir süre sonra Kırmızı Başlıklı Kız da gelmiş. Hep birlikte kekleri yemiş, gülüp sohbet etmişler.
+
+O günden sonra kurt, büyükanne ve Kırmızı Başlıklı Kız en iyi arkadaş olmuşlar. Her hafta bir araya gelip güzel vakit geçirmişler.
+
+Ve hepsi sonsuza dek mutlu yaşamışlar.
+
+— Son —`,
       },
       {
         id: "baby2",
         category: "baby",
         title: "Rapunzel Masalı",
+        subtitle:
+          "Uzun altın sarısı saçlarıyla bir kulede yaşayan Rapunzel'in büyülü hikayesi başlıyor.",
         description:
           "Uzun saçlarıyla kulede yaşayan Rapunzel'in özgürlüğe yolculuğu.",
         image: "Story2",
+        readingTime: 5,
+        fullContent: `Çok uzun zaman önce, yüksek bir kulenin tepesinde Rapunzel adında güzel bir kız yaşarmış. Saçları o kadar uzunmuş ki, kulenin penceresinden aşağıya sarkıyormuş.
+
+Rapunzel her gün pencereden dışarıya bakar, kuşlarla şarkı söyler, kelebekleri izlermiş. Ama dışarı çıkamadığı için biraz üzgünmüş.
+
+Bir gün ormanı geçen bir prens, güzel bir ses duymuş. Sesin geldiği yere doğru gitmiş ve kuleyi görmüş. Yukarıda şarkı söyleyen Rapunzel'i fark etmiş.
+
+Prens her gün gelip Rapunzel ile sohbet etmiş. Ona dış dünyadaki güzellikleri anlatmış: çiçek açan bahçeleri, akan dereleri, uçan kuşları...
+
+Bir gün Rapunzel cesaretini toplamış ve saçlarından örülmüş bir merdiven yapmış. Prens'in yardımıyla kuleden inmiş ve özgürlüğüne kavuşmuş.
+
+Rapunzel ilk kez çimlerde yürümüş, çiçekleri koklamış, güneşin sıcaklığını hissetmiş. O kadar mutluymuş ki!
+
+Prens ve Rapunzel en iyi arkadaş olmuşlar ve birlikte güzel maceralar yaşamışlar.
+
+— Son —`,
       },
       {
         id: "baby3",
         category: "baby",
-        title: "Çocuk Hikayeleri",
+        title: "Uyuyan Güzel",
+        subtitle:
+          "Bir prensesin büyülü uykusu ve onu bekleyen muhteşem sürpriz...",
         description: "Uykudan önce dinlenecek tatlı bir masal.",
         image: "Story3",
+        readingTime: 3,
+        fullContent: `Bir varmış bir yokmuş, uzak bir krallıkta küçük bir prenses doğmuş. Tüm krallık çok mutluymuş!
+
+Prenses büyüdükçe güzelleşmiş, herkes onu çok sevmiş. Çiçeklerle oynamayı, kelebekleri izlemeyi çok severmiş.
+
+Bir gün prenses bahçede oynarken, rengarenk bir kelebek görmüş. Kelebeğin peşinden koşmuş koşmuş, ta ki güzel bir çiçek bahçesine ulaşana kadar.
+
+Çiçeklerin arasında yumuşacık bir çimenliğe uzanmış. Kuşların şarkısını, rüzgarın fısıltısını dinlemiş. Gözleri yavaş yavaş kapanmış ve tatlı bir uykuya dalmış.
+
+Rüyasında bulutların üzerinde uçmuş, yıldızlarla dans etmiş, ayı selamlamış. Ne güzel bir rüyaymış!
+
+Uyandığında güneş batıyormuş. Koşarak saraya dönmüş ve ailesine rüyasını anlatmış. O gece, en tatlı uykuya dalmış.
+
+Ve her gece, güzel rüyalar görmüş.
+
+— Son —`,
       },
       {
         id: "parent1",
         category: "parent",
         title: "İlk Banyo",
+        subtitle:
+          "Bebeğinizin ilk banyosu, hem sizin hem de onun için özel bir an!",
         description:
           "İlk banyo deneyiminde dikkat etmeniz gereken temel noktalar.",
         image: "Img1",
+        readingTime: 2,
+        fullContent: `İlk günlerde göbek bağı düşmeden tam banyo yapmak yerine sünger banyosu yeterlidir. Göbek bağı düştükten sonra bebeğinizi nazikçe yıkayabilirsiniz.
+
+Nelere dikkat etmelisiniz?
+
+• Oda sıcaklığının 24-26°C, su sıcaklığının ise 36-37°C olmasına özen gösterin.
+
+• Suya bebek şampuanı veya sabun eklemeye gerek yoktur, sadece ılık su yeterlidir.
+
+• Banyoyu kısa tutun (yaklaşık 5-10 dakika).
+
+• Bebeğinizi sıkıca tutun, kaymasını önlemek için bir eliniz hep üzerinde olsun.
+
+• Banyo sonrası yumuşak bir havluyla nazikçe kurulayın ve cildini nemlendirin.
+
+Unutmayın, ilk banyolar bazen bebeğiniz için biraz stresli olabilir. Sakin bir ses tonu, yavaş hareketler ve sevgi dolu dokunuşlar onu rahatlatacaktır.
+
+Banyo zamanını bebeğinizle bağ kurma fırsatı olarak değerlendirin. Göz teması kurun, şarkılar söyleyin ve bu anın tadını çıkarın.`,
       },
       {
         id: "parent2",
         category: "parent",
         title: "Bebek Bakımı",
+        subtitle:
+          "Günlük bebek bakımını kolaylaştıracak pratik öneriler ve ipuçları.",
         description: "Günlük bebek bakımını kolaylaştıracak pratik öneriler.",
         image: "Img2",
+        readingTime: 3,
+        fullContent: `Bebek bakımı ilk başta karmaşık görünebilir, ancak temel prensipleri öğrendikten sonra her şey kolaylaşır.
+
+Beslenme
+Yenidoğan bebekler genellikle her 2-3 saatte bir beslenir. Anne sütü bebeğiniz için en ideal besindir. Emzirme sırasında rahat bir pozisyon bulmak önemlidir.
+
+Uyku
+Bebekler günde 16-17 saat kadar uyuyabilir. Güvenli uyku için bebeğinizi sırt üstü yatırın ve yatak yumuşak olmamalıdır.
+
+Bez Değişimi
+Bezleri düzenli kontrol edin ve ıslak ya da kirli olduğunda hemen değiştirin. Bu, pişik oluşumunu önler.
+
+Cilt Bakımı
+Bebek cildi çok hassastır. Parfümsüz, hipoalerjenik ürünler kullanın. Kıvrım bölgelerini kuru tutun.
+
+Bağ Kurma
+Bebeğinizle göz teması kurun, ona şarkılar söyleyin ve bol bol sarılın. Fiziksel temas bebeğinizin gelişimi için çok önemlidir.
+
+Kendinize de zaman ayırmayı unutmayın. Dinlenmiş bir ebeveyn, daha iyi bir bakım verir.`,
       },
       {
         id: "parent3",
         category: "parent",
         title: "Uyku Rutini",
+        subtitle:
+          "Bebeğinizin rahat bir şekilde uykuya dalmasına yardımcı olacak yöntemler.",
         description:
           "Bebeğinizin rahat bir şekilde uykuya dalmasına yardımcı ipuçları.",
         image: "Img3",
+        readingTime: 3,
+        fullContent: `Düzenli bir uyku rutini oluşturmak, bebeğinizin daha kolay ve kaliteli uyumasını sağlar.
+
+Uyku Öncesi Rutin
+Her gece aynı saatte başlayan bir rutin oluşturun:
+• Ilık bir banyo
+• Hafif bir masaj
+• Loş ışıkta kitap okuma
+• Ninni söyleme
+
+Uyku Ortamı
+• Oda sıcaklığı 18-22°C arasında olmalı
+• Karanlık veya loş aydınlatma tercih edin
+• Beyaz gürültü kullanabilirsiniz
+• Yatak güvenli ve sade olmalı
+
+Uyku Sinyalleri
+Bebeğinizin uyku sinyallerini tanımayı öğrenin:
+• Gözlerini ovuşturma
+• Esneme
+• Huysuzlanma
+• Bakışların sabitlenmesi
+
+Tutarlılık
+En önemli nokta tutarlılıktır. Her gece aynı rutini izleyin. Bebeğiniz zamanla bu sinyalleri tanıyacak ve uykuya dalmak kolaylaşacaktır.
+
+Sabırlı olun, her bebek farklıdır. Kendi bebeğinize en uygun rutini bulmak biraz zaman alabilir.`,
       },
       {
         id: "parent4",
         category: "parent",
         title: "Banyoyu Sevdirme",
+        subtitle:
+          "Bebeğinizin banyoyu keyifli bir deneyim olarak görmesi için öneriler.",
         description:
           "Bebeğinizin banyoyu keyifli bir deneyim olarak görmesine yardımcı ipuçları.",
         image: "Img4",
+        readingTime: 2,
+        fullContent: `Bazı bebekler banyoyu hemen sever, bazıları ise alışmak için zamana ihtiyaç duyar. İşte banyoyu sevdirmek için öneriler:
+
+Ortamı Hazırlayın
+• Banyo odasını önceden ısıtın
+• Yumuşak müzik açın
+• Tüm malzemeleri önceden hazırlayın
+• Işığı yumuşak tutun
+
+Suyu Sevdirin
+• Ilık suyla başlayın
+• Yavaş yavaş suya alıştırın
+• Su oyuncakları kullanın
+• Köpüklerle oynayın
+
+Güvenli Hissettirin
+• Bebeğinizi sıkıca tutun
+• Göz teması kurun
+• Sakin ve neşeli bir ses tonu kullanın
+• Acele etmeyin
+
+Eğlenceli Hale Getirin
+• Şarkılar söyleyin
+• Su sesleri çıkarın
+• Renkli oyuncaklar ekleyin
+• Köpük sakallar yapın
+
+Olumlu Deneyim
+• Ağlarsa zorlamayın
+• Kısa tutun ve zamanla uzatın
+• Her banyodan sonra sarılın
+• Güzel sözler söyleyin
+
+Zamanla bebeğiniz banyoyu günün en keyifli anlarından biri olarak görmeye başlayacaktır.`,
       },
       {
         id: "parent5",
         category: "parent",
-        title: "Emzirme Hakkında",
+        title: "Emzirme Rehberi",
+        subtitle:
+          "Bebeğinizin ihtiyaçlarını anlamak ve emzirme sürecini kolaylaştırmak için bilgiler.",
         description:
           "Bebeğinizin ihtiyaçlarını anlamak ve emzirme rutinini kolaylaştırmak için bilgiler.",
         image: "Img5",
+        readingTime: 4,
+        fullContent: `Emzirme, bebeğinizle kuracağınız en özel bağlardan biridir. İşte başarılı bir emzirme süreci için bilmeniz gerekenler:
+
+İlk Günler
+• Doğumdan sonraki ilk saat içinde emzirmeye başlamaya çalışın
+• Kolostrumu (ilk süt) küçümsemeyin, çok değerlidir
+• İlk günlerde sık emzirme normaldir
+
+Doğru Pozisyon
+• Rahat bir oturma pozisyonu bulun
+• Bebeğinizin karnı karnınıza dönük olsun
+• Meme ucunu değil, areolayı da kavramalı
+• Emzirme sırasında ağrı olmamalı
+
+Emzirme Sıklığı
+• Yenidoğanlar günde 8-12 kez emebilir
+• Bebeğinizin açlık işaretlerini izleyin
+• Her iki memeyi de kullanın
+
+Beslenme Belirtileri
+Bebeğinizin yeterince beslendiğini gösteren işaretler:
+• Günde 6-8 ıslak bez
+• Düzenli kilo alımı
+• Emzirme sonrası sakinlik
+• Aktif ve uyanık dönemler
+
+Kendinize Bakın
+• Bol su için
+• Dengeli beslenin
+• Dinlenmeye çalışın
+• Destek isteyin
+
+Emzirme doğal bir süreç olsa da öğrenme gerektirir. Zorlandığınızda bir emzirme danışmanından destek almaktan çekinmeyin.`,
       },
     ];
   };

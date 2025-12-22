@@ -31,8 +31,12 @@ import { scale, verticalScale, moderateScale } from "../utils/responsive";
 // Context
 import { useAuth } from "../context/AuthContext";
 
+// Components
+import ContentCardModal from "../components/ContentCardModal";
+
 // SVG Icons
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import ArrowLeft from "../../assets/icons/ArrowLeftFill.svg";
+import ArrowLeftEmpty from "../../assets/icons/ArrowLeftEmpty.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
 
@@ -55,6 +59,10 @@ const ReadingListSavedScreen = () => {
   const { width, height } = useWindowDimensions();
   const { toggleBookmark, getBookmarkedContentsByCategory } = useAuth();
   const [activeTab, setActiveTab] = useState("baby");
+
+  // Modal state
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedContent, setSelectedContent] = useState(null);
 
   // Background colors for cards
   const backgroundColors = [
@@ -97,6 +105,16 @@ const ReadingListSavedScreen = () => {
     return getBookmarkedContentsByCategory(activeTab);
   };
 
+  const handleContentPress = (item) => {
+    setSelectedContent(item);
+    setModalVisible(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSelectedContent(null);
+  };
+
   const renderContentCard = (item, index) => (
     <TouchableOpacity
       key={item.id}
@@ -105,6 +123,7 @@ const ReadingListSavedScreen = () => {
         { backgroundColor: getBackgroundColor(index) },
       ]}
       activeOpacity={0.7}
+      onPress={() => handleContentPress(item)}
     >
       <View style={styles.contentImageContainer}>
         <Image
@@ -185,7 +204,7 @@ const ReadingListSavedScreen = () => {
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
-              <ArrowLeft width={24} height={24} style={styles.backIcon} />
+              <ArrowLeftEmpty width={24} height={24} style={styles.backIcon} />
             </TouchableOpacity>
 
             <Text style={styles.headerTitle}>Okuma Listem</Text>
@@ -269,6 +288,14 @@ const ReadingListSavedScreen = () => {
       </ScrollView>
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+
+      {/* Content Card Modal */}
+      <ContentCardModal
+        visible={modalVisible}
+        onClose={handleCloseModal}
+        content={selectedContent}
+        isFromSavedScreen={true}
+      />
     </View>
   );
 };

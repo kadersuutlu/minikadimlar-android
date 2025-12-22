@@ -504,7 +504,7 @@ const MyBabyMainScreen = () => {
         {renderDots()}
       </View>
 
-      {/* Activity Cards - View kullanıyoruz, ScrollView değil */}
+      {/* Activity Cards */}
       <View style={styles.activitySection}>
         <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
         <View style={styles.cardsGrid}>
@@ -762,9 +762,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
-  // Activity Section - ScrollView yerine View kullanıyoruz
+  // Activity Section - flex:1 kaldırıldı, boşluk azaltıldı
   activitySection: {
-    flex: 1,
     backgroundColor: palette.background50 || "#F5F5F5",
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.xs,
@@ -780,7 +779,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     marginTop: isCompact ? VerticalSpacing["2xs"] : VerticalSpacing.xs,
     justifyContent: "space-between",
-    rowGap: isCompact ? VerticalGap.sm : VerticalGap.lg,
+    rowGap: isCompact ? VerticalGap.sm : VerticalGap.md,
   },
   card: {
     width: CARD_WIDTH,

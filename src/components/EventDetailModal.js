@@ -16,6 +16,13 @@ import { LinearGradient } from "expo-linear-gradient";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -132,7 +139,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     margin: 0,
-    paddingHorizontal: scale(20),
+    paddingHorizontal: HorizontalSpacing.lg,
   },
   modalContainer: {
     backgroundColor: palette.white,
@@ -141,37 +148,40 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   contentWrapper: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(20),
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.lg,
   },
   dateHeader: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     lineHeight: moderateScale(24),
-    marginBottom: verticalScale(16),
+    marginBottom: VerticalSpacing.md,
     textAlign: "left",
   },
   eventContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginBottom: verticalScale(20),
+    marginBottom: VerticalSpacing.lg,
   },
   colorBar: {
     width: scale(4),
     borderRadius: scale(2),
     alignSelf: "stretch",
-    marginRight: scale(12),
+    marginRight: HorizontalSpacing.sm,
     minHeight: verticalScale(50),
   },
-  eventContent: { flex: 1, alignItems: "flex-start" },
+  eventContent: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
   titleText: {
     ...TextStyles.bodyLargeMedium,
     fontSize: isSmallDevice ? moderateScale(15) : moderateScale(16),
     lineHeight: moderateScale(24),
     color: palette.gray500,
     textAlign: "left",
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   timeText: {
     ...TextStyles.bodyMediumRegular,
@@ -179,7 +189,7 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(20),
     color: palette.gray400,
     textAlign: "left",
-    marginBottom: verticalScale(8),
+    marginBottom: VerticalSpacing.xs,
   },
   noteText: {
     ...TextStyles.bodyMediumRegular,
@@ -188,10 +198,13 @@ const styles = StyleSheet.create({
     color: palette.gray400,
     textAlign: "left",
   },
-  editButton: { borderRadius: scale(100), overflow: "hidden" },
+  editButton: {
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
   editButtonGradient: {
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(24),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xl,
     alignItems: "center",
     justifyContent: "center",
   },

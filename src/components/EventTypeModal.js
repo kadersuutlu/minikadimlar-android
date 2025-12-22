@@ -15,6 +15,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -54,7 +61,12 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
       onModalShow={handleModalShow}
       onModalHide={handleModalHide}
     >
-      <View style={[styles.modalContainer, { width: width - scale(32) }]}>
+      <View
+        style={[
+          styles.modalContainer,
+          { width: width - HorizontalSpacing["2xl"] },
+        ]}
+      >
         {/* Randevu Ekle */}
         <TouchableOpacity
           style={styles.optionButton}
@@ -84,17 +96,17 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     margin: 0,
-    marginBottom: verticalScale(40),
+    marginBottom: VerticalSpacing["3xl"],
   },
   modalContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(16),
     overflow: "hidden",
-    paddingVertical: verticalScale(8),
+    paddingVertical: VerticalSpacing.xs,
   },
   optionButton: {
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(20),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.lg,
     alignItems: "center",
   },
   optionText: {
@@ -106,7 +118,7 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: palette.gray100 || "#E5E7EB",
-    marginHorizontal: scale(20),
+    marginHorizontal: HorizontalSpacing.lg,
   },
 });
 

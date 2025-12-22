@@ -24,6 +24,13 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import {
@@ -159,7 +166,7 @@ const RightArrowComponent = () => (
   </Svg>
 );
 
-// CALENDAR THEME - Hafta sonu günleri kırmızı
+// CALENDAR THEME
 const CALENDAR_THEME = {
   backgroundColor: "#FFFFFF",
   calendarBackground: "#FAFAFA",
@@ -177,7 +184,6 @@ const CALENDAR_THEME = {
   dayTextColor: "#6B7280",
   textDayHeaderColor: "#9CA3AF",
   textSectionTitleColor: "#374151",
-  // Hafta sonu renkleri - stylesheet ile ayarlanacak
 };
 
 const PROVIDER_THEME = {
@@ -420,7 +426,7 @@ const CalendarScreen = ({ navigation }) => {
     formatEventForDisplay,
   ]);
 
-  // Custom header - Sadece ay yıl, ok yok
+  // Custom header
   const renderHeader = useCallback((date) => {
     const month = date ? MONTH_NAMES[date.getMonth()] : "";
     const year = date ? date.getFullYear() : "";
@@ -523,9 +529,9 @@ const CalendarScreen = ({ navigation }) => {
     () => ({
       ...CALENDAR_THEME,
       "stylesheet.calendar.header": {
-        dayTextAtIndex0: { color: "#E74C3C" }, // Pazar
-        dayTextAtIndex5: { color: "#E74C3C" }, // Cumartesi
-        dayTextAtIndex6: { color: "#E74C3C" }, // Pazar (firstDay=1 olduğu için)
+        dayTextAtIndex0: { color: "#E74C3C" },
+        dayTextAtIndex5: { color: "#E74C3C" },
+        dayTextAtIndex6: { color: "#E74C3C" },
       },
     }),
     []
@@ -620,14 +626,19 @@ const CalendarScreen = ({ navigation }) => {
 export default CalendarScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#FAFAFA",
+  },
   gradientContainer: {
     width: "100%",
-    paddingBottom: verticalScale(24),
+    paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-  safeAreaTop: { flex: 0 },
+  safeAreaTop: {
+    flex: 0,
+  },
   bottomSafeArea: {
     flex: 0,
     backgroundColor: palette.background50 || "#FAFAFA",
@@ -636,40 +647,50 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
     position: "relative",
   },
-  headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
-  notificationButton: {
-    padding: scale(8),
-    marginRight: scale(-8),
-    position: "absolute",
-    right: scale(16),
+  headerTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
   },
-  calendar: { paddingHorizontal: isSmallDevice ? scale(8) : scale(10) },
+  notificationButton: {
+    padding: HorizontalSpacing.xs,
+    marginRight: -HorizontalSpacing.xs,
+    position: "absolute",
+    right: HorizontalSpacing.md,
+  },
+  calendar: {
+    paddingHorizontal: isSmallDevice
+      ? HorizontalSpacing.xs
+      : HorizontalSpacing.sm,
+  },
   calendarHeader: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: verticalScale(12),
-    marginTop: verticalScale(8),
+    paddingVertical: VerticalSpacing.sm,
+    marginTop: VerticalSpacing.xs,
   },
-  calendarHeaderTitle: { ...TextStyles.h6Medium, color: palette.gray500 },
+  calendarHeaderTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
   section: {
     backgroundColor: "#f0f4f7",
     color: "#79838a",
-    paddingTop: verticalScale(16),
-    paddingBottom: verticalScale(8),
-    paddingHorizontal: scale(16),
+    paddingTop: VerticalSpacing.md,
+    paddingBottom: VerticalSpacing.xs,
+    paddingHorizontal: HorizontalSpacing.md,
     fontSize: moderateScale(20),
     fontWeight: "bold",
   },
   sectionContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
-    paddingTop: verticalScale(16),
-    paddingBottom: verticalScale(8),
-    paddingHorizontal: scale(16),
+    paddingTop: VerticalSpacing.md,
+    paddingBottom: VerticalSpacing.xs,
+    paddingHorizontal: HorizontalSpacing.md,
     alignItems: "flex-start",
   },
   sectionDay: {
@@ -681,37 +702,43 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
     lineHeight: moderateScale(20),
-    marginTop: verticalScale(2),
+    marginTop: VerticalSpacing["2xs"],
   },
   agendaItem: {
     flexDirection: "row",
     backgroundColor: palette.white,
     borderRadius: scale(8),
-    marginHorizontal: scale(16),
-    marginVertical: verticalScale(4),
-    padding: scale(16),
+    marginHorizontal: HorizontalSpacing.md,
+    marginVertical: VerticalSpacing["2xs"],
+    padding: HorizontalSpacing.md,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
   },
-  colorBar: { width: scale(4), borderRadius: scale(2), marginRight: scale(12) },
-  itemContent: { flex: 1 },
+  colorBar: {
+    width: scale(4),
+    borderRadius: scale(2),
+    marginRight: HorizontalSpacing.sm,
+  },
+  itemContent: {
+    flex: 1,
+  },
   itemTitle: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
-    marginBottom: verticalScale(4),
+    marginBottom: VerticalSpacing["2xs"],
   },
   itemSubtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
-    marginTop: verticalScale(4),
+    marginTop: VerticalSpacing["2xs"],
   },
   fab: {
     position: "absolute",
-    right: scale(20),
-    bottom: verticalScale(24),
+    right: HorizontalSpacing.lg,
+    bottom: VerticalSpacing.xl,
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),

@@ -33,6 +33,9 @@ import { scale, verticalScale, moderateScale } from "../utils/responsive";
 // Context
 import { useAuth } from "../context/AuthContext";
 
+// Components
+import ContentCardModal from "../components/ContentCardModal";
+
 // SVG Icons
 import Notification from "../../assets/icons/Notification.svg";
 import ContentSave from "../../assets/icons/ContentSave.svg";
@@ -56,6 +59,10 @@ const ReadingListScreen = () => {
   const { toggleBookmark, isBookmarked, getContentsByCategory } = useAuth();
   const [activeTab, setActiveTab] = useState("baby");
   const [searchText, setSearchText] = useState("");
+
+  // Modal state
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedContent, setSelectedContent] = useState(null);
 
   // Background colors for cards
   const backgroundColors = [
@@ -105,6 +112,16 @@ const ReadingListScreen = () => {
     );
   };
 
+  const handleContentPress = (item) => {
+    setSelectedContent(item);
+    setModalVisible(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSelectedContent(null);
+  };
+
   const renderContentCard = (item, index) => (
     <TouchableOpacity
       key={item.id}
@@ -113,6 +130,7 @@ const ReadingListScreen = () => {
         { backgroundColor: getBackgroundColor(index) },
       ]}
       activeOpacity={0.7}
+      onPress={() => handleContentPress(item)}
     >
       <View style={styles.contentImageContainer}>
         <Image
@@ -261,6 +279,14 @@ const ReadingListScreen = () => {
       </ScrollView>
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+
+      {/* Content Card Modal */}
+      <ContentCardModal
+        visible={modalVisible}
+        onClose={handleCloseModal}
+        content={selectedContent}
+        isFromSavedScreen={false}
+      />
     </View>
   );
 };
