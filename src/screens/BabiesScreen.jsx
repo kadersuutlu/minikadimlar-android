@@ -1,4 +1,5 @@
 // screens/BabiesScreen.js
+
 import React, { useEffect, useState } from "react";
 import {
   StyleSheet,
@@ -77,14 +78,11 @@ const BabiesScreen = () => {
   const calculateAge = (birthDate) => {
     const birth = new Date(birthDate);
     const now = new Date();
-
     const diffTime = Math.abs(now - birth);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
     const years = Math.floor(diffDays / 365);
     const months = Math.floor((diffDays % 365) / 30);
     const days = diffDays % 30;
-
     return { years, months, days };
   };
 
@@ -103,7 +101,6 @@ const BabiesScreen = () => {
         </Text>
       );
     }
-
     if (years > 0 || months > 0) {
       elements.push(
         <Text key="months-num" style={styles.ageNumber}>
@@ -115,7 +112,6 @@ const BabiesScreen = () => {
         </Text>
       );
     }
-
     elements.push(
       <Text key="days-num" style={styles.ageNumber}>
         {days}
@@ -141,27 +137,19 @@ const BabiesScreen = () => {
 
   const handleSaveBaby = async (babyData) => {
     try {
-      console.log("Saving baby data:", babyData);
-
       let result;
-
       if (babyData.id && selectedBaby) {
         result = await updateBaby(babyData);
-        console.log("Update result:", result);
       } else {
         result = await addBaby(babyData);
-        console.log("Add result:", result);
       }
 
       if (result.success) {
         await fetchBabies();
-        console.log("Baby saved successfully!");
       } else {
-        console.error("Baby save failed:", result.error);
         alert(result.error || "Bebek kaydedilirken bir hata oluştu");
       }
     } catch (error) {
-      console.error("Baby save error:", error);
       alert("Beklenmeyen bir hata oluştu");
     }
   };
@@ -172,6 +160,10 @@ const BabiesScreen = () => {
   };
 
   const handleBackPress = () => navigation.goBack();
+
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
 
   const renderBabyItem = ({ item, index }) => (
     <View style={styles.babyItem}>
@@ -240,13 +232,17 @@ const BabiesScreen = () => {
               <View>
                 <Text style={styles.title}>Bebeklerim</Text>
               </View>
-              <View>
+              {/* Notification butonu - TabBar ile birlikte açılacak */}
+              <TouchableOpacity
+                onPress={handleNotificationPress}
+                activeOpacity={0.7}
+              >
                 <Notification
                   width={32}
                   height={32}
                   style={styles.notificationIcon}
                 />
-              </View>
+              </TouchableOpacity>
             </View>
           </SafeAreaView>
         </LinearGradient>
@@ -303,8 +299,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
-
-  // Header Wrapper
   headerWrapper: {
     overflow: "visible",
     zIndex: 1,
@@ -316,8 +310,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: scale(20),
     overflow: "visible",
   },
-
-  // Clouds
   cloudsContainer: {
     position: "absolute",
     bottom: -verticalScale(60),
@@ -325,13 +317,10 @@ const styles = StyleSheet.create({
     right: -HorizontalSpacing["2xl"],
     zIndex: 1,
   },
-
   safeArea: {
     paddingHorizontal: HorizontalSpacing.md,
     zIndex: 2,
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -350,8 +339,6 @@ const styles = StyleSheet.create({
   notificationIcon: {
     fill: palette.gray500,
   },
-
-  // Content
   content: {
     flex: 1,
     paddingHorizontal: HorizontalSpacing.md,
@@ -366,8 +353,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: VerticalSpacing.sm,
   },
-
-  // Baby Item
   babyItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -433,8 +418,6 @@ const styles = StyleSheet.create({
   separator: {
     height: VerticalSpacing.sm,
   },
-
-  // Empty State
   emptyState: {
     flex: 1,
     justifyContent: "center",
@@ -452,8 +435,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: HorizontalSpacing["2xl"],
   },
-
-  // Bottom
   bottomContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingHorizontal: HorizontalSpacing.md,

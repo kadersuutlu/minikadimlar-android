@@ -1,5 +1,5 @@
 // screens/MyBabyHealthTrackingMainPageScreen.js
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -12,7 +12,13 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import Modal from "react-native-modal";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -46,17 +52,56 @@ import PillIcon from "../../assets/icons/Pill.svg";
 import PillIconBackground from "../../assets/icons/PillIconBackground.svg";
 import ChevronRight from "../../assets/icons/ChevronRight.svg";
 
-const DEVELOPER_MODE = true;
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const WarningIcon = ({ size = 48 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
+    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const DEVELOPER_MODE = false;
 
 const MyBabyHealthTrackingMainPageScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const { getTodayHealthTrackingRecords, clearHealthTrackingRecords } =
-    useAuth();
+  const {
+    getTodayHealthTrackingRecords,
+    clearHealthTrackingRecords,
+    deleteHealthTrackingRecord,
+    babies,
+  } = useAuth();
+
+  // Get babyId from route params or use first baby
+  const babyId = route.params?.babyId || babies?.[0]?.id;
 
   const [longPressCount, setLongPressCount] = useState(0);
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const swipeableRefs = useRef({});
 
-  const todayRecords = getTodayHealthTrackingRecords();
+  // Get records for current baby
+  const todayRecords = getTodayHealthTrackingRecords(babyId);
 
   const handleBackPress = () => navigation.goBack();
 
@@ -92,7 +137,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   ];
 
   const handleMenuPress = (item) => {
-    navigation.navigate(item.screenName, { type: item.type });
+    navigation.navigate(item.screenName, { type: item.type, babyId });
   };
 
   const getRecordIcon = (type) => {
@@ -131,6 +176,27 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 
   const formatDate = (dateString) => dateString;
 
+  // Delete handlers
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (recordToDelete && deleteHealthTrackingRecord) {
+      await deleteHealthTrackingRecord(recordToDelete.id);
+      setRefreshKey((prev) => prev + 1);
+    }
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
   const handleClearData = () => {
     Alert.alert(
       "Verileri Temizle",
@@ -159,120 +225,181 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              style={styles.backButton}
-            >
-              <ArrowLeft width={scale(24)} height={scale(24)} />
-            </TouchableOpacity>
-            <Text style={styles.title}>Sağlık Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={scale(32)} height={scale(32)} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+  const renderRightActions = (record) => (
+    <TouchableOpacity
+      style={styles.deleteAction}
+      onPress={() => handleDeletePress(record)}
+      activeOpacity={0.8}
+    >
+      <DeleteIcon size={scale(24)} color={palette.white} />
+      <Text style={styles.deleteActionText}>Sil</Text>
+    </TouchableOpacity>
+  );
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text style={styles.deleteModalTitle}>
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+        <View style={styles.deleteModalButtons}>
           <TouchableOpacity
-            style={styles.topSection}
-            onPress={handleLogoPress}
-            activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
-            disabled={!DEVELOPER_MODE}
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
           >
-            <HealthTrackingHeart width={scale(110)} height={scale(110)} />
-            {DEVELOPER_MODE && longPressCount > 0 && (
-              <Text style={styles.devModeText}>
-                {5 - longPressCount} kez daha bas
-              </Text>
-            )}
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
+            >
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
 
-          <View style={styles.menuContainer}>
-            {menuItems.map((item, index) => (
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+          style={styles.gradientContainer}
+          start={{ x: 0.84, y: 0 }}
+          end={{ x: 0.61, y: 1 }}
+        >
+          <SafeAreaView edges={["top"]}>
+            <View style={styles.header}>
               <TouchableOpacity
-                key={item.id}
-                style={[
-                  styles.menuButton,
-                  index !== menuItems.length - 1 && styles.menuButtonBorder,
-                ]}
-                onPress={() => handleMenuPress(item)}
-                activeOpacity={0.7}
+                onPress={handleBackPress}
+                style={styles.backButton}
               >
-                <View style={styles.iconContainer}>{item.icon}</View>
-                <Text style={styles.menuButtonText}>{item.title}</Text>
-                <ChevronRight
-                  width={scale(24)}
-                  height={scale(24)}
-                  color={palette.gray500}
-                />
+                <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* History Section - Full width like Beslenme */}
-        <View style={styles.historySection}>
-          <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
-          {todayRecords.length === 0 ? (
-            <View style={styles.emptyState}>
-              <HealthTrackingHeartEmpty
-                width={ComponentSpacing.emptyState.iconSize}
-                height={ComponentSpacing.emptyState.iconSize}
-              />
-              <Text style={styles.emptyStateText} numberOfLines={2}>
-                {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
-              </Text>
+              <Text style={styles.title}>Sağlık Takibi</Text>
+              <TouchableOpacity style={styles.notificationButton}>
+                <Notification width={scale(32)} height={scale(32)} />
+              </TouchableOpacity>
             </View>
-          ) : (
-            todayRecords.map((record, index) => (
-              <View key={record.id}>
-                <View style={styles.historyItem}>
-                  <View style={styles.historyIconContainer}>
-                    {getRecordIcon(record.type)}
-                  </View>
-                  <View style={styles.historyItemContent}>
-                    <Text style={styles.historyItemTitle}>
-                      {getRecordTitle(record.type)}
-                    </Text>
-                    <Text style={styles.historyItemSubtitle}>
-                      {record.notes}
-                    </Text>
-                  </View>
-                  <Text style={styles.historyItemTime}>
-                    {formatDate(record.date)}
-                  </Text>
-                </View>
-                {index < todayRecords.length - 1 && (
-                  <View style={styles.historyDivider} />
-                )}
-              </View>
-            ))
-          )}
-        </View>
-      </ScrollView>
+          </SafeAreaView>
+        </LinearGradient>
 
-      {DEVELOPER_MODE && (
-        <View style={styles.devModeBadge}>
-          <Text style={styles.devModeBadgeText}>DEV MODE</Text>
-        </View>
-      )}
-    </View>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <TouchableOpacity
+              style={styles.topSection}
+              onPress={handleLogoPress}
+              activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
+              disabled={!DEVELOPER_MODE}
+            >
+              <HealthTrackingHeart width={scale(110)} height={scale(110)} />
+              {DEVELOPER_MODE && longPressCount > 0 && (
+                <Text style={styles.devModeText}>
+                  {5 - longPressCount} kez daha bas
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.menuContainer}>
+              {menuItems.map((item, index) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[
+                    styles.menuButton,
+                    index !== menuItems.length - 1 && styles.menuButtonBorder,
+                  ]}
+                  onPress={() => handleMenuPress(item)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.iconContainer}>{item.icon}</View>
+                  <Text style={styles.menuButtonText}>{item.title}</Text>
+                  <ChevronRight
+                    width={scale(24)}
+                    height={scale(24)}
+                    color={palette.gray500}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* History Section - Full width like Beslenme */}
+          <View style={styles.historySection}>
+            <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
+            {todayRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                <HealthTrackingHeartEmpty
+                  width={ComponentSpacing.emptyState.iconSize}
+                  height={ComponentSpacing.emptyState.iconSize}
+                />
+                <Text style={styles.emptyStateText} numberOfLines={2}>
+                  {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
+                </Text>
+              </View>
+            ) : (
+              todayRecords.map((record, index) => (
+                <Swipeable
+                  key={record.id}
+                  ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                  renderRightActions={() => renderRightActions(record)}
+                  rightThreshold={40}
+                  overshootRight={false}
+                >
+                  <View style={styles.historyItem}>
+                    <View style={styles.historyIconContainer}>
+                      {getRecordIcon(record.type)}
+                    </View>
+                    <View style={styles.historyItemContent}>
+                      <Text style={styles.historyItemTitle}>
+                        {getRecordTitle(record.type)}
+                      </Text>
+                      <Text style={styles.historyItemSubtitle}>
+                        {record.notes}
+                      </Text>
+                    </View>
+                    <Text style={styles.historyItemTime}>
+                      {formatDate(record.date)}
+                    </Text>
+                  </View>
+                </Swipeable>
+              ))
+            )}
+          </View>
+        </ScrollView>
+
+        <DeleteConfirmationModal />
+
+        {DEVELOPER_MODE && (
+          <View style={styles.devModeBadge}>
+            <Text style={styles.devModeBadgeText}>DEV MODE</Text>
+          </View>
+        )}
+      </View>
+    </GestureHandlerRootView>
   );
 };
 
@@ -374,7 +501,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(20),
     borderTopRightRadius: scale(20),
     paddingHorizontal: HorizontalSpacing.md,
-
     paddingBottom: VerticalSpacing.xl,
     marginTop: VerticalSpacing["2xl"],
     ...Platform.select({
@@ -450,6 +576,78 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     fontSize: moderateScale(12),
+  },
+
+  // Delete Action
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    borderRadius: scale(12),
+    marginVertical: VerticalSpacing["2xs"],
+  },
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
+
+  // Delete Modal
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: HorizontalSpacing.lg,
+  },
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
+  },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
   },
 
   // Developer Mode

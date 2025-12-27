@@ -65,7 +65,7 @@ const OnboardingScreen = ({ navigation }) => {
     // Dekoratif elemanların pozisyonları - safe area'ya göre ayarlanmış
     topFlowerTop: verticalScale(18) + insets.top,
     starLeftTop: verticalScale(620),
-    starRightTop: verticalScale(440),
+    starRightTop: verticalScale(400),
 
     // Logo boyutu - tablet için büyütme
     logoWidth: isTablet ? moderateScale(200) : moderateScale(160),
@@ -163,7 +163,7 @@ const OnboardingScreen = ({ navigation }) => {
               {/* Subtitle */}
               <Text style={styles.subtitle}>
                 {ScreenInfo.isShortScreen
-                  ? "Bebeğiniz büyürken, biz de\nsizin yol arkadaşınız olalım"
+                  ? "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"
                   : "Bebeğiniz büyürken, biz de sizin\nyol arkadaşınız olalım"}
               </Text>
             </View>

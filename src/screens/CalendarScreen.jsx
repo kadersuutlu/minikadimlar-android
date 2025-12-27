@@ -24,13 +24,7 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
 import {
@@ -192,7 +186,8 @@ const PROVIDER_THEME = {
 
 const CalendarScreen = ({ navigation }) => {
   const { width, height } = useWindowDimensions();
-  const { getEventsByDate, addReminder, addAppointment } = useAuth();
+  const { getEventsByDate, addReminder, addAppointment, updateCalendarEvent } =
+    useAuth();
   const calendarRef = useRef(null);
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -203,6 +198,7 @@ const CalendarScreen = ({ navigation }) => {
   const [showEventDetailModal, setShowEventDetailModal] = useState(false);
   const [selectedEventType, setSelectedEventType] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [editEventData, setEditEventData] = useState(null);
 
   useFocusEffect(useCallback(() => {}, []));
 
@@ -474,7 +470,22 @@ const CalendarScreen = ({ navigation }) => {
     if (!item || !item.title) return null;
     const handleItemPress = () => {
       if (item.type === "hatirlatma" || item.type === "randevu") {
-        setSelectedEvent({ ...item });
+        // Orijinal event verisini sakla (formatEventForDisplay'den önceki hali)
+        // item içinde orijinal veriler var, sadece display için title/subtitle eklenmiş
+        setSelectedEvent({
+          id: item.id,
+          type: item.type,
+          title:
+            item.type === "hatirlatma"
+              ? item.title.replace(/^Hatırlatma - /, "") || item.title
+              : item.title,
+          date: item.date,
+          time: item.time,
+          note: item.note,
+          notes: item.notes,
+          eventType: item.eventType,
+          createdAt: item.createdAt,
+        });
         setShowEventDetailModal(true);
       }
     };
@@ -494,34 +505,67 @@ const CalendarScreen = ({ navigation }) => {
   }, []);
 
   const handleAddEvent = useCallback(() => {
+    setEditEventData(null);
     setShowEventTypeModal(true);
   }, []);
+
   const handleEventTypeSelect = useCallback((type) => {
     setSelectedEventType(type);
     setShowEventTypeModal(false);
     setTimeout(() => setShowAddEventModal(true), 100);
   }, []);
+
   const handleSaveEvent = useCallback(
     async (eventData) => {
       try {
-        if (selectedEventType === "randevu") await addAppointment(eventData);
-        else if (selectedEventType === "hatirlatma")
-          await addReminder(eventData);
+        if (eventData.isEdit && eventData.id) {
+          // Edit mode - update existing event
+          const eventType =
+            selectedEventType === "randevu" ? "appointments" : "reminders";
+          await updateCalendarEvent(eventType, eventData.id, {
+            title: eventData.title,
+            note: eventData.note,
+            date: eventData.date,
+            time: eventData.time,
+          });
+        } else {
+          // Add new event
+          if (selectedEventType === "randevu") {
+            await addAppointment(eventData);
+          } else if (selectedEventType === "hatirlatma") {
+            await addReminder(eventData);
+          }
+        }
         setSelectedDate((prev) => prev);
-      } catch (error) {}
+        setEditEventData(null);
+      } catch (error) {
+        console.error("Error saving event:", error);
+      }
     },
-    [selectedEventType, addAppointment, addReminder]
+    [selectedEventType, addAppointment, addReminder, updateCalendarEvent]
   );
+
   const handleCloseAddEventModal = useCallback(() => {
     setShowAddEventModal(false);
     setSelectedEventType(null);
+    setEditEventData(null);
   }, []);
+
   const handleCloseEventDetailModal = useCallback(() => {
     setShowEventDetailModal(false);
     setSelectedEvent(null);
   }, []);
+
   const handleCloseEventTypeModal = useCallback(() => {
     setShowEventTypeModal(false);
+  }, []);
+
+  // Edit handler - EventDetailModal'dan çağrılacak
+  const handleEditEvent = useCallback((event) => {
+    setSelectedEvent(null);
+    setEditEventData(event);
+    setSelectedEventType(event.type);
+    setShowAddEventModal(true);
   }, []);
 
   // Hafta sonu günlerini kırmızı yapan theme
@@ -612,11 +656,13 @@ const CalendarScreen = ({ navigation }) => {
         onClose={handleCloseAddEventModal}
         onSave={handleSaveEvent}
         eventType={selectedEventType}
+        editData={editEventData}
       />
       <EventDetailModal
         visible={showEventDetailModal}
         onClose={handleCloseEventDetailModal}
         event={selectedEvent}
+        onEdit={handleEditEvent}
       />
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>

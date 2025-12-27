@@ -13,8 +13,11 @@ import {
   Dimensions,
   Platform,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -32,18 +35,18 @@ import ArrowLeftFill from "../../assets/icons/ArrowLeftFill.svg";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
 import BookmarksEmpty from "../../assets/icons/BookmarksEmpty.svg";
 
-// Images
-import Story1 from "../../assets/icons/ForYourBabyContentImg1.png";
-import Story2 from "../../assets/icons/ForYourBabyContentImg2.png";
-import Story3 from "../../assets/icons/ForYourBabyContentImg3.png";
-import Img1 from "../../assets/icons/ForYourContentImg1.png";
-import Img2 from "../../assets/icons/ForYourContentImg2.png";
-import Img3 from "../../assets/icons/ForYourContentImg3.png";
-import Img4 from "../../assets/icons/ForYourContentImg4.png";
-import Img5 from "../../assets/icons/ForYourContentImg5.png";
+// Images - HomeScreen'deki aynı resimler
+import Story1 from "../../assets/icons/Story1.png";
+import Story2 from "../../assets/icons/Story2.png";
+import Story3 from "../../assets/icons/Story3.png";
+import Img1 from "../../assets/icons/Img1.png";
+import Img2 from "../../assets/icons/Img2.png";
+import Img3 from "../../assets/icons/Img3.png";
+import Img4 from "../../assets/icons/Img4.png";
+import Img5 from "../../assets/icons/Img5.png";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-const IMAGE_HEIGHT = verticalScale(215);
+const IMAGE_HEIGHT = verticalScale(280);
 
 const ContentCardModal = ({
   visible,
@@ -56,12 +59,14 @@ const ContentCardModal = ({
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
-  // Image mapping
+  // Image mapping - HomeScreen ile aynı resimler
   const getImageSource = (imageName) => {
     const imageMap = {
+      // Baby stories
       Story1: Story1,
       Story2: Story2,
       Story3: Story3,
+      // Parent content
       Img1: Img1,
       Img2: Img2,
       Img3: Img3,
@@ -139,7 +144,7 @@ const ContentCardModal = ({
       <RNStatusBar
         translucent
         backgroundColor="transparent"
-        barStyle="dark-content"
+        barStyle="light-content"
       />
 
       <Animated.View
@@ -158,20 +163,16 @@ const ContentCardModal = ({
             },
           ]}
         >
-          {/* Header Image Section */}
-          <View style={styles.imageContainer}>
-            <Image
-              source={getImageSource(content.image)}
-              style={styles.headerImage}
-              resizeMode="cover"
-            />
-
+          {/* Linear Gradient Header for Status Bar */}
+          <LinearGradient
+            colors={["#FDE0FF", "#D6E4FF"]}
+            start={{ x: 0.84, y: 0 }}
+            end={{ x: 0.61, y: 1 }}
+            style={[styles.statusBarGradient, { paddingTop: insets.top }]}
+          >
             {/* Back Button */}
             <TouchableOpacity
-              style={[
-                styles.backButton,
-                { top: insets.top + verticalScale(8) },
-              ]}
+              style={styles.backButton}
               onPress={handleClose}
               activeOpacity={0.7}
             >
@@ -182,10 +183,7 @@ const ContentCardModal = ({
 
             {/* Bookmark Button */}
             <TouchableOpacity
-              style={[
-                styles.bookmarkButton,
-                { top: insets.top + verticalScale(8) },
-              ]}
+              style={styles.bookmarkButton}
               onPress={handleToggleBookmark}
               activeOpacity={0.7}
             >
@@ -197,6 +195,15 @@ const ContentCardModal = ({
                 )}
               </View>
             </TouchableOpacity>
+          </LinearGradient>
+
+          {/* Header Image Section */}
+          <View style={styles.imageContainer}>
+            <Image
+              source={getImageSource(content.image)}
+              style={styles.headerImage}
+              resizeMode="cover"
+            />
           </View>
 
           {/* Content Section */}
@@ -249,33 +256,28 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background50 || "#FAFAFA",
   },
 
-  // Image Section
-  imageContainer: {
+  // Status Bar Gradient Header
+  statusBarGradient: {
     width: "100%",
-    height: IMAGE_HEIGHT,
-    position: "relative",
-  },
-  headerImage: {
-    width: "100%",
-    height: "100%",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: verticalScale(12),
   },
 
   // Navigation Buttons
   backButton: {
-    position: "absolute",
-    left: HorizontalSpacing.md,
     zIndex: 10,
   },
   bookmarkButton: {
-    position: "absolute",
-    right: HorizontalSpacing.md,
     zIndex: 10,
   },
   iconCircle: {
     width: scale(40),
     height: scale(40),
     borderRadius: scale(20),
-    backgroundColor: "#ffff",
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000",
@@ -283,6 +285,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+
+  // Image Section
+  imageContainer: {
+    width: "100%",
+    height: IMAGE_HEIGHT,
+    backgroundColor: "#E8D5ED",
+  },
+  headerImage: {
+    width: "100%",
+    height: "100%",
   },
 
   // Content Section

@@ -12,7 +12,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 
 // Constants
@@ -44,11 +47,15 @@ import Logout from "../../assets/icons/Logout.svg";
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const handleBackPress = () => {
     navigation.goBack();
+  };
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
   };
 
   const handleLogoutPress = useCallback(() => {
@@ -75,7 +82,7 @@ const ProfileScreen = () => {
   // Navigation handlers
   const handlePersonalInfo = () => navigation.navigate("PersonalInfo");
   const handleBabies = () => navigation.navigate("Babies");
-  const handleReadingList = () => navigation.navigate("ReadingList");
+  const handleReadingList = () => navigation.navigate("ReadingListSaved");
   const handleChangePassword = () => navigation.navigate("ChangePassword");
   const handleUserAgreement = () => navigation.navigate("UserAgreement");
   const handlePrivacyPolicy = () => navigation.navigate("PrivacyPolicy");
@@ -112,11 +119,16 @@ const ProfileScreen = () => {
               <Text style={styles.title}>Profil</Text>
             </View>
             <View>
-              <Notification
-                width={32}
-                height={32}
-                style={styles.notificationIcon}
-              />
+              <TouchableOpacity
+                onPress={handleNotificationPress}
+                activeOpacity={0.7}
+              >
+                <Notification
+                  width={32}
+                  height={32}
+                  style={styles.notificationIcon}
+                />
+              </TouchableOpacity>
             </View>
           </View>
         </SafeAreaView>
@@ -193,7 +205,12 @@ const ProfileScreen = () => {
           <View
             style={[
               styles.modalContent,
-              { paddingBottom: 24 + (Platform.OS === "ios" ? 34 : 24) },
+              {
+                paddingBottom:
+                  insets.bottom > 0
+                    ? insets.bottom + VerticalSpacing.md
+                    : VerticalSpacing.xl,
+              },
             ]}
           >
             <Text style={styles.modalTitle}>Çıkış Yapmak İstediğinize</Text>

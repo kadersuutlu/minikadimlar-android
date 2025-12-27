@@ -16,7 +16,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
-import { TextStyles } from "../constants/Typography";
+import { TextStyles, FontFamily } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
@@ -26,7 +26,12 @@ import {
 } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  fontScale,
+} from "../utils/responsive";
 
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -37,9 +42,17 @@ const MyBabyFirstMomentDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const { record } = route.params;
+  const { record, babyId } = route.params;
 
   const handleBackPress = () => navigation.goBack();
+
+  const handleEditPress = () => {
+    // Navigate back to main screen with edit record
+    navigation.navigate("FirstsTracking", {
+      editRecord: record,
+      babyId: babyId,
+    });
+  };
 
   return (
     <View style={styles.container}>
@@ -77,10 +90,24 @@ const MyBabyFirstMomentDetailScreen = () => {
             )}
 
             <Text style={styles.momentTitle}>{record.title}</Text>
-            <Text style={styles.momentNotes}>{record.notes}</Text>
+            <Text style={styles.momentDate}>{record.date}</Text>
+            {record.notes ? (
+              <Text style={styles.momentNotes}>{record.notes}</Text>
+            ) : null}
 
-            <TouchableOpacity style={styles.editButton}>
-              <EditIcon width={scale(24)} height={scale(24)} />
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={handleEditPress}
+              activeOpacity={0.7}
+            >
+              {/* <LinearGradient
+                colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
+                style={styles.editButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              > */}
+              <EditIcon width={scale(48)} height={scale(24)} />
+              {/* </LinearGradient> */}
             </TouchableOpacity>
           </View>
         </View>
@@ -163,9 +190,17 @@ const styles = StyleSheet.create({
     marginBottom: VerticalSpacing.xl,
   },
   momentTitle: {
-    ...TextStyles.courgetteRegular20,
+    fontFamily: FontFamily.courgette,
+    fontSize: fontScale(20),
+    lineHeight: fontScale(20),
+    letterSpacing: -0.02 * fontScale(20),
     color: palette.gray500,
-    marginBottom: VerticalSpacing.sm,
+    marginBottom: VerticalSpacing.xs,
+  },
+  momentDate: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.md,
   },
   momentNotes: {
     ...TextStyles.bodyMediumRegular,
@@ -179,6 +214,11 @@ const styles = StyleSheet.create({
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),
+    overflow: "hidden",
+  },
+  editButtonGradient: {
+    width: "100%",
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
   },

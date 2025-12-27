@@ -25,7 +25,8 @@
         "backgroundColor": "transparent",
         "borderColor": "transparent"
       },
-      "edgeToEdgeEnabled": false
+      "edgeToEdgeEnabled": false,
+      "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
       "favicon": "./assets/favicon.png"

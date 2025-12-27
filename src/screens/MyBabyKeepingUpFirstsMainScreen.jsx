@@ -16,9 +16,14 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
 import Modal from "react-native-modal";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -48,43 +53,126 @@ import BabyFirstsIcon from "../../assets/icons/BabyFirsts.svg";
 import BabyFirstsIconEmpty from "../../assets/icons/BabyFirstsIconEmpty.svg";
 import ButtonPlus from "../../assets/icons/LargeButtonDegrade.svg";
 
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const WarningIcon = ({ size = 48 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
+    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
 // Developer Mode
-const DEVELOPER_MODE = true;
+const DEVELOPER_MODE = false;
+const ITEM_HEIGHT = verticalScale(50);
+const VISIBLE_ITEMS = 3;
 
 const MyBabyKeepingUpFirstsMainScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const { addFirstMomentRecord, firstMomentRecords, clearFirstMomentRecords } =
-    useAuth();
+  const {
+    addFirstMomentRecord,
+    getFirstMomentRecordsByBaby,
+    deleteFirstMomentRecord,
+    clearFirstMomentRecords,
+    babies,
+  } = useAuth();
+
+  // Get babyId from route params or use first baby
+  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const editRecord = route.params?.editRecord;
+
+  // Get records for current baby
+  const firstMomentRecords = getFirstMomentRecordsByBaby(babyId);
+
+  // Edit mode: populate form with record data
+  React.useEffect(() => {
+    if (editRecord) {
+      setEditingRecord(editRecord);
+      setMomentTitle(editRecord.title || "");
+      setSelectedDate(editRecord.date || "");
+      setNotes(editRecord.notes || "");
+      setSelectedPhoto(editRecord.photo || null);
+    }
+  }, [editRecord]);
 
   const [dateModalVisible, setDateModalVisible] = useState(false);
   const [photoModalVisible, setPhotoModalVisible] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [tempSelectedDate, setTempSelectedDate] = useState("");
   const [momentTitle, setMomentTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [longPressCount, setLongPressCount] = useState(0);
   const [isNotesFocused, setIsNotesFocused] = useState(false);
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const swipeableRefs = useRef({});
+
+  // Date picker temp values
+  const [tempDay, setTempDay] = useState(new Date().getDate());
+  const [tempMonth, setTempMonth] = useState(new Date().getMonth());
+  const [tempYear, setTempYear] = useState(new Date().getFullYear());
 
   const titleInputRef = useRef(null);
   const notesInputRef = useRef(null);
 
-  const handleBackPress = () => navigation.goBack();
-
-  const mockDates = [
-    { day: "22", month: "Ağustos", year: "2024" },
-    { day: "23", month: "Eylül", year: "2025" },
-    { day: "24", month: "Ekim", year: "2026" },
+  const months = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
   ];
 
-  const handleDateSelect = (dateObj) => {
-    const dateString = `${dateObj.day} ${dateObj.month} ${dateObj.year}`;
-    setTempSelectedDate(dateString);
-  };
+  const handleBackPress = () => navigation.goBack();
+
+  const formatDate = (date) =>
+    date
+      ? `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${
+          date.year
+        }`
+      : "";
 
   const handleDateModalOpen = () => {
-    setTempSelectedDate(selectedDate);
+    if (selectedDate) {
+      const parts = selectedDate.split(" ");
+      if (parts.length === 3) {
+        setTempDay(parseInt(parts[0]));
+        setTempMonth(months.indexOf(parts[1]));
+        setTempYear(parseInt(parts[2]));
+      }
+    } else {
+      setTempDay(new Date().getDate());
+      setTempMonth(new Date().getMonth());
+      setTempYear(new Date().getFullYear());
+    }
     setDateModalVisible(true);
     StatusBar.setBarStyle("light-content");
   };
@@ -95,9 +183,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleDateSave = () => {
-    if (tempSelectedDate) {
-      setSelectedDate(tempSelectedDate);
-    }
+    setSelectedDate(`${tempDay} ${months[tempMonth]} ${tempYear}`);
     handleDateModalClose();
   };
 
@@ -115,23 +201,32 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     handlePhotoModalClose();
 
     if (option === "library") {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("İzin Gerekli", "Galeriye erişim izni vermeniz gerekiyor.");
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 1,
+        quality: 0.8,
       });
-
       if (!result.canceled) {
         setSelectedPhoto(result.assets[0].uri);
       }
     } else if (option === "camera") {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("İzin Gerekli", "Kamera erişim izni vermeniz gerekiyor.");
+        return;
+      }
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 1,
+        quality: 0.8,
       });
-
       if (!result.canceled) {
         setSelectedPhoto(result.assets[0].uri);
       }
@@ -143,17 +238,26 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleSave = async () => {
-    if (!momentTitle.trim() || !selectedDate) {
+    if (!momentTitle.trim() || !selectedDate || !babyId) {
+      if (!babyId) {
+        Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
+        return;
+      }
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
       return;
     }
 
+    // If editing, delete old record first
+    if (editingRecord) {
+      await deleteFirstMomentRecord(editingRecord.id);
+    }
+
     const recordData = {
+      babyId: babyId,
       title: momentTitle.trim(),
       date: selectedDate,
       notes: notes.trim(),
       photo: selectedPhoto,
-      createdAt: new Date().toISOString(),
     };
 
     const result = await addFirstMomentRecord(recordData);
@@ -163,12 +267,34 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setSelectedDate("");
       setNotes("");
       setSelectedPhoto(null);
-      Alert.alert("Başarılı", "İlk anınız kaydedildi!");
+      setEditingRecord(null);
+      setRefreshKey((prev) => prev + 1);
     }
   };
 
   const handleRecordPress = (record) => {
-    navigation.navigate("MyBabyFirstMomentDetail", { record });
+    navigation.navigate("MyBabyFirstMomentDetail", { record, babyId });
+  };
+
+  // Delete handlers
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (recordToDelete && deleteFirstMomentRecord) {
+      await deleteFirstMomentRecord(recordToDelete.id);
+      setRefreshKey((prev) => prev + 1);
+    }
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
   };
 
   // Developer Mode
@@ -185,6 +311,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             const result = await clearFirstMomentRecords();
             if (result.success) {
               Alert.alert("Başarılı", "Tüm kayıtlar silindi");
+              setRefreshKey((prev) => prev + 1);
             }
           },
         },
@@ -202,299 +329,462 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     }
   };
 
-  const isFormValid = momentTitle.trim() !== "" && selectedDate.trim() !== "";
+  const generateArray = (start, end) =>
+    Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
+  const years = generateArray(
+    new Date().getFullYear() - 2,
+    new Date().getFullYear() + 2
+  );
 
-  return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              style={styles.backButton}
-            >
-              <ArrowLeft width={scale(24)} height={scale(24)} />
-            </TouchableOpacity>
-            <Text style={styles.title}>İlklerin Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={scale(32)} height={scale(32)} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+  const isFormValid =
+    momentTitle.trim() !== "" && selectedDate.trim() !== "" && babyId;
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
+  // Date Picker Column
+  const DatePickerColumn = ({
+    data,
+    selectedValue,
+    onValueChange,
+    format,
+    colType,
+  }) => {
+    const scrollRef = useRef(null);
+    React.useEffect(() => {
+      const idx = data.findIndex((i) => i === selectedValue);
+      if (idx !== -1 && scrollRef.current)
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({
+              y: idx * ITEM_HEIGHT,
+              animated: false,
+            }),
+          100
+        );
+    }, [data, selectedValue]);
+
+    const onScroll = (e) => {
+      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+      if (data[idx] !== undefined && data[idx] !== selectedValue)
+        onValueChange(data[idx]);
+    };
+
+    const getTextStyle = (isSelected) => {
+      if (colType === "day")
+        return isSelected
+          ? styles.dateDayTextSelected
+          : styles.dateDayTextUnselected;
+      return isSelected
+        ? styles.dateMonthYearTextSelected
+        : styles.dateMonthYearTextUnselected;
+    };
+
+    return (
+      <View
+        style={[
+          styles.pickerColumn,
+          colType === "day" && styles.dayColumn,
+          colType === "month" && styles.monthColumn,
+          colType === "year" && styles.yearColumn,
+        ]}
       >
         <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollViewContent}
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={onScroll}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
         >
-          <View style={styles.content}>
-            {/* Title Input */}
+          {data.map((item, i) => (
             <TouchableOpacity
-              style={styles.inputWrapper}
-              onPress={() => titleInputRef.current?.focus()}
-              activeOpacity={1}
+              key={i}
+              style={styles.pickerItem}
+              onPress={() => {
+                onValueChange(item);
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
+              }}
             >
-              <Text style={styles.inputLabel}>Bebeğinizin Unutulmaz Anı</Text>
-              <TextInput
-                ref={titleInputRef}
-                style={[styles.inputField, styles.inputText]}
-                value={momentTitle}
-                onChangeText={setMomentTitle}
-                placeholder="Bebeğinizin unutulmaz anına bir başlık verin"
-                placeholderTextColor={palette.gray300}
-                returnKeyType="next"
-                onSubmitEditing={() => handleDateModalOpen()}
-              />
+              <Text style={getTextStyle(item === selectedValue)}>
+                {format ? format(item) : item}
+              </Text>
             </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  };
 
-            {/* Date Input */}
-            <TouchableOpacity
-              style={styles.inputWrapper}
-              onPress={handleDateModalOpen}
+  const renderRightActions = (record) => (
+    <TouchableOpacity
+      style={styles.deleteAction}
+      onPress={() => handleDeletePress(record)}
+      activeOpacity={0.8}
+    >
+      <DeleteIcon size={scale(24)} color={palette.white} />
+      <Text style={styles.deleteActionText}>Sil</Text>
+    </TouchableOpacity>
+  );
+
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text style={styles.deleteModalTitle}>
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+        <View style={styles.deleteModalButtons}>
+          <TouchableOpacity
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
+          >
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
             >
-              <Text style={styles.inputLabel}>Tarih</Text>
-              <View style={styles.inputField}>
-                <Text
-                  style={[
-                    styles.inputText,
-                    !selectedDate && styles.placeholderText,
-                  ]}
-                >
-                  {selectedDate || "Tarih Seçin"}
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+          style={styles.gradientContainer}
+          start={{ x: 0.84, y: 0 }}
+          end={{ x: 0.61, y: 1 }}
+        >
+          <SafeAreaView edges={["top"]}>
+            <View style={styles.header}>
+              <TouchableOpacity
+                onPress={handleBackPress}
+                style={styles.backButton}
+              >
+                <ArrowLeft width={scale(24)} height={scale(24)} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleLogoPress}
+                activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
+              >
+                <Text style={styles.title}>İlklerin Takibi</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.notificationButton}>
+                <Notification width={scale(32)} height={scale(32)} />
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
+          keyboardVerticalOffset={0}
+        >
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollViewContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title Input */}
+              <TouchableOpacity
+                style={styles.inputWrapper}
+                onPress={() => titleInputRef.current?.focus()}
+                activeOpacity={1}
+              >
+                <Text style={styles.inputLabel}>Bebeğinizin Unutulmaz Anı</Text>
+                <TextInput
+                  ref={titleInputRef}
+                  style={[styles.inputField, styles.inputText]}
+                  value={momentTitle}
+                  onChangeText={setMomentTitle}
+                  placeholder="Bebeğinizin unutulmaz anına bir başlık verin"
+                  placeholderTextColor={palette.gray300}
+                  returnKeyType="next"
+                  maxLength={30}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+                <Text style={styles.titleCharCount}>
+                  {momentTitle.length}/30
                 </Text>
-              </View>
-            </TouchableOpacity>
+              </TouchableOpacity>
 
-            {/* Notes Input */}
-            <TouchableOpacity
-              style={styles.inputWrapper}
-              onPress={() => notesInputRef.current?.focus()}
-              activeOpacity={1}
-            >
-              <Text style={styles.inputLabel}>Notlarınız</Text>
-              <TextInput
-                ref={notesInputRef}
-                style={[
-                  styles.textAreaInput,
-                  styles.inputText,
-                  isNotesFocused && styles.textAreaInputFocused,
-                ]}
-                value={notes}
-                onChangeText={setNotes}
-                onFocus={() => setIsNotesFocused(true)}
-                onBlur={() => setIsNotesFocused(false)}
-                placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
-                placeholderTextColor={palette.gray300}
-                multiline
-                maxLength={200}
-                textAlignVertical="top"
-              />
-              <Text style={styles.charCount}>{notes.length}/200</Text>
-            </TouchableOpacity>
-
-            {/* Photo Section */}
-            <View style={styles.photoSection}>
-              {selectedPhoto ? (
-                <View style={styles.photoContainer}>
-                  <Image
-                    source={{ uri: selectedPhoto }}
-                    style={[styles.photoImage, { width: width - scale(32) }]}
-                  />
-                  <TouchableOpacity
-                    style={styles.removePhotoButton}
-                    onPress={handleRemovePhoto}
+              {/* Date Input */}
+              <TouchableOpacity
+                style={styles.inputWrapper}
+                onPress={handleDateModalOpen}
+              >
+                <Text style={styles.inputLabel}>Tarih</Text>
+                <View style={styles.inputField}>
+                  <Text
+                    style={[
+                      styles.inputText,
+                      !selectedDate && styles.placeholderText,
+                    ]}
                   >
-                    <Text style={styles.removePhotoText}>✕</Text>
-                  </TouchableOpacity>
+                    {selectedDate || "Tarih Seçin"}
+                  </Text>
                 </View>
-              ) : (
-                <TouchableOpacity
-                  style={styles.addPhotoButton}
-                  onPress={handlePhotoModalOpen}
-                >
-                  <View style={styles.addPhotoCircle}>
-                    <ButtonPlus width={scale(32)} height={scale(32)} />
+              </TouchableOpacity>
+
+              {/* Notes Input */}
+              <TouchableOpacity
+                style={styles.inputWrapper}
+                onPress={() => notesInputRef.current?.focus()}
+                activeOpacity={1}
+              >
+                <Text style={styles.inputLabel}>Notlarınız</Text>
+                <TextInput
+                  ref={notesInputRef}
+                  style={[
+                    styles.textAreaInput,
+                    styles.inputText,
+                    isNotesFocused && styles.textAreaInputFocused,
+                  ]}
+                  value={notes}
+                  onChangeText={setNotes}
+                  onFocus={() => setIsNotesFocused(true)}
+                  onBlur={() => setIsNotesFocused(false)}
+                  placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
+                  placeholderTextColor={palette.gray300}
+                  multiline
+                  maxLength={200}
+                  textAlignVertical="top"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+                <Text style={styles.charCount}>{notes.length}/200</Text>
+              </TouchableOpacity>
+
+              {/* Photo Section */}
+              <View style={styles.photoSection}>
+                {selectedPhoto ? (
+                  <View style={styles.photoContainer}>
+                    <Image
+                      source={{ uri: selectedPhoto }}
+                      style={[styles.photoImage, { width: width - scale(32) }]}
+                    />
+                    <TouchableOpacity
+                      style={styles.removePhotoButton}
+                      onPress={handleRemovePhoto}
+                    >
+                      <Text style={styles.removePhotoText}>✕</Text>
+                    </TouchableOpacity>
                   </View>
-                  <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
-                </TouchableOpacity>
-              )}
+                ) : (
+                  <TouchableOpacity
+                    style={styles.addPhotoButton}
+                    onPress={handlePhotoModalOpen}
+                  >
+                    <View style={styles.addPhotoCircle}>
+                      <ButtonPlus width={scale(32)} height={scale(32)} />
+                    </View>
+                    <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Save Button */}
+              <CustomButton
+                title="Kaydet"
+                onPress={handleSave}
+                variant={isFormValid ? "active" : "disabled"}
+                style={styles.saveButton}
+                textStyle={styles.saveButtonText}
+              />
             </View>
 
-            {/* Save Button */}
+            {/* History Section */}
+            <View style={styles.historySection}>
+              <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
+              {firstMomentRecords.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <BabyFirstsIconEmpty
+                    width={ComponentSpacing.emptyState.iconSize}
+                    height={ComponentSpacing.emptyState.iconSize}
+                  />
+                  <Text style={styles.emptyStateText} numberOfLines={2}>
+                    {"Henüz bebeğinizin bir ilkini\nkaydetmediniz"}
+                  </Text>
+                </View>
+              ) : (
+                firstMomentRecords.map((record, index) => (
+                  <Swipeable
+                    key={record.id}
+                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                    renderRightActions={() => renderRightActions(record)}
+                    rightThreshold={40}
+                    overshootRight={false}
+                  >
+                    <View>
+                      <TouchableOpacity
+                        style={styles.historyItem}
+                        onPress={() => handleRecordPress(record)}
+                        activeOpacity={0.7}
+                      >
+                        <View style={styles.historyIconContainer}>
+                          {record.photo ? (
+                            <Image
+                              source={{ uri: record.photo }}
+                              style={styles.historyItemImage}
+                            />
+                          ) : (
+                            <BabyFirstsIcon
+                              width={scale(44)}
+                              height={scale(44)}
+                            />
+                          )}
+                        </View>
+                        <View style={styles.historyItemContent}>
+                          <Text style={styles.historyItemTitle}>
+                            {record.title}
+                          </Text>
+                          <Text style={styles.historyItemDate}>
+                            {record.date}
+                          </Text>
+                        </View>
+                        <ArrowRight width={scale(24)} height={scale(24)} />
+                      </TouchableOpacity>
+                      {index < firstMomentRecords.length - 1 && (
+                        <View style={styles.historyDivider} />
+                      )}
+                    </View>
+                  </Swipeable>
+                ))
+              )}
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Date Modal */}
+        <Modal
+          isVisible={dateModalVisible}
+          onBackdropPress={handleDateModalClose}
+          style={styles.modalOverlay}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          statusBarTranslucent
+        >
+          <View style={styles.dateModalWrapper}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.datePickerTitle}>Tarih Seç</Text>
+
+            <View style={styles.pickerContainer}>
+              <View style={styles.pickerSelector} />
+              <View style={styles.pickersRow}>
+                <DatePickerColumn
+                  data={days}
+                  selectedValue={tempDay}
+                  onValueChange={setTempDay}
+                  format={(v) => v.toString().padStart(2, "0")}
+                  colType="day"
+                />
+                <DatePickerColumn
+                  data={generateArray(0, 11)}
+                  selectedValue={tempMonth}
+                  onValueChange={setTempMonth}
+                  format={(v) => months[v]}
+                  colType="month"
+                />
+                <DatePickerColumn
+                  data={years}
+                  selectedValue={tempYear}
+                  onValueChange={setTempYear}
+                  format={(v) => v.toString()}
+                  colType="year"
+                />
+              </View>
+            </View>
+
             <CustomButton
               title="Kaydet"
-              onPress={handleSave}
-              variant={isFormValid ? "active" : "disabled"}
-              style={styles.saveButton}
+              onPress={handleDateSave}
+              variant="active"
+              style={styles.modalSaveButton}
               textStyle={styles.saveButtonText}
             />
           </View>
+        </Modal>
 
-          {/* History Section - Full width like Beslenme */}
-          <View style={styles.historySection}>
-            <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
-            {firstMomentRecords.length === 0 ? (
-              <View style={styles.emptyState}>
-                <BabyFirstsIconEmpty
-                  width={ComponentSpacing.emptyState.iconSize}
-                  height={ComponentSpacing.emptyState.iconSize}
-                />
-                <Text style={styles.emptyStateText} numberOfLines={2}>
-                  {"Henüz bebeğinizin bir ilkini\nkaydetmediniz"}
-                </Text>
-              </View>
-            ) : (
-              firstMomentRecords.map((record, index) => (
-                <View key={record.id}>
-                  <TouchableOpacity
-                    style={styles.historyItem}
-                    onPress={() => handleRecordPress(record)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.historyIconContainer}>
-                      {record.photo ? (
-                        <Image
-                          source={{ uri: record.photo }}
-                          style={styles.historyItemImage}
-                        />
-                      ) : (
-                        <BabyFirstsIcon width={scale(44)} height={scale(44)} />
-                      )}
-                    </View>
-                    <View style={styles.historyItemContent}>
-                      <Text style={styles.historyItemTitle}>
-                        {record.title}
-                      </Text>
-                      <Text style={styles.historyItemDate}>{record.date}</Text>
-                    </View>
-                    <ArrowRight width={scale(24)} height={scale(24)} />
-                  </TouchableOpacity>
-                  {index < firstMomentRecords.length - 1 && (
-                    <View style={styles.historyDivider} />
-                  )}
-                </View>
-              ))
-            )}
+        {/* Photo Options Modal */}
+        <Modal
+          isVisible={photoModalVisible}
+          onBackdropPress={handlePhotoModalClose}
+          style={styles.modalOverlay}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          statusBarTranslucent
+        >
+          <View style={styles.photoModalWrapper}>
+            <View style={styles.modalHandle} />
+            <TouchableOpacity
+              style={styles.photoModalButton}
+              onPress={() => handlePhotoOption("camera")}
+            >
+              <Text style={styles.photoModalButtonText}>Fotoğraf Çek</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.photoModalButton}
+              onPress={() => handlePhotoOption("library")}
+            >
+              <Text style={styles.photoModalButtonText}>Kütüphaneden Seç</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.photoModalButton, styles.photoModalButtonLast]}
+              onPress={handlePhotoModalClose}
+            >
+              <Text style={styles.photoModalButtonText}>Vazgeç</Text>
+            </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </Modal>
 
-      {/* Date Modal */}
-      <Modal
-        isVisible={dateModalVisible}
-        onBackdropPress={handleDateModalClose}
-        style={styles.modalOverlay}
-        backdropOpacity={0.56}
-        animationIn="slideInUp"
-        animationOut="slideOutDown"
-        useNativeDriver
-        statusBarTranslucent
-      >
-        <View style={styles.dateModalWrapper}>
-          <View style={styles.modalHandle} />
-          <Text style={styles.datePickerTitle}>Tarih Seç</Text>
+        {/* Delete Confirmation Modal */}
+        <DeleteConfirmationModal />
 
-          <View style={styles.pickerContainer}>
-            {mockDates.map((dateObj, index) => {
-              const dateString = `${dateObj.day} ${dateObj.month} ${dateObj.year}`;
-              const isSelected = tempSelectedDate === dateString;
-
-              return (
-                <TouchableOpacity
-                  key={index}
-                  style={[
-                    styles.pickerRow,
-                    isSelected && styles.pickerRowSelected,
-                  ]}
-                  onPress={() => handleDateSelect(dateObj)}
-                >
-                  <Text
-                    style={[
-                      styles.pickerDay,
-                      isSelected && styles.pickerTextSelected,
-                    ]}
-                  >
-                    {dateObj.day}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.pickerMonth,
-                      isSelected && styles.pickerTextSelected,
-                    ]}
-                  >
-                    {dateObj.month}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.pickerYear,
-                      isSelected && styles.pickerTextSelected,
-                    ]}
-                  >
-                    {dateObj.year}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        {/* Developer Mode Badge */}
+        {DEVELOPER_MODE && (
+          <View style={styles.devModeBadge}>
+            <Text style={styles.devModeBadgeText}>DEV MODE</Text>
           </View>
-
-          <CustomButton
-            title="Kaydet"
-            onPress={handleDateSave}
-            variant="active"
-            style={styles.modalSaveButton}
-            textStyle={styles.saveButtonText}
-          />
-        </View>
-      </Modal>
-
-      {/* Photo Options Modal */}
-      <Modal
-        isVisible={photoModalVisible}
-        onBackdropPress={handlePhotoModalClose}
-        style={styles.modalOverlay}
-        backdropOpacity={0.56}
-        animationIn="slideInUp"
-        animationOut="slideOutDown"
-        useNativeDriver
-        statusBarTranslucent
-      >
-        <View style={styles.photoModalWrapper}>
-          <View style={styles.modalHandle} />
-          <Text style={styles.photoModalTitle}>Fotoğraf Çek</Text>
-
-          <TouchableOpacity
-            style={styles.photoModalButton}
-            onPress={() => handlePhotoOption("library")}
-          >
-            <Text style={styles.photoModalButtonText}>Kütüphaneden Seç</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.photoModalButton, styles.photoModalButtonLast]}
-            onPress={() => handlePhotoOption("cancel")}
-          >
-            <Text style={styles.photoModalButtonText}>Vazgeç</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
-
-      {/* Developer Mode Badge */}
-      {DEVELOPER_MODE && (
-        <View style={styles.devModeBadge}>
-          <Text style={styles.devModeBadgeText}>DEV MODE</Text>
-        </View>
-      )}
-    </View>
+        )}
+      </View>
+    </GestureHandlerRootView>
   );
 };
 
@@ -580,10 +870,16 @@ const styles = StyleSheet.create({
   },
   inputText: {
     ...TextStyles.bodyMediumRegular,
-    color: palette.gray300,
+    color: palette.gray500,
   },
   placeholderText: {
     color: palette.gray300,
+  },
+  titleCharCount: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
+    textAlign: "right",
+    marginTop: VerticalSpacing["2xs"],
   },
   charCount: {
     ...TextStyles.bodySmallRegular,
@@ -620,6 +916,7 @@ const styles = StyleSheet.create({
   },
   photoContainer: {
     position: "relative",
+    width: "100%",
   },
   photoImage: {
     height: verticalScale(200),
@@ -650,7 +947,7 @@ const styles = StyleSheet.create({
     color: palette.white,
   },
 
-  // History Section - Full width like Beslenme
+  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
@@ -733,10 +1030,30 @@ const styles = StyleSheet.create({
     color: palette.gray400,
   },
 
+  // Delete Action
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    borderRadius: scale(12),
+    marginVertical: VerticalSpacing["2xs"],
+  },
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
+
   // Modal
   modalOverlay: {
     justifyContent: "flex-end",
     margin: 0,
+  },
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: HorizontalSpacing.lg,
   },
   dateModalWrapper: {
     backgroundColor: palette.white,
@@ -763,44 +1080,70 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray50 || "#F0F0F0",
     paddingBottom: VerticalSpacing.sm,
   },
+
+  // Picker Container
   pickerContainer: {
+    position: "relative",
+    height: ITEM_HEIGHT * VISIBLE_ITEMS,
     marginBottom: VerticalSpacing.xl,
   },
-  pickerRow: {
+  pickerSelector: {
+    position: "absolute",
+    top: ITEM_HEIGHT,
+    left: 0,
+    right: 0,
+    height: ITEM_HEIGHT,
+    backgroundColor: palette.gray50 || "#F3F4F6",
+    borderRadius: scale(12),
+    zIndex: 0,
+  },
+  pickersRow: {
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+  },
+
+  // Picker Columns
+  pickerColumn: {
+    flex: 1,
+    height: "100%",
+  },
+  dayColumn: {
+    flex: 0.8,
+  },
+  monthColumn: {
+    flex: 1.2,
+  },
+  yearColumn: {
+    flex: 1,
+  },
+
+  // Picker Item
+  pickerItem: {
+    height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.lg,
-    gap: Gap["3xl"],
   },
-  pickerRowSelected: {
-    backgroundColor: palette.gray50 || "#F0F0F0",
-    borderRadius: scale(12),
-    marginHorizontal: 0,
+
+  // Date Picker Text Styles
+  dateDayTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
   },
-  pickerDay: {
+  dateDayTextSelected: {
     ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(30),
+    color: palette.gray500,
   },
-  pickerMonth: {
+  dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(80),
+    color: palette.gray200,
   },
-  pickerYear: {
-    ...TextStyles.h6Medium,
-    color: palette.gray300,
-    textAlign: "center",
-    minWidth: scale(50),
-  },
-  pickerTextSelected: {
+  dateMonthYearTextSelected: {
     ...TextStyles.h5Medium,
     color: palette.gray500,
   },
+
   modalSaveButton: {
     marginTop: VerticalSpacing.xs,
   },
@@ -814,15 +1157,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
-  photoModalTitle: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-    textAlign: "center",
-    marginBottom: VerticalSpacing.md,
-    paddingBottom: VerticalSpacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.gray50 || "#F0F0F0",
-  },
   photoModalButton: {
     paddingVertical: VerticalSpacing.md,
     alignItems: "center",
@@ -835,6 +1169,58 @@ const styles = StyleSheet.create({
   photoModalButtonText: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
+  },
+
+  // Delete Modal
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
+  },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
   },
 
   // Developer Mode

@@ -4,25 +4,18 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  Platform,
   TouchableOpacity,
   useWindowDimensions,
+  StatusBar,
+  Platform,
 } from "react-native";
 import Modal from "react-native-modal";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
 import {
@@ -32,7 +25,7 @@ import {
   isSmallDevice,
 } from "../utils/responsive";
 
-const EventDetailModal = ({ visible, onClose, event }) => {
+const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   const { width, height } = useWindowDimensions();
 
   if (!event) return null;
@@ -77,7 +70,86 @@ const EventDetailModal = ({ visible, onClose, event }) => {
     return colors[event.type] || "#DFE9FF";
   };
 
+  // Event title'ı al - formatEventForDisplay'den gelen title kullanılmasın, orijinal title kullanılsın
+  const getEventTitle = () => {
+    // Orijinal title'ı kullan
+    const originalTitle = event.title || "";
+
+    // Hatırlatma için prefix ekle (eğer yoksa)
+    if (event.type === "hatirlatma") {
+      // Eğer zaten "Hatırlatma -" ile başlıyorsa tekrar ekleme
+      if (
+        originalTitle.startsWith("Hatırlatma -") ||
+        originalTitle.startsWith("Hatırlatma - ")
+      ) {
+        return originalTitle;
+      }
+      return `Hatırlatma - ${originalTitle}`;
+    }
+
+    return originalTitle;
+  };
+
+  // Event notunu al - note veya notes olabilir
+  const getEventNote = () => {
+    if (
+      event.note &&
+      typeof event.note === "string" &&
+      event.note.trim().length > 0
+    ) {
+      return event.note.trim();
+    }
+    if (
+      event.notes &&
+      typeof event.notes === "string" &&
+      event.notes.trim().length > 0
+    ) {
+      return event.notes.trim();
+    }
+    return null;
+  };
+
+  // Event saatini al
+  const getEventTime = () => {
+    if (event.time && typeof event.time === "string") {
+      return event.time;
+    }
+    return null;
+  };
+
+  const handleEdit = () => {
+    onClose();
+    if (onEdit) {
+      // Küçük bir gecikme ile edit modalını aç
+      setTimeout(() => {
+        // Orijinal event verisini gönder (formatEventForDisplay'den değil)
+        onEdit({
+          ...event,
+          // formatEventForDisplay tarafından eklenen alanları temizle
+          title: event.title?.replace(/^Hatırlatma - /, "") || event.title,
+        });
+      }, 300);
+    }
+  };
+
+  const handleModalShow = () => {
+    StatusBar.setBarStyle("light-content");
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
+    }
+  };
+
+  const handleModalHide = () => {
+    StatusBar.setBarStyle("dark-content");
+    if (Platform.OS === "android") {
+      StatusBar.setBackgroundColor("transparent", true);
+    }
+  };
+
   const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
+  const eventNote = getEventNote();
+  const eventTime = getEventTime();
+  const eventTitle = getEventTitle();
 
   return (
     <Modal
@@ -92,6 +164,8 @@ const EventDetailModal = ({ visible, onClose, event }) => {
       hideModalContentWhileAnimating={true}
       style={styles.modal}
       statusBarTranslucent
+      onModalShow={handleModalShow}
+      onModalHide={handleModalHide}
     >
       <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
         <View style={styles.contentWrapper}>
@@ -104,11 +178,14 @@ const EventDetailModal = ({ visible, onClose, event }) => {
                 style={[styles.colorBar, { backgroundColor: getEventColor() }]}
               />
               <View style={styles.eventContent}>
-                <Text style={styles.titleText}>{event.title}</Text>
-                <Text style={styles.timeText}>{event.time}</Text>
-                {event.note && event.note.trim().length > 0 && (
-                  <Text style={styles.noteText}>{event.note}</Text>
-                )}
+                {/* Title */}
+                <Text style={styles.titleText}>{eventTitle}</Text>
+
+                {/* Time */}
+                {eventTime && <Text style={styles.timeText}>{eventTime}</Text>}
+
+                {/* Note */}
+                {eventNote && <Text style={styles.noteText}>{eventNote}</Text>}
               </View>
             </View>
           )}
@@ -116,7 +193,7 @@ const EventDetailModal = ({ visible, onClose, event }) => {
           {/* Edit Button */}
           <TouchableOpacity
             style={styles.editButton}
-            onPress={onClose}
+            onPress={handleEdit}
             activeOpacity={0.8}
           >
             <LinearGradient

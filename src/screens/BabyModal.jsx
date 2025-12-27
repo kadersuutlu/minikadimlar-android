@@ -10,6 +10,7 @@ import {
   Platform,
   ActionSheetIOS,
   useWindowDimensions,
+  Keyboard,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -21,6 +22,13 @@ import {
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -29,6 +37,7 @@ import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import CustomRadioButton from "../components/CustomRadioButton";
+import CustomDropdown from "../components/CustomDropdown";
 import SuccessNotification from "../components/SuccessNotification";
 
 // Icons
@@ -37,7 +46,6 @@ import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
-import ArrowDown from "../../assets/icons/ArrowDown.svg";
 
 const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   const { width, height } = useWindowDimensions();
@@ -52,19 +60,50 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
-  const [showRelationshipOptions, setShowRelationshipOptions] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Keyboard state
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   // Notification states
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
 
+  // Bottom padding
+  const bottomPadding =
+    Platform.OS === "android" ? VerticalSpacing.xl : VerticalSpacing.lg;
+
+  // Keyboard listeners
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      () => setIsKeyboardVisible(true)
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => setIsKeyboardVisible(false)
+    );
+
+    return () => {
+      keyboardDidShowListener.remove();
+      keyboardDidHideListener.remove();
+    };
+  }, []);
+
   // Reset form when modal opens
   useEffect(() => {
     if (visible) {
-      resetForm();
+      if (initialData) {
+        setName(initialData.name || "");
+        setBirthDate(formatDateForDisplay(initialData.birthDate) || "");
+        setGender(initialData.gender || null);
+        setRelationship(initialData.relationship || "");
+        setPhoto(initialData.photo || null);
+      } else {
+        resetForm();
+      }
     }
-  }, [visible]);
+  }, [visible, initialData]);
 
   // Format date for display
   const formatDateForDisplay = (dateString) => {
@@ -159,6 +198,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     relationship !== "";
 
   const handleSave = async () => {
+    Keyboard.dismiss();
+
     if (!isFormValid()) {
       const newErrors = {};
       const newTouched = {};
@@ -214,37 +255,14 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   };
 
   const handleCancel = () => {
+    Keyboard.dismiss();
     resetForm();
     onClose();
-  };
-
-  const handleRelationshipSelect = (option) => {
-    setRelationship(option.value);
-    setShowRelationshipOptions(false);
-  };
-
-  const getRelationshipLabel = () => {
-    const selected = relationshipOptions.find(
-      (opt) => opt.value === relationship
-    );
-    return selected ? selected.label : "";
   };
 
   const hideNotification = () => {
     setShowNotification(false);
     setNotificationMessage("");
-  };
-
-  // Variant belirleme
-  const getNameVariant = () => {
-    if (name.length > 0) return "filled";
-    return "empty";
-  };
-
-  const getBirthDateVariant = () => {
-    if (touched.birthDate && errors.birthDate) return "error";
-    if (birthDate.length > 0) return "filled";
-    return "empty";
   };
 
   return (
@@ -257,7 +275,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
       presentationStyle="overFullScreen"
     >
       <View style={styles.overlay} pointerEvents="box-none">
-        <View style={[styles.container, { height: height * 0.9 }]}>
+        <View style={[styles.container, { height: height * 0.93 }]}>
           <LinearGradient
             colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
             locations={[0.38, 0.89]}
@@ -265,21 +283,32 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
             end={{ x: 0.5, y: 1 }}
             style={styles.gradientContainer}
           >
-            <SafeAreaView style={styles.safeArea} edges={["top"]}>
-              {/* Header */}
-              <View style={styles.header}>
-                <Text style={styles.title}>Bebek Bilgileri</Text>
-              </View>
-            </SafeAreaView>
+            {/* Handle Bar */}
+            <View style={styles.handleBarContainer}>
+              <View style={styles.handleBar} />
+            </View>
 
+            {/* Header */}
+            <View style={styles.header}>
+              <Text style={styles.title}>Bebek Bilgileri</Text>
+            </View>
+
+            {/* ScrollView - Form içeriği */}
             <ScrollView
               style={styles.scrollView}
-              contentContainerStyle={styles.scrollContent}
+              contentContainerStyle={[
+                styles.scrollContent,
+                {
+                  paddingBottom: isKeyboardVisible
+                    ? VerticalSpacing.md
+                    : bottomPadding,
+                },
+              ]}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               nestedScrollEnabled={true}
               bounces={false}
-              scrollEnabled={true}
             >
               {/* Avatar */}
               <View style={styles.avatarContainer}>
@@ -297,8 +326,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
               <View style={styles.form}>
                 {/* Baby Name */}
                 <CustomInput
-                  variant={getNameVariant()}
-                  label="Bebeğinizin Adı"
+                  variant="filled"
+                  label="Bebeğinizin Adı*"
                   placeholder="Bebeğinizin İsmini Yazın"
                   value={name}
                   onChangeText={(text) => handleChange("name", text)}
@@ -306,11 +335,12 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
 
                 {/* Birth Date */}
                 <CustomInput
-                  variant={getBirthDateVariant()}
-                  label="Bebeğinizin Doğum Tarihi"
+                  variant="filled"
+                  label="Bebeğinizin Doğum Tarihi*"
                   placeholder="GG/AA/YYYY"
                   value={birthDate}
                   onChangeText={(text) => handleChange("birthDate", text)}
+                  onBlur={() => handleBlur("birthDate")}
                   keyboardType="numeric"
                   maxLength={10}
                   helperText={
@@ -322,11 +352,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
 
                 {/* Gender Radio Buttons */}
                 <View style={styles.genderContainer}>
-                  <Text style={styles.labelStyle}>
-                    Bebeğinizin Cinsiyeti
-                    <Text style={styles.requiredStar}> *</Text>
-                  </Text>
-
+                  <Text style={styles.labelStyle}>Bebeğinizin Cinsiyeti*</Text>
                   <View style={styles.genderButtonsRow}>
                     <CustomRadioButton
                       label="Kız"
@@ -334,17 +360,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                       isSelected={gender === "female"}
                       onPress={() => setGender("female")}
                       variant="female"
-                      icon={
-                        <Women
-                          width={scale(24)}
-                          height={scale(24)}
-                          color={
-                            gender === "female"
-                              ? palette.white
-                              : palette.gray500
-                          }
-                        />
-                      }
+                      icon={<Women width={scale(20)} height={scale(20)} />}
                     />
 
                     <CustomRadioButton
@@ -353,96 +369,113 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                       isSelected={gender === "male"}
                       onPress={() => setGender("male")}
                       variant="male"
-                      icon={
-                        <Man
-                          width={scale(24)}
-                          height={scale(24)}
-                          color={
-                            gender === "male" ? palette.white : palette.gray500
-                          }
-                        />
-                      }
+                      icon={<Man width={scale(20)} height={scale(20)} />}
                     />
                   </View>
                 </View>
 
-                {/* Custom Relationship Dropdown */}
-                <View style={styles.customDropdownContainer}>
-                  <Text style={styles.dropdownLabel}>
-                    Bebekle İlişki Durumunuz
-                    <Text style={styles.requiredStar}> *</Text>
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.customDropdownButton}
-                    onPress={() => setShowRelationshipOptions(true)}
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownButtonText,
-                        !relationship && styles.placeholderText,
-                      ]}
-                    >
-                      {relationship ? getRelationshipLabel() : "Seçiniz"}
-                    </Text>
-                    <ArrowDown
-                      width={20}
-                      height={20}
-                      stroke={palette.gray500}
-                    />
-                  </TouchableOpacity>
-                </View>
+                {/* Relationship Dropdown */}
+                <CustomDropdown
+                  label="Bebekle İlişki Durumunuz*"
+                  required={false}
+                  placeholder="Seçiniz"
+                  value={relationship}
+                  onValueChange={(value) => handleChange("relationship", value)}
+                  options={relationshipOptions}
+                />
               </View>
 
-              {/* Extra spacing */}
-              <View style={styles.extraSpacing} />
+              {/* Buttons - Klavye kapalıyken ScrollView içinde göster */}
+              {!isKeyboardVisible && (
+                <View style={styles.buttonContainerInScroll}>
+                  <CustomButton
+                    title="Değişiklikleri Kaydet"
+                    variant={isFormValid() && !loading ? "active" : "disabled"}
+                    onPress={handleSave}
+                    disabled={!isFormValid() || loading}
+                    fullWidth
+                  />
+
+                  {/* Gradient Border Button - Vazgeç */}
+                  <View style={styles.gradientBorderContainer}>
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.gradientBorder}
+                    >
+                      <TouchableOpacity
+                        style={styles.innerButton}
+                        activeOpacity={0.8}
+                        onPress={handleCancel}
+                      >
+                        <MaskedView
+                          style={styles.maskedViewButton}
+                          maskElement={
+                            <Text style={styles.maskedText}>Vazgeç</Text>
+                          }
+                        >
+                          <LinearGradient
+                            colors={palette.gradients.gradient1}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={styles.maskedGradient}
+                          />
+                        </MaskedView>
+                      </TouchableOpacity>
+                    </LinearGradient>
+                  </View>
+                </View>
+              )}
             </ScrollView>
 
-            {/* Bottom Buttons */}
-            <View
-              style={[
-                styles.buttonContainer,
-                { paddingBottom: insets.bottom + moderateScale(20) },
-              ]}
-            >
-              <CustomButton
-                title="Değişiklikleri Kaydet"
-                variant={isFormValid() && !loading ? "active" : "disabled"}
-                onPress={handleSave}
-                disabled={!isFormValid() || loading}
-                style={styles.button}
-                textStyle={styles.saveButtonText}
-              />
+            {/* Buttons - Klavye açıkken sabit göster */}
+            {isKeyboardVisible && (
+              <View
+                style={[
+                  styles.buttonContainerFixed,
+                  { paddingBottom: VerticalSpacing.sm },
+                ]}
+              >
+                <CustomButton
+                  title="Değişiklikleri Kaydet"
+                  variant={isFormValid() && !loading ? "active" : "disabled"}
+                  onPress={handleSave}
+                  disabled={!isFormValid() || loading}
+                  fullWidth
+                />
 
-              {/* Gradient Border Button */}
-              <View style={styles.gradientBorderContainer}>
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.gradientBorder}
-                >
-                  <TouchableOpacity
-                    style={styles.innerButton}
-                    activeOpacity={0.8}
-                    onPress={handleCancel}
+                {/* Gradient Border Button - Vazgeç */}
+                <View style={styles.gradientBorderContainer}>
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.gradientBorder}
                   >
-                    <MaskedView
-                      style={styles.maskedViewButton}
-                      maskElement={
-                        <Text style={styles.maskedText}>Vazgeç</Text>
-                      }
+                    <TouchableOpacity
+                      style={styles.innerButton}
+                      activeOpacity={0.8}
+                      onPress={handleCancel}
                     >
-                      <LinearGradient
-                        colors={palette.gradients.gradient1}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={styles.maskedGradient}
-                      />
-                    </MaskedView>
-                  </TouchableOpacity>
-                </LinearGradient>
+                      <MaskedView
+                        style={styles.maskedViewButton}
+                        maskElement={
+                          <Text style={styles.maskedText}>Vazgeç</Text>
+                        }
+                      >
+                        <LinearGradient
+                          colors={palette.gradients.gradient1}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 0 }}
+                          style={styles.maskedGradient}
+                        />
+                      </MaskedView>
+                    </TouchableOpacity>
+                  </LinearGradient>
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Success Notification */}
             <SuccessNotification
@@ -491,46 +524,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
             </View>
           </View>
         )}
-
-        {/* Relationship Selection Dropdown */}
-        {showRelationshipOptions && (
-          <View style={styles.relationshipDropdownOverlay}>
-            <TouchableOpacity
-              style={styles.relationshipDropdownBackground}
-              activeOpacity={1}
-              onPress={() => setShowRelationshipOptions(false)}
-            />
-            <View
-              style={[
-                styles.relationshipDropdownContainer,
-                { top: height * 0.76 },
-              ]}
-            >
-              {relationshipOptions.map((option, index) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.relationshipDropdownOption,
-                    index === relationshipOptions.length - 1 &&
-                      styles.lastRelationshipDropdownOption,
-                  ]}
-                  onPress={() => handleRelationshipSelect(option)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.relationshipDropdownOptionText,
-                      relationship === option.value &&
-                        styles.selectedRelationshipDropdownText,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
       </View>
     </Modal>
   );
@@ -546,154 +539,122 @@ const styles = StyleSheet.create({
     zIndex: 8000,
   },
   container: {
-    borderTopLeftRadius: moderateScale(32),
-    borderTopRightRadius: moderateScale(32),
+    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
+    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
+    overflow: "hidden",
   },
   gradientContainer: {
     flex: 1,
-    borderTopLeftRadius: moderateScale(32),
-    borderTopRightRadius: moderateScale(32),
-    position: "relative",
+    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
+    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
   },
-  safeArea: {
-    flex: 0,
-  },
-  header: {
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(16),
+
+  // Handle Bar
+  handleBarContainer: {
     alignItems: "center",
-    marginTop: verticalScale(-32),
+    paddingTop: VerticalSpacing.sm,
+  },
+  handleBar: {
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray300,
+    borderRadius: scale(2),
+  },
+
+  // Header
+  header: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.md,
+    alignItems: "center",
   },
   title: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginTop: verticalScale(44),
   },
+
+  // ScrollView
   scrollView: {
     flex: 1,
-    zIndex: 1,
   },
   scrollContent: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(20),
+    paddingHorizontal: HorizontalSpacing.md,
+    flexGrow: 1,
   },
+
+  // Avatar
   avatarContainer: {
     alignItems: "center",
-    marginBottom: verticalScale(24),
+    marginBottom: VerticalSpacing.lg,
   },
   avatarCircle: {
-    width: moderateScale(120),
-    height: moderateScale(120),
-    borderRadius: moderateScale(60),
+    width: moderateScale(110),
+    height: moderateScale(110),
+    borderRadius: moderateScale(55),
     justifyContent: "center",
     alignItems: "center",
   },
   babyIcon: {
-    width: moderateScale(80),
-    height: moderateScale(80),
-  },
-  form: {
-    gap: verticalScale(12),
+    width: moderateScale(70),
+    height: moderateScale(70),
   },
 
-  // Gender
+  // Form
+  form: {
+    gap: VerticalGap["2xs"],
+  },
   genderContainer: {
-    backgroundColor: "transparent",
-    marginVertical: verticalScale(0),
+    marginBottom: VerticalSpacing.xs,
   },
   labelStyle: {
     ...TextStyles.labelMedium,
     color: palette.gray400,
-    marginBottom: verticalScale(4),
-  },
-  requiredStar: {
-    color: palette.gray400,
+    marginBottom: VerticalSpacing["2xs"],
   },
   genderButtonsRow: {
     flexDirection: "row",
-    gap: scale(15),
-    marginTop: verticalScale(8),
+    gap: Gap.md,
+    marginTop: VerticalSpacing["2xs"],
   },
 
-  // Custom Dropdown
-  customDropdownContainer: {
-    marginVertical: verticalScale(0),
-  },
-  dropdownLabel: {
-    ...TextStyles.labelMedium,
-    color: palette.gray400,
-    marginBottom: verticalScale(4),
-  },
-  customDropdownButton: {
-    borderWidth: 1,
-    borderColor: palette.gray200,
-    borderRadius: scale(8),
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(16),
-    backgroundColor: palette.white,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    height: verticalScale(44),
-  },
-  dropdownButtonText: {
-    ...TextStyles.bodyLargeRegular,
-    textAlign: "left",
-    flex: 1,
-    color: palette.gray400,
-  },
-  placeholderText: {
-    color: palette.gray300,
-  },
-  extraSpacing: {
-    height: verticalScale(40),
+  // Buttons - ScrollView içinde (klavye kapalı)
+  buttonContainerInScroll: {
+    marginTop: "auto",
+    paddingTop: VerticalSpacing.xl,
+    gap: VerticalGap.sm,
   },
 
-  // Buttons
-  buttonContainer: {
+  // Buttons - Sabit (klavye açık)
+  buttonContainerFixed: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.sm,
+    gap: VerticalGap.sm,
     backgroundColor: "transparent",
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(16),
-    gap: moderateScale(12),
-    zIndex: 0,
   },
-  button: {
-    width: "100%",
-  },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+
   gradientBorderContainer: {
     width: "100%",
   },
   gradientBorder: {
-    borderRadius: moderateScale(24),
-    padding: 1,
+    borderRadius: ComponentSpacing.button.borderRadius,
+    padding: 1.5,
   },
   innerButton: {
     backgroundColor: palette.white,
-    borderRadius: moderateScale(22),
-    paddingVertical: 0,
-    justifyContent: "center",
+    borderRadius: ComponentSpacing.button.borderRadius - 1.5,
     height: moderateScale(48),
+    justifyContent: "center",
   },
   maskedViewButton: {
     flex: 1,
-    height: "100%",
     justifyContent: "center",
   },
   maskedText: {
     ...TextStyles.h6Medium,
-    color: palette.black,
     textAlign: "center",
     backgroundColor: "transparent",
-    lineHeight: moderateScale(40),
   },
   maskedGradient: {
     flex: 1,
-    height: "100%",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -702,18 +663,18 @@ const styles = StyleSheet.create({
   photoPopupOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 1000,
-    backgroundColor: "rgba(252, 237, 240, 0.01)",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
   },
   photoOverlayBackground: {
     flex: 1,
   },
   photoOptionsContainer: {
     position: "absolute",
-    right: scale(30),
+    right: HorizontalSpacing["2xl"],
     backgroundColor: palette.white,
-    borderWidth: 1,
+    borderWidth: 0.5,
     borderColor: palette.gray100,
-    borderRadius: scale(12),
+    borderRadius: ComponentSpacing.card.borderRadius,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -726,8 +687,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: moderateScale(12),
-    paddingHorizontal: moderateScale(18),
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.lg,
     borderBottomWidth: 0.5,
     borderBottomColor: palette.gray100,
   },
@@ -737,53 +698,8 @@ const styles = StyleSheet.create({
   photoOptionText: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray400,
-    textDecorationLine: "none",
   },
   photoOptionIcon: {
     tintColor: palette.gray400,
-  },
-
-  // Relationship Dropdown
-  relationshipDropdownOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 2000,
-    backgroundColor: "rgba(252, 237, 240, 0.1)",
-  },
-  relationshipDropdownBackground: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  relationshipDropdownContainer: {
-    position: "absolute",
-    left: scale(16),
-    right: scale(16),
-    backgroundColor: palette.white,
-    borderRadius: scale(8),
-    borderWidth: 1,
-    borderColor: palette.gray200,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 15,
-    overflow: "hidden",
-    maxHeight: verticalScale(200),
-  },
-  relationshipDropdownOption: {
-    paddingVertical: moderateScale(12),
-    paddingHorizontal: moderateScale(20),
-    borderBottomWidth: 1,
-    borderBottomColor: palette.gray100,
-  },
-  lastRelationshipDropdownOption: {
-    borderBottomWidth: 0,
-  },
-  relationshipDropdownOptionText: {
-    ...TextStyles.bodyMediumRegular,
-    textAlign: "left",
-    color: palette.gray400,
-  },
-  selectedRelationshipDropdownText: {
-    ...TextStyles.bodyMediumMedium,
-    color: palette.gray400,
   },
 });

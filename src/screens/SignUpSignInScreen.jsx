@@ -1,4 +1,3 @@
-// screens/SignUpSignInScreen.js
 import {
   View,
   StyleSheet,
@@ -166,7 +165,7 @@ const styles = StyleSheet.create({
   },
   starLeftContainer: {
     position: "absolute",
-    bottom: verticalScale(230),
+    bottom: verticalScale(200),
     left: scale(30),
   },
   starRightContainer: {

@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import Modal from "react-native-modal";
 import {
   Swipeable,
@@ -102,12 +102,18 @@ const VISIBLE_ITEMS = 3;
 
 const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const {
     addNutritionRecord,
     getTodayNutritionRecords,
     calculateTotalFeeding,
     deleteNutritionRecord,
+    babies,
   } = useAuth();
+
+  // Get babyId from route params or use first baby
+  const babyId = route.params?.babyId || babies?.[0]?.id;
+
   const [activeTab, setActiveTab] = useState("emzirme");
   const [isLeftActive, setIsLeftActive] = useState(false);
   const [isRightActive, setIsRightActive] = useState(false);
@@ -138,8 +144,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [tempTens, setTempTens] = useState(0);
   const [tempOnes, setTempOnes] = useState(0);
 
-  const todayRecords = getTodayNutritionRecords();
-  const totalFeedingFromContext = calculateTotalFeeding();
+  // Get records for current baby
+  const todayRecords = getTodayNutritionRecords(babyId);
+  const totalFeedingFromContext = calculateTotalFeeding(babyId);
+
   const months = [
     "Ocak",
     "Şubat",
@@ -176,6 +184,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       : "";
 
   const handleLeftPress = async () => {
+    if (!babyId) {
+      alert("Lütfen önce bir bebek ekleyin");
+      return;
+    }
     if (!isLeftActive && !isRightActive) {
       leftStartRef.current = Date.now();
       setLeftElapsedTime(0);
@@ -187,6 +199,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     } else if (isLeftActive) {
       clearInterval(leftIntervalRef.current);
       await addNutritionRecord({
+        babyId: babyId,
         type: "breastfeeding",
         side: "left",
         startDate: new Date(leftStartRef.current).toISOString(),
@@ -201,6 +214,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   };
 
   const handleRightPress = async () => {
+    if (!babyId) {
+      alert("Lütfen önce bir bebek ekleyin");
+      return;
+    }
     if (!isRightActive && !isLeftActive) {
       rightStartRef.current = Date.now();
       setRightElapsedTime(0);
@@ -212,6 +229,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     } else if (isRightActive) {
       clearInterval(rightIntervalRef.current);
       await addNutritionRecord({
+        babyId: babyId,
         type: "breastfeeding",
         side: "right",
         startDate: new Date(rightStartRef.current).toISOString(),
@@ -234,8 +252,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   );
 
   const handleBottleEntry = async () => {
-    if (!bottleAmount || !bottleDate || !bottleTime) return;
+    if (!bottleAmount || !bottleDate || !bottleTime || !babyId) return;
     await addNutritionRecord({
+      babyId: babyId,
       type: "bottle",
       amount: bottleAmount,
       time: new Date(
@@ -786,7 +805,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     (isRightActive ? rightElapsedTime : 0);
   const totalHours = Math.floor(totalMs / 3600000);
   const totalMinutes = Math.floor((totalMs % 3600000) / 60000);
-  const isBottleFormValid = bottleAmount && bottleDate && bottleTime;
+  const isBottleFormValid = bottleAmount && bottleDate && bottleTime && babyId;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -932,7 +951,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 </View>
                 <TouchableOpacity
                   onPress={() =>
-                    navigation.navigate("MyBabyNutritionTrackingManualEntry")
+                    navigation.navigate("MyBabyNutritionTrackingManualEntry", {
+                      babyId,
+                    })
                   }
                   disabled={isLeftActive || isRightActive}
                   style={{ alignSelf: "center" }}
@@ -1576,7 +1597,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   deleteModalTitle: {
-    ...TextStyles.h5SemiBold,
+    ...TextStyles.h6Medium,
     color: palette.gray500,
     marginTop: VerticalSpacing.md,
     textAlign: "center",
@@ -1596,14 +1617,14 @@ const styles = StyleSheet.create({
   deleteModalButtonOutline: {
     flex: 1,
     borderWidth: 1,
-    borderColor: palette.gray200 || "#E5E7EB",
+    borderColor: "#6781F5",
     borderRadius: scale(100),
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
   deleteModalButtonOutlineText: {
-    ...TextStyles.h6Medium,
-    color: palette.blue500 || "#6781F5",
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
   },
   deleteModalButtonFilled: {
     flex: 1,
@@ -1615,7 +1636,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   deleteModalButtonFilledText: {
-    ...TextStyles.h6Medium,
+    ...TextStyles.h7Medium,
     color: palette.white,
   },
 });

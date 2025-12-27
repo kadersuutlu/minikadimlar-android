@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   Dimensions,
+  Button,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,8 +58,6 @@ import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
 
-import { Button } from "react-native";
-
 // Ekran boyutları
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -95,7 +94,14 @@ const MyBabyMainScreen = () => {
   const navigation = useNavigation();
   const { clearAllTrackingData } = useAuth();
   const { width, height } = useWindowDimensions();
-  const { babies, user, fetchBabies, updateBaby, addBaby } = useAuth();
+  const {
+    babies,
+    user,
+    fetchBabies,
+    updateBaby,
+    addBaby,
+    getGrowthRecordsByBaby,
+  } = useAuth();
 
   const [showBabyModal, setShowBabyModal] = useState(false);
   const [selectedBaby, setSelectedBaby] = useState(null);
@@ -210,24 +216,6 @@ const MyBabyMainScreen = () => {
     }
   }, []);
 
-  const formatMeasurement = useCallback((measurementString) => {
-    const words = measurementString.split(" ");
-
-    return words.map((word, index) => {
-      const isNumber = /^[\d,\.]+$/.test(word);
-
-      return (
-        <Text
-          key={index}
-          style={isNumber ? styles.measurementNumber : styles.measurementText}
-        >
-          {word}
-          {index < words.length - 1 ? " " : ""}
-        </Text>
-      );
-    });
-  }, []);
-
   const formatAge = useCallback((ageString) => {
     const words = ageString.split(" ");
 
@@ -242,7 +230,9 @@ const MyBabyMainScreen = () => {
     });
   }, []);
 
-  // Activity Cards Data
+  // Activity Cards Data - seçili bebeğin ID'sini geçir
+  const currentBaby = babies[currentBabyIndex] || babies[0];
+
   const activityCards = [
     {
       id: 1,
@@ -250,6 +240,7 @@ const MyBabyMainScreen = () => {
       icon: Rafiki,
       backgroundColor: "#E9E4E2",
       route: "BabySleepTrackingStartSleep",
+      params: { babyId: currentBaby?.id },
     },
     {
       id: 2,
@@ -257,6 +248,7 @@ const MyBabyMainScreen = () => {
       icon: NutritionTracking,
       backgroundColor: "#ECDCEF",
       route: "NutritionTracking",
+      params: { babyId: currentBaby?.id },
     },
     {
       id: 3,
@@ -264,6 +256,7 @@ const MyBabyMainScreen = () => {
       icon: DiaperTracker,
       backgroundColor: "#D2DFF9",
       route: "DiaperTracking",
+      params: { babyId: currentBaby?.id },
     },
     {
       id: 4,
@@ -271,6 +264,7 @@ const MyBabyMainScreen = () => {
       icon: GrowthTracking,
       backgroundColor: "#CFD4FC",
       route: "GrowthTracking",
+      params: { babyId: currentBaby?.id },
     },
     {
       id: 5,
@@ -278,6 +272,7 @@ const MyBabyMainScreen = () => {
       icon: HealthTracking,
       backgroundColor: "#DFECE9",
       route: "HealthTracking",
+      params: { babyId: currentBaby?.id },
     },
     {
       id: 6,
@@ -285,6 +280,7 @@ const MyBabyMainScreen = () => {
       icon: TrackingFirsts,
       backgroundColor: "#E9E4E2",
       route: "FirstsTracking",
+      params: { babyId: currentBaby?.id },
     },
   ];
 
@@ -321,6 +317,18 @@ const MyBabyMainScreen = () => {
         </View>
       );
     }
+
+    // Bebek bazlı GrowthRecords'tan son değerleri al
+    const babyGrowthRecords = getGrowthRecordsByBaby(currentBaby.id);
+    const lastHeight = babyGrowthRecords?.boy?.[0]?.value;
+    const lastWeightGram = babyGrowthRecords?.kilo?.[0]?.value;
+
+    // Baby data'dan veya growthRecords'tan
+    const heightValue = lastHeight || currentBaby.height;
+    // Gram → kg dönüşümü (kullanıcı gram giriyor, card'da kg gösteriyoruz)
+    const weightValueKg = lastWeightGram
+      ? (lastWeightGram / 1000).toFixed(1)
+      : currentBaby.weight;
 
     return (
       <LinearGradient
@@ -392,18 +400,25 @@ const MyBabyMainScreen = () => {
               <Text style={styles.babyAge}>
                 {formatAge(calculateAge(currentBaby.birthDate))}
               </Text>
-              {(currentBaby.height || currentBaby.weight) && (
+              {/* Boy ve Kilo - growthRecords'tan */}
+              {(heightValue || weightValueKg) && (
                 <View style={styles.babyStats}>
-                  {currentBaby.height && (
+                  {heightValue && (
                     <Text style={styles.statContainer}>
                       <Text style={styles.statLabel}>Boy: </Text>
-                      {formatMeasurement(currentBaby.height)}
+                      <Text style={styles.measurementNumber}>
+                        {heightValue}
+                      </Text>
+                      <Text style={styles.measurementText}> cm</Text>
                     </Text>
                   )}
-                  {currentBaby.weight && (
+                  {weightValueKg && (
                     <Text style={styles.statContainer}>
                       <Text style={styles.statLabel}>Kilo: </Text>
-                      {formatMeasurement(currentBaby.weight)}
+                      <Text style={styles.measurementNumber}>
+                        {weightValueKg}
+                      </Text>
+                      <Text style={styles.measurementText}> kg</Text>
                     </Text>
                   )}
                 </View>
@@ -429,8 +444,8 @@ const MyBabyMainScreen = () => {
     currentBabyIndex,
     calculateAge,
     formatAge,
-    formatMeasurement,
     handleAddBaby,
+    getGrowthRecordsByBaby,
   ]);
 
   // Render Dots
@@ -514,7 +529,7 @@ const MyBabyMainScreen = () => {
               <TouchableOpacity
                 key={card.id}
                 style={[styles.card, { backgroundColor: card.backgroundColor }]}
-                onPress={() => navigation.navigate(card.route)}
+                onPress={() => navigation.navigate(card.route, card.params)}
               >
                 <Text style={styles.cardsubTitle}>{card.title}</Text>
                 <View style={styles.cardImg}>
@@ -762,11 +777,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
-  // Activity Section - flex:1 kaldırıldı, boşluk azaltıldı
+  // Activity Section - sabit boyut, boşluk yok
   activitySection: {
     backgroundColor: palette.background50 || "#F5F5F5",
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.sm,
   },
   cardTitle: {
     ...(isCompact ? TextStyles.h7SemiBold : TextStyles.h6SemiBold),

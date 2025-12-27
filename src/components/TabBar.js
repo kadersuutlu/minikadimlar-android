@@ -99,7 +99,7 @@ const TabBar = ({ state, descriptors, navigation }) => {
               activeOpacity={0.7}
             >
               <View style={styles.iconContainer}>
-                <IconComponent width={scale(28)} height={scale(28)} />
+                <IconComponent width={scale(24)} height={scale(24)} />
               </View>
               <Text
                 style={[
@@ -131,25 +131,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: palette.white,
     paddingHorizontal: scale(8),
-    paddingTop: verticalScale(8),
-    paddingBottom: Platform.OS === "ios" ? 0 : verticalScale(8),
-    height: verticalScale(70),
+    paddingTop: verticalScale(4),
+    paddingBottom: Platform.OS === "ios" ? 0 : verticalScale(2),
+    height: verticalScale(52),
   },
   tabButton: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: verticalScale(6),
+    paddingVertical: verticalScale(4),
   },
   iconContainer: {
-    width: scale(28),
-    height: scale(28),
+    width: scale(24),
+    height: scale(24),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(4),
+    marginBottom: verticalScale(2),
   },
   label: {
-    ...TextStyles.bodySmallRegular,
+    ...TextStyles.labelXSmallRegular,
     textAlign: "center",
   },
 });

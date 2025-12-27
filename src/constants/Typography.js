@@ -1,11 +1,9 @@
 // constants/Typography.js
 import { fontScale, deviceSize } from "../utils/responsive";
-// console.log("TYPOGRAPHY - deviceSize:", deviceSize);
 
 const isCompactScreen =
   deviceSize === "small" || deviceSize === "xs" || deviceSize === "medium";
 
-// console.log("TYPOGRAPHY - isCompactScreen:", isCompactScreen);
 // Font aileleri
 export const FontFamily = {
   light: "Montserrat-Light",
@@ -13,6 +11,7 @@ export const FontFamily = {
   medium: "Montserrat-Medium",
   semiBold: "Montserrat-SemiBold",
   bold: "Montserrat-Bold",
+  courgette: "Courgette-Regular",
 };
 
 // Font boyutları - cihaza göre ayarlanmış (daha belirgin fark)
@@ -102,6 +101,13 @@ const labelXSmall = {
   fontSize: FontSize["3xs"],
   lineHeight: FontSize["3xs"] * 1.4,
   letterSpacing: -0.2,
+};
+
+// Courgette stil
+const courgetteBase = {
+  fontSize: fontScale(20),
+  lineHeight: fontScale(20),
+  letterSpacing: -0.02 * fontScale(20),
 };
 
 // Hazır text stilleri
@@ -373,5 +379,10 @@ export const TextStyles = {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     lineHeight: FontSize.xs * 1.3,
+  },
+  // Courgette stilleri
+  courgetteRegular20: {
+    ...courgetteBase,
+    fontFamily: FontFamily.courgette,
   },
 };

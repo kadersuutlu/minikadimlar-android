@@ -1,5 +1,6 @@
-import { DefaultTheme } from "@react-navigation/native";
+// App.js - TabBar'ın NotificationsScreen'de görünmesi için güncelleme
 
+import { DefaultTheme } from "@react-navigation/native";
 import React, { useState, useEffect } from "react";
 import { View, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -32,6 +33,7 @@ import ReadingListSavedScreen from "./src/screens/ReadingListSavedScreen";
 import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingStartSleepScreen";
 import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import CalendarScreen from "./src/screens/CalendarScreen";
+import NotificationsScreen from "./src/screens/NotificationsScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -45,20 +47,29 @@ import MyBabyHealthTrackingMainPageScreen from "./src/screens/MyBabyHealthTracki
 import MyBabyHealthTrackingDetailScreen from "./src/screens/MyBabyHealthTrackingDetailScreen";
 import MyBabyKeepingUpFirstsMainScreen from "./src/screens/MyBabyKeepingUpFirstsMainScreen";
 import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetailScreen";
-
+import QuarterlyRecapScreen from "./src/screens/QuarterlyRecapScreen";
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// 🔧 DÜZELTME: transparent yerine background color
 const AppTheme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    background: "#F5F5F5", // ✅ Artık transparent değil
+    background: "#F5F5F5",
   },
 };
 
-// 🧩 Baby Tab Stack Navigator
+// Home Tab Stack Navigator
+function HomeStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
+    </Stack.Navigator>
+  );
+}
+
+// Baby Tab Stack Navigator
 function BabyStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -67,15 +78,7 @@ function BabyStack() {
         name="BabySleepTrackingStartSleep"
         component={BabySleepTrackingStartSleepScreen}
       />
-    </Stack.Navigator>
-  );
-}
-
-// Home Tab Stack Navigator
-function HomeStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
@@ -85,6 +88,7 @@ function SavedStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="SavedMain" component={ReadingListScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
@@ -94,6 +98,7 @@ function CalendarStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="CalendarMain" component={CalendarScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
@@ -130,14 +135,12 @@ function TabNavigator() {
   );
 }
 
-// Main App Component
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded, setFontsLoaded] = useState(false);
 
   const loadFonts = async () => {
     try {
-      console.log("Font yükleme başladı...");
       await Font.loadAsync({
         "Montserrat-Regular": require("./assets/fonts/Montserrat-Regular.ttf"),
         "Montserrat-Medium": require("./assets/fonts/Montserrat-Medium.ttf"),
@@ -149,10 +152,8 @@ export default function App() {
         "Gloria Hallelujah": require("./assets/fonts/GloriaHallelujah-Regular.ttf"),
         "Courgette-Regular": require("./assets/fonts/Courgette-Regular.ttf"),
       });
-      console.log("Tüm fontlar başarıyla yüklendi!");
       setFontsLoaded(true);
     } catch (error) {
-      console.log("Font yükleme hatası:", error);
       setFontsLoaded(true);
     }
   };
@@ -187,11 +188,19 @@ export default function App() {
               headerShown: false,
               gestureEnabled: true,
               animationDuration: 800,
-              contentStyle: {
-                backgroundColor: "#F5F5F5", // ✅ Artık transparent değil
-              },
+              contentStyle: { backgroundColor: "#F5F5F5" },
             }}
           >
+            <Stack.Screen
+              name="QuarterlyRecap"
+              component={QuarterlyRecapScreen}
+              options={{
+                presentation: "fullScreenModal",
+                headerShown: false,
+                gestureEnabled: false,
+                animation: "fade",
+              }}
+            />
             {/* Auth Screens */}
             <Stack.Screen name="Onboarding" component={OnboardingScreen} />
             <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
@@ -209,7 +218,6 @@ export default function App() {
               name="CreateNewPasswordScreen"
               component={CreateNewPasswordScreen}
             />
-            {/* AddYourFirstBaby - Normal screen olarak (Login sonrası için) */}
             <Stack.Screen
               name="AddYourFirstBaby"
               component={AddYourFirstBabyScreen}
@@ -219,10 +227,10 @@ export default function App() {
                 gestureEnabled: true,
               }}
             />
+
             {/* Main Tab Navigator */}
             <Stack.Screen name="Main" component={TabNavigator} />
 
-            {/* AddYourFirstBaby - Modal olarak (Tab'lardan erişim için) */}
             <Stack.Screen
               name="AddYourFirstBabyModal"
               component={AddYourFirstBabyScreen}
@@ -233,7 +241,19 @@ export default function App() {
               }}
             />
 
-            {/* Modal/Full Screen Pages (TabBar olmadan) */}
+            {/* 
+              =====================================================
+              NOTIFICATIONS - Root Stack'te de tanımlı (TabBar olmadan)
+              Bu sayede BabiesScreen, ProfileScreen gibi 
+              TabNavigator dışındaki ekranlardan da erişilebilir
+              =====================================================
+            */}
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+            />
+
+            {/* Modal/Full Screen Pages (TabBar OLMADAN) */}
             <Stack.Screen
               name="Profile"
               component={ProfileScreen}
@@ -285,22 +305,18 @@ export default function App() {
             <Stack.Screen
               name="MyBabyToothTracking"
               component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="MyBabyFeverTracking"
               component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="MyBabyVaccineTracking"
               component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="MyBabyMedicineTracking"
               component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="FirstsTracking"

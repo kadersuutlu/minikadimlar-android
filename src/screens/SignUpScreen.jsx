@@ -1,5 +1,5 @@
 // screens/SignUpScreen.js
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -87,6 +87,21 @@ const SignUpScreen = () => {
   // Bottom padding (navigation bar için)
   const bottomPadding =
     Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
+
+  // FIX #3: Modal açıldığında StatusBar rengini değiştir
+  useEffect(() => {
+    if (modalVisible) {
+      StatusBar.setBarStyle("light-content");
+      if (Platform.OS === "android") {
+        StatusBar.setBackgroundColor("rgba(0, 0, 0, 0.56)");
+      }
+    } else {
+      StatusBar.setBarStyle("dark-content");
+      if (Platform.OS === "android") {
+        StatusBar.setBackgroundColor("transparent");
+      }
+    }
+  }, [modalVisible]);
 
   // Modal içerikleri
   const openModal = (type) => {
@@ -333,7 +348,7 @@ const SignUpScreen = () => {
                     checked={kvkkAccepted}
                     onPress={() => setKvkkAccepted(!kvkkAccepted)}
                     labelComponent={
-                      <Text style={styles.checkboxLabel}>
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
                           style={styles.link}
                           onPress={() => openModal("kvkk")}
@@ -345,12 +360,12 @@ const SignUpScreen = () => {
                     }
                   />
 
-                  {/* Kullanıcı Sözleşmesi */}
+                  {/* FIX #2: Kullanıcı Sözleşmesi - tek satırda kalacak şekilde düzenlendi */}
                   <CustomCheckbox
                     checked={userAgreement}
                     onPress={() => setUserAgreement(!userAgreement)}
                     labelComponent={
-                      <Text style={styles.checkboxLabel}>
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
                           style={styles.link}
                           onPress={() => openModal("userAgreement")}
@@ -367,7 +382,7 @@ const SignUpScreen = () => {
                     checked={privacyPolicy}
                     onPress={() => setPrivacyPolicy(!privacyPolicy)}
                     labelComponent={
-                      <Text style={styles.checkboxLabel}>
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
                           style={styles.link}
                           onPress={() => openModal("privacyPolicy")}
@@ -431,12 +446,6 @@ const SignUpScreen = () => {
         onRequestClose={() => setModalVisible(false)}
         statusBarTranslucent={true}
       >
-        <StatusBar
-          backgroundColor="rgba(0, 0, 0, 0.5)"
-          barStyle="light-content"
-          translucent={true}
-        />
-
         <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
             <View style={styles.modalBackdrop} />
@@ -445,7 +454,7 @@ const SignUpScreen = () => {
           <View
             style={[
               styles.modalContainer,
-              { maxHeight: height * 0.95, minHeight: height * 0.87 },
+              { maxHeight: height * 0.95, minHeight: height * 0.88 },
             ]}
           >
             <View style={styles.modalHeader}>
@@ -461,7 +470,16 @@ const SignUpScreen = () => {
               <Text style={styles.modalText}>{modalContent.content}</Text>
             </ScrollView>
 
-            <View style={styles.modalFooter}>
+            {/* FIX #1: Modal footer'a gradient eklendi */}
+            <LinearGradient
+              colors={
+                palette.gradients.onboarding || [palette.white, "#FCEDF0"]
+              }
+              locations={[0, 1]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.modalFooter}
+            >
               <CustomButton
                 title="Okudum, Onaylıyorum"
                 variant="active"
@@ -469,7 +487,7 @@ const SignUpScreen = () => {
                 style={styles.modalButton}
                 textStyle={styles.modalButtonText}
               />
-            </View>
+            </LinearGradient>
           </View>
         </View>
       </Modal>
@@ -553,15 +571,16 @@ const styles = StyleSheet.create({
   // ==================== Checkbox Styles ====================
   checkboxContainer: {
     marginTop: VerticalSpacing.md,
-    gap: VerticalGap.xs,
+    gap: VerticalGap["2xs"],
   },
+  // FIX #2: Checkbox label stili güncellendi - tek satırda kalması için
   checkboxLabel: {
-    ...TextStyles.bodyMediumRegular,
+    ...TextStyles.bodySmallRegular, // Daha küçük font boyutu
     color: palette.gray400,
     flexShrink: 1,
   },
   link: {
-    ...TextStyles.bodyMediumMedium,
+    ...TextStyles.bodySmallMedium, // Daha küçük font boyutu
     textDecorationLine: "underline",
     color: palette.gray400,
   },
@@ -614,6 +633,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
     borderTopRightRadius: ComponentSpacing.modal.borderRadius,
     flexDirection: "column",
+    overflow: "hidden", // Gradient'in köşelerde taşmaması için
   },
   modalHeader: {
     paddingHorizontal: HorizontalSpacing.xl,
@@ -643,11 +663,12 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     textAlign: "justify",
   },
+  // FIX #1: Modal footer stili güncellendi - gradient destekli
   modalFooter: {
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.xs,
+    paddingTop: VerticalSpacing.md,
     paddingBottom: VerticalSpacing.xl,
-    backgroundColor: palette.white,
+    // backgroundColor kaldırıldı, gradient kullanılıyor
   },
   modalButton: {
     width: "100%",

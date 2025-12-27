@@ -82,8 +82,11 @@ const VISIBLE_ITEMS = 3;
 const MyBabyHealthTrackingDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { type } = route.params;
-  const { addHealthTrackingRecord } = useAuth();
+  const { type, babyId: routeBabyId } = route.params;
+  const { addHealthTrackingRecord, babies } = useAuth();
+
+  // Get babyId from route params or use first baby
+  const babyId = routeBabyId || babies?.[0]?.id;
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
@@ -219,8 +222,8 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const isFormValid = () =>
     isMedicineType
-      ? selectedDate && selectedTime && notes.trim() !== ""
-      : selectedDate && notes.trim() !== "";
+      ? selectedDate && selectedTime && notes.trim() !== "" && babyId
+      : selectedDate && notes.trim() !== "" && babyId;
 
   const handleSave = async () => {
     if (!isFormValid()) return;
@@ -228,6 +231,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
     if (isMedicineType && selectedTime)
       dateString += `, ${formatTime(selectedTime)}`;
     const result = await addHealthTrackingRecord({
+      babyId: babyId,
       type,
       date: dateString,
       notes: notes.trim(),
@@ -537,13 +541,15 @@ const MyBabyHealthTrackingDetailScreen = () => {
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
+        keyboardVerticalOffset={0}
       >
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollViewContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={styles.content}>
             <View style={styles.topSection}>
@@ -607,6 +613,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
                 multiline
                 maxLength={200}
                 textAlignVertical="top"
+                autoCorrect={false}
+                autoCapitalize="none"
+                spellCheck={false}
+                autoComplete="off"
+                importantForAutofill="no"
+                textContentType="none"
               />
               <Text style={styles.charCount}>{notes.length}/200</Text>
             </TouchableOpacity>
@@ -783,21 +795,17 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
-    marginTop: VerticalSpacing["2xs"],
+    marginTop: VerticalSpacing.xs,
   },
 
   // Add Button
   addButton: {
-    alignSelf: "center",
     marginTop: VerticalSpacing["2xl"],
-    width: "100%",
   },
   mainButtonGradient: {
     paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.xl,
     borderRadius: scale(100),
     alignItems: "center",
-    justifyContent: "center",
   },
   mainButtonText: {
     ...TextStyles.h6Medium,
@@ -813,34 +821,34 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
-    paddingHorizontal: HorizontalSpacing.lg,
-    paddingTop: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
     paddingBottom:
       Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
   modalHandle: {
-    width: scale(40),
-    height: verticalScale(4),
-    backgroundColor: palette.gray100 || "#E5E7EB",
-    borderRadius: scale(2),
+    width: scale(62),
+    height: verticalScale(5),
+    backgroundColor: palette.gray500,
+    borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: VerticalSpacing.lg,
+    marginBottom: VerticalSpacing.md,
   },
   modalTitle: {
     ...TextStyles.h6Medium,
-    marginBottom: VerticalSpacing.xl,
-    textAlign: "center",
     color: palette.gray500,
+    textAlign: "center",
+    marginBottom: VerticalSpacing["2xl"],
+    paddingBottom: VerticalSpacing.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
-    paddingBottom: VerticalSpacing.sm,
   },
 
   // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: VerticalSpacing.xl,
+    marginBottom: VerticalSpacing["2xl"],
   },
   pickerSelector: {
     position: "absolute",
@@ -849,7 +857,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: ITEM_HEIGHT,
     backgroundColor: palette.gray50 || "#F3F4F6",
-    borderRadius: scale(12),
+    borderRadius: scale(8),
     zIndex: 0,
   },
   pickersRow: {
@@ -929,7 +937,7 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing.xs,
   },
   saveButtonGradient: {
-    paddingVertical: VerticalSpacing.sm,
+    paddingVertical: VerticalSpacing.md,
     borderRadius: scale(100),
     alignItems: "center",
   },
