@@ -5,26 +5,18 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  StatusBar,
-  Platform,
   useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { scale, moderateScale } from "../utils/responsive";
 
 const EventTypeModal = ({ visible, onClose, onSelectType }) => {
   const { width } = useWindowDimensions();
@@ -33,61 +25,53 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
     onSelectType(type);
   };
 
-  const handleModalShow = () => {
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
-    }
-  };
-
-  const handleModalHide = () => {
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("transparent", true);
-    }
-  };
-
   return (
-    <Modal
-      isVisible={visible}
-      onBackdropPress={onClose}
-      onBackButtonPress={onClose}
-      backdropOpacity={0.5}
-      backdropColor="#000000"
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver={true}
-      hideModalContentWhileAnimating={true}
-      style={styles.modal}
-      statusBarTranslucent
-      onModalShow={handleModalShow}
-      onModalHide={handleModalHide}
-    >
-      <View
-        style={[
-          styles.modalContainer,
-          { width: width - HorizontalSpacing["2xl"] },
-        ]}
+    <>
+      {/* Expo StatusBar - modal açıkken light style */}
+      {visible && <StatusBar style="light" />}
+
+      <Modal
+        isVisible={visible}
+        onBackdropPress={onClose}
+        onBackButtonPress={onClose}
+        backdropOpacity={0.5}
+        backdropColor="#000000"
+        animationIn="fadeIn"
+        animationOut="fadeOut"
+        useNativeDriver
+        useNativeDriverForBackdrop
+        hideModalContentWhileAnimating
+        style={styles.modal}
+        statusBarTranslucent
       >
-        {/* Randevu Ekle */}
-        <TouchableOpacity
-          style={styles.optionButton}
-          activeOpacity={0.7}
-          onPress={() => handleSelect("randevu")}
+        <View
+          style={[
+            styles.modalContainer,
+            { width: width - HorizontalSpacing["2xl"] },
+          ]}
         >
-          <Text style={styles.optionText}>Randevu Ekle</Text>
-        </TouchableOpacity>
+          {/* Randevu Ekle */}
+          <TouchableOpacity
+            style={styles.optionButton}
+            activeOpacity={0.7}
+            onPress={() => handleSelect("randevu")}
+          >
+            <Text style={styles.optionText}>Randevu Ekle</Text>
+          </TouchableOpacity>
 
-        <View style={styles.divider} />
+          <View style={styles.divider} />
 
-        {/* Hatırlatıcı Ekle */}
-        <TouchableOpacity
-          style={styles.optionButton}
-          activeOpacity={0.7}
-          onPress={() => handleSelect("hatirlatma")}
-        >
-          <Text style={styles.optionText}>Hatırlatıcı Ekle</Text>
-        </TouchableOpacity>
-      </View>
-    </Modal>
+          {/* Hatırlatıcı Ekle */}
+          <TouchableOpacity
+            style={styles.optionButton}
+            activeOpacity={0.7}
+            onPress={() => handleSelect("hatirlatma")}
+          >
+            <Text style={styles.optionText}>Hatırlatıcı Ekle</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+    </>
   );
 };
 

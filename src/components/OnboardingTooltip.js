@@ -1,17 +1,19 @@
 // components/OnboardingTooltip.js
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Modal,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
   Animated,
+  Platform,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import MaskedView from "@react-native-masked-view/masked-view";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Path,
   Defs,
@@ -20,24 +22,15 @@ import Svg, {
   Rect,
   Mask,
 } from "react-native-svg";
+import { StatusBar } from "expo-status-bar";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-
-// Design dimensions (Figma)
-const DESIGN_WIDTH = 375;
-const DESIGN_HEIGHT = 812;
-
-// Scale helpers for coordinate conversion
-const scaleX = (x) => (x / DESIGN_WIDTH) * SCREEN_WIDTH;
-const scaleY = (y) => (y / DESIGN_HEIGHT) * SCREEN_HEIGHT;
+import { scale, moderateScale } from "../utils/responsive";
 
 // Arrow positions enum
 const ARROW_POSITION = {
@@ -49,165 +42,26 @@ const ARROW_POSITION = {
   BOTTOM_RIGHT: "bottom-right",
 };
 
-// Onboarding steps data
-const ONBOARDING_STEPS = [
-  {
-    id: 1,
-    text: "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_LEFT,
-    highlightArea: {
-      x: 8,
-      y: 30,
-      width: 145,
-      height: 70,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 135,
-      left: 32,
-      right: 16,
-    },
-    arrowOffset: 35,
-  },
-  {
-    id: 2,
-    text: "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_CENTER,
-    highlightArea: {
-      x: 8,
-      y: 95,
-      width: 360,
-      height: 145,
-      borderRadius: 12,
-    },
-    tooltipPosition: {
-      top: 250,
-      left: 62,
-      right: 62,
-    },
-  },
-  {
-    id: 3,
-    text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_RIGHT,
-    highlightArea: {
-      x: 296,
-      y: 173,
-      width: 50,
-      height: 50,
-      borderRadius: 25,
-    },
-    tooltipPosition: {
-      top: 230,
-      left: 100,
-      right: 8,
-    },
-    arrowOffset: 30,
-  },
-  {
-    id: 4,
-    text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_CENTER,
-    highlightArea: {
-      x: 150,
-      y: 210,
-      width: 75,
-      height: 24,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 250,
-      left: 48,
-      right: 48,
-    },
-  },
-  {
-    id: 5,
-    text: "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_CENTER,
-    highlightArea: {
-      x: 16,
-      y: 260,
-      width: 343,
-      height: 130,
-      borderRadius: 8,
-    },
-    // İkinci highlight - Bebeğim tab
-    secondHighlightArea: {
-      x: 110,
-      y: 760,
-      width: 70,
-      height: 55,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 405,
-      left: 48,
-      right: 48,
-    },
-  },
-  {
-    id: 6,
-    text: "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
-    arrowPosition: ARROW_POSITION.BOTTOM_CENTER,
-    highlightArea: {
-      x: 16,
-      y: 385,
-      width: 343,
-      height: 290,
-      borderRadius: 8,
-    },
-    // İkinci highlight - İçerikler tab
-    secondHighlightArea: {
-      x: 200,
-      y: 760,
-      width: 70,
-      height: 55,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 180,
-      left: 32,
-      right: 32,
-    },
-  },
-  {
-    id: 7,
-    text: "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
-    arrowPosition: ARROW_POSITION.BOTTOM_RIGHT,
-    highlightArea: {
-      x: 285,
-      y: 760,
-      width: 80,
-      height: 55,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 550,
-      left: 96,
-      right: 8,
-    },
-    arrowOffset: 35,
-  },
-  {
-    id: 8,
-    text: "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
-    arrowPosition: ARROW_POSITION.TOP_RIGHT,
-    highlightArea: {
-      x: 315,
-      y: 43,
-      width: 44,
-      height: 44,
-      borderRadius: 8,
-    },
-    tooltipPosition: {
-      top: 100,
-      left: 96,
-      right: 8,
-    },
-    arrowOffset: 18,
-  },
-];
+// Cihaz tipi belirleme fonksiyonu
+const getDeviceType = (width, height) => {
+  // iPhone X style (375x812)
+  if (width <= 380 && height <= 820) {
+    return "small";
+  }
+  // Pixel 7 (412x915) veya benzeri uzun ekranlar
+  if (width > 380 && width <= 420 && height > 900) {
+    return "medium-tall";
+  }
+  // Pixel 7 Pro (412x892) veya benzeri
+  if (width > 380 && width <= 420 && height <= 900) {
+    return "medium";
+  }
+  // Daha büyük cihazlar
+  if (width > 420) {
+    return "large";
+  }
+  return "medium";
+};
 
 // Gradient Text Component
 const GradientText = ({ text, style }) => {
@@ -228,99 +82,83 @@ const GradientText = ({ text, style }) => {
   );
 };
 
-// Helper function to get scaled highlight values
-const getScaledHighlight = (area) => {
-  const scaledX = scaleX(area.x);
-  const scaledY = scaleY(area.y);
-  const scaledWidth = scaleX(area.width);
-  const scaledHeight = scaleY(area.height);
-  const scaledRadius = scale(area.borderRadius);
-  const maxRadius = Math.min(scaledWidth / 2, scaledHeight / 2);
-  const r = Math.min(scaledRadius, maxRadius);
-
-  return { scaledX, scaledY, scaledWidth, scaledHeight, r };
-};
-
-// SVG Overlay with rounded cutout (supports multiple highlights)
-const OverlayWithCutout = ({ highlightArea, secondHighlightArea }) => {
-  const h1 = getScaledHighlight(highlightArea);
-  const h2 = secondHighlightArea
-    ? getScaledHighlight(secondHighlightArea)
-    : null;
+// SVG Overlay with rounded cutout
+const OverlayWithCutout = ({
+  highlightArea,
+  secondHighlightArea,
+  screenWidth,
+  screenHeight,
+}) => {
+  const h1 = highlightArea;
+  const h2 = secondHighlightArea;
 
   return (
     <Svg
-      width={SCREEN_WIDTH}
-      height={SCREEN_HEIGHT}
+      width={screenWidth}
+      height={screenHeight}
       style={StyleSheet.absoluteFill}
     >
       <Defs>
         <Mask id="cutoutMask">
-          {/* White = visible (dark overlay) */}
           <Rect
             x="0"
             y="0"
-            width={SCREEN_WIDTH}
-            height={SCREEN_HEIGHT}
+            width={screenWidth}
+            height={screenHeight}
             fill="white"
           />
-          {/* Black = transparent (cutout hole 1) */}
           <Rect
-            x={h1.scaledX}
-            y={h1.scaledY}
-            width={h1.scaledWidth}
-            height={h1.scaledHeight}
-            rx={h1.r}
-            ry={h1.r}
+            x={h1.x}
+            y={h1.y}
+            width={h1.width}
+            height={h1.height}
+            rx={h1.borderRadius}
+            ry={h1.borderRadius}
             fill="black"
           />
-          {/* Black = transparent (cutout hole 2) - if exists */}
           {h2 && (
             <Rect
-              x={h2.scaledX}
-              y={h2.scaledY}
-              width={h2.scaledWidth}
-              height={h2.scaledHeight}
-              rx={h2.r}
-              ry={h2.r}
+              x={h2.x}
+              y={h2.y}
+              width={h2.width}
+              height={h2.height}
+              rx={h2.borderRadius}
+              ry={h2.borderRadius}
               fill="black"
             />
           )}
         </Mask>
       </Defs>
 
-      {/* Dark overlay with mask applied */}
       <Rect
         x="0"
         y="0"
-        width={SCREEN_WIDTH}
-        height={SCREEN_HEIGHT}
+        width={screenWidth}
+        height={screenHeight}
         fill="rgba(0, 0, 0, 0.75)"
         mask="url(#cutoutMask)"
       />
 
-      {/* Highlight border 1 */}
       <Rect
-        x={h1.scaledX}
-        y={h1.scaledY}
-        width={h1.scaledWidth}
-        height={h1.scaledHeight}
-        rx={h1.r}
-        ry={h1.r}
+        x={h1.x}
+        y={h1.y}
+        width={h1.width}
+        height={h1.height}
+        rx={h1.borderRadius}
+        ry={h1.borderRadius}
         fill="none"
         stroke="rgba(255, 255, 255, 0.5)"
         strokeWidth="2"
       />
 
-      {/* Highlight border 2 - if exists */}
       {h2 && (
         <Rect
-          x={h2.scaledX}
-          y={h2.scaledY}
-          width={h2.scaledWidth}
-          height={h2.scaledHeight}
-          rx={h2.r}
-          ry={h2.r}
+          x={h2.x}
+          y={h2.y}
+          width={h2.width}
+          height={h2.height}
+          rx={h2.borderRadius}
+          ry={h2.borderRadius}
           fill="none"
           stroke="rgba(255, 255, 255, 0.5)"
           strokeWidth="2"
@@ -332,17 +170,16 @@ const OverlayWithCutout = ({ highlightArea, secondHighlightArea }) => {
 
 // SVG Arrow Component
 const TooltipArrow = ({ position, arrowOffset }) => {
-  const arrowWidth = 16;
-  const arrowHeight = 8;
+  const arrowWidth = scale(16);
+  const arrowHeight = scale(8);
   const isTop = position.includes("top");
   const isBottom = position.includes("bottom");
 
-  // Horizontal position calculation
   let horizontalStyle = {};
   if (position.includes("left")) {
-    horizontalStyle = { left: scaleX(arrowOffset || 40) };
+    horizontalStyle = { left: arrowOffset || scale(40) };
   } else if (position.includes("right")) {
-    horizontalStyle = { right: scaleX(arrowOffset || 40) };
+    horizontalStyle = { right: arrowOffset || scale(40) };
   } else {
     horizontalStyle = { alignSelf: "center" };
   }
@@ -403,8 +240,383 @@ const TooltipArrow = ({ position, arrowOffset }) => {
 };
 
 const OnboardingTooltip = ({ visible, onComplete }) => {
+  const { width: W, height: H } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [currentStep, setCurrentStep] = useState(0);
   const [fadeAnim] = useState(new Animated.Value(0));
+
+  // Cihaz tipini belirle
+  const deviceType = getDeviceType(W, H);
+
+  // Tab genişliği her cihazda aynı mantıkla
+  const tabWidth = W / 4;
+  const getTabCenterX = useCallback(
+    (tabIndex) => tabWidth * tabIndex + tabWidth / 2,
+    [tabWidth]
+  );
+
+  // Cihaz tipine göre pozisyon değerleri (tab bar dahil)
+  const getPositions = useCallback(() => {
+    if (deviceType === "small") {
+      // iPhone X style (375x812)
+      return {
+        // Tab bar ayarları - bu cihaz için özel
+        tabBar: {
+          y: 744, // Tab bar Y pozisyonu
+          highlightWidth: 70,
+          highlightHeight: 40,
+        },
+        // Step 1 - Profil
+        step1: {
+          highlight: { x: 8, y: 30, width: 145, height: 70 },
+          tooltip: { top: 108, left: 32, right: 16 },
+        },
+        // Step 2 - Bebek bilgileri
+        step2: {
+          highlight: { x: 8, y: 90, height: 145 },
+          tooltip: { top: 248, left: 62, right: 62 },
+        },
+        // Step 3 - Yeni bebek ekle
+        step3: {
+          highlight: { y: 168, size: 50 },
+          tooltip: { top: 228, left: 100, right: 8 },
+        },
+        // Step 4 - Bebek geçişi
+        step4: {
+          highlight: { y: 200, width: 75, height: 24 },
+          tooltip: { top: 242, left: 48, right: 48 },
+        },
+        // Step 5 - Günlük aktiviteler
+        step5: {
+          highlight: { y: 260, height: 130 },
+          tooltip: { top: 398, left: 48, right: 48 },
+        },
+        // Step 6 - İçerikler
+        step6: {
+          highlight: { y: 385, height: 290 },
+          tooltip: { top: 180, left: 32, right: 32 },
+        },
+        // Step 7 - Takvim
+        step7: {
+          tooltip: { topOffset: 220, left: 96, right: 8 },
+        },
+        // Step 8 - Bildirim
+        step8: {
+          highlight: { x: 16, y: 40, size: 44 },
+          tooltip: { topOffset: 8, left: 96, right: 8 },
+        },
+      };
+    } else if (deviceType === "medium-tall") {
+      // Pixel 7 (412x915) - Uzun ekran
+      return {
+        // Tab bar ayarları - bu cihaz için özel
+        tabBar: {
+          y: 838, // Tab bar Y pozisyonu (915 - 47)
+          highlightWidth: 78,
+          highlightHeight: 60,
+        },
+        step1: {
+          highlight: { x: 8, y: 50, width: 160, height: 75 },
+          tooltip: { top: 138, left: 35, right: 18 },
+        },
+        step2: {
+          highlight: { x: 8, y: 130, height: 160 },
+          tooltip: { top: 300, left: 68, right: 68 },
+        },
+        step3: {
+          highlight: { y: 220, size: 55 },
+          tooltip: { top: 288, left: 110, right: 8 },
+        },
+        step4: {
+          highlight: { y: 260, width: 82, height: 26 },
+          tooltip: { top: 300, left: 52, right: 52 },
+        },
+        step5: {
+          highlight: { y: 300, height: 145 },
+          tooltip: { top: 465, left: 52, right: 52 },
+        },
+        step6: {
+          highlight: { y: 420, height: 320 },
+          tooltip: { top: 195, left: 35, right: 35 },
+        },
+        step7: {
+          tooltip: { topOffset: 250, left: 105, right: 8 },
+        },
+        step8: {
+          highlight: { x: 14, y: 66, size: 48 },
+          tooltip: { topOffset: 10, left: 105, right: 8 },
+        },
+      };
+    } else if (deviceType === "medium") {
+      // Pixel 7 Pro (412x892) veya benzeri
+      return {
+        // Tab bar ayarları - bu cihaz için özel
+        tabBar: {
+          y: 805, // Tab bar Y pozisyonu (892 - 47)
+          highlightWidth: 78,
+          highlightHeight: 80,
+        },
+        step1: {
+          highlight: { x: 8, y: 40, width: 158, height: 73 },
+          tooltip: { top: 125, left: 35, right: 18 },
+        },
+        step2: {
+          highlight: { x: 8, y: 118, height: 160 },
+          tooltip: { top: 300, left: 68, right: 68 },
+        },
+        step3: {
+          highlight: { y: 204, size: 53 },
+          tooltip: { top: 272, left: 108, right: 8 },
+        },
+        step4: {
+          highlight: { y: 240, width: 80, height: 25 },
+          tooltip: { top: 283, left: 52, right: 52 },
+        },
+        step5: {
+          highlight: { y: 275, height: 142 },
+          tooltip: { top: 425, left: 52, right: 52 },
+        },
+        step6: {
+          highlight: { y: 412, height: 310 },
+          tooltip: { top: 192, left: 35, right: 35 },
+        },
+        step7: {
+          tooltip: { topOffset: 230, left: 105, right: 8 },
+        },
+        step8: {
+          highlight: { x: 16, y: 60, size: 46 },
+          tooltip: { topOffset: 20, left: 105, right: 8 },
+        },
+      };
+    } else {
+      // Large devices
+      return {
+        // Tab bar ayarları - bu cihaz için özel
+        tabBar: {
+          y: H - 50,
+          highlightWidth: 82,
+          highlightHeight: 42,
+        },
+        step1: {
+          highlight: { x: 10, y: 35, width: 165, height: 78 },
+          tooltip: { top: 122, left: 38, right: 20 },
+        },
+        step2: {
+          highlight: { x: 10, y: 108, height: 158 },
+          tooltip: { top: 275, left: 72, right: 72 },
+        },
+        step3: {
+          highlight: { y: 190, size: 58 },
+          tooltip: { top: 255, left: 115, right: 10 },
+        },
+        step4: {
+          highlight: { y: 230, width: 85, height: 28 },
+          tooltip: { top: 268, left: 55, right: 55 },
+        },
+        step5: {
+          highlight: { y: 290, height: 150 },
+          tooltip: { top: 450, left: 55, right: 55 },
+        },
+        step6: {
+          highlight: { y: 435, height: 330 },
+          tooltip: { top: 200, left: 38, right: 38 },
+        },
+        step7: {
+          tooltip: { topOffset: 190, left: 110, right: 10 },
+        },
+        step8: {
+          highlight: { x: 58, y: 40, size: 50 },
+          tooltip: { topOffset: 12, left: 110, right: 10 },
+        },
+      };
+    }
+  }, [deviceType, H]);
+
+  const positions = getPositions();
+
+  // Tab bar değerlerini positions'dan al
+  const tabBarY = positions.tabBar.y;
+  const tabHighlightWidth = positions.tabBar.highlightWidth;
+  const tabHighlightHeight = positions.tabBar.highlightHeight;
+
+  const ONBOARDING_STEPS = useMemo(() => {
+    const p = positions;
+
+    return [
+      // Step 1 - Profil alanı
+      {
+        id: 1,
+        text: "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_LEFT,
+        highlightArea: {
+          x: p.step1.highlight.x,
+          y: p.step1.highlight.y,
+          width: p.step1.highlight.width,
+          height: p.step1.highlight.height,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top: p.step1.tooltip.top,
+          left: p.step1.tooltip.left,
+          right: p.step1.tooltip.right,
+        },
+        arrowOffset: scale(35),
+      },
+      // Step 2 - Bebek bilgileri kartı
+      {
+        id: 2,
+        text: "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_CENTER,
+        highlightArea: {
+          x: p.step2.highlight.x,
+          y: p.step2.highlight.y,
+          width: W - p.step2.highlight.x * 2,
+          height: p.step2.highlight.height,
+          borderRadius: scale(12),
+        },
+        tooltipPosition: {
+          top: p.step2.tooltip.top,
+          left: p.step2.tooltip.left,
+          right: p.step2.tooltip.right,
+        },
+      },
+      // Step 3 - Yeni bebek ekle butonu
+      {
+        id: 3,
+        text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_RIGHT,
+        highlightArea: {
+          x: W - p.step3.highlight.size - 28,
+          y: p.step3.highlight.y,
+          width: p.step3.highlight.size,
+          height: p.step3.highlight.size,
+          borderRadius: p.step3.highlight.size / 2,
+        },
+        tooltipPosition: {
+          top: p.step3.tooltip.top,
+          left: p.step3.tooltip.left,
+          right: p.step3.tooltip.right,
+        },
+        arrowOffset: scale(30),
+      },
+      // Step 4 - Bebek geçiş göstergesi
+      {
+        id: 4,
+        text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_CENTER,
+        highlightArea: {
+          x: (W - p.step4.highlight.width) / 2,
+          y: p.step4.highlight.y,
+          width: p.step4.highlight.width,
+          height: p.step4.highlight.height,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top: p.step4.tooltip.top,
+          left: p.step4.tooltip.left,
+          right: p.step4.tooltip.right,
+        },
+      },
+      // Step 5 - Günlük aktiviteler + Bebeğim tab
+      {
+        id: 5,
+        text: "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_CENTER,
+        highlightArea: {
+          x: 16,
+          y: p.step5.highlight.y,
+          width: W - 32,
+          height: p.step5.highlight.height,
+          borderRadius: scale(8),
+        },
+        secondHighlightArea: {
+          x: getTabCenterX(1) - tabHighlightWidth / 2,
+          y: tabBarY,
+          width: tabHighlightWidth,
+          height: tabHighlightHeight,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top: p.step5.tooltip.top,
+          left: p.step5.tooltip.left,
+          right: p.step5.tooltip.right,
+        },
+      },
+      // Step 6 - İçerikler bölümü + İçerikler tab
+      {
+        id: 6,
+        text: "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
+        arrowPosition: ARROW_POSITION.BOTTOM_CENTER,
+        highlightArea: {
+          x: 16,
+          y: p.step6.highlight.y,
+          width: W - 32,
+          height: p.step6.highlight.height,
+          borderRadius: scale(8),
+        },
+        secondHighlightArea: {
+          x: getTabCenterX(2) - tabHighlightWidth / 2,
+          y: tabBarY,
+          width: tabHighlightWidth,
+          height: tabHighlightHeight,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top: p.step6.tooltip.top,
+          left: p.step6.tooltip.left,
+          right: p.step6.tooltip.right,
+        },
+      },
+      // Step 7 - Takvim tab
+      {
+        id: 7,
+        text: "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
+        arrowPosition: ARROW_POSITION.BOTTOM_RIGHT,
+        highlightArea: {
+          x: getTabCenterX(3) - tabHighlightWidth / 2,
+          y: tabBarY,
+          width: tabHighlightWidth,
+          height: tabHighlightHeight,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top: tabBarY - p.step7.tooltip.topOffset,
+          left: p.step7.tooltip.left,
+          right: p.step7.tooltip.right,
+        },
+        arrowOffset: scale(35),
+      },
+      // Step 8 - Bildirim ikonu
+      {
+        id: 8,
+        text: "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
+        arrowPosition: ARROW_POSITION.TOP_RIGHT,
+        highlightArea: {
+          x: W - p.step8.highlight.x - p.step8.highlight.size,
+          y: p.step8.highlight.y,
+          width: p.step8.highlight.size,
+          height: p.step8.highlight.size,
+          borderRadius: scale(8),
+        },
+        tooltipPosition: {
+          top:
+            p.step8.highlight.y +
+            p.step8.highlight.size +
+            p.step8.tooltip.topOffset,
+          left: p.step8.tooltip.left,
+          right: p.step8.tooltip.right,
+        },
+        arrowOffset: scale(18),
+      },
+    ];
+  }, [
+    W,
+    positions,
+    tabBarY,
+    tabHighlightWidth,
+    tabHighlightHeight,
+    getTabCenterX,
+  ]);
 
   const totalSteps = ONBOARDING_STEPS.length;
   const step = ONBOARDING_STEPS[currentStep];
@@ -412,43 +624,42 @@ const OnboardingTooltip = ({ visible, onComplete }) => {
 
   useEffect(() => {
     if (visible) {
+      setCurrentStep(0);
+      fadeAnim.setValue(0);
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 300,
         useNativeDriver: true,
       }).start();
     }
-  }, [visible, currentStep]);
+  }, [visible]);
+
+  useEffect(() => {
+    if (visible && currentStep > 0) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [currentStep]);
 
   const handleNext = useCallback(async () => {
     if (isLastStep) {
-      // Mark onboarding as completed
       await AsyncStorage.setItem("onboardingCompleted", "true");
       onComplete?.();
     } else {
-      // Fade out and in for next step
-      Animated.sequence([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-      ]).start();
-      setCurrentStep((prev) => prev + 1);
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }).start(() => {
+        setCurrentStep((prev) => prev + 1);
+      });
     }
   }, [isLastStep, fadeAnim, onComplete]);
 
   if (!visible || !step) return null;
-
-  // Calculate tooltip positions
-  const tooltipTop = scaleY(step.tooltipPosition.top);
-  const tooltipLeft = scaleX(step.tooltipPosition.left);
-  const tooltipRight = scaleX(step.tooltipPosition.right);
 
   return (
     <Modal
@@ -457,21 +668,23 @@ const OnboardingTooltip = ({ visible, onComplete }) => {
       animationType="none"
       statusBarTranslucent
     >
+      {visible && <StatusBar style="light" />}
+
       <View style={styles.container}>
-        {/* SVG Overlay with rounded cutout(s) */}
         <OverlayWithCutout
           highlightArea={step.highlightArea}
           secondHighlightArea={step.secondHighlightArea}
+          screenWidth={W}
+          screenHeight={H}
         />
 
-        {/* Tooltip */}
         <Animated.View
           style={[
             styles.tooltipContainer,
             {
-              top: tooltipTop,
-              left: tooltipLeft,
-              right: tooltipRight,
+              top: step.tooltipPosition.top,
+              left: step.tooltipPosition.left,
+              right: step.tooltipPosition.right,
               opacity: fadeAnim,
             },
           ]}
@@ -487,19 +700,15 @@ const OnboardingTooltip = ({ visible, onComplete }) => {
               arrowOffset={step.arrowOffset}
             />
 
-            {/* Content */}
             <Text style={styles.tooltipText}>{step.text}</Text>
 
-            {/* Footer */}
             <View style={styles.tooltipFooter}>
-              {/* Step indicator */}
               <View style={styles.stepIndicator}>
                 <Text style={styles.currentStep}>{currentStep + 1}</Text>
                 <Text style={styles.stepDivider}>/</Text>
                 <Text style={styles.totalSteps}>{totalSteps}</Text>
               </View>
 
-              {/* Next/Done button */}
               <TouchableOpacity
                 style={styles.nextButton}
                 onPress={handleNext}
@@ -540,7 +749,7 @@ export const resetOnboarding = async () => {
   }
 };
 
-export { ONBOARDING_STEPS, ARROW_POSITION };
+export { ARROW_POSITION };
 
 export default OnboardingTooltip;
 

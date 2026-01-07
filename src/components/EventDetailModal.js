@@ -6,11 +6,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
-  StatusBar,
-  Platform,
 } from "react-native";
 import Modal from "react-native-modal";
 import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -70,14 +69,10 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     return colors[event.type] || "#DFE9FF";
   };
 
-  // Event title'ı al - formatEventForDisplay'den gelen title kullanılmasın, orijinal title kullanılsın
   const getEventTitle = () => {
-    // Orijinal title'ı kullan
     const originalTitle = event.title || "";
 
-    // Hatırlatma için prefix ekle (eğer yoksa)
     if (event.type === "hatirlatma") {
-      // Eğer zaten "Hatırlatma -" ile başlıyorsa tekrar ekleme
       if (
         originalTitle.startsWith("Hatırlatma -") ||
         originalTitle.startsWith("Hatırlatma - ")
@@ -90,7 +85,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     return originalTitle;
   };
 
-  // Event notunu al - note veya notes olabilir
   const getEventNote = () => {
     if (
       event.note &&
@@ -109,7 +103,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     return null;
   };
 
-  // Event saatini al
   const getEventTime = () => {
     if (event.time && typeof event.time === "string") {
       return event.time;
@@ -120,29 +113,12 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   const handleEdit = () => {
     onClose();
     if (onEdit) {
-      // Küçük bir gecikme ile edit modalını aç
       setTimeout(() => {
-        // Orijinal event verisini gönder (formatEventForDisplay'den değil)
         onEdit({
           ...event,
-          // formatEventForDisplay tarafından eklenen alanları temizle
           title: event.title?.replace(/^Hatırlatma - /, "") || event.title,
         });
       }, 300);
-    }
-  };
-
-  const handleModalShow = () => {
-    StatusBar.setBarStyle("light-content");
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
-    }
-  };
-
-  const handleModalHide = () => {
-    StatusBar.setBarStyle("dark-content");
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("transparent", true);
     }
   };
 
@@ -152,62 +128,73 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   const eventTitle = getEventTitle();
 
   return (
-    <Modal
-      isVisible={visible}
-      onBackdropPress={onClose}
-      onBackButtonPress={onClose}
-      backdropOpacity={0.5}
-      backdropColor="#000000"
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver={true}
-      hideModalContentWhileAnimating={true}
-      style={styles.modal}
-      statusBarTranslucent
-      onModalShow={handleModalShow}
-      onModalHide={handleModalHide}
-    >
-      <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
-        <View style={styles.contentWrapper}>
-          {/* Date Header */}
-          <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
+    <>
+      {/* Expo StatusBar - modal açıkken light style */}
+      {visible && <StatusBar style="light" />}
 
-          {isReminderOrAppointment && (
-            <View style={styles.eventContainer}>
-              <View
-                style={[styles.colorBar, { backgroundColor: getEventColor() }]}
-              />
-              <View style={styles.eventContent}>
-                {/* Title */}
-                <Text style={styles.titleText}>{eventTitle}</Text>
+      <Modal
+        isVisible={visible}
+        onBackdropPress={onClose}
+        onBackButtonPress={onClose}
+        backdropOpacity={0.5}
+        backdropColor="#000000"
+        animationIn="fadeIn"
+        animationOut="fadeOut"
+        useNativeDriver
+        useNativeDriverForBackdrop
+        hideModalContentWhileAnimating
+        style={styles.modal}
+        statusBarTranslucent
+      >
+        <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
+          <View style={styles.contentWrapper}>
+            {/* Date Header */}
+            <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
 
-                {/* Time */}
-                {eventTime && <Text style={styles.timeText}>{eventTime}</Text>}
+            {isReminderOrAppointment && (
+              <View style={styles.eventContainer}>
+                <View
+                  style={[
+                    styles.colorBar,
+                    { backgroundColor: getEventColor() },
+                  ]}
+                />
+                <View style={styles.eventContent}>
+                  {/* Title */}
+                  <Text style={styles.titleText}>{eventTitle}</Text>
 
-                {/* Note */}
-                {eventNote && <Text style={styles.noteText}>{eventNote}</Text>}
+                  {/* Time */}
+                  {eventTime && (
+                    <Text style={styles.timeText}>{eventTime}</Text>
+                  )}
+
+                  {/* Note */}
+                  {eventNote && (
+                    <Text style={styles.noteText}>{eventNote}</Text>
+                  )}
+                </View>
               </View>
-            </View>
-          )}
+            )}
 
-          {/* Edit Button */}
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={handleEdit}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={["#6781F5", "#54A2FE"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.editButtonGradient}
+            {/* Edit Button */}
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={handleEdit}
+              activeOpacity={0.8}
             >
-              <Text style={styles.editButtonText}>Düzenle</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+              <LinearGradient
+                colors={["#6781F5", "#54A2FE"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.editButtonGradient}
+              >
+                <Text style={styles.editButtonText}>Düzenle</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+    </>
   );
 };
 

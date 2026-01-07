@@ -14,10 +14,8 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -62,33 +60,9 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Keyboard state
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-
   // Notification states
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
-
-  // Bottom padding
-  const bottomPadding =
-    Platform.OS === "android" ? VerticalSpacing.xl : VerticalSpacing.lg;
-
-  // Keyboard listeners
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setIsKeyboardVisible(true)
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setIsKeyboardVisible(false)
-    );
-
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
 
   // Reset form when modal opens
   useEffect(() => {
@@ -121,6 +95,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
 
   // Photo handlers
   const handlePhotoSelect = () => {
+    Keyboard.dismiss();
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
@@ -272,10 +247,11 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
       transparent={true}
       onRequestClose={handleCancel}
       statusBarTranslucent={true}
-      presentationStyle="overFullScreen"
     >
-      <View style={styles.overlay} pointerEvents="box-none">
-        <View style={[styles.container, { height: height * 0.93 }]}>
+      {visible && <StatusBar style="light" />}
+
+      <View style={styles.overlay}>
+        <View style={[styles.container, { height: "90%" }]}>
           <LinearGradient
             colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
             locations={[0.38, 0.89]}
@@ -296,14 +272,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
             {/* ScrollView - Form içeriği */}
             <ScrollView
               style={styles.scrollView}
-              contentContainerStyle={[
-                styles.scrollContent,
-                {
-                  paddingBottom: isKeyboardVisible
-                    ? VerticalSpacing.md
-                    : bottomPadding,
-                },
-              ]}
+              contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
@@ -385,97 +354,55 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                 />
               </View>
 
-              {/* Buttons - Klavye kapalıyken ScrollView içinde göster */}
-              {!isKeyboardVisible && (
-                <View style={styles.buttonContainerInScroll}>
-                  <CustomButton
-                    title="Değişiklikleri Kaydet"
-                    variant={isFormValid() && !loading ? "active" : "disabled"}
-                    onPress={handleSave}
-                    disabled={!isFormValid() || loading}
-                    fullWidth
-                  />
-
-                  {/* Gradient Border Button - Vazgeç */}
-                  <View style={styles.gradientBorderContainer}>
-                    <LinearGradient
-                      colors={palette.gradients.gradient1}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.gradientBorder}
-                    >
-                      <TouchableOpacity
-                        style={styles.innerButton}
-                        activeOpacity={0.8}
-                        onPress={handleCancel}
-                      >
-                        <MaskedView
-                          style={styles.maskedViewButton}
-                          maskElement={
-                            <Text style={styles.maskedText}>Vazgeç</Text>
-                          }
-                        >
-                          <LinearGradient
-                            colors={palette.gradients.gradient1}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.maskedGradient}
-                          />
-                        </MaskedView>
-                      </TouchableOpacity>
-                    </LinearGradient>
-                  </View>
-                </View>
-              )}
+              {/* Spacer */}
+              <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
             </ScrollView>
 
-            {/* Buttons - Klavye açıkken sabit göster */}
-            {isKeyboardVisible && (
-              <View
-                style={[
-                  styles.buttonContainerFixed,
-                  { paddingBottom: VerticalSpacing.sm },
-                ]}
-              >
-                <CustomButton
-                  title="Değişiklikleri Kaydet"
-                  variant={isFormValid() && !loading ? "active" : "disabled"}
-                  onPress={handleSave}
-                  disabled={!isFormValid() || loading}
-                  fullWidth
-                />
+            {/* Bottom Buttons - Her zaman sabit */}
+            <View
+              style={[
+                styles.buttonContainer,
+                { paddingBottom: Math.max(insets.bottom, VerticalSpacing.lg) },
+              ]}
+            >
+              <CustomButton
+                title="Değişiklikleri Kaydet"
+                variant={isFormValid() && !loading ? "active" : "disabled"}
+                onPress={handleSave}
+                disabled={!isFormValid() || loading}
+                fullWidth
+              />
 
-                {/* Gradient Border Button - Vazgeç */}
-                <View style={styles.gradientBorderContainer}>
-                  <LinearGradient
-                    colors={palette.gradients.gradient1}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.gradientBorder}
+              {/* Gradient Border Button - Vazgeç */}
+              <View style={styles.gradientBorderContainer}>
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.gradientBorder}
+                >
+                  <TouchableOpacity
+                    style={styles.innerButton}
+                    activeOpacity={0.8}
+                    onPress={handleCancel}
                   >
-                    <TouchableOpacity
-                      style={styles.innerButton}
-                      activeOpacity={0.8}
-                      onPress={handleCancel}
+                    <MaskedView
+                      style={styles.maskedViewButton}
+                      maskElement={
+                        <Text style={styles.maskedText}>Vazgeç</Text>
+                      }
                     >
-                      <MaskedView
-                        style={styles.maskedViewButton}
-                        maskElement={
-                          <Text style={styles.maskedText}>Vazgeç</Text>
-                        }
-                      >
-                        <LinearGradient
-                          colors={palette.gradients.gradient1}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 0 }}
-                          style={styles.maskedGradient}
-                        />
-                      </MaskedView>
-                    </TouchableOpacity>
-                  </LinearGradient>
-                </View>
+                      <LinearGradient
+                        colors={palette.gradients.gradient1}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.maskedGradient}
+                      />
+                    </MaskedView>
+                  </TouchableOpacity>
+                </LinearGradient>
               </View>
-            )}
+            </View>
 
             {/* Success Notification */}
             <SuccessNotification
@@ -536,7 +463,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "flex-end",
-    zIndex: 8000,
   },
   container: {
     borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
@@ -578,6 +504,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing.md,
     flexGrow: 1,
   },
 
@@ -616,17 +543,10 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing["2xs"],
   },
 
-  // Buttons - ScrollView içinde (klavye kapalı)
-  buttonContainerInScroll: {
-    marginTop: "auto",
-    paddingTop: VerticalSpacing.xl,
-    gap: VerticalGap.sm,
-  },
-
-  // Buttons - Sabit (klavye açık)
-  buttonContainerFixed: {
+  // Buttons - Sabit alt kısım
+  buttonContainer: {
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.sm,
+    paddingTop: VerticalSpacing.md,
     gap: VerticalGap.sm,
     backgroundColor: "transparent",
   },

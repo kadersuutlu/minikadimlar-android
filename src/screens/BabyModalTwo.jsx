@@ -10,13 +10,12 @@ import {
   Platform,
   ActionSheetIOS,
   useWindowDimensions,
+  Keyboard,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -82,6 +81,7 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
 
   // Photo handlers
   const handlePhotoSelect = () => {
+    Keyboard.dismiss();
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
@@ -159,6 +159,8 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
     relationship !== "";
 
   const handleSave = async () => {
+    Keyboard.dismiss();
+
     if (!isFormValid()) {
       const newErrors = {};
       const newTouched = {};
@@ -214,6 +216,7 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
   };
 
   const handleCancel = () => {
+    Keyboard.dismiss();
     resetForm();
     onClose();
   };
@@ -254,10 +257,11 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
       transparent={true}
       onRequestClose={handleCancel}
       statusBarTranslucent={true}
-      presentationStyle="overFullScreen"
     >
-      <View style={styles.overlay} pointerEvents="box-none">
-        <View style={[styles.container, { height: height * 0.9 }]}>
+      {visible && <StatusBar style="light" />}
+
+      <View style={styles.overlay}>
+        <View style={[styles.container, { height: "90%" }]}>
           <LinearGradient
             colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
             locations={[0.38, 0.89]}
@@ -265,21 +269,24 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
             end={{ x: 0.5, y: 1 }}
             style={styles.gradientContainer}
           >
-            <SafeAreaView style={styles.safeArea} edges={["top"]}>
-              {/* Header */}
-              <View style={styles.header}>
-                <Text style={styles.title}>Bebek Bilgileri</Text>
-              </View>
-            </SafeAreaView>
+            {/* Handle Bar */}
+            <View style={styles.handleBarContainer}>
+              <View style={styles.handleBar} />
+            </View>
+
+            {/* Header */}
+            <View style={styles.header}>
+              <Text style={styles.title}>Bebek Bilgileri</Text>
+            </View>
 
             <ScrollView
               style={styles.scrollView}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               nestedScrollEnabled={true}
               bounces={false}
-              scrollEnabled={true}
             >
               {/* Avatar */}
               <View style={styles.avatarContainer}>
@@ -374,7 +381,10 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
                   </Text>
                   <TouchableOpacity
                     style={styles.customDropdownButton}
-                    onPress={() => setShowRelationshipOptions(true)}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setShowRelationshipOptions(true);
+                    }}
                   >
                     <Text
                       style={[
@@ -393,15 +403,15 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
                 </View>
               </View>
 
-              {/* Extra spacing */}
-              <View style={styles.extraSpacing} />
+              {/* Spacer */}
+              <View style={{ flex: 1, minHeight: verticalScale(40) }} />
             </ScrollView>
 
-            {/* Bottom Buttons */}
+            {/* Bottom Buttons - Her zaman sabit */}
             <View
               style={[
                 styles.buttonContainer,
-                { paddingBottom: insets.bottom + moderateScale(20) },
+                { paddingBottom: Math.max(insets.bottom, moderateScale(20)) },
               ]}
             >
               <CustomButton
@@ -503,7 +513,7 @@ const BabyModalTwo = ({ visible, onClose, onSave, initialData = null }) => {
             <View
               style={[
                 styles.relationshipDropdownContainer,
-                { top: height * 0.76 },
+                { top: height * 0.65 },
               ]}
             >
               {relationshipOptions.map((option, index) => (
@@ -543,41 +553,52 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "flex-end",
-    zIndex: 8000,
   },
   container: {
     borderTopLeftRadius: moderateScale(32),
     borderTopRightRadius: moderateScale(32),
+    overflow: "hidden",
   },
   gradientContainer: {
     flex: 1,
     borderTopLeftRadius: moderateScale(32),
     borderTopRightRadius: moderateScale(32),
-    position: "relative",
   },
-  safeArea: {
-    flex: 0,
+
+  // Handle Bar
+  handleBarContainer: {
+    alignItems: "center",
+    paddingTop: verticalScale(12),
   },
+  handleBar: {
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray300,
+    borderRadius: scale(2),
+  },
+
+  // Header
   header: {
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(16),
     alignItems: "center",
-    marginTop: verticalScale(-32),
   },
   title: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginTop: verticalScale(44),
   },
+
+  // ScrollView
   scrollView: {
     flex: 1,
-    zIndex: 1,
   },
   scrollContent: {
     paddingHorizontal: scale(16),
-    paddingTop: verticalScale(24),
     paddingBottom: verticalScale(20),
+    flexGrow: 1,
   },
+
+  // Avatar
   avatarContainer: {
     alignItems: "center",
     marginBottom: verticalScale(24),
@@ -593,6 +614,8 @@ const styles = StyleSheet.create({
     width: moderateScale(80),
     height: moderateScale(80),
   },
+
+  // Form
   form: {
     gap: verticalScale(12),
   },
@@ -646,17 +669,13 @@ const styles = StyleSheet.create({
   placeholderText: {
     color: palette.gray300,
   },
-  extraSpacing: {
-    height: verticalScale(40),
-  },
 
-  // Buttons
+  // Buttons - Sabit alt kısım
   buttonContainer: {
     backgroundColor: "transparent",
     paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(16),
+    paddingTop: verticalScale(16),
     gap: moderateScale(12),
-    zIndex: 0,
   },
   button: {
     width: "100%",
@@ -704,7 +723,7 @@ const styles = StyleSheet.create({
   photoPopupOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 1000,
-    backgroundColor: "rgba(252, 237, 240, 0.01)",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
   },
   photoOverlayBackground: {
     flex: 1,
@@ -749,7 +768,7 @@ const styles = StyleSheet.create({
   relationshipDropdownOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 2000,
-    backgroundColor: "rgba(252, 237, 240, 0.1)",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
   },
   relationshipDropdownBackground: {
     ...StyleSheet.absoluteFillObject,
