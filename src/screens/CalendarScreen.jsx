@@ -199,6 +199,7 @@ const CalendarScreen = ({ navigation }) => {
   const [selectedEventType, setSelectedEventType] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [editEventData, setEditEventData] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useFocusEffect(useCallback(() => {}, []));
 
@@ -301,7 +302,7 @@ const CalendarScreen = ({ navigation }) => {
       return markedDatesRef.current;
     }
     return marked;
-  }, [selectedDate, getEventsByDate, getCalendarPeriods]);
+  }, [selectedDate, getEventsByDate, getCalendarPeriods, refreshKey]);
 
   const formatEventForDisplay = useCallback((event) => {
     if (!event || !event.type) return null;
@@ -420,6 +421,7 @@ const CalendarScreen = ({ navigation }) => {
     getEventsByDate,
     sortEventsByPriority,
     formatEventForDisplay,
+    refreshKey,
   ]);
 
   // Custom header
@@ -519,7 +521,6 @@ const CalendarScreen = ({ navigation }) => {
     async (eventData) => {
       try {
         if (eventData.isEdit && eventData.id) {
-          // Edit mode - update existing event
           const eventType =
             selectedEventType === "randevu" ? "appointments" : "reminders";
           await updateCalendarEvent(eventType, eventData.id, {
@@ -529,14 +530,24 @@ const CalendarScreen = ({ navigation }) => {
             time: eventData.time,
           });
         } else {
-          // Add new event
           if (selectedEventType === "randevu") {
-            await addAppointment(eventData);
+            await addAppointment({
+              title: eventData.title,
+              note: eventData.note,
+              date: eventData.date,
+              time: eventData.time,
+            });
           } else if (selectedEventType === "hatirlatma") {
-            await addReminder(eventData);
+            await addReminder({
+              title: eventData.title,
+              note: eventData.note,
+              date: eventData.date,
+              time: eventData.time,
+            });
           }
         }
-        setSelectedDate((prev) => prev);
+        // Force calendar refresh
+        setRefreshKey((prev) => prev + 1);
         setEditEventData(null);
       } catch (error) {
         console.error("Error saving event:", error);

@@ -10,6 +10,8 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider } from "./src/context/AuthContext";
+import { OneSignal } from "react-native-onesignal";
+import Constants from "expo-constants";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -48,6 +50,7 @@ import MyBabyHealthTrackingDetailScreen from "./src/screens/MyBabyHealthTracking
 import MyBabyKeepingUpFirstsMainScreen from "./src/screens/MyBabyKeepingUpFirstsMainScreen";
 import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetailScreen";
 import QuarterlyRecapScreen from "./src/screens/QuarterlyRecapScreen";
+
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -144,7 +147,7 @@ export default function App() {
       await Font.loadAsync({
         "Montserrat-Regular": require("./assets/fonts/Montserrat-Regular.ttf"),
         "Montserrat-Medium": require("./assets/fonts/Montserrat-Medium.ttf"),
-        "Montserrat-SemiBold": require("./assets/fonts/Montserrat-SemiBold.ttf"),
+        "Montserrat-SemiBold": require("./assets/fonts/Montserrat-SemiBold-SemiBold.ttf"),
         "Montserrat-Bold": require("./assets/fonts/Montserrat-Bold.ttf"),
         "Montserrat-ExtraBold": require("./assets/fonts/Montserrat-ExtraBold.ttf"),
         "Montserrat-Light": require("./assets/fonts/Montserrat-Light.ttf"),
@@ -168,6 +171,15 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [fontsLoaded]);
+
+  // OneSignal Initialization
+  useEffect(() => {
+    const oneSignalAppId = Constants.expoConfig?.extra?.oneSignalAppId;
+    if (oneSignalAppId) {
+      OneSignal.initialize(oneSignalAppId);
+      OneSignal.Notifications.requestPermission(true);
+    }
+  }, []);
 
   if (showSplash) {
     return (
