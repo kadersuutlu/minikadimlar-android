@@ -7,9 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -17,10 +15,12 @@
     },
     "ios": {
       "bundleIdentifier": "com.juniors.minikadimlar",
-      "buildNumber": "2",
+      "buildNumber": "11",
       "supportsTablet": true,
+      "deploymentTarget": "13.4",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Uygulamamız, yakınınızdaki etkinlikleri ve kreşleri size gösterebilmek için konum iznine ihtiyaç duyar."
       }
     },
     "android": {
@@ -39,20 +39,11 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-      "expo-font",
-      [
-        "onesignal-expo-plugin",
-        {
-          "mode": "development"
-        }
-      ]
-    ],
+    "plugins": ["expo-font"],
     "extra": {
       "eas": {
         "projectId": "b5794082-6dc8-467d-aad9-de4f57d457e2"
-      },
-      "oneSignalAppId": "BURAYA_ONESIGNAL_APP_ID_GELECEK"
+      }
     }
   }
 }
