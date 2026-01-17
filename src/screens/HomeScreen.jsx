@@ -228,10 +228,15 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
     setShowOnboarding(false);
   }, []);
 
+  // ✅ Düzeltildi - fetchBabies dependency olarak eklenmedi
   useFocusEffect(
     React.useCallback(() => {
-      if (user) fetchBabies();
-    }, [user, fetchBabies])
+      if (user) {
+        console.log("📍 HomeScreen - fetchBabies çağrılıyor");
+        fetchBabies();
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user])
   );
 
   React.useEffect(() => {

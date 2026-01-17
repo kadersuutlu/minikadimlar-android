@@ -1,5 +1,11 @@
+// src/context/AuthContext.js
+// Backend API'ye bağlı güncellenmiş AuthContext
+
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// API servislerini import et
+import { authAPI, babyAPI, tokenManager } from "../services/api";
 
 const initialState = {
   user: null,
@@ -11,7 +17,7 @@ const initialState = {
   diaperRecords: [],
   healthTrackingRecords: [],
   firstMomentRecords: [],
-  growthRecords: {}, // { babyId: { boy: [], kilo: [], bas: [] } }
+  growthRecords: {},
   calendarEvents: { reminders: [], appointments: [] },
   notifications: [],
   isAuthenticated: false,
@@ -368,14 +374,12 @@ export const AuthProvider = ({ children }) => {
       const today = new Date();
       const todayStr = today.toISOString().split("T")[0];
 
-      // loadMockData fonksiyonundaki mockReminders ve mockAppointments'a note alanı eklendi:
-
       const mockReminders = [
         {
           id: "reminder_1",
           type: "hatirlatma",
           title: "Yeni bez alınacak",
-          note: "Molfix 4 numaralı bez alınacak", // EKLENDİ
+          note: "Molfix 4 numaralı bez alınacak",
           date: todayStr,
           time: "08:00",
           createdAt: new Date().toISOString(),
@@ -384,7 +388,7 @@ export const AuthProvider = ({ children }) => {
           id: "reminder_2",
           type: "hatirlatma",
           title: "Vitamin zamanı",
-          note: "D vitamini damla verilecek", // EKLENDİ
+          note: "D vitamini damla verilecek",
           date: new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000)
             .toISOString()
             .split("T")[0],
@@ -398,7 +402,7 @@ export const AuthProvider = ({ children }) => {
           id: "appointment_1",
           type: "randevu",
           title: "Doktor Randevusu",
-          note: "Çocuk doktoru kontrolü", // EKLENDİ
+          note: "Çocuk doktoru kontrolü",
           date: todayStr,
           time: "12:00",
           createdAt: new Date().toISOString(),
@@ -407,7 +411,7 @@ export const AuthProvider = ({ children }) => {
           id: "appointment_2",
           type: "randevu",
           title: "Aşı Randevusu",
-          note: "2. doz aşı yapılacak", // EKLENDİ
+          note: "2. doz aşı yapılacak",
           date: new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000)
             .toISOString()
             .split("T")[0],
@@ -431,11 +435,21 @@ export const AuthProvider = ({ children }) => {
 
   const loadStoredData = async () => {
     try {
+      // Token kontrolü - kullanıcı daha önce giriş yapmış mı?
+      const accessToken = await AsyncStorage.getItem("accessToken");
+      const userData = await AsyncStorage.getItem("userData");
+
+      if (accessToken && userData) {
+        // Token var, kullanıcıyı giriş yapmış kabul et
+        const user = JSON.parse(userData);
+        dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
+        console.log("✅ Kullanıcı oturumu devam ediyor:", user.email);
+      }
+
       const hasData = await AsyncStorage.getItem("calendarEvents");
       if (!hasData) await loadMockData();
 
       const [
-        userData,
         babiesData,
         sleepData,
         nutritionData,
@@ -447,7 +461,6 @@ export const AuthProvider = ({ children }) => {
         notificationsData,
         firstMomentData,
       ] = await Promise.all([
-        AsyncStorage.getItem("userData"),
         AsyncStorage.getItem("babies"),
         AsyncStorage.getItem("sleepRecords"),
         AsyncStorage.getItem("nutritionRecords"),
@@ -460,11 +473,6 @@ export const AuthProvider = ({ children }) => {
         AsyncStorage.getItem("firstMomentRecords"),
       ]);
 
-      if (userData)
-        dispatch({
-          type: AUTH_ACTIONS.SET_USER,
-          payload: JSON.parse(userData),
-        });
       if (babiesData)
         dispatch({
           type: AUTH_ACTIONS.SET_BABIES,
@@ -522,66 +530,149 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // AUTH FUNCTIONS
+  // ============================================
+  // AUTH FUNCTIONS - BACKEND'E BAĞLI
+  // ============================================
+
+  /**
+   * KAYIT OL - Backend API'ye istek atar
+   */
   const register = async (userData) => {
     try {
+      console.log("🚀 Register başlıyor..."); // ← 1. BURAYA EKLE
+
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      const mockUser = {
-        id: Date.now().toString(),
-        name: userData.name,
+
+      const result = await authAPI.register({
+        userName: userData.name,
         email: userData.email,
-        phone: userData.phone || "",
-        createdAt: new Date().toISOString(),
-      };
-      const mockToken = "mock_token_" + Date.now();
-      await AsyncStorage.setItem("userToken", mockToken);
-      await AsyncStorage.setItem("userData", JSON.stringify(mockUser));
-      dispatch({
-        type: AUTH_ACTIONS.REGISTER_SUCCESS,
-        payload: { user: mockUser, token: mockToken },
+        password: userData.password,
+        phoneNumber: userData.phone || "",
       });
-      return { success: true, user: mockUser };
+
+      console.log("📦 Register result:", result); // ← 2. BURAYA EKLE
+
+      if (result.success) {
+        console.log("📌 Backend Register Response:", result.data); // ← 3. BURAYA EKLE
+
+        const { accessToken, refreshToken } = result.data;
+        await tokenManager.saveTokens(accessToken, refreshToken);
+
+        const user = {
+          email: userData.email,
+          name: userData.name,
+          phone: userData.phone || "",
+          createdAt: new Date().toISOString(),
+        };
+        await AsyncStorage.setItem("userData", JSON.stringify(user));
+
+        dispatch({
+          type: AUTH_ACTIONS.REGISTER_SUCCESS,
+          payload: { user },
+        });
+
+        console.log("✅ Kayıt başarılı:", user.email);
+        return { success: true, user };
+      } else {
+        console.log("❌ Kayıt başarısız:", result.error); // ← ZATEN VAR
+        dispatch({
+          type: AUTH_ACTIONS.REGISTER_FAILURE,
+          payload: result.error,
+        });
+        return { success: false, error: result.error };
+      }
     } catch (error) {
+      console.log("🔥 Kayıt catch hatası:", error); // ← BURAYA DA EKLE
       dispatch({
         type: AUTH_ACTIONS.REGISTER_FAILURE,
         payload: "Kayıt sırasında bir hata oluştu.",
-      });
-      return { success: false, error: "Kayıt başarısız" };
-    }
-  };
-
-  const login = async (email, password) => {
-    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-    try {
-      const response = await new Promise((resolve) =>
-        setTimeout(
-          () =>
-            resolve({
-              user: { id: "1", email, name: "Test User" },
-              token: "dummy-token",
-            }),
-          1000
-        )
-      );
-      await AsyncStorage.setItem("userData", JSON.stringify(response.user));
-      await AsyncStorage.setItem("userToken", response.token);
-      dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: response });
-      return { success: true };
-    } catch (error) {
-      dispatch({
-        type: AUTH_ACTIONS.LOGIN_FAILURE,
-        payload: error.message || "Login failed",
       });
       return { success: false, error: error.message };
     }
   };
 
+  /**
+   * GİRİŞ YAP - Backend API'ye istek atar
+   */
+  const login = async (email, password) => {
+    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+    try {
+      const result = await authAPI.login(email, password);
+
+      if (result.success) {
+        const { accessToken, refreshToken } = result.data;
+        await tokenManager.saveTokens(accessToken, refreshToken);
+
+        console.log("📌 Backend Login Response:", result.data);
+
+        // ✅ Token'ı decode et
+        try {
+          const base64Url = accessToken.split(".")[1];
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64)
+              .split("")
+              .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+              .join("")
+          );
+          const decoded = JSON.parse(jsonPayload);
+
+          console.log("🔍 Decoded Token:", decoded);
+
+          // Backend response'unda userId olmadığı için local'de mock ID kullan
+          // VEYA backend'den /api/user/me endpoint'i kullan
+          const user = {
+            id: decoded.userId || decoded.id || decoded.sub, // ← Token'daki field adını kontrol et
+            email: email,
+            name: decoded.userName || decoded.name || "",
+            createdAt: new Date().toISOString(),
+          };
+
+          console.log("👤 Kaydedilen User:", user);
+
+          await AsyncStorage.setItem("userData", JSON.stringify(user));
+
+          dispatch({
+            type: AUTH_ACTIONS.LOGIN_SUCCESS,
+            payload: { user },
+          });
+
+          console.log("✅ Giriş başarılı:", email);
+          return { success: true };
+        } catch (decodeError) {
+          console.error("❌ Token decode hatası:", decodeError);
+          // Token decode edilemezse bile devam et
+          const user = {
+            email: email,
+            name: "",
+            createdAt: new Date().toISOString(),
+          };
+          await AsyncStorage.setItem("userData", JSON.stringify(user));
+          dispatch({
+            type: AUTH_ACTIONS.LOGIN_SUCCESS,
+            payload: { user },
+          });
+          return { success: true };
+        }
+      } else {
+        // ... hata handling
+      }
+    } catch (error) {
+      // ... error handling
+    }
+  };
+  /**
+   * ÇIKIŞ YAP
+   */
   const logout = async () => {
     try {
+      // Token'ları sil
+      await tokenManager.clearTokens();
+
+      // Tüm local verileri sil
       await AsyncStorage.multiRemove([
         "userData",
-        "userToken",
         "babies",
         "sleepRecords",
         "nutritionRecords",
@@ -593,9 +684,38 @@ export const AuthProvider = ({ children }) => {
         "calendarEvents",
         "notifications",
       ]);
+
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
+      console.log("✅ Çıkış yapıldı");
     } catch (error) {
       console.error("Logout error:", error);
+    }
+  };
+
+  /**
+   * ŞİFRE DEĞİŞTİR
+   */
+  const changePassword = async (currentPassword, newPassword) => {
+    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+    try {
+      const result = await authAPI.changePassword(
+        currentPassword,
+        newPassword,
+        newPassword // confirmPassword
+      );
+
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+
+      if (result.success) {
+        console.log("✅ Şifre değiştirildi");
+        return { success: true };
+      } else {
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return { success: false, error: error.message };
     }
   };
 
@@ -610,80 +730,214 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const changePassword = async (currentPassword, newPassword) => {
-    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    if (currentPassword !== "123456") {
-      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-      return { success: false, error: "Mevcut şifre hatalı" };
-    }
-    dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
-    return { success: true };
-  };
+  // ============================================
+  // BABY MANAGEMENT - BACKEND'E BAĞLI
+  // ============================================
 
-  // BABY MANAGEMENT
-  const fetchBabies = async () => {
-    try {
-      const storedBabies = await AsyncStorage.getItem("babies");
-      if (storedBabies) {
-        const babies = JSON.parse(storedBabies);
-        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
-        return { success: true, babies };
-      }
-      return { success: true, babies: [] };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
+  /**
+   * BEBEK EKLE - Backend API'ye istek atar
+   */
   const addBaby = async (babyData) => {
     try {
-      const newBaby = {
-        id: `baby_${Date.now()}`,
-        ...babyData,
-        createdAt: new Date().toISOString(),
+      // Relationship mapping
+      const relationshipMap = {
+        mother: "MOTHER",
+        father: "FATHER",
+        caregiver: "CAREGIVER",
+        other: "OTHER",
       };
-      const storedBabies = await AsyncStorage.getItem("babies");
-      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
-      const updatedBabies = [...currentBabies, newBaby];
-      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
-      dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
-      return { success: true, baby: newBaby };
+
+      // Gender mapping
+      const genderMap = {
+        female: "FEMALE",
+        male: "MALE",
+      };
+
+      // Backend'e bebek ekleme isteği gönder
+      const result = await babyAPI.addBaby({
+        name: babyData.name,
+        birthDate: babyData.birthDate,
+        gender: genderMap[babyData.gender] || babyData.gender.toUpperCase(),
+        relationship:
+          relationshipMap[babyData.relationship] ||
+          babyData.relationship.toUpperCase(),
+        photo: babyData.photo,
+      });
+
+      if (result.success) {
+        // Backend'den dönen bebek verisini kullan
+        const newBaby = {
+          id: result.data.id,
+          userId: result.data.userId,
+          name: result.data.name,
+          gender: result.data.gender.toLowerCase(),
+          birthDate: result.data.birthDate,
+          photo: result.data.photo,
+          createdAt: new Date().toISOString(),
+        };
+
+        // ✅ ÖNEMLI: userId'yi kullanıcı bilgisine kaydet
+        const userData = await AsyncStorage.getItem("userData");
+        if (userData) {
+          const user = JSON.parse(userData);
+
+          // Eğer userId yoksa veya email ise, güncelle
+          if (!user.id || typeof user.id === "string") {
+            user.id = result.data.userId;
+            await AsyncStorage.setItem("userData", JSON.stringify(user));
+
+            // State'i de güncelle
+            dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
+
+            console.log("✅ User ID güncellendi:", user.id);
+          }
+        }
+
+        // Local storage'a da kaydet (offline erişim için)
+        const storedBabies = await AsyncStorage.getItem("babies");
+        const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
+        const updatedBabies = [...currentBabies, newBaby];
+        await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
+
+        dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+
+        console.log("✅ Bebek eklendi:", newBaby.name);
+        return { success: true, baby: newBaby };
+      } else {
+        console.log("❌ Bebek ekleme başarısız:", result.error);
+        return { success: false, error: result.error };
+      }
     } catch (error) {
+      console.error("❌ Bebek ekleme hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+  /**
+   * Kullanıcının bebeklerini backend'den çek
+   */
+  const fetchBabies = async () => {
+    try {
+      const userData = await AsyncStorage.getItem("userData");
+      if (!userData) {
+        console.log("⚠️ fetchBabies: Kullanıcı verisi yok");
+        return { success: false, error: "Kullanıcı bulunamadı" };
+      }
+
+      const user = JSON.parse(userData);
+
+      // ✅ ÖNEMLI: userId yoksa çağırma!
+      if (!user.id) {
+        console.log("⚠️ fetchBabies: User ID yok, API çağrısı yapılmıyor");
+
+        // Local'dan varsa onu kullan
+        const storedBabies = await AsyncStorage.getItem("babies");
+        if (storedBabies) {
+          const babies = JSON.parse(storedBabies);
+          dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
+          return { success: true, babies };
+        }
+
+        return { success: false, error: "User ID bulunamadı" };
+      }
+
+      console.log("📞 fetchBabies API çağrısı yapılıyor, userId:", user.id);
+
+      const result = await babyAPI.getBabiesByUser(user.id);
+
+      if (result.success) {
+        const babies = result.data.map((baby) => ({
+          id: baby.id,
+          name: baby.name,
+          gender: baby.gender.toLowerCase(),
+          birthDate: baby.birthDate,
+          photo: baby.photo,
+        }));
+
+        await AsyncStorage.setItem("babies", JSON.stringify(babies));
+        dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
+
+        return { success: true, babies };
+      } else {
+        // Backend'den çekilemezse local'dan al
+        const storedBabies = await AsyncStorage.getItem("babies");
+        if (storedBabies) {
+          const babies = JSON.parse(storedBabies);
+          dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
+          return { success: true, babies };
+        }
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ fetchBabies hatası:", error);
       return { success: false, error: error.message };
     }
   };
 
+  /**
+   * Bebek güncelle
+   */
   const updateBaby = async (babyData) => {
     try {
-      const babyId = babyData.id; // ID'yi babyData'dan al
+      const babyId = babyData.id;
       if (!babyId) {
         return { success: false, error: "Bebek ID gerekli" };
       }
-      const storedBabies = await AsyncStorage.getItem("babies");
-      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
-      const updatedBabies = currentBabies.map((baby) =>
-        baby.id === babyId
-          ? { ...baby, ...babyData, updatedAt: new Date().toISOString() }
-          : baby
-      );
-      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
-      const updatedBaby = updatedBabies.find((b) => b.id === babyId);
-      dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: updatedBaby });
-      return { success: true, baby: updatedBaby };
+
+      // Backend'e güncelleme isteği gönder
+      const result = await babyAPI.updateBaby(babyId, {
+        name: babyData.name,
+        birthDate: babyData.birthDate,
+        gender: babyData.gender,
+        photo: babyData.photo,
+      });
+
+      if (result.success) {
+        const updatedBaby = {
+          ...babyData,
+          ...result.data,
+          updatedAt: new Date().toISOString(),
+        };
+
+        // Local storage'ı güncelle
+        const storedBabies = await AsyncStorage.getItem("babies");
+        const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
+        const updatedBabies = currentBabies.map((baby) =>
+          baby.id === babyId ? updatedBaby : baby
+        );
+        await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
+
+        dispatch({ type: AUTH_ACTIONS.UPDATE_BABY, payload: updatedBaby });
+        return { success: true, baby: updatedBaby };
+      } else {
+        return { success: false, error: result.error };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
   };
 
+  /**
+   * Bebek sil
+   */
   const deleteBaby = async (babyId) => {
     try {
-      const storedBabies = await AsyncStorage.getItem("babies");
-      const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
-      const updatedBabies = currentBabies.filter((baby) => baby.id !== babyId);
-      await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
-      dispatch({ type: AUTH_ACTIONS.DELETE_BABY, payload: babyId });
-      return { success: true };
+      // Backend'e silme isteği gönder
+      const result = await babyAPI.deleteBaby(babyId);
+
+      if (result.success) {
+        // Local storage'dan da sil
+        const storedBabies = await AsyncStorage.getItem("babies");
+        const currentBabies = storedBabies ? JSON.parse(storedBabies) : [];
+        const updatedBabies = currentBabies.filter(
+          (baby) => baby.id !== babyId
+        );
+        await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
+
+        dispatch({ type: AUTH_ACTIONS.DELETE_BABY, payload: babyId });
+        return { success: true };
+      } else {
+        return { success: false, error: result.error };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -700,7 +954,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // SLEEP TRACKING FUNCTIONS (with babyId)
+  // SLEEP TRACKING FUNCTIONS (Local - henüz backend yok)
   // ============================================
   const addSleepRecord = async (recordData) => {
     try {
@@ -766,7 +1020,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // NUTRITION TRACKING FUNCTIONS (with babyId)
+  // NUTRITION TRACKING FUNCTIONS (Local)
   // ============================================
   const addNutritionRecord = async (recordData) => {
     try {
@@ -854,7 +1108,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // DIAPER TRACKING FUNCTIONS (with babyId)
+  // DIAPER TRACKING FUNCTIONS (Local)
   // ============================================
   const addDiaperRecord = async (recordData) => {
     try {
@@ -910,7 +1164,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // GROWTH TRACKING FUNCTIONS (already has babyId)
+  // GROWTH TRACKING FUNCTIONS (Local)
   // ============================================
   const addGrowthRecord = async (babyId, type, recordData) => {
     if (!babyId) return { success: false, error: "Bebek ID gerekli" };
@@ -977,7 +1231,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // HEALTH TRACKING FUNCTIONS (with babyId)
+  // HEALTH TRACKING FUNCTIONS (Local)
   // ============================================
   const addHealthTrackingRecord = async (recordData) => {
     try {
@@ -1052,7 +1306,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // FIRST MOMENT FUNCTIONS (with babyId)
+  // FIRST MOMENT FUNCTIONS (Local)
   // ============================================
   const addFirstMomentRecord = async (recordData) => {
     try {
@@ -1108,7 +1362,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // RECAP FUNCTIONS (for 3-month summary)
+  // RECAP FUNCTIONS
   // ============================================
   const getBabyRecap = (babyId, months = 3) => {
     if (!babyId) return null;
@@ -1117,7 +1371,6 @@ export const AuthProvider = ({ children }) => {
     const startDate = new Date(now);
     startDate.setMonth(startDate.getMonth() - months);
 
-    // Sleep summary
     const sleepRecords = state.sleepRecords.filter((record) => {
       if (record.babyId !== babyId) return false;
       const recordDate = new Date(record.startDate);
@@ -1129,14 +1382,12 @@ export const AuthProvider = ({ children }) => {
       return sum + Math.floor((end - start) / (1000 * 60));
     }, 0);
 
-    // Nutrition summary
     const nutritionRecords = state.nutritionRecords.filter((record) => {
       if (record.babyId !== babyId) return false;
       const recordDate = new Date(record.createdAt);
       return recordDate >= startDate && recordDate <= now;
     });
 
-    // Growth summary
     const growthRecords = state.growthRecords[babyId] || {
       boy: [],
       kilo: [],
@@ -1179,7 +1430,9 @@ export const AuthProvider = ({ children }) => {
     };
   };
 
-  // CONTENT & BOOKMARKS
+  // ============================================
+  // CONTENT & BOOKMARKS (Local)
+  // ============================================
   const getMockContents = () => [
     {
       id: "baby_1",
@@ -1289,7 +1542,9 @@ export const AuthProvider = ({ children }) => {
     return { success: true };
   };
 
-  // CALENDAR EVENTS
+  // ============================================
+  // CALENDAR EVENTS (Local)
+  // ============================================
   const addReminder = async (reminderData) => {
     const newReminder = {
       id: `reminder_${Date.now()}`,
@@ -1385,7 +1640,9 @@ export const AuthProvider = ({ children }) => {
     return { success: true };
   };
 
-  // NOTIFICATION FUNCTIONS
+  // ============================================
+  // NOTIFICATION FUNCTIONS (Local)
+  // ============================================
   const generateCalendarNotifications = async () => {
     try {
       const today = new Date();

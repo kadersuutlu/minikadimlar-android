@@ -75,6 +75,7 @@ const SignUpScreen = () => {
     name: false,
     email: false,
     password: false,
+    number: false,
   });
 
   // Modal states
@@ -158,6 +159,33 @@ const SignUpScreen = () => {
         if (!emailRegex.test(value))
           return "Lütfen geçerli bir email adresi girin.";
         return undefined;
+
+      case "password":
+        if (!value.trim()) return "Şifre zorunludur.";
+        if (value.length < 6) return "Şifre en az 6 karakter olmalıdır.";
+        if (value.length > 64) return "Şifre en fazla 64 karakter olabilir.";
+
+        // Güçlü şifre kontrolleri
+        if (!/[A-Z]/.test(value))
+          return "Şifre en az 1 büyük harf içermelidir.";
+        if (!/[a-z]/.test(value))
+          return "Şifre en az 1 küçük harf içermelidir.";
+        if (!/[0-9]/.test(value)) return "Şifre en az 1 rakam içermelidir.";
+
+        return undefined;
+
+      case "number":
+        if (value && value.trim()) {
+          const numbers = value.replace(/\D/g, "");
+          const cleanNumbers = numbers.startsWith("90")
+            ? numbers.slice(2)
+            : numbers;
+          if (cleanNumbers.length < 10)
+            return "Telefon numarası 10 haneli olmalıdır.";
+          if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
+        }
+        return undefined;
+
       default:
         return undefined;
     }
@@ -201,17 +229,25 @@ const SignUpScreen = () => {
 
   // Handle submit
   const handleSubmit = async () => {
-    setTouched({ email: true, password: true });
+    setTouched({ name: true, email: true, password: true, number: true });
 
+    const nameError = name.trim() ? undefined : "Ad Soyad zorunludur.";
     const emailError = validateField("email", email);
+    const passwordError = validateField("password", password);
+    const numberError = validateField("number", number);
 
     setErrors({
+      name: nameError,
       email: emailError,
+      password: passwordError,
+      number: numberError,
     });
 
     if (
+      nameError ||
       emailError ||
-      !password.trim() ||
+      passwordError ||
+      numberError ||
       !kvkkAccepted ||
       !userAgreement ||
       !privacyPolicy
@@ -220,11 +256,14 @@ const SignUpScreen = () => {
       return;
     }
 
+    // Telefon numarasını temizle
+    const cleanPhone = number.replace(/[\s()]/g, ""); // +905551112233
+
     const result = await register({
       name,
       email,
       password,
-      phone: number || "",
+      phone: cleanPhone || "",
     });
 
     if (result.success) {
@@ -234,7 +273,6 @@ const SignUpScreen = () => {
       alert(result.error || "Kayıt sırasında bir hata oluştu.");
     }
   };
-
   // Dynamic styles
   const dynamicStyles = {
     logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
@@ -337,7 +375,11 @@ const SignUpScreen = () => {
                   placeholder="Şifrenizi Belirleyin"
                   value={password}
                   onChangeText={(t) => handleChange("password", t)}
+                  onBlur={() => handleBlur("password")}
                   secureTextEntry={true}
+                  helperText={
+                    touched.password && errors.password ? errors.password : ""
+                  }
                   style={styles.inputSpacing}
                 />
 

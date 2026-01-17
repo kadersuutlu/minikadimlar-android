@@ -66,8 +66,8 @@ const isCompact = deviceSize === "xs" || deviceSize === "small";
 const isMedium = deviceSize === "medium";
 
 // Kart boyutları - ekran genişliğine göre hesapla
-const HORIZONTAL_PADDING = HorizontalSpacing.md; // scale(16)
-const CARD_GAP = HorizontalSpacing.sm; // scale(12)
+const HORIZONTAL_PADDING = HorizontalSpacing.md;
+const CARD_GAP = HorizontalSpacing.sm;
 const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
 const CARD_WIDTH = AVAILABLE_WIDTH / 2;
 const CARD_HEIGHT = isCompact
@@ -108,12 +108,15 @@ const MyBabyMainScreen = () => {
   const [currentBabyIndex, setCurrentBabyIndex] = useState(0);
   const [previousBabiesLength, setPreviousBabiesLength] = useState(0);
 
+  // ✅ Düzeltildi - fetchBabies dependency olarak eklenmedi
   useFocusEffect(
     useCallback(() => {
       if (user) {
+        console.log("📍 MyBabyMainScreen - fetchBabies çağrılıyor");
         fetchBabies();
       }
-    }, [user, fetchBabies])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user])
   );
 
   useEffect(() => {
@@ -777,7 +780,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
   },
 
-  // Activity Section - sabit boyut, boşluk yok
+  // Activity Section
   activitySection: {
     backgroundColor: palette.background50 || "#F5F5F5",
     paddingHorizontal: HorizontalSpacing.md,

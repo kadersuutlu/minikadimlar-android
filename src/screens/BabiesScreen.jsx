@@ -48,32 +48,26 @@ const BabiesScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const { user, babies, fetchBabies, updateBaby, addBaby } = useAuth();
-  const [loading, setLoading] = useState(false);
 
   // Modal states
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedBaby, setSelectedBaby] = useState(null);
 
+  // ✅ İlk yüklemede çağır
   useEffect(() => {
-    loadBabies();
+    console.log("📍 BabiesScreen - İlk yükleme fetchBabies");
+    fetchBabies();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ✅ Ekran focus olduğunda çağır - fetchBabies dependency olarak eklenmedi
   useFocusEffect(
     React.useCallback(() => {
-      loadBabies();
+      console.log("📍 BabiesScreen - Focus fetchBabies");
+      fetchBabies();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );
-
-  const loadBabies = async () => {
-    setLoading(true);
-    try {
-      await fetchBabies();
-    } catch (error) {
-      console.error("Load babies error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const calculateAge = (birthDate) => {
     const birth = new Date(birthDate);
@@ -145,7 +139,8 @@ const BabiesScreen = () => {
       }
 
       if (result.success) {
-        await fetchBabies();
+        await fetchBabies(); // ✅ Direkt fetchBabies kullan
+        handleCloseModal(); // ✅ Modal'ı kapat
       } else {
         alert(result.error || "Bebek kaydedilirken bir hata oluştu");
       }
@@ -232,7 +227,6 @@ const BabiesScreen = () => {
               <View>
                 <Text style={styles.title}>Bebeklerim</Text>
               </View>
-              {/* Notification butonu - TabBar ile birlikte açılacak */}
               <TouchableOpacity
                 onPress={handleNotificationPress}
                 activeOpacity={0.7}
@@ -255,12 +249,10 @@ const BabiesScreen = () => {
         <FlatList
           data={babies}
           renderItem={renderBabyItem}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.id.toString()} // ✅ toString ekle
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={renderEmptyState}
-          refreshing={loading}
-          onRefresh={loadBabies}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       </View>
