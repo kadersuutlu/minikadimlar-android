@@ -15,7 +15,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.juniors.minikadimlar",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "supportsTablet": true,
       "deploymentTarget": "13.4",
       "infoPlist": {
