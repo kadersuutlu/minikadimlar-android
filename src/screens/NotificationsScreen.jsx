@@ -109,20 +109,34 @@ const NotificationsScreen = () => {
     generateCalendarNotifications,
     markNotificationAsRead,
     markAllNotificationsAsRead,
+    // ✅ YENİ: Backend fonksiyonu
+    fetchNotifications,
   } = useAuth();
 
   // Ekran odaklandığında bildirimleri yenile
+  // ============================================
+  // ✅ DEĞİŞTİ: Backend'den de bildirim çek
+  // ============================================
   useFocusEffect(
     useCallback(() => {
-      generateCalendarNotifications();
-    }, [])
-  );
+      const loadNotifications = async () => {
+        // 1. Local calendar notifications
+        await generateCalendarNotifications();
 
+        // 2. ✅ YENİ: Backend notifications
+        await fetchNotifications();
+
+        console.log("✅ Bildirimler yenilendi (calendar + backend)");
+      };
+
+      loadNotifications();
+    }, []),
+  );
   // Bildirimleri tarihe göre sırala (en yeni en üstte)
   const sortedNotifications = useMemo(() => {
     if (!notifications || notifications.length === 0) return [];
     return [...notifications].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
     );
   }, [notifications]);
 

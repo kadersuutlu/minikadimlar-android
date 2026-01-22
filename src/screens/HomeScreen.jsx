@@ -1,4 +1,4 @@
-// screens/HomeScreen.js
+// screens/HomeScreen.js - BACKEND ENTEGRASYONLU FİNAL VERSİYON
 import {
   StyleSheet,
   Text,
@@ -77,6 +77,7 @@ const HomeScreen = () => {
   };
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+
   const {
     babies,
     user,
@@ -86,6 +87,7 @@ const HomeScreen = () => {
     isBookmarked,
     toggleBookmark: authToggleBookmark,
     getGrowthRecordsByBaby,
+    fetchContentByCategory,
   } = useAuth();
 
   // State hooks
@@ -101,116 +103,63 @@ const HomeScreen = () => {
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   useQuarterlyRecapCheck(babies, currentBabyIndex);
 
-  // Content data for stories
-  const babyContents = [
-    {
-      id: "baby_1",
-      key: "story1",
-      image: "Story1",
-      title: "Kırmızı Başlıklı Kız",
-      subtitle: "Klasik Masal",
-      description: "Çocuklar için klasik bir masal",
-      readingTime: 5,
-      fullContent: `Bir varmış bir yokmuş, evvel zaman içinde kalbur saman içinde, develer tellal iken, pireler berber iken, ben babamın beşiğini tıngır mıngır sallar iken...
+  // Backend content state'leri
+  const [babyContents, setBabyContents] = React.useState([]);
+  const [parentContents, setParentContents] = React.useState([]);
+  const [contentsLoading, setContentsLoading] = React.useState(true);
 
-Küçük bir köyde, annesiyle birlikte yaşayan bir kız çocuğu varmış. Bu kız çocuğunun büyükannesi ona kırmızı bir başlık dikmişmiş. Kız bu başlığı o kadar çok severmiş ki, her gün onu giyermiş. Bu yüzden herkes ona "Kırmızı Başlıklı Kız" dermiş.
+  // Backend'den içerikleri çek
+  React.useEffect(() => {
+    const loadContents = async () => {
+      setContentsLoading(true);
+      console.log("📚 HomeScreen - İçerikler backend'den çekiliyor...");
 
-Bir gün annesi ona demiş ki: "Kızım, büyükannen hasta. Ona bu sepetteki yiyecekleri götür. Ama sakın ormanda oyalanma ve yabancılarla konuşma!"
+      try {
+        const babyResult = await fetchContentByCategory("baby");
+        if (babyResult.success && babyResult.contents) {
+          console.log(
+            "✅ Baby içerikler yüklendi:",
+            babyResult.contents.length,
+          );
+          setBabyContents(babyResult.contents);
+        } else {
+          console.log("⚠️ Baby içerik yüklenemedi:", babyResult.error);
+        }
 
-Kırmızı Başlıklı Kız sepeti alıp yola koyulmuş. Ormanda yürürken karşısına kurnaz bir kurt çıkmış...`,
-      category: "baby",
-    },
-    {
-      id: "baby_2",
-      key: "story2",
-      image: "Story2",
-      title: "Rapunzel Masalı",
-      subtitle: "Prenses Hikayesi",
-      description: "Uzun saçlı prensesin hikayesi",
-      readingTime: 6,
-      fullContent: `Bir zamanlar, çok zengin bir çift varmış. Karı koca bir türlü çocuk sahibi olamamışlar. Kadın her gün pencereden komşunun bahçesindeki turpgillerin yeşilliğine bakarmış.
+        const parentResult = await fetchContentByCategory("parent");
+        if (parentResult.success && parentResult.contents) {
+          console.log(
+            "✅ Parent içerikler yüklendi:",
+            parentResult.contents.length,
+          );
+          setParentContents(parentResult.contents);
+        } else {
+          console.log("⚠️ Parent içerik yüklenemedi:", parentResult.error);
+        }
+      } catch (error) {
+        console.error("❌ İçerik yükleme hatası:", error);
+      } finally {
+        setContentsLoading(false);
+      }
+    };
 
-Bir gün kadın o yeşillikleri yemek istemiş. Kocası gece gizlice komşunun bahçesine girmiş. Ama bahçenin sahibi bir cadıymış! Cadı adamı yakalamış ve demiş ki: "Yeşillikleri alabilirsin, ama doğacak çocuğunu bana vereceksin!"
+    loadContents();
+  }, []);
 
-Adam çaresiz kabul etmiş. Kız doğunca cadı onu almış ve yüksek bir kuleye kapatmış. Kızın adını Rapunzel koymuş. Rapunzel'in saçları o kadar uzunmuş ki, cadı kuleye çıkmak için onun saçlarını kullanırmış...`,
-      category: "baby",
-    },
-    {
-      id: "baby_3",
-      key: "story3",
-      image: "Story3",
-      title: "Çocuk Hikayeleri",
-      subtitle: "Eğitici Hikayeler",
-      description: "Çocuklar için eğitici hikayeler koleksiyonu",
-      readingTime: 4,
-      fullContent: `Çocuklarınız için özenle seçilmiş eğitici hikayeler koleksiyonu.
-
-Bu koleksiyonda çocuklarınızın hayal gücünü geliştirecek, onlara değerli dersler verecek birbirinden güzel hikayeler bulunmaktadır.
-
-Her hikaye, çocukların yaş grubuna uygun olarak hazırlanmış olup, okuma alışkanlığı kazandırmayı amaçlamaktadır.
-
-Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerleri çocuklara eğlenceli bir şekilde öğretmektedir.`,
-      category: "baby",
-    },
-  ];
-
-  const parentContents = [
-    {
-      id: "parent_1",
-      key: "img1",
-      image: "Img1",
-      title: "İlk Banyo",
-      subtitle: "Bebek Bakımı Rehberi",
-      description: "Bebeğinizin ilk banyosu için ipuçları",
-      readingTime: 3,
-      fullContent: `Bebeğinizin ilk banyosu hem sizin hem de bebeğiniz için heyecan verici bir deneyim olabilir.`,
-      category: "parent",
-    },
-    {
-      id: "parent_2",
-      key: "img2",
-      image: "Img2",
-      title: "Bebek Bakımı",
-      subtitle: "Günlük Bakım Rutini",
-      description: "Günlük bebek bakımı için temel bilgiler",
-      readingTime: 4,
-      fullContent: `Yeni doğan bebeğinizin bakımı konusunda bilmeniz gereken temel bilgiler.`,
-      category: "parent",
-    },
-    {
-      id: "parent_3",
-      key: "img3",
-      image: "Img3",
-      title: "Uyku Rutini",
-      subtitle: "Sağlıklı Uyku Alışkanlıkları",
-      description: "Bebeğiniz için sağlıklı uyku rutini oluşturma",
-      readingTime: 5,
-      fullContent: `Bebeğiniz için düzenli bir uyku rutini oluşturmak hem sizin hem de bebeğinizin daha iyi uyumasını sağlar.`,
-      category: "parent",
-    },
-    {
-      id: "parent_4",
-      key: "img4",
-      image: "Img4",
-      title: "Banyoyu Sevdirme",
-      subtitle: "Eğlenceli Banyo Zamanı",
-      description: "Bebeğinize banyoyu sevdirmenin yolları",
-      readingTime: 3,
-      fullContent: `Bazı bebekler banyo yapmayı sevmezler. İşte banyoyu eğlenceli hale getirmenin yolları.`,
-      category: "parent",
-    },
-    {
-      id: "parent_5",
-      key: "img5",
-      image: "Img5",
-      title: "Emzirme Hakkında",
-      subtitle: "Anne Sütü ve Emzirme",
-      description: "Emzirme hakkında bilmeniz gerekenler",
-      readingTime: 6,
-      fullContent: `Emzirme, bebeğinizle kuracağınız en özel bağlardan biridir.`,
-      category: "parent",
-    },
-  ];
+  // Image mapping helper
+  const getImageSource = (imageName) => {
+    const imageMap = {
+      Story1: Story1,
+      Story2: Story2,
+      Story3: Story3,
+      Img1: Img1,
+      Img2: Img2,
+      Img3: Img3,
+      Img4: Img4,
+      Img5: Img5,
+    };
+    return imageMap[imageName] || Story1;
+  };
 
   // Check onboarding status on mount
   React.useEffect(() => {
@@ -228,15 +177,13 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
     setShowOnboarding(false);
   }, []);
 
-  // ✅ Düzeltildi - fetchBabies dependency olarak eklenmedi
   useFocusEffect(
     React.useCallback(() => {
       if (user) {
         console.log("📍 HomeScreen - fetchBabies çağrılıyor");
         fetchBabies();
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user])
+    }, [user]),
   );
 
   React.useEffect(() => {
@@ -258,7 +205,7 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
   const handleEditBaby = React.useCallback(() => {
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
-      babies.length - 1
+      babies.length - 1,
     );
     const currentBaby = babies[safeIndex];
     if (currentBaby) {
@@ -297,7 +244,7 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
         alert("Beklenmeyen bir hata oluştu");
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby]
+    [updateBaby, addBaby, fetchBabies, selectedBaby],
   );
 
   const handleContentPress = React.useCallback((content) => {
@@ -346,9 +293,10 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
     async (contentId) => {
       await authToggleBookmark(contentId);
     },
-    [authToggleBookmark]
+    [authToggleBookmark],
   );
 
+  // ✅ TEK renderBabyCard - DÜZELTME
   const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
       return (
@@ -370,7 +318,7 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
 
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
-      babies.length - 1
+      babies.length - 1,
     );
     const currentBaby = babies[safeIndex];
 
@@ -382,15 +330,28 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
       );
     }
 
-    // Bebek bazlı growthRecords'tan son değerleri al
+    // ✅ DEBUG: Photo URL'ini logla
+    console.log("👶 Baby Card - Photo URL:", currentBaby.photo);
+    console.log("👶 Baby Card - Baby Data:", {
+      name: currentBaby.name,
+      photo: currentBaby.photo,
+      hasPhoto: !!currentBaby.photo,
+    });
+
     const babyGrowthRecords = getGrowthRecordsByBaby(currentBaby.id);
     const lastHeight = babyGrowthRecords?.boy?.[0]?.value;
     const lastWeightGram = babyGrowthRecords?.kilo?.[0]?.value;
     const heightValue = lastHeight || currentBaby.height;
-    // Gram → kg dönüşümü (kullanıcı gram giriyor, card'da kg gösteriyoruz)
     const weightValueKg = lastWeightGram
       ? (lastWeightGram / 1000).toFixed(1)
       : currentBaby.weight;
+
+    // ✅ Photo URL kontrolü
+    const hasValidPhoto =
+      currentBaby.photo &&
+      (currentBaby.photo.startsWith("http") ||
+        currentBaby.photo.startsWith("file://") ||
+        currentBaby.photo.startsWith("content://"));
 
     return (
       <LinearGradient
@@ -428,17 +389,27 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
 
           <View style={styles.babyInfo}>
             <View style={styles.babyAvatar}>
-              {currentBaby.photo ? (
+              {/* ✅ Daha iyi photo kontrolü */}
+              {hasValidPhoto ? (
                 <Image
                   source={{ uri: currentBaby.photo }}
                   style={styles.babyImage}
+                  onError={(error) => {
+                    console.error(
+                      "❌ Baby image load error:",
+                      error.nativeEvent.error,
+                    );
+                  }}
+                  onLoad={() => {
+                    console.log("✅ Baby image loaded successfully");
+                  }}
                 />
               ) : (
-                <DefaultBabyProfil
-                  width={60}
-                  height={60}
-                  style={styles.babyImage}
-                />
+                <>
+                  {currentBaby.photo &&
+                    console.log("⚠️ Invalid photo URL:", currentBaby.photo)}
+                  <DefaultBabyProfil width={60} height={60} />
+                </>
               )}
             </View>
             <View style={styles.babyDetails}>
@@ -578,6 +549,7 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
         </View>
 
         <View style={styles.contentCardContainer}>
+          {/* Baby Contents Section */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Bebeğiniz İçin İçerikler</Text>
             <TouchableOpacity onPress={() => navigation.navigate("Saved")}>
@@ -585,50 +557,55 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScrollContent}
-          >
-            {babyContents.map((content, index) => (
-              <TouchableOpacity
-                key={content.id}
-                style={styles.storyCard}
-                onPress={() => handleContentPress(content)}
-              >
-                <View style={styles.contentImageContainer}>
-                  <Image
-                    source={
-                      index === 0 ? Story1 : index === 1 ? Story2 : Story3
-                    }
-                    style={styles.storyImage}
-                  />
-                  <TouchableOpacity
-                    style={styles.bookmarkIcon}
-                    onPress={() => handleToggleBookmark(content.id)}
-                  >
-                    {isBookmarked(content.id) ? (
-                      <BookmarksFull width={24} height={24} />
-                    ) : (
-                      <BookmarksEmpty width={24} height={24} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-                <View
-                  style={[
-                    index === 0
-                      ? styles.redTextArea
-                      : index === 1
-                      ? styles.purpleTextArea
-                      : styles.blueTextArea,
-                  ]}
+          {contentsLoading ? (
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          ) : babyContents.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScrollContent}
+            >
+              {babyContents.map((content, index) => (
+                <TouchableOpacity
+                  key={content.id}
+                  style={styles.storyCard}
+                  onPress={() => handleContentPress(content)}
                 >
-                  <Text style={styles.contentTitle}>{content.title}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+                  <View style={styles.contentImageContainer}>
+                    <Image
+                      source={getImageSource(content.image || content.photo)}
+                      style={styles.storyImage}
+                    />
+                    <TouchableOpacity
+                      style={styles.bookmarkIcon}
+                      onPress={() => handleToggleBookmark(content.id)}
+                    >
+                      {isBookmarked(content.id) ? (
+                        <BookmarksFull width={24} height={24} />
+                      ) : (
+                        <BookmarksEmpty width={24} height={24} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                  <View
+                    style={[
+                      index === 0
+                        ? styles.redTextArea
+                        : index === 1
+                          ? styles.purpleTextArea
+                          : styles.blueTextArea,
+                    ]}
+                  >
+                    <Text style={styles.contentTitle}>{content.title}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>İçerik bulunamadı</Text>
+          )}
 
+          {/* Parent Contents Section */}
           <View style={styles.parentSectionHeader}>
             <Text style={styles.sectionTitle}>Sizin İçin İçerikler</Text>
             <TouchableOpacity onPress={() => navigation.navigate("Saved")}>
@@ -636,49 +613,47 @@ Hikayelerimiz dostluk, paylaşım, dürüstlük ve cesaret gibi evrensel değerl
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScrollContent}
-          >
-            {parentContents.map((content, index) => (
-              <TouchableOpacity
-                key={content.id}
-                style={styles.parentContentCard}
-                onPress={() => handleContentPress(content)}
-              >
-                <View style={styles.parentContentImageContainer}>
-                  <Image
-                    source={
-                      index === 0
-                        ? Img1
-                        : index === 1
-                        ? Img2
-                        : index === 2
-                        ? Img3
-                        : index === 3
-                        ? Img4
-                        : Img5
-                    }
-                    style={styles.parentContentImage}
-                  />
-                  <TouchableOpacity
-                    style={styles.parentBookmarkIcon}
-                    onPress={() => handleToggleBookmark(content.id)}
-                  >
-                    {isBookmarked(content.id) ? (
-                      <BookmarksFull width={24} height={24} />
-                    ) : (
-                      <BookmarksEmpty width={24} height={24} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.parentContentTitleContainer}>
-                  <Text style={styles.parentContentTitle}>{content.title}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          {contentsLoading ? (
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          ) : parentContents.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScrollContent}
+            >
+              {parentContents.map((content, index) => (
+                <TouchableOpacity
+                  key={`parent-${content.id}-${index}`}
+                  style={styles.parentContentCard}
+                  onPress={() => handleContentPress(content)}
+                >
+                  <View style={styles.parentContentImageContainer}>
+                    <Image
+                      source={getImageSource(content.image || content.photo)}
+                      style={styles.parentContentImage}
+                    />
+                    <TouchableOpacity
+                      style={styles.parentBookmarkIcon}
+                      onPress={() => handleToggleBookmark(content.id)}
+                    >
+                      {isBookmarked(content.id) ? (
+                        <BookmarksFull width={24} height={24} />
+                      ) : (
+                        <BookmarksEmpty width={24} height={24} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.parentContentTitleContainer}>
+                    <Text style={styles.parentContentTitle}>
+                      {content.title}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>İçerik bulunamadı</Text>
+          )}
         </View>
 
         <TouchableOpacity style={styles.discountCard}>
@@ -772,7 +747,12 @@ const styles = StyleSheet.create({
     height: verticalScale(135),
     zIndex: 1,
   },
-  babyImage: { width: scale(60), height: scale(60), borderRadius: scale(30) },
+  babyImage: {
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
+    backgroundColor: palette.gray100,
+  },
   babyCardInner: {
     borderRadius: HorizontalSpacing.md,
     padding: HorizontalSpacing.lg,
@@ -1032,4 +1012,16 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
   decorativeStar: { color: "rgba(255, 255, 255, 0.7)", zIndex: 1 },
+  loadingText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    textAlign: "center",
+    paddingVertical: VerticalSpacing.md,
+  },
+  emptyText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    textAlign: "center",
+    paddingVertical: VerticalSpacing.md,
+  },
 });

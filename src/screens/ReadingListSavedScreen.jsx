@@ -57,12 +57,57 @@ import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const { toggleBookmark, getBookmarkedContentsByCategory } = useAuth();
+  const {
+    toggleBookmark, // ✅ YENİ: Backend fonksiyonları
+    fetchReadingList,
+    fetchContentByCategory,
+    getBookmarkedContentsByCategory,
+  } = useAuth();
   const [activeTab, setActiveTab] = useState("baby");
 
+  // ✅ YENİ: Content state'i
+  const [bookmarkedContents, setBookmarkedContents] = useState([]);
+  const [loading, setLoading] = useState(true);
   // Modal state
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
+
+  // ============================================
+  // ✅ YENİ: Backend'den bookmark'ları çek (tab değişince)
+  // ============================================
+  useEffect(() => {
+    const loadBookmarkedContents = async () => {
+      setLoading(true);
+
+      try {
+        // 1. İçerikleri çek (eğer yoksa)
+        await fetchContentByCategory(activeTab);
+
+        // 2. Okuma listesini çek
+        const bookmarkResult = await fetchReadingList(activeTab);
+
+        if (bookmarkResult.success) {
+          console.log(`✅ ${activeTab} bookmarklar yüklendi`);
+        }
+
+        // 3. Bookmark'lanmış içerikleri al (AuthContext'ten)
+        const bookmarked = getBookmarkedContentsByCategory(activeTab);
+        setBookmarkedContents(bookmarked);
+
+        console.log(
+          `📚 ${activeTab} bookmark'lu içerik sayısı:`,
+          bookmarked.length,
+        );
+      } catch (error) {
+        console.error("❌ Bookmark yükleme hatası:", error);
+        setBookmarkedContents([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadBookmarkedContents();
+  }, [activeTab]); // ✅ activeTab değişince yeniden çek
 
   // Background colors for cards
   const backgroundColors = [
@@ -101,10 +146,12 @@ const ReadingListSavedScreen = () => {
     }
   };
 
+  // ============================================
+  // ✅ DEĞİŞTİ: Local state'ten al
+  // ============================================
   const getFilteredItems = () => {
-    return getBookmarkedContentsByCategory(activeTab);
+    return bookmarkedContents;
   };
-
   const handleContentPress = (item) => {
     setSelectedContent(item);
     setModalVisible(true);
@@ -276,10 +323,15 @@ const ReadingListSavedScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {getFilteredItems().length > 0 ? (
+        {/* ✅ Loading state */}
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          </View>
+        ) : getFilteredItems().length > 0 ? (
           <View style={styles.contentList}>
             {getFilteredItems().map((item, index) =>
-              renderContentCard(item, index)
+              renderContentCard(item, index),
             )}
           </View>
         ) : (
@@ -501,5 +553,13 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumRegular,
     color: palette.gray500,
     textAlign: "center",
+  },
+  loadingContainer: {
+    paddingVertical: VerticalSpacing["3xl"],
+    alignItems: "center",
+  },
+  loadingText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray400,
   },
 });

@@ -40,11 +40,20 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-font"],
+    "plugins": [
+      "expo-font",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development"
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "b5794082-6dc8-467d-aad9-de4f57d457e2"
-      }
+      },
+      "oneSignalAppId": "c7e4a053-6fc1-4384-ad50-60777d428356"
     }
   }
 }

@@ -42,15 +42,17 @@ import Star from "../../assets/img/star.svg";
 // External Libraries
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Button, Alert } from "react-native";
 
 const OnboardingScreen = ({ navigation }) => {
   console.log(
     "TextStyles.bodyMediumRegular.fontSize:",
-    TextStyles.bodyMediumRegular.fontSize
+    TextStyles.bodyMediumRegular.fontSize,
   );
   console.log(
     "TextStyles.h1SemiBold.fontSize:",
-    TextStyles.h1SemiBold.fontSize
+    TextStyles.h1SemiBold.fontSize,
   );
   // Dinamik boyutlar için hooks (ekran döndürmede güncellenir)
   const { width, height } = useWindowDimensions();
@@ -159,7 +161,20 @@ const OnboardingScreen = ({ navigation }) => {
                   style={styles.titleGradient}
                 />
               </MaskedView>
-
+              <View>
+                <Button
+                  title="🔴 LOGOUT & CLEAR CACHE"
+                  onPress={async () => {
+                    await AsyncStorage.clear();
+                    Alert.alert(
+                      "✅ Cache Temizlendi",
+                      "Uygulamayı yeniden başlatın (Shake > Reload)",
+                      [{ text: "OK" }],
+                    );
+                  }}
+                />
+                ;
+              </View>
               {/* Subtitle */}
               <Text style={styles.subtitle}>
                 {ScreenInfo.isShortScreen

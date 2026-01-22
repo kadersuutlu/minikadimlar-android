@@ -1,4 +1,4 @@
-// App.js - TabBar'ın NotificationsScreen'de görünmesi için güncelleme
+// App.js - OneSignal entegrasyonu ve tam güncellenmiş versiyon
 
 import { DefaultTheme } from "@react-navigation/native";
 import React, { useState, useEffect } from "react";
@@ -10,8 +10,13 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider } from "./src/context/AuthContext";
-import { OneSignal } from "react-native-onesignal";
-import Constants from "expo-constants";
+
+// OneSignal Service Import
+import {
+  initializeOneSignal,
+  setNotificationClickHandler,
+  setNotificationReceivedHandler,
+} from "./src/services/oneSignalService";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -61,6 +66,10 @@ const AppTheme = {
     background: "#F5F5F5",
   },
 };
+
+// ============================================
+// NAVIGATION STACKS
+// ============================================
 
 // Home Tab Stack Navigator
 function HomeStack() {
@@ -138,16 +147,24 @@ function TabNavigator() {
   );
 }
 
+// ============================================
+// MAIN APP COMPONENT
+// ============================================
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded, setFontsLoaded] = useState(false);
+  const navigationRef = React.useRef(null);
 
+  // ============================================
+  // FONT LOADING
+  // ============================================
   const loadFonts = async () => {
     try {
       await Font.loadAsync({
         "Montserrat-Regular": require("./assets/fonts/Montserrat-Regular.ttf"),
         "Montserrat-Medium": require("./assets/fonts/Montserrat-Medium.ttf"),
-        "Montserrat-SemiBold": require("./assets/fonts/Montserrat-SemiBold-SemiBold.ttf"),
+        "Montserrat-SemiBold": require("./assets/fonts/Montserrat-SemiBold.ttf"),
         "Montserrat-Bold": require("./assets/fonts/Montserrat-Bold.ttf"),
         "Montserrat-ExtraBold": require("./assets/fonts/Montserrat-ExtraBold.ttf"),
         "Montserrat-Light": require("./assets/fonts/Montserrat-Light.ttf"),
@@ -156,7 +173,9 @@ export default function App() {
         "Courgette-Regular": require("./assets/fonts/Courgette-Regular.ttf"),
       });
       setFontsLoaded(true);
+      console.log("✅ Fontlar yüklendi");
     } catch (error) {
+      console.error("❌ Font yükleme hatası:", error);
       setFontsLoaded(true);
     }
   };
@@ -165,6 +184,9 @@ export default function App() {
     loadFonts();
   }, []);
 
+  // ============================================
+  // SPLASH SCREEN TIMER
+  // ============================================
   useEffect(() => {
     if (fontsLoaded) {
       const timer = setTimeout(() => setShowSplash(false), 2000);
@@ -172,15 +194,54 @@ export default function App() {
     }
   }, [fontsLoaded]);
 
-  // OneSignal Initialization
+  // ============================================
+  // ONESIGNAL INITIALIZATION
+  // ============================================
   useEffect(() => {
-    const oneSignalAppId = Constants.expoConfig?.extra?.oneSignalAppId;
-    if (oneSignalAppId) {
-      OneSignal.initialize(oneSignalAppId);
-      OneSignal.Notifications.requestPermission(true);
-    }
+    console.log("🔔 OneSignal başlatılıyor...");
+
+    // OneSignal'i başlat
+    initializeOneSignal();
+
+    // Bildirim tıklama handler'ı
+    setNotificationClickHandler((notification, data) => {
+      console.log("🔔 Bildirim tıklandı:", notification);
+      console.log("📦 Bildirim data:", data);
+
+      // Bildirim tipine göre yönlendirme
+      if (data?.type === "appointment" || data?.type === "reminder") {
+        // Calendar ekranına yönlendir
+        if (navigationRef.current) {
+          navigationRef.current.navigate("Main", {
+            screen: "Calendar",
+            params: { screen: "CalendarMain" },
+          });
+        }
+      } else if (data?.type === "encouragement") {
+        // Ana sayfaya yönlendir
+        if (navigationRef.current) {
+          navigationRef.current.navigate("Main", {
+            screen: "Home",
+            params: { screen: "HomeMain" },
+          });
+        }
+      }
+    });
+
+    // Bildirim alındığında handler'ı (uygulama açıkken)
+    setNotificationReceivedHandler((notification) => {
+      console.log("🔔 Bildirim alındı (app açık):", notification);
+
+      // İsterseniz burada local state güncellemesi yapabilirsiniz
+      // Örnek: Badge sayısını artır, bildirim listesine ekle
+    });
+
+    console.log("✅ OneSignal handlers ayarlandı");
   }, []);
 
+  // ============================================
+  // SPLASH SCREEN
+  // ============================================
   if (showSplash) {
     return (
       <SafeAreaProvider>
@@ -189,11 +250,14 @@ export default function App() {
     );
   }
 
+  // ============================================
+  // MAIN APP
+  // ============================================
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar translucent backgroundColor="transparent" style="dark" />
-        <NavigationContainer theme={AppTheme}>
+        <NavigationContainer theme={AppTheme} ref={navigationRef}>
           <Stack.Navigator
             initialRouteName="Onboarding"
             screenOptions={{
@@ -203,6 +267,7 @@ export default function App() {
               contentStyle: { backgroundColor: "#F5F5F5" },
             }}
           >
+            {/* Quarterly Recap Modal */}
             <Stack.Screen
               name="QuarterlyRecap"
               component={QuarterlyRecapScreen}
@@ -213,6 +278,7 @@ export default function App() {
                 animation: "fade",
               }}
             />
+
             {/* Auth Screens */}
             <Stack.Screen name="Onboarding" component={OnboardingScreen} />
             <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
@@ -243,6 +309,7 @@ export default function App() {
             {/* Main Tab Navigator */}
             <Stack.Screen name="Main" component={TabNavigator} />
 
+            {/* Add Baby Modal */}
             <Stack.Screen
               name="AddYourFirstBabyModal"
               component={AddYourFirstBabyScreen}
@@ -255,9 +322,8 @@ export default function App() {
 
             {/* 
               =====================================================
-              NOTIFICATIONS - Root Stack'te de tanımlı (TabBar olmadan)
-              Bu sayede BabiesScreen, ProfileScreen gibi 
-              TabNavigator dışındaki ekranlardan da erişilebilir
+              NOTIFICATIONS - Root Stack'te tanımlı (TabBar olmadan)
+              Bu sayede tüm ekranlardan erişilebilir
               =====================================================
             */}
             <Stack.Screen
@@ -290,6 +356,8 @@ export default function App() {
               component={ReadingListSavedScreen}
             />
             <Stack.Screen name="Restore" component={RestoreComponent} />
+
+            {/* Baby Tracking Screens */}
             <Stack.Screen
               name="MyBabySleepTrackingLoginSleep"
               component={MyBabySleepTrackingLoginSleepScreen}

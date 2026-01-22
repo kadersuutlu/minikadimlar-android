@@ -11,6 +11,7 @@ import {
   ActionSheetIOS,
   useWindowDimensions,
   Dimensions,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -38,6 +39,7 @@ import {
   isSmallDevice,
   isTablet,
 } from "../utils/responsive";
+import { takePhoto, pickImage } from "../utils/imagePickerHelper";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -87,7 +89,7 @@ const AddYourFirstBabyScreen = () => {
     { label: "Diğer", value: "other" },
   ];
 
-  // Photo handlers
+  // Photo handlers - GÜNCELLEME
   const handlePhotoSelect = () => {
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
@@ -98,23 +100,33 @@ const AddYourFirstBabyScreen = () => {
         (buttonIndex) => {
           if (buttonIndex === 1) handleCameraSelect();
           else if (buttonIndex === 2) handleGallerySelect();
-        }
+        },
       );
     } else {
       setShowPhotoOptions(true);
     }
   };
 
-  const handleCameraSelect = () => {
-    console.log("Kamera seçildi");
-    setPhoto("camera_photo_uri_" + Date.now());
+  const handleCameraSelect = async () => {
+    console.log("📷 Kamera açılıyor...");
     setShowPhotoOptions(false);
+
+    const photoUri = await takePhoto();
+    if (photoUri) {
+      setPhoto(photoUri);
+      console.log("✅ Fotoğraf kaydedildi:", photoUri);
+    }
   };
 
-  const handleGallerySelect = () => {
-    console.log("Galeri seçildi");
-    setPhoto("gallery_photo_uri_" + Date.now());
+  const handleGallerySelect = async () => {
+    console.log("🖼️ Galeri açılıyor...");
     setShowPhotoOptions(false);
+
+    const photoUri = await pickImage();
+    if (photoUri) {
+      setPhoto(photoUri);
+      console.log("✅ Fotoğraf kaydedildi:", photoUri);
+    }
   };
 
   // Form handlers
@@ -131,7 +143,7 @@ const AddYourFirstBabyScreen = () => {
       if (numericValue.length >= 5) {
         formattedValue = `${numericValue.slice(0, 2)}/${numericValue.slice(
           2,
-          4
+          4,
         )}/${numericValue.slice(4, 8)}`;
       }
       setBirthDate(formattedValue);
@@ -234,18 +246,22 @@ const AddYourFirstBabyScreen = () => {
               {/* Title */}
               <Text style={styles.pageTitle}>Bebek Bilgileri</Text>
 
-              {/* Avatar */}
+              {/* Avatar - GÜNCELLEME: Fotoğraf gösterimi */}
               <View style={styles.avatarContainer}>
                 <TouchableOpacity
                   onPress={handlePhotoSelect}
                   activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
                 >
-                  <LinearGradient
-                    colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
-                    style={styles.avatarCircle}
-                  >
-                    <AddBaby style={styles.babyImage} />
-                  </LinearGradient>
+                  {photo ? (
+                    <Image source={{ uri: photo }} style={styles.avatarImage} />
+                  ) : (
+                    <LinearGradient
+                      colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
+                      style={styles.avatarCircle}
+                    >
+                      <AddBaby style={styles.babyImage} />
+                    </LinearGradient>
+                  )}
                 </TouchableOpacity>
               </View>
 
@@ -400,7 +416,7 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
 
-  // ==================== Avatar ====================
+  // ==================== Avatar - GÜNCELLEME ====================
   avatarContainer: {
     alignItems: "center",
     marginBottom: VerticalSpacing.lg,
@@ -411,6 +427,12 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(55),
     justifyContent: "center",
     alignItems: "center",
+  },
+  avatarImage: {
+    width: moderateScale(110),
+    height: moderateScale(110),
+    borderRadius: moderateScale(55),
+    backgroundColor: palette.gray100,
   },
   babyImage: {
     width: moderateScale(70),

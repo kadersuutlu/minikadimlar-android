@@ -1,4 +1,4 @@
-// screens/BabyModal.js
+// screens/BabyModal.js - TAM DÜZELTİLMİŞ VERSİYON
 import React, { useState, useEffect } from "react";
 import {
   Modal,
@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   Keyboard,
   KeyboardAvoidingView,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -31,6 +32,7 @@ import {
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { takePhoto, pickImage } from "../utils/imagePickerHelper";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -70,11 +72,11 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setKeyboardVisible(true)
+      () => setKeyboardVisible(true),
     );
     const keyboardDidHideListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setKeyboardVisible(false)
+      () => setKeyboardVisible(false),
     );
 
     return () => {
@@ -83,19 +85,47 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     };
   }, []);
 
+  // ✅ YENİ: Photo değiştiğinde log
+  useEffect(() => {
+    console.log("📸 Photo state değişti:", photo ? "VAR" : "YOK");
+  }, [photo]);
+
   // Reset form when modal opens
   useEffect(() => {
     if (visible) {
       if (initialData) {
+        console.log("📝 Modal açıldı - InitialData:", {
+          name: initialData.name,
+          relationship: initialData.relationship,
+          gender: initialData.gender,
+          photo: initialData.photo ? "VAR" : "YOK",
+        });
+
         setName(initialData.name || "");
         setBirthDate(formatDateForDisplay(initialData.birthDate) || "");
         setGender(initialData.gender || null);
-        setRelationship(initialData.relationship || "");
+
+        // ✅ Relationship'i MUTLAKA set et
+        // Backend'den gelen değer uppercase olabilir, lowercase'e çevir
+        const relationshipValue = initialData.relationship
+          ? initialData.relationship.toLowerCase()
+          : "mother";
+
+        setRelationship(relationshipValue);
         setPhoto(initialData.photo || null);
+        setTouched({});
+        setErrors({});
+        console.log(
+          "📋 Relationship set edildi:",
+          initialData.relationship || "mother",
+        );
       } else {
+        // Yeni bebek eklerken form'u sıfırla
         resetForm();
       }
     }
+    // ✅ ÖNEMLİ: Modal kapanınca form'u SIFIRLAMIYORUZ
+    // Çünkü photo kaybolmasın
   }, [visible, initialData]);
 
   // Format date for display
@@ -124,23 +154,33 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
         (buttonIndex) => {
           if (buttonIndex === 1) handleCameraSelect();
           else if (buttonIndex === 2) handleGallerySelect();
-        }
+        },
       );
     } else {
       setShowPhotoOptions(true);
     }
   };
 
-  const handleCameraSelect = () => {
-    console.log("Kamera seçildi");
-    setPhoto("camera_photo_uri_" + Date.now());
+  const handleCameraSelect = async () => {
+    console.log("📷 Kamera açılıyor...");
     setShowPhotoOptions(false);
+
+    const photoUri = await takePhoto();
+    if (photoUri) {
+      setPhoto(photoUri);
+      console.log("✅ Fotoğraf kaydedildi:", photoUri);
+    }
   };
 
-  const handleGallerySelect = () => {
-    console.log("Galeri seçildi");
-    setPhoto("gallery_photo_uri_" + Date.now());
+  const handleGallerySelect = async () => {
+    console.log("🖼️ Galeri açılıyor...");
     setShowPhotoOptions(false);
+
+    const photoUri = await pickImage();
+    if (photoUri) {
+      setPhoto(photoUri);
+      console.log("✅ Fotoğraf kaydedildi:", photoUri);
+    }
   };
 
   // Form handlers
@@ -157,7 +197,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
       if (numericValue.length >= 5) {
         formattedValue = `${numericValue.slice(0, 2)}/${numericValue.slice(
           2,
-          4
+          4,
         )}/${numericValue.slice(4, 8)}`;
       }
       setBirthDate(formattedValue);
@@ -185,11 +225,27 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   };
 
-  const isFormValid = () =>
-    name.trim() !== "" &&
-    birthDate.trim() !== "" &&
-    gender !== null &&
-    relationship !== "";
+  const isFormValid = () => {
+    const valid =
+      name.trim() !== "" &&
+      birthDate.trim() !== "" &&
+      gender !== null &&
+      relationship !== "";
+
+    // ✅ DEBUG: Form durumunu logla (sadece edit modda)
+    if (initialData) {
+      console.log("🔍 Form Valid Check:", {
+        name: name.trim(),
+        birthDate: birthDate.trim(),
+        gender,
+        relationship,
+        photo: photo ? "VAR" : "YOK",
+        isValid: valid,
+      });
+    }
+
+    return valid;
+  };
 
   const handleSave = async () => {
     Keyboard.dismiss();
@@ -217,6 +273,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
         photo: photo,
       };
 
+      console.log("💾 Bebek kaydediliyor:", babyData);
+
       await onSave(babyData);
 
       const successMessage = initialData
@@ -226,11 +284,22 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
       setNotificationMessage(successMessage);
       setShowNotification(true);
 
+      // ✅ DEĞİŞİKLİK: resetForm() ÇAĞIRMIYORUZ
+      // Photo kaybolmasın diye sadece modal'ı kapatıyoruz
       setTimeout(() => {
-        handleCancel();
-      }, 5000);
+        setShowNotification(false);
+        setNotificationMessage("");
+        onClose(); // Sadece modal'ı kapat
+      }, 2000); // 2 saniye sonra kapat
     } catch (error) {
-      console.error("Bebek kaydetme hatası:", error);
+      console.error("❌ Bebek kaydetme hatası:", error);
+
+      // ✅ YENİ: Hata mesajını göster
+      if (error.message && error.message.includes("Unauthorized")) {
+        alert("Yetkilendirme hatası. Lütfen tekrar giriş yapın.");
+      } else {
+        alert("Bebek kaydedilirken hata oluştu. Lütfen tekrar deneyin.");
+      }
     } finally {
       setLoading(false);
     }
@@ -311,12 +380,19 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                 {/* Avatar */}
                 <View style={styles.avatarContainer}>
                   <TouchableOpacity onPress={handlePhotoSelect}>
-                    <LinearGradient
-                      colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
-                      style={styles.avatarCircle}
-                    >
-                      <AddBaby style={styles.babyIcon} />
-                    </LinearGradient>
+                    {photo ? (
+                      <Image
+                        source={{ uri: photo }}
+                        style={styles.avatarImage}
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
+                        style={styles.avatarCircle}
+                      >
+                        <AddBaby style={styles.babyIcon} />
+                      </LinearGradient>
+                    )}
                   </TouchableOpacity>
                 </View>
 
@@ -399,7 +475,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                     {
                       paddingBottom: Math.max(
                         insets.bottom,
-                        VerticalSpacing.lg
+                        VerticalSpacing.lg,
                       ),
                     },
                   ]}
@@ -449,7 +525,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                 visible={showNotification}
                 message={notificationMessage}
                 onHide={hideNotification}
-                duration={5000}
+                duration={2000}
               />
             </LinearGradient>
           </View>
@@ -564,6 +640,12 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(55),
     justifyContent: "center",
     alignItems: "center",
+  },
+  avatarImage: {
+    width: moderateScale(110),
+    height: moderateScale(110),
+    borderRadius: moderateScale(55),
+    backgroundColor: palette.gray100,
   },
   babyIcon: {
     width: moderateScale(70),

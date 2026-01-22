@@ -56,13 +56,53 @@ import Img5 from "../../assets/icons/ForYourContentImg5.png";
 const ReadingListScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const { toggleBookmark, isBookmarked, getContentsByCategory } = useAuth();
+  const {
+    toggleBookmark,
+    isBookmarked,
+    getContentsByCategory, // ✅ YENİ: Backend fonksiyonları
+    fetchContentByCategory,
+  } = useAuth();
   const [activeTab, setActiveTab] = useState("baby");
   const [searchText, setSearchText] = useState("");
+
+  // ✅ YENİ: Content state'i
+  const [contents, setContents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Modal state
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
+
+  // ============================================
+  // ✅ YENİ: Backend'den içerikleri çek (tab değişince)
+  // ============================================
+  useEffect(() => {
+    const loadContents = async () => {
+      setLoading(true);
+
+      try {
+        const result = await fetchContentByCategory(activeTab);
+
+        if (result.success && result.contents) {
+          console.log(
+            `✅ ${activeTab} içerikleri yüklendi:`,
+            result.contents.length,
+          );
+          setContents(result.contents);
+        } else {
+          console.log(`⚠️ ${activeTab} içerik yükleme hatası:`, result.error);
+          setContents([]);
+        }
+      } catch (error) {
+        console.error("❌ İçerik yükleme hatası:", error);
+        setContents([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadContents();
+  }, [activeTab]); // ✅ activeTab değişince yeniden çek
 
   // Background colors for cards
   const backgroundColors = [
@@ -101,14 +141,17 @@ const ReadingListScreen = () => {
     }
   };
 
+  // ============================================
+  // ✅ DEĞİŞTİ: Local state'ten filtrele
+  // ============================================
   const getFilteredContent = () => {
-    const content = getContentsByCategory(activeTab);
-    if (!searchText) return content;
+    if (!searchText) return contents;
 
-    return content.filter(
+    return contents.filter(
       (item) =>
         item.title.toLowerCase().includes(searchText.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchText.toLowerCase())
+        (item.description &&
+          item.description.toLowerCase().includes(searchText.toLowerCase())),
     );
   };
 
@@ -261,13 +304,21 @@ const ReadingListScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.contentList}>
-          {getFilteredContent().map((item, index) =>
-            renderContentCard(item, index)
-          )}
-        </View>
+        {/* ✅ Loading state */}
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          </View>
+        ) : (
+          <View style={styles.contentList}>
+            {getFilteredContent().map((item, index) =>
+              renderContentCard(item, index),
+            )}
+          </View>
+        )}
 
-        {getFilteredContent().length === 0 && (
+        {/* ✅ Empty state */}
+        {!loading && getFilteredContent().length === 0 && (
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
               {searchText
@@ -492,5 +543,13 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumMedium,
     color: palette.gray400,
     textAlign: "center",
+  },
+  loadingContainer: {
+    paddingVertical: VerticalSpacing["3xl"],
+    alignItems: "center",
+  },
+  loadingText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray400,
   },
 });
