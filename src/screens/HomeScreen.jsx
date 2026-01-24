@@ -69,7 +69,8 @@ import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 import { resetOnboarding } from "../components/OnboardingTooltip";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
-
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Alert, Button } from "react-native"; // Alert'i ekle
 const HomeScreen = () => {
   const navigation = useNavigation();
   const handleNotificationPress = () => {
@@ -478,6 +479,32 @@ const HomeScreen = () => {
     );
   }, [babies.length, currentBabyIndex]);
 
+  const clearAllData = async () => {
+    Alert.alert(
+      "⚠️ Tüm Verileri Sil",
+      "Kullanıcı, bebek ve tüm veriler silinecek. Emin misiniz?",
+      [
+        { text: "İptal", style: "cancel" },
+        {
+          text: "Evet, Sil",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await AsyncStorage.clear();
+              console.log("✅ Tüm veriler silindi");
+              Alert.alert(
+                "✅ Tamamlandı",
+                "Uygulamayı kapatıp yeniden açın veya Reload yapın",
+                [{ text: "OK" }],
+              );
+            } catch (error) {
+              console.error("❌ Clear error:", error);
+            }
+          },
+        },
+      ],
+    );
+  };
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -486,6 +513,20 @@ const HomeScreen = () => {
         barStyle="dark-content"
       />
 
+      {/* 🔴 TEST BUTONU - Tüm Verileri Sil */}
+      <View
+        style={{
+          position: "absolute",
+          top: 50,
+          right: 10,
+          zIndex: 9999,
+          backgroundColor: "#FF0000",
+          borderRadius: 8,
+          padding: 8,
+        }}
+      >
+        <Button title="🔴 RESET" onPress={clearAllData} color="#FFFFFF" />
+      </View>
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
@@ -565,41 +606,45 @@ const HomeScreen = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.horizontalScrollContent}
             >
-              {babyContents.map((content, index) => (
-                <TouchableOpacity
-                  key={content.id}
-                  style={styles.storyCard}
-                  onPress={() => handleContentPress(content)}
-                >
-                  <View style={styles.contentImageContainer}>
-                    <Image
-                      source={getImageSource(content.image || content.photo)}
-                      style={styles.storyImage}
-                    />
-                    <TouchableOpacity
-                      style={styles.bookmarkIcon}
-                      onPress={() => handleToggleBookmark(content.id)}
-                    >
-                      {isBookmarked(content.id) ? (
-                        <BookmarksFull width={24} height={24} />
-                      ) : (
-                        <BookmarksEmpty width={24} height={24} />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                  <View
-                    style={[
-                      index === 0
-                        ? styles.redTextArea
-                        : index === 1
-                          ? styles.purpleTextArea
-                          : styles.blueTextArea,
-                    ]}
+              {babyContents.map((content, index) => {
+                const uniqueKey = content.id || `baby-${index}-${Date.now()}`;
+
+                return (
+                  <TouchableOpacity
+                    key={uniqueKey}
+                    style={styles.storyCard}
+                    onPress={() => handleContentPress(content)}
                   >
-                    <Text style={styles.contentTitle}>{content.title}</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
+                    <View style={styles.contentImageContainer}>
+                      <Image
+                        source={getImageSource(content.image || content.photo)}
+                        style={styles.storyImage}
+                      />
+                      <TouchableOpacity
+                        style={styles.bookmarkIcon}
+                        onPress={() => handleToggleBookmark(content.id)}
+                      >
+                        {isBookmarked(content.id) ? (
+                          <BookmarksFull width={24} height={24} />
+                        ) : (
+                          <BookmarksEmpty width={24} height={24} />
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                    <View
+                      style={[
+                        index === 0
+                          ? styles.redTextArea
+                          : index === 1
+                            ? styles.purpleTextArea
+                            : styles.blueTextArea,
+                      ]}
+                    >
+                      <Text style={styles.contentTitle}>{content.title}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           ) : (
             <Text style={styles.emptyText}>İçerik bulunamadı</Text>
@@ -621,35 +666,41 @@ const HomeScreen = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.horizontalScrollContent}
             >
-              {parentContents.map((content, index) => (
-                <TouchableOpacity
-                  key={`parent-${content.id}-${index}`}
-                  style={styles.parentContentCard}
-                  onPress={() => handleContentPress(content)}
-                >
-                  <View style={styles.parentContentImageContainer}>
-                    <Image
-                      source={getImageSource(content.image || content.photo)}
-                      style={styles.parentContentImage}
-                    />
-                    <TouchableOpacity
-                      style={styles.parentBookmarkIcon}
-                      onPress={() => handleToggleBookmark(content.id)}
-                    >
-                      {isBookmarked(content.id) ? (
-                        <BookmarksFull width={24} height={24} />
-                      ) : (
-                        <BookmarksEmpty width={24} height={24} />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                  <View style={styles.parentContentTitleContainer}>
-                    <Text style={styles.parentContentTitle}>
-                      {content.title}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
+              {parentContents.map((content, index) => {
+                const uniqueKey = content.id
+                  ? `parent-${content.id}`
+                  : `parent-${index}-${Date.now()}`;
+
+                return (
+                  <TouchableOpacity
+                    key={uniqueKey}
+                    style={styles.parentContentCard}
+                    onPress={() => handleContentPress(content)}
+                  >
+                    <View style={styles.parentContentImageContainer}>
+                      <Image
+                        source={getImageSource(content.image || content.photo)}
+                        style={styles.parentContentImage}
+                      />
+                      <TouchableOpacity
+                        style={styles.parentBookmarkIcon}
+                        onPress={() => handleToggleBookmark(content.id)}
+                      >
+                        {isBookmarked(content.id) ? (
+                          <BookmarksFull width={24} height={24} />
+                        ) : (
+                          <BookmarksEmpty width={24} height={24} />
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                    <View style={styles.parentContentTitleContainer}>
+                      <Text style={styles.parentContentTitle}>
+                        {content.title}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           ) : (
             <Text style={styles.emptyText}>İçerik bulunamadı</Text>

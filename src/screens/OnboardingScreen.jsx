@@ -43,7 +43,6 @@ import Star from "../../assets/img/star.svg";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Button, Alert } from "react-native";
 
 const OnboardingScreen = ({ navigation }) => {
   console.log(
@@ -58,8 +57,16 @@ const OnboardingScreen = ({ navigation }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const handleGetStarted = () => {
-    navigation.navigate("SignUpSignIn");
+  // OnboardingScreen.js içinde handleGetStarted fonksiyonunu güncelle:
+
+  const handleGetStarted = async () => {
+    try {
+      await AsyncStorage.setItem("onboardingCompleted", "true");
+      navigation.navigate("SignUpSignIn");
+    } catch (error) {
+      console.error("Onboarding kaydetme hatası:", error);
+      navigation.navigate("SignUpSignIn");
+    }
   };
 
   // Dinamik değerler
@@ -161,20 +168,7 @@ const OnboardingScreen = ({ navigation }) => {
                   style={styles.titleGradient}
                 />
               </MaskedView>
-              <View>
-                <Button
-                  title="🔴 LOGOUT & CLEAR CACHE"
-                  onPress={async () => {
-                    await AsyncStorage.clear();
-                    Alert.alert(
-                      "✅ Cache Temizlendi",
-                      "Uygulamayı yeniden başlatın (Shake > Reload)",
-                      [{ text: "OK" }],
-                    );
-                  }}
-                />
-                ;
-              </View>
+
               {/* Subtitle */}
               <Text style={styles.subtitle}>
                 {ScreenInfo.isShortScreen

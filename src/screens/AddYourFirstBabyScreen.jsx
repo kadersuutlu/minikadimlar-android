@@ -203,13 +203,19 @@ const AddYourFirstBabyScreen = () => {
       const result = await addBaby(babyData);
 
       if (result.success) {
-        console.log("Bebek başarıyla eklendi:", result.baby);
-        navigation.navigate("Main", { screen: "HomeTab" });
+        console.log("✅ Bebek başarıyla eklendi:", result.baby);
+        // ✅ Main ekranına yönlendir, Home tab'ını aç
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "Main", params: { screen: "Home" } }],
+        });
       } else {
-        console.error("Bebek ekleme hatası:", result.error);
+        console.error("❌ Bebek ekleme hatası:", result.error);
+        alert(result.error || "Bebek eklenirken bir hata oluştu");
       }
     } catch (error) {
-      console.error("Bebek ekleme hatası:", error);
+      console.error("❌ Bebek ekleme hatası:", error);
+      alert("Beklenmeyen bir hata oluştu");
     } finally {
       setLoading(false);
     }

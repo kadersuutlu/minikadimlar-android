@@ -2339,6 +2339,26 @@ export const AuthProvider = ({ children }) => {
       "calendarEvents",
       "notifications",
     ]);
+
+    // ```
+
+    // ---
+
+    // ## 🧪 Test Senaryosu
+
+    // Şimdi test edin:
+
+    // 1. **AsyncStorage'ı temizleyin**
+    // 2. **Eski email/şifre ile login yapın**
+    // 3. **Konsol loglarına bakın:**
+    // ```
+    // 👶 ========== checkHasBabies BAŞLADI ==========
+    // 📦 AsyncStorage babies: YOK
+    // 🔍 AsyncStorage'da baby yok, backend kontrol ediliyor...
+    // 👤 User ID: 123
+    // 📞 Backend'e fetchBabies çağrısı yapılıyor...
+    // 📥 Backend sonucu: { success: true, babyCount: 2 }
+    // ✅ Backend'de 2 bebek var!
     dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
     dispatch({ type: AUTH_ACTIONS.CLEAR_SLEEP_RECORDS });
     dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
@@ -2351,7 +2371,63 @@ export const AuthProvider = ({ children }) => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_NOTIFICATIONS });
     return { success: true };
   };
+  // AuthContext.js - clearAllTrackingData'dan SONRA ekle
 
+  const checkHasBabies = async () => {
+    try {
+      console.log("👶 ========== checkHasBabies BAŞLADI ==========");
+
+      // 1. AsyncStorage'da kontrol et
+      const babiesData = await AsyncStorage.getItem("babies");
+      console.log("📦 AsyncStorage babies:", babiesData ? "VAR" : "YOK");
+
+      if (babiesData) {
+        const babies = JSON.parse(babiesData);
+        console.log("📦 AsyncStorage'da", babies.length, "bebek bulundu");
+
+        if (babies.length > 0) {
+          return true;
+        }
+      }
+
+      // 2. AsyncStorage'da yok, backend'den kontrol et
+      console.log("🔍 AsyncStorage'da baby yok, backend kontrol ediliyor...");
+
+      const userData = await AsyncStorage.getItem("userData");
+
+      if (userData) {
+        const user = JSON.parse(userData);
+        console.log("👤 User ID:", user.id);
+
+        if (user.id) {
+          console.log("📞 Backend'e fetchBabies çağrısı yapılıyor...");
+          const result = await fetchBabies();
+
+          console.log("📥 Backend sonucu:", {
+            success: result.success,
+            babyCount: result.babies?.length || 0,
+          });
+
+          if (result.success && result.babies?.length > 0) {
+            console.log("✅ Backend'de", result.babies.length, "bebek var!");
+            return true;
+          } else {
+            console.log("⚠️ Backend'de baby yok");
+            return false;
+          }
+        } else {
+          console.log("⚠️ User ID bulunamadı");
+          return false;
+        }
+      } else {
+        console.log("⚠️ userData bulunamadı");
+        return false;
+      }
+    } catch (error) {
+      console.error("❌ checkHasBabies hatası:", error);
+      return false;
+    }
+  };
   const value = {
     ...state,
     login,
@@ -2431,6 +2507,8 @@ export const AuthProvider = ({ children }) => {
     getEventsByDate,
     clearCalendarEvents,
     clearAllTrackingData,
+
+    checkHasBabies,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

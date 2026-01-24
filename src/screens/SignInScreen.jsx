@@ -52,7 +52,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
 const SignInScreen = () => {
   const navigation = useNavigation();
-  const { login } = useAuth();
+  const { login, checkHasBabies } = useAuth();
   const { width, height } = useWindowDimensions();
 
   // Form states
@@ -142,7 +142,22 @@ const SignInScreen = () => {
       const result = await login(email, password);
 
       if (result.success) {
-        navigation.navigate("AddYourFirstBaby");
+        console.log("✅ Giriş başarılı");
+
+        // ✅ Baby kontrolü yap
+
+        const hasBabies = await checkHasBabies();
+
+        if (hasBabies) {
+          // Baby varsa direkt Home'a git
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Main", params: { screen: "Home" } }],
+          });
+        } else {
+          // Baby yoksa AddYourFirstBaby'ye git
+          navigation.navigate("AddYourFirstBaby");
+        }
       } else {
         if (result.error === "WRONG_PASSWORD") {
           setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
@@ -152,10 +167,9 @@ const SignInScreen = () => {
         }
       }
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("❌ Login error:", error);
     }
   };
-
   const isFormValid = () =>
     email.trim().length > 0 &&
     password.trim().length > 0 &&
