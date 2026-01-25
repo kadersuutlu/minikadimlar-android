@@ -86,6 +86,13 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
 
 export const tokenManager = {
   /**
+   * Token'ı al (alias for getToken)
+   */
+  getAccessToken: async () => {
+    return await getToken();
+  },
+
+  /**
    * Token'ları kaydet
    */
   saveTokens: async (accessToken, refreshToken) => {
@@ -176,12 +183,12 @@ export const authAPI = {
    * Şifre değiştir
    * POST /api/auth/change-password
    */
-  changePassword: async (passwordData) => {
+  changePassword: async (currentPassword, newPassword, confirmPassword) => {
     return apiRequest(
       "/api/auth/change-password",
       {
         method: "POST",
-        body: JSON.stringify(passwordData),
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       },
       true,
     );
@@ -214,8 +221,6 @@ export const authAPI = {
 // BABY API - Bebek Yönetimi (MULTIPART)
 // ============================================
 
-// src/services/api.js
-
 export const babyAPI = {
   /**
    * Yeni bebek ekle
@@ -245,8 +250,7 @@ export const babyAPI = {
 
       console.log("📝 Baby Request JSON:", JSON.stringify(request));
 
-      // ✅ ÇÖZÜM: React Native için özel format
-      // JSON string'i object olarak append et ve type belirt
+      // ✅ React Native için özel format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
@@ -303,13 +307,9 @@ export const babyAPI = {
       return { success: false, error: error.message };
     }
   },
+
   /**
-   * Bebek güncelle
-   * PUT /api/baby/{id}
-   * Content-Type: multipart/form-data
-   */
-  /**
-   * Bebek güncelle
+   * ✅ DÜZELTİLDİ: Bebek güncelle
    * PUT /api/baby/{id}
    * Content-Type: multipart/form-data
    */
@@ -321,36 +321,23 @@ export const babyAPI = {
         return { success: false, error: "Token bulunamadı" };
       }
 
-      console.log("🔑 Baby güncellerken token var:", token.substring(0, 50));
-      console.log("📝 Baby Update Data:", babyData); // Debug için
+      console.log("🔄 Baby güncelleniyor, ID:", babyId);
 
-      // ✅ FormData oluştur
       const formData = new FormData();
 
-      // ✅ Baby request JSON olarak - undefined kontrolü ile
+      // ✅ YENİ: Tüm field'ları MUTLAKA gönder
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
-        // // ✅ Gender ve relationship varsa kullan, yoksa mevcut değeri koru
-        // ...(babyData.gender && { gender: babyData.gender.toUpperCase() }),
-        // ...(babyData.relationship && {
-        //   relationship: babyData.relationship.toUpperCase(),
-        gender: babyData.gender ? babyData.gender.toUpperCase() : undefined,
-        relationship: babyData.relationship
-          ? babyData.relationship.toUpperCase()
-          : undefined,
-        // }),
+        gender: babyData.gender, // ✅ Zaten uppercase
+        relationship: babyData.relationship, // ✅ Zaten uppercase
       };
 
-      // ✅ Undefined olan field'ları çıkar
-      Object.keys(request).forEach((key) => {
-        if (request[key] === undefined) {
-          delete request[key];
-        }
-      });
+      // ✅ undefined kontrolü YOK - Tüm field'lar gönderiliyor
 
-      console.log("📝 Baby Update Request JSON:", JSON.stringify(request));
+      console.log("📤 updateBaby Request:", request);
 
+      // ✅ React Native için özel format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
@@ -402,6 +389,7 @@ export const babyAPI = {
       return { success: false, error: error.message };
     }
   },
+
   /**
    * Kullanıcının bebeklerini getir
    * GET /api/baby/user/{userId}
@@ -477,7 +465,7 @@ export const readingListAPI = {
   /**
    * Okuma listesini getir
    * GET /api/reading-list?audience=BABY
-   * ✅ YENİ: userId token'dan alınıyor, URL'de gönderme!
+   * ✅ userId token'dan alınıyor, URL'de gönderme!
    */
   getReadingList: async (audience) => {
     let url = "/api/reading-list";
@@ -827,7 +815,7 @@ export const firstMomentsAPI = {
         date: momentData.date,
       };
 
-      // ✅ DEĞİŞTİR: Blob yerine şunu kullan
+      // ✅ React Native için özel format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
@@ -890,7 +878,7 @@ export const firstMomentsAPI = {
         date: momentData.date,
       };
 
-      // ✅ DEĞİŞTİR: Blob yerine şunu kullan
+      // ✅ React Native için özel format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",

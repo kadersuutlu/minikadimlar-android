@@ -9,7 +9,7 @@ import {
   StatusBar as RNStatusBar,
   useWindowDimensions,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -53,7 +53,7 @@ import Img5 from "../../assets/icons/ForYourContentImg5.png";
 // Empty State illustrations
 import EmptyParentIllustration from "../../assets/illustrations/EmptyParent.png";
 import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
-
+import { Alert } from "react-native";
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
@@ -121,9 +121,14 @@ const ReadingListSavedScreen = () => {
   const getBackgroundColor = (index) => {
     return backgroundColors[index % backgroundColors.length];
   };
+  // ✅ YENİ KOD:
+  const getImageSource = (imageUrl) => {
+    // ✅ Backend'den tam URL geliyorsa direkt kullan
+    if (imageUrl && imageUrl.startsWith("http")) {
+      return { uri: imageUrl };
+    }
 
-  // Image mapping
-  const getImageSource = (imageName) => {
+    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -134,9 +139,9 @@ const ReadingListSavedScreen = () => {
       Img4: Img4,
       Img5: Img5,
     };
-    return imageMap[imageName];
-  };
 
+    return imageMap[imageUrl] || Story1;
+  };
   const handleToggleBookmark = async (itemId) => {
     const result = await toggleBookmark(itemId);
     if (result.success) {
@@ -168,6 +173,7 @@ const ReadingListSavedScreen = () => {
       style={[
         styles.contentCard,
         { backgroundColor: getBackgroundColor(index) },
+        { marginBottom: VerticalGap.md },
       ]}
       activeOpacity={0.7}
       onPress={() => handleContentPress(item)}
@@ -187,9 +193,23 @@ const ReadingListSavedScreen = () => {
               {item.description}
             </Text>
           </View>
+
           <TouchableOpacity
             style={styles.bookmarkIcon}
-            onPress={() => handleToggleBookmark(item.id)}
+            onPress={() => {
+              console.log("🔔 Saved Screen - Bookmark tıklandı, content:", {
+                id: item.id,
+                title: item.title,
+              });
+
+              if (!item.id) {
+                console.error("❌ Content ID yok!", item);
+                Alert.alert("Hata", "İçerik ID'si bulunamadı");
+                return;
+              }
+
+              handleToggleBookmark(item.id);
+            }}
             activeOpacity={0.7}
           >
             <BookmarksFull width={28} height={28} />
@@ -258,6 +278,7 @@ const ReadingListSavedScreen = () => {
 
             <TouchableOpacity
               style={styles.notificationButton}
+              onPress={() => navigation.navigate("Notifications")}
               activeOpacity={0.7}
             >
               <Notification
@@ -463,7 +484,6 @@ const styles = StyleSheet.create({
   },
   contentList: {
     paddingHorizontal: HorizontalSpacing.md,
-    gap: VerticalGap.md,
   },
   contentCard: {
     flexDirection: "row",

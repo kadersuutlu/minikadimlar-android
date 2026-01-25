@@ -122,6 +122,21 @@ const HomeScreen = () => {
             "✅ Baby içerikler yüklendi:",
             babyResult.contents.length,
           );
+
+          // ✅ DEBUG: Her content'in ID'sini kontrol et
+          babyResult.contents.forEach((content, index) => {
+            console.log(`📋 Content ${index + 1}:`, {
+              id: content.id, // ✅ ID var mı?
+              title: content.title,
+              hasId: !!content.id, // ✅ Boolean kontrol
+            });
+
+            // ⚠️ Eğer ID yoksa UYARI ver
+            if (!content.id) {
+              console.error(`❌ Content ${index + 1} ID'si YOK!`, content);
+            }
+          });
+
           setBabyContents(babyResult.contents);
         } else {
           console.log("⚠️ Baby içerik yüklenemedi:", babyResult.error);
@@ -133,6 +148,17 @@ const HomeScreen = () => {
             "✅ Parent içerikler yüklendi:",
             parentResult.contents.length,
           );
+
+          // ✅ DEBUG: Parent content ID'leri de kontrol et
+          parentResult.contents.forEach((content, index) => {
+            if (!content.id) {
+              console.error(
+                `❌ Parent Content ${index + 1} ID'si YOK!`,
+                content,
+              );
+            }
+          });
+
           setParentContents(parentResult.contents);
         } else {
           console.log("⚠️ Parent içerik yüklenemedi:", parentResult.error);
@@ -147,8 +173,14 @@ const HomeScreen = () => {
     loadContents();
   }, []);
 
-  // Image mapping helper
-  const getImageSource = (imageName) => {
+  // ✅ YENİ KOD:
+  const getImageSource = (imageUrl) => {
+    // ✅ Backend'den tam URL geliyorsa direkt kullan
+    if (imageUrl && imageUrl.startsWith("http")) {
+      return { uri: imageUrl };
+    }
+
+    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -159,7 +191,8 @@ const HomeScreen = () => {
       Img4: Img4,
       Img5: Img5,
     };
-    return imageMap[imageName] || Story1;
+
+    return imageMap[imageUrl] || Story1;
   };
 
   // Check onboarding status on mount
@@ -292,7 +325,30 @@ const HomeScreen = () => {
 
   const handleToggleBookmark = React.useCallback(
     async (contentId) => {
-      await authToggleBookmark(contentId);
+      // ✅ Önce kontrol et
+      if (!contentId) {
+        console.error(
+          "❌ handleToggleBookmark: contentId undefined veya null!",
+        );
+        Alert.alert("Hata", "İçerik bilgisi eksik. Lütfen tekrar deneyin.");
+        return;
+      }
+
+      console.log("📌 Bookmark toggle başladı, contentId:", contentId);
+
+      try {
+        const result = await authToggleBookmark(contentId);
+
+        if (!result.success) {
+          console.error("❌ Bookmark hatası:", result.error);
+          Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
+        } else {
+          console.log("✅ Bookmark başarılı");
+        }
+      } catch (error) {
+        console.error("❌ Bookmark error:", error.message);
+        Alert.alert("Hata", "Bookmark işlemi başarısız");
+      }
     },
     [authToggleBookmark],
   );
@@ -347,12 +403,9 @@ const HomeScreen = () => {
       ? (lastWeightGram / 1000).toFixed(1)
       : currentBaby.weight;
 
-    // ✅ Photo URL kontrolü
+    // ✅ YENİ KOD:
     const hasValidPhoto =
-      currentBaby.photo &&
-      (currentBaby.photo.startsWith("http") ||
-        currentBaby.photo.startsWith("file://") ||
-        currentBaby.photo.startsWith("content://"));
+      currentBaby.photo && currentBaby.photo.startsWith("http");
 
     return (
       <LinearGradient
@@ -514,7 +567,7 @@ const HomeScreen = () => {
       />
 
       {/* 🔴 TEST BUTONU - Tüm Verileri Sil */}
-      <View
+      {/* <View
         style={{
           position: "absolute",
           top: 50,
@@ -526,7 +579,7 @@ const HomeScreen = () => {
         }}
       >
         <Button title="🔴 RESET" onPress={clearAllData} color="#FFFFFF" />
-      </View>
+      </View> */}
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
@@ -609,6 +662,13 @@ const HomeScreen = () => {
               {babyContents.map((content, index) => {
                 const uniqueKey = content.id || `baby-${index}-${Date.now()}`;
 
+                // ✅ DEBUG: Content objesini logla
+                console.log(`🎨 Rendering baby content ${index + 1}:`, {
+                  id: content.id,
+                  title: content.title,
+                  hasId: !!content.id,
+                });
+
                 return (
                   <TouchableOpacity
                     key={uniqueKey}
@@ -622,7 +682,21 @@ const HomeScreen = () => {
                       />
                       <TouchableOpacity
                         style={styles.bookmarkIcon}
-                        onPress={() => handleToggleBookmark(content.id)}
+                        onPress={() => {
+                          // ✅ EKSTRA KONTROL: Burada da kontrol et
+                          console.log("🔔 Bookmark tıklandı, content:", {
+                            id: content.id,
+                            title: content.title,
+                          });
+
+                          if (!content.id) {
+                            console.error("❌ Content ID yok!", content);
+                            Alert.alert("Hata", "İçerik ID'si bulunamadı");
+                            return;
+                          }
+
+                          handleToggleBookmark(content.id);
+                        }}
                       >
                         {isBookmarked(content.id) ? (
                           <BookmarksFull width={24} height={24} />
@@ -682,9 +756,24 @@ const HomeScreen = () => {
                         source={getImageSource(content.image || content.photo)}
                         style={styles.parentContentImage}
                       />
+
                       <TouchableOpacity
                         style={styles.parentBookmarkIcon}
-                        onPress={() => handleToggleBookmark(content.id)}
+                        onPress={() => {
+                          // ✅ EKSTRA KONTROL: Parent content için de kontrol et
+                          console.log("🔔 Parent Bookmark tıklandı, content:", {
+                            id: content.id,
+                            title: content.title,
+                          });
+
+                          if (!content.id) {
+                            console.error("❌ Parent Content ID yok!", content);
+                            Alert.alert("Hata", "İçerik ID'si bulunamadı");
+                            return;
+                          }
+
+                          handleToggleBookmark(content.id);
+                        }}
                       >
                         {isBookmarked(content.id) ? (
                           <BookmarksFull width={24} height={24} />

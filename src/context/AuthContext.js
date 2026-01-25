@@ -950,9 +950,47 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+  // ✅ AuthContext.js - Token Auto-Refresh Eklentisi
+  // Bu kodu AuthContext.js'in başına (imports'tan sonra) ekle
 
   /**
+   * ✅ YENİ: Token süresi dolduğunda otomatik yenile
+   */
+  const handleUnauthorizedError = async (error, retryFunction) => {
+    // Eğer Unauthorized hatası ise
+    if (error.includes("Unauthorized") || error.includes("401")) {
+      console.log("🔄 Token süresi dolmuş, yenileniyor...");
+
+      const refreshResult = await tokenManager.refreshAccessToken();
+
+      if (refreshResult.success) {
+        console.log("✅ Token yenilendi, istek tekrarlanıyor...");
+
+        // İsteği tekrar dene
+        if (retryFunction) {
+          return await retryFunction();
+        }
+      } else {
+        console.log("❌ Token yenilenemedi, çıkış yapılıyor...");
+        await logout();
+        return {
+          success: false,
+          error: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
+        };
+      }
+    }
+
+    return { success: false, error };
+  };
+  /**
    * Kullanıcının bebeklerini backend'den çek
+   */
+  // ============================================
+  // Şimdi fetchBabies'i düzelt
+  // ============================================
+
+  /**
+   * ✅ DÜZELTİLDİ: Token hatası durumunda yenile ve tekrar dene
    */
   const fetchBabies = async () => {
     try {
@@ -965,21 +1003,19 @@ export const AuthProvider = ({ children }) => {
       const user = JSON.parse(userData);
 
       if (!user.id) {
-        console.log("⚠️ fetchBabies: User ID yok, API çağrısı yapılmıyor");
-
-        const storedBabies = await AsyncStorage.getItem("babies");
-        if (storedBabies) {
-          const babies = JSON.parse(storedBabies);
-          dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
-          return { success: true, babies };
-        }
-
+        console.log("⚠️ fetchBabies: User ID yok");
         return { success: false, error: "User ID bulunamadı" };
       }
 
       console.log("📞 fetchBabies API çağrısı yapılıyor, userId:", user.id);
 
       const result = await babyAPI.getBabiesByUser(user.id);
+
+      // ✅ YENİ: Unauthorized hatası varsa token yenile ve tekrar dene
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 fetchBabies: Token yenileniyor...");
+        return await handleUnauthorizedError(result.error, () => fetchBabies());
+      }
 
       if (result.success) {
         const babies = result.data.map((baby) => ({
@@ -995,12 +1031,6 @@ export const AuthProvider = ({ children }) => {
 
         return { success: true, babies };
       } else {
-        const storedBabies = await AsyncStorage.getItem("babies");
-        if (storedBabies) {
-          const babies = JSON.parse(storedBabies);
-          dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
-          return { success: true, babies };
-        }
         return { success: false, error: result.error };
       }
     } catch (error) {
@@ -1008,9 +1038,10 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
-
   /**
-   * Bebek güncelle
+   * ✅ DÜZELTİLDİ: Bebek güncelle - Relationship bug fix
+   * SORUN: Postman'de relationship field'ı kayboluyor
+   * ÇÖZÜM: Tüm field'ları mutlaka gönder, undefined kontrolü yapma
    */
   const updateBaby = async (babyData) => {
     try {
@@ -1021,15 +1052,15 @@ export const AuthProvider = ({ children }) => {
 
       console.log("🔄 updateBaby çağrıldı, data:", babyData);
 
-      // ✅ Tüm gerekli alanları gönder
+      // ✅ YENİ: Tüm gerekli alanları mutlaka gönder
+      // Backend'den gelen relationship kayboluyor mu diye kontrol et
       const updateData = {
         name: babyData.name,
         birthDate: babyData.birthDate,
-        gender: babyData.gender,
-        relationship: babyData.relationship, // ✅ EKLE
+        gender: babyData.gender.toUpperCase(), // ✅ Mutlaka gönder
+        relationship: babyData.relationship.toUpperCase(), // ✅ Mutlaka gönder
         photo: babyData.photo,
       };
-
       console.log("📤 API'ye gönderilen data:", updateData);
 
       const result = await babyAPI.updateBaby(babyId, updateData);
@@ -1038,7 +1069,8 @@ export const AuthProvider = ({ children }) => {
         const updatedBaby = {
           ...babyData,
           ...result.data,
-          gender: result.data.gender.toLowerCase(), // ✅ Lowercase'e çevir
+          gender: result.data.gender.toLowerCase(),
+          photo: result.data.photo, // ✅ Backend'den tam URL geliyor
           updatedAt: new Date().toISOString(),
         };
 
@@ -1063,6 +1095,15 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+
+  // ============================================
+  // NOTLAR:
+  // ============================================
+  // 1. ✅ gender ve relationship MUTLAKA uppercase olarak gönderiliyor
+  // 2. ✅ undefined kontrolü KALDIRILDI
+  // 3. ✅ Backend'den dönen tüm field'lar kaydediliyor
+  // 4. ✅ Photo backend'den tam URL olarak geliyor
+  // ============================================
   /**
    * Bebek sil
    */
@@ -1099,18 +1140,35 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ============================================
-  // CONTENT API FUNCTIONS
+  // ✅ ÖNCELİK 1: CONTENT FIELD MAPPING
   // ============================================
 
   /**
-   * Backend'den tüm içerikleri çek
+   * ✅ DÜZELTİLDİ: Backend'den tüm içerikleri çek
+   * Backend field'ları: summary, text, photo
+   * Frontend field'ları: description, fullContent, image
    */
   const fetchAllContent = async () => {
     try {
       const result = await contentAPI.getAllContent();
 
       if (result.success && result.data) {
-        const contentList = result.data.data || result.data || [];
+        const rawContents = result.data.data || result.data || [];
+
+        // ✅ Backend field mapping
+        const contentList = rawContents.map((content) => ({
+          id: content.id,
+          title: content.title,
+          description: content.summary || "", // ✅ summary → description
+          fullContent: content.text || "", // ✅ text → fullContent
+          image: content.photo || null, // ✅ photo → image (tam URL)
+          readingTime: content.readingTime || 2,
+          contentAudience: content.contentAudience, // BABY veya PARENT
+          // ✅ Backward compatibility için
+          photo: content.photo,
+          summary: content.summary,
+          text: content.text,
+        }));
 
         console.log("✅ İçerikler çekildi:", contentList.length);
         dispatch({ type: AUTH_ACTIONS.SET_CONTENTS, payload: contentList });
@@ -1127,16 +1185,81 @@ export const AuthProvider = ({ children }) => {
   };
 
   /**
-   * Kategoriye göre içerikleri çek (BABY veya PARENT)
+   * ✅ DÜZELTİLDİ: Kategoriye göre içerikleri çek (BABY veya PARENT)
    */
+  // ============================================
+  // Aynı mantığı fetchContentByCategory'e de ekle
+  // ============================================
+
+  // ✅ AuthContext.js - fetchContentByCategory Fonksiyonu DÜZELTMESİ
+
   const fetchContentByCategory = async (category) => {
     try {
       const audience = category.toUpperCase();
-
       const result = await contentAPI.getContentByAudience(audience);
 
+      console.log("🔍 Backend Response:", JSON.stringify(result, null, 2));
+
       if (result.success && result.data) {
-        const contentList = result.data.data || result.data || [];
+        // ✅ Backend dokümantasyona göre şöyle döndürüyor:
+        // [
+        //   {
+        //     "data": [
+        //       { "title": "...", "summary": "...", ... }
+        //     ]
+        //   }
+        // ]
+
+        let rawContents = [];
+
+        // ✅ Format 1: Array of objects with "data" property
+        if (Array.isArray(result.data) && result.data[0]?.data) {
+          console.log("📌 Backend Format: Array[{ data: [...] }]");
+          rawContents = result.data[0].data;
+        }
+        // ✅ Format 2: Direct array
+        else if (Array.isArray(result.data)) {
+          console.log("📌 Backend Format: Direct Array");
+          rawContents = result.data;
+        }
+        // ✅ Format 3: { data: [...] }
+        else if (result.data.data && Array.isArray(result.data.data)) {
+          console.log("📌 Backend Format: { data: [...] }");
+          rawContents = result.data.data;
+        } else {
+          console.error("❌ Backend response format anlaşılamadı!");
+          console.log("📦 result.data:", result.data);
+          return { success: false, error: "Invalid response format" };
+        }
+
+        console.log("📋 rawContents length:", rawContents.length);
+
+        // ✅ Her content'i logla
+        rawContents.forEach((content, index) => {
+          console.log(`📋 Content ${index + 1}:`, {
+            id: content.id || "YOK!",
+            title: content.title || "YOK!",
+            summary: content.summary || "YOK!",
+            text: content.text ? "VAR" : "YOK!",
+            photo: content.photo || "YOK!",
+            allKeys: Object.keys(content),
+          });
+        });
+
+        // ✅ Mapping
+        const contentList = rawContents.map((content) => ({
+          id: content.id, // ⚠️ Eğer backend'de yoksa undefined olacak
+          title: content.title,
+          description: content.summary || "",
+          fullContent: content.text || "",
+          image: content.photo || null,
+          readingTime: content.readingTime || 2,
+          contentAudience: content.contentAudience,
+          photo: content.photo,
+          summary: content.summary,
+          text: content.text,
+        }));
+
         console.log(`✅ ${audience} içerikleri çekildi:`, contentList.length);
 
         return { success: true, contents: contentList };
@@ -1150,8 +1273,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // ============================================
+  // KULLANIM NOTU:
+  // ============================================
+  // 1. handleUnauthorizedError fonksiyonunu ekle
+  // 2. fetchBabies ve fetchContentByCategory'i düzelt
+  // 3. updateBaby ve diğer fonksiyonlara da aynı mantığı ekle
+  // ============================================
+
   /**
-   * İçerik ara (keyword ile)
+   * ✅ DÜZELTİLDİ: İçerik ara (keyword ile)
    */
   const searchContent = async (keyword) => {
     try {
@@ -1162,7 +1293,22 @@ export const AuthProvider = ({ children }) => {
       const result = await contentAPI.searchContent(keyword.trim());
 
       if (result.success && result.data) {
-        const contentList = result.data.data || result.data || [];
+        const rawContents = result.data.data || result.data || [];
+
+        // ✅ Backend field mapping
+        const contentList = rawContents.map((content) => ({
+          id: content.id,
+          title: content.title,
+          description: content.summary || "",
+          fullContent: content.text || "",
+          image: content.photo || null,
+          readingTime: content.readingTime || 2,
+          contentAudience: content.contentAudience,
+          photo: content.photo,
+          summary: content.summary,
+          text: content.text,
+        }));
+
         console.log(`🔍 Arama sonucu (${keyword}):`, contentList.length);
 
         return { success: true, contents: contentList };
@@ -1175,7 +1321,6 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
-
   /**
    * Kategoriye göre içerikleri getir (local state'ten)
    */
@@ -1318,13 +1463,26 @@ export const AuthProvider = ({ children }) => {
   /**
    * Bookmark'ı toggle et (varsa kaldır, yoksa ekle)
    */
+  // ✅ DÜZELTİLMİŞ: toggleBookmark
   const toggleBookmark = async (contentId) => {
     try {
+      // ✅ Önce kontrol et
+      if (!contentId) {
+        console.error("❌ toggleBookmark: contentId null veya undefined!");
+        return { success: false, error: "Content ID gerekli" };
+      }
+
+      console.log("🔄 toggleBookmark çağrıldı, contentId:", contentId);
+
       const isCurrentlyBookmarked = isBookmarked(contentId);
 
+      console.log("📊 Mevcut bookmark durumu:", isCurrentlyBookmarked);
+
       if (isCurrentlyBookmarked) {
+        console.log("🗑️ Bookmark kaldırılıyor...");
         return await removeBookmark(contentId);
       } else {
+        console.log("➕ Bookmark ekleniyor...");
         return await addBookmark(contentId);
       }
     } catch (error) {

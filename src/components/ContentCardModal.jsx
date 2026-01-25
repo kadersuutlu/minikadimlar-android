@@ -59,21 +59,26 @@ const ContentCardModal = ({
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
-  // Image mapping - HomeScreen ile aynı resimler
-  const getImageSource = (imageName) => {
+  // ✅ YENİ KOD:
+  const getImageSource = (imageUrl) => {
+    // ✅ Backend'den tam URL geliyorsa direkt kullan
+    if (imageUrl && imageUrl.startsWith("http")) {
+      return { uri: imageUrl };
+    }
+
+    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
-      // Baby stories
       Story1: Story1,
       Story2: Story2,
       Story3: Story3,
-      // Parent content
       Img1: Img1,
       Img2: Img2,
       Img3: Img3,
       Img4: Img4,
       Img5: Img5,
     };
-    return imageMap[imageName];
+
+    return imageMap[imageUrl] || Story1;
   };
 
   useEffect(() => {
@@ -180,12 +185,21 @@ const ContentCardModal = ({
                 <ArrowLeftFill width={24} height={24} />
               </View>
             </TouchableOpacity>
-
             {/* Bookmark Button */}
+            {/* // ✅ YENİ KOD */}
             <TouchableOpacity
-              style={styles.bookmarkButton}
-              onPress={handleToggleBookmark}
-              activeOpacity={0.7}
+              onPress={() => {
+                if (!content?.id) {
+                  console.error(
+                    "❌ ContentCardModal: content.id yok!",
+                    content,
+                  );
+                  Alert.alert("Hata", "İçerik bilgisi eksik");
+                  return;
+                }
+                console.log("📌 Modal bookmark, contentId:", content.id);
+                toggleBookmark(content.id);
+              }}
             >
               <View style={styles.iconCircle}>
                 {isBookmarked(content.id) ? (

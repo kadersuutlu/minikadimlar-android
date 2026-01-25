@@ -11,7 +11,7 @@ import {
   StatusBar as RNStatusBar,
   useWindowDimensions,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -52,7 +52,7 @@ import Img2 from "../../assets/icons/ForYourContentImg2.png";
 import Img3 from "../../assets/icons/ForYourContentImg3.png";
 import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
-
+import { Alert } from "react-native"; // ✅ Alert ekle
 const ReadingListScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
@@ -117,8 +117,14 @@ const ReadingListScreen = () => {
     return backgroundColors[index % backgroundColors.length];
   };
 
-  // Image mapping
-  const getImageSource = (imageName) => {
+  // ✅ YENİ KOD:
+  const getImageSource = (imageUrl) => {
+    // ✅ Backend'den tam URL geliyorsa direkt kullan
+    if (imageUrl && imageUrl.startsWith("http")) {
+      return { uri: imageUrl };
+    }
+
+    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -129,9 +135,9 @@ const ReadingListScreen = () => {
       Img4: Img4,
       Img5: Img5,
     };
-    return imageMap[imageName];
-  };
 
+    return imageMap[imageUrl] || Story1;
+  };
   const handleToggleBookmark = async (itemId) => {
     const result = await toggleBookmark(itemId);
     if (result.success) {
@@ -190,9 +196,23 @@ const ReadingListScreen = () => {
               {item.description}
             </Text>
           </View>
+
           <TouchableOpacity
             style={styles.bookmarkIcon}
-            onPress={() => handleToggleBookmark(item.id)}
+            onPress={() => {
+              console.log("🔔 Bookmark tıklandı, content:", {
+                id: item.id,
+                title: item.title,
+              });
+
+              if (!item.id) {
+                console.error("❌ Content ID yok!", item);
+                Alert.alert("Hata", "İçerik ID'si bulunamadı");
+                return;
+              }
+
+              handleToggleBookmark(item.id);
+            }}
             activeOpacity={0.7}
           >
             {isBookmarked(item.id) ? (
@@ -236,6 +256,7 @@ const ReadingListScreen = () => {
 
               <TouchableOpacity
                 style={styles.notificationButton}
+                onPress={() => navigation.navigate("Notifications")}
                 activeOpacity={0.7}
               >
                 <Notification
