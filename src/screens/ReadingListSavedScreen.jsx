@@ -1,4 +1,4 @@
-// screens/ReadingListSavedScreen.js
+// screens/ReadingListSavedScreen.js - DÜZELTİLMİŞ - TAM KOD
 import {
   StyleSheet,
   Text,
@@ -12,7 +12,7 @@ import {
 import React, { useState, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -54,60 +54,64 @@ import Img5 from "../../assets/icons/ForYourContentImg5.png";
 import EmptyParentIllustration from "../../assets/illustrations/EmptyParent.png";
 import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
 import { Alert } from "react-native";
+
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const {
-    toggleBookmark, // ✅ YENİ: Backend fonksiyonları
+    toggleBookmark,
     fetchReadingList,
     fetchContentByCategory,
     getBookmarkedContentsByCategory,
   } = useAuth();
-  const [activeTab, setActiveTab] = useState("baby");
 
-  // ✅ YENİ: Content state'i
+  const [activeTab, setActiveTab] = useState("baby");
   const [bookmarkedContents, setBookmarkedContents] = useState([]);
   const [loading, setLoading] = useState(true);
+
   // Modal state
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
 
   // ============================================
-  // ✅ YENİ: Backend'den bookmark'ları çek (tab değişince)
+  // ✅ YENİ: Ekran odaklandığında bookmarkları yenile
   // ============================================
-  useEffect(() => {
-    const loadBookmarkedContents = async () => {
-      setLoading(true);
+  useFocusEffect(
+    React.useCallback(() => {
+      loadBookmarkedContents();
+    }, [activeTab]),
+  );
 
-      try {
-        // 1. İçerikleri çek (eğer yoksa)
-        await fetchContentByCategory(activeTab);
+  // Backend'den bookmark'ları çek (tab değişince)
+  const loadBookmarkedContents = async () => {
+    setLoading(true);
 
-        // 2. Okuma listesini çek
-        const bookmarkResult = await fetchReadingList(activeTab);
+    try {
+      // 1. İçerikleri çek (eğer yoksa)
+      await fetchContentByCategory(activeTab);
 
-        if (bookmarkResult.success) {
-          console.log(`✅ ${activeTab} bookmarklar yüklendi`);
-        }
+      // 2. Okuma listesini çek
+      const bookmarkResult = await fetchReadingList(activeTab);
 
-        // 3. Bookmark'lanmış içerikleri al (AuthContext'ten)
-        const bookmarked = getBookmarkedContentsByCategory(activeTab);
-        setBookmarkedContents(bookmarked);
-
-        console.log(
-          `📚 ${activeTab} bookmark'lu içerik sayısı:`,
-          bookmarked.length,
-        );
-      } catch (error) {
-        console.error("❌ Bookmark yükleme hatası:", error);
-        setBookmarkedContents([]);
-      } finally {
-        setLoading(false);
+      if (bookmarkResult.success) {
+        console.log(`✅ ${activeTab} bookmarklar yüklendi`);
       }
-    };
 
-    loadBookmarkedContents();
-  }, [activeTab]); // ✅ activeTab değişince yeniden çek
+      // 3. Bookmark'lanmış içerikleri al (AuthContext'ten)
+      const bookmarked = getBookmarkedContentsByCategory(activeTab);
+      setBookmarkedContents(bookmarked);
+
+      console.log(
+        `📚 ${activeTab} bookmark'lu içerik sayısı:`,
+        bookmarked.length,
+      );
+    } catch (error) {
+      console.error("❌ Bookmark yükleme hatası:", error);
+      setBookmarkedContents([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Background colors for cards
   const backgroundColors = [
@@ -121,14 +125,12 @@ const ReadingListSavedScreen = () => {
   const getBackgroundColor = (index) => {
     return backgroundColors[index % backgroundColors.length];
   };
-  // ✅ YENİ KOD:
+
   const getImageSource = (imageUrl) => {
-    // ✅ Backend'den tam URL geliyorsa direkt kullan
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
     }
 
-    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -142,21 +144,34 @@ const ReadingListSavedScreen = () => {
 
     return imageMap[imageUrl] || Story1;
   };
-  const handleToggleBookmark = async (itemId) => {
-    const result = await toggleBookmark(itemId);
+
+  // ============================================
+  // ✅ DÜZELTİLDİ: Bookmark toggle - state yenileme
+  // ============================================
+  const handleToggleBookmark = async (contentId) => {
+    if (!contentId) {
+      console.error("❌ contentId yok!");
+      Alert.alert("Hata", "İçerik ID'si bulunamadı");
+      return;
+    }
+
+    console.log("📌 Saved Screen - Bookmark toggle, contentId:", contentId);
+
+    const result = await toggleBookmark(contentId);
+
     if (result.success) {
-      console.log(`Bookmark ${result.bookmarked ? "eklendi" : "kaldırıldı"}`);
+      // ✅ YENİ: Bookmark işlemi başarılı, listeyi yenile
+      await loadBookmarkedContents();
     } else {
-      console.error("Bookmark error:", result.error);
+      console.error("❌ Bookmark hatası:", result.error);
+      Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
     }
   };
 
-  // ============================================
-  // ✅ DEĞİŞTİ: Local state'ten al
-  // ============================================
   const getFilteredItems = () => {
     return bookmarkedContents;
   };
+
   const handleContentPress = (item) => {
     setSelectedContent(item);
     setModalVisible(true);
@@ -169,7 +184,7 @@ const ReadingListSavedScreen = () => {
 
   const renderContentCard = (item, index) => (
     <TouchableOpacity
-      key={item.id}
+      key={item.id || `saved-${index}`}
       style={[
         styles.contentCard,
         { backgroundColor: getBackgroundColor(index) },
@@ -196,20 +211,7 @@ const ReadingListSavedScreen = () => {
 
           <TouchableOpacity
             style={styles.bookmarkIcon}
-            onPress={() => {
-              console.log("🔔 Saved Screen - Bookmark tıklandı, content:", {
-                id: item.id,
-                title: item.title,
-              });
-
-              if (!item.id) {
-                console.error("❌ Content ID yok!", item);
-                Alert.alert("Hata", "İçerik ID'si bulunamadı");
-                return;
-              }
-
-              handleToggleBookmark(item.id);
-            }}
+            onPress={() => handleToggleBookmark(item.id)}
             activeOpacity={0.7}
           >
             <BookmarksFull width={28} height={28} />
@@ -230,17 +232,14 @@ const ReadingListSavedScreen = () => {
         <View style={styles.emptyStateContent}>
           <Image source={illustration} style={styles.emptyIllustration} />
 
-          {/* First line - left aligned */}
           <Text style={styles.emptyStateFirstLine}>
             {isParentTab
               ? "Henüz kendiniz için kaydettiğiniz"
               : "Henüz bebeğiniz için kaydettiğiniz"}
           </Text>
 
-          {/* Second line - centered */}
           <Text style={styles.emptyStateSecondLine}>bir içerik yok.</Text>
 
-          {/* Subtitle - centered */}
           <Text style={styles.emptyStateSubtitle}>
             İlginizi çekenleri ekleyerek başlayın.
           </Text>
@@ -344,7 +343,6 @@ const ReadingListSavedScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ✅ Loading state */}
         {loading ? (
           <View style={styles.loadingContainer}>
             <Text style={styles.loadingText}>Yükleniyor...</Text>

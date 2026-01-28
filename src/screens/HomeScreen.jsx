@@ -1,4 +1,4 @@
-// screens/HomeScreen.js - BACKEND ENTEGRASYONLU FİNAL VERSİYON
+// screens/HomeScreen.js - DÜZELTİLMİŞ - TAM KOD
 import {
   StyleSheet,
   Text,
@@ -67,10 +67,9 @@ import HomeRectangle from "../../assets/icons/Rectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
-import { resetOnboarding } from "../components/OnboardingTooltip";
+import { Alert } from "react-native";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert, Button } from "react-native"; // Alert'i ekle
+
 const HomeScreen = () => {
   const navigation = useNavigation();
   const handleNotificationPress = () => {
@@ -83,7 +82,6 @@ const HomeScreen = () => {
     babies,
     user,
     fetchBabies,
-    updateBaby,
     addBaby,
     isBookmarked,
     toggleBookmark: authToggleBookmark,
@@ -93,7 +91,6 @@ const HomeScreen = () => {
 
   // State hooks
   const [showBabyModal, setShowBabyModal] = React.useState(false);
-  const [selectedBaby, setSelectedBaby] = React.useState(null);
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
 
   // Content Modal state
@@ -122,21 +119,6 @@ const HomeScreen = () => {
             "✅ Baby içerikler yüklendi:",
             babyResult.contents.length,
           );
-
-          // ✅ DEBUG: Her content'in ID'sini kontrol et
-          babyResult.contents.forEach((content, index) => {
-            console.log(`📋 Content ${index + 1}:`, {
-              id: content.id, // ✅ ID var mı?
-              title: content.title,
-              hasId: !!content.id, // ✅ Boolean kontrol
-            });
-
-            // ⚠️ Eğer ID yoksa UYARI ver
-            if (!content.id) {
-              console.error(`❌ Content ${index + 1} ID'si YOK!`, content);
-            }
-          });
-
           setBabyContents(babyResult.contents);
         } else {
           console.log("⚠️ Baby içerik yüklenemedi:", babyResult.error);
@@ -148,17 +130,6 @@ const HomeScreen = () => {
             "✅ Parent içerikler yüklendi:",
             parentResult.contents.length,
           );
-
-          // ✅ DEBUG: Parent content ID'leri de kontrol et
-          parentResult.contents.forEach((content, index) => {
-            if (!content.id) {
-              console.error(
-                `❌ Parent Content ${index + 1} ID'si YOK!`,
-                content,
-              );
-            }
-          });
-
           setParentContents(parentResult.contents);
         } else {
           console.log("⚠️ Parent içerik yüklenemedi:", parentResult.error);
@@ -173,14 +144,11 @@ const HomeScreen = () => {
     loadContents();
   }, []);
 
-  // ✅ YENİ KOD:
   const getImageSource = (imageUrl) => {
-    // ✅ Backend'den tam URL geliyorsa direkt kullan
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
     }
 
-    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -198,7 +166,6 @@ const HomeScreen = () => {
   // Check onboarding status on mount
   React.useEffect(() => {
     const checkOnboarding = async () => {
-      await resetOnboarding();
       const shouldShow = await checkOnboardingStatus();
       if (shouldShow) {
         setTimeout(() => setShowOnboarding(true), 500);
@@ -236,41 +203,27 @@ const HomeScreen = () => {
     setPreviousBabiesLength(babies.length);
   }, [babies.length, previousBabiesLength]);
 
-  const handleEditBaby = React.useCallback(() => {
-    const safeIndex = Math.min(
-      Math.max(0, currentBabyIndex),
-      babies.length - 1,
-    );
-    const currentBaby = babies[safeIndex];
-    if (currentBaby) {
-      setSelectedBaby(currentBaby);
-      setShowBabyModal(true);
-    }
-  }, [babies, currentBabyIndex]);
-
+  // ============================================
+  // ✅ DEĞİŞTİ: Bebek EKLEME butonu
+  // ============================================
   const handleAddBaby = React.useCallback(() => {
-    setSelectedBaby(null);
     setShowBabyModal(true);
   }, []);
 
   const handleModalClose = React.useCallback(() => {
     setShowBabyModal(false);
-    setSelectedBaby(null);
   }, []);
 
+  // ============================================
+  // ✅ DEĞİŞTİ: Sadece EKLEME
+  // ============================================
   const handleBabyModalSave = React.useCallback(
     async (babyData) => {
       try {
-        let result;
-        if (babyData.id && selectedBaby) {
-          result = await updateBaby(babyData);
-        } else {
-          result = await addBaby(babyData);
-        }
+        const result = await addBaby(babyData);
         if (result.success) {
           await fetchBabies();
           setShowBabyModal(false);
-          setSelectedBaby(null);
         } else {
           alert(result.error || "Bebek kaydedilirken bir hata oluştu");
         }
@@ -278,7 +231,7 @@ const HomeScreen = () => {
         alert("Beklenmeyen bir hata oluştu");
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby],
+    [addBaby, fetchBabies],
   );
 
   const handleContentPress = React.useCallback((content) => {
@@ -325,7 +278,6 @@ const HomeScreen = () => {
 
   const handleToggleBookmark = React.useCallback(
     async (contentId) => {
-      // ✅ Önce kontrol et
       if (!contentId) {
         console.error(
           "❌ handleToggleBookmark: contentId undefined veya null!",
@@ -353,7 +305,6 @@ const HomeScreen = () => {
     [authToggleBookmark],
   );
 
-  // ✅ TEK renderBabyCard - DÜZELTME
   const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
       return (
@@ -387,14 +338,6 @@ const HomeScreen = () => {
       );
     }
 
-    // ✅ DEBUG: Photo URL'ini logla
-    console.log("👶 Baby Card - Photo URL:", currentBaby.photo);
-    console.log("👶 Baby Card - Baby Data:", {
-      name: currentBaby.name,
-      photo: currentBaby.photo,
-      hasPhoto: !!currentBaby.photo,
-    });
-
     const babyGrowthRecords = getGrowthRecordsByBaby(currentBaby.id);
     const lastHeight = babyGrowthRecords?.boy?.[0]?.value;
     const lastWeightGram = babyGrowthRecords?.kilo?.[0]?.value;
@@ -403,7 +346,6 @@ const HomeScreen = () => {
       ? (lastWeightGram / 1000).toFixed(1)
       : currentBaby.weight;
 
-    // ✅ YENİ KOD:
     const hasValidPhoto =
       currentBaby.photo && currentBaby.photo.startsWith("http");
 
@@ -443,7 +385,6 @@ const HomeScreen = () => {
 
           <View style={styles.babyInfo}>
             <View style={styles.babyAvatar}>
-              {/* ✅ Daha iyi photo kontrolü */}
               {hasValidPhoto ? (
                 <Image
                   source={{ uri: currentBaby.photo }}
@@ -496,9 +437,12 @@ const HomeScreen = () => {
             </View>
           </View>
 
+          {/* ============================================ */}
+          {/* ✅ DEĞİŞTİ: Yeni bebek ekleme butonu */}
+          {/* ============================================ */}
           <TouchableOpacity
             style={styles.babyCardButton}
-            onPress={handleEditBaby}
+            onPress={handleAddBaby}
             activeOpacity={0.8}
           >
             <BabyCardButton width={36} height={36} />
@@ -512,7 +456,6 @@ const HomeScreen = () => {
     calculateAge,
     formatAge,
     handleAddBaby,
-    handleEditBaby,
     getGrowthRecordsByBaby,
   ]);
 
@@ -532,32 +475,6 @@ const HomeScreen = () => {
     );
   }, [babies.length, currentBabyIndex]);
 
-  const clearAllData = async () => {
-    Alert.alert(
-      "⚠️ Tüm Verileri Sil",
-      "Kullanıcı, bebek ve tüm veriler silinecek. Emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Evet, Sil",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await AsyncStorage.clear();
-              console.log("✅ Tüm veriler silindi");
-              Alert.alert(
-                "✅ Tamamlandı",
-                "Uygulamayı kapatıp yeniden açın veya Reload yapın",
-                [{ text: "OK" }],
-              );
-            } catch (error) {
-              console.error("❌ Clear error:", error);
-            }
-          },
-        },
-      ],
-    );
-  };
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -566,20 +483,6 @@ const HomeScreen = () => {
         barStyle="dark-content"
       />
 
-      {/* 🔴 TEST BUTONU - Tüm Verileri Sil */}
-      {/* <View
-        style={{
-          position: "absolute",
-          top: 50,
-          right: 10,
-          zIndex: 9999,
-          backgroundColor: "#FF0000",
-          borderRadius: 8,
-          padding: 8,
-        }}
-      >
-        <Button title="🔴 RESET" onPress={clearAllData} color="#FFFFFF" />
-      </View> */}
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
@@ -633,7 +536,15 @@ const HomeScreen = () => {
       >
         <View style={styles.activityCardContainer}>
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
-          <TouchableOpacity style={styles.activityCard}>
+          {/* ============================================ */}
+          {/* ✅ DEĞİŞTİ: MyBabyMainScreen'e git */}
+          {/* ============================================ */}
+          <TouchableOpacity
+            style={styles.activityCard}
+            onPress={() =>
+              navigation.navigate("Baby", { screen: "MyBabyMain" })
+            }
+          >
             <View style={styles.activityIcon}>
               <FluentEmoji width={28} height={28} />
             </View>
@@ -646,7 +557,17 @@ const HomeScreen = () => {
           {/* Baby Contents Section */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Bebeğiniz İçin İçerikler</Text>
-            <TouchableOpacity onPress={() => navigation.navigate("Saved")}>
+            {/* ============================================ */}
+            {/* ✅ DEĞİŞTİ: activeTab parametresi gönder */}
+            {/* ============================================ */}
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate("Saved", {
+                  screen: "SavedMain",
+                  params: { activeTab: "baby" },
+                })
+              }
+            >
               <Text style={styles.seeAllText}>Hepsini Gör</Text>
             </TouchableOpacity>
           </View>
@@ -662,13 +583,6 @@ const HomeScreen = () => {
               {babyContents.map((content, index) => {
                 const uniqueKey = content.id || `baby-${index}-${Date.now()}`;
 
-                // ✅ DEBUG: Content objesini logla
-                console.log(`🎨 Rendering baby content ${index + 1}:`, {
-                  id: content.id,
-                  title: content.title,
-                  hasId: !!content.id,
-                });
-
                 return (
                   <TouchableOpacity
                     key={uniqueKey}
@@ -683,18 +597,11 @@ const HomeScreen = () => {
                       <TouchableOpacity
                         style={styles.bookmarkIcon}
                         onPress={() => {
-                          // ✅ EKSTRA KONTROL: Burada da kontrol et
-                          console.log("🔔 Bookmark tıklandı, content:", {
-                            id: content.id,
-                            title: content.title,
-                          });
-
                           if (!content.id) {
                             console.error("❌ Content ID yok!", content);
                             Alert.alert("Hata", "İçerik ID'si bulunamadı");
                             return;
                           }
-
                           handleToggleBookmark(content.id);
                         }}
                       >
@@ -727,7 +634,17 @@ const HomeScreen = () => {
           {/* Parent Contents Section */}
           <View style={styles.parentSectionHeader}>
             <Text style={styles.sectionTitle}>Sizin İçin İçerikler</Text>
-            <TouchableOpacity onPress={() => navigation.navigate("Saved")}>
+            {/* ============================================ */}
+            {/* ✅ DEĞİŞTİ: activeTab parametresi gönder */}
+            {/* ============================================ */}
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate("Saved", {
+                  screen: "SavedMain",
+                  params: { activeTab: "parent" },
+                })
+              }
+            >
               <Text style={styles.seeAllText}>Hepsini Gör</Text>
             </TouchableOpacity>
           </View>
@@ -760,18 +677,11 @@ const HomeScreen = () => {
                       <TouchableOpacity
                         style={styles.parentBookmarkIcon}
                         onPress={() => {
-                          // ✅ EKSTRA KONTROL: Parent content için de kontrol et
-                          console.log("🔔 Parent Bookmark tıklandı, content:", {
-                            id: content.id,
-                            title: content.title,
-                          });
-
                           if (!content.id) {
                             console.error("❌ Parent Content ID yok!", content);
                             Alert.alert("Hata", "İçerik ID'si bulunamadı");
                             return;
                           }
-
                           handleToggleBookmark(content.id);
                         }}
                       >
@@ -813,7 +723,6 @@ const HomeScreen = () => {
         visible={showBabyModal}
         onClose={handleModalClose}
         onSave={handleBabyModalSave}
-        initialData={selectedBaby}
       />
       <ContentCardModal
         visible={showContentModal}

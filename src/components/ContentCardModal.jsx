@@ -1,4 +1,4 @@
-// components/ContentCardModal.js
+// components/ContentCardModal.js - DÜZELTİLMİŞ - TAM KOD
 import React, { useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -12,6 +12,7 @@ import {
   StatusBar as RNStatusBar,
   Dimensions,
   Platform,
+  Alert,
 } from "react-native";
 import {
   SafeAreaView,
@@ -35,7 +36,7 @@ import ArrowLeftFill from "../../assets/icons/ArrowLeftFill.svg";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
 import BookmarksEmpty from "../../assets/icons/BookmarksEmpty.svg";
 
-// Images - HomeScreen'deki aynı resimler
+// Images
 import Story1 from "../../assets/icons/Story1.png";
 import Story2 from "../../assets/icons/Story2.png";
 import Story3 from "../../assets/icons/Story3.png";
@@ -59,14 +60,11 @@ const ContentCardModal = ({
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
-  // ✅ YENİ KOD:
   const getImageSource = (imageUrl) => {
-    // ✅ Backend'den tam URL geliyorsa direkt kullan
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
     }
 
-    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -83,7 +81,6 @@ const ContentCardModal = ({
 
   useEffect(() => {
     if (visible) {
-      // Fade in animation
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -97,7 +94,6 @@ const ContentCardModal = ({
         }),
       ]).start();
     } else {
-      // Reset animations
       fadeAnim.setValue(0);
       slideAnim.setValue(50);
     }
@@ -120,23 +116,27 @@ const ContentCardModal = ({
     });
   };
 
+  // ============================================
+  // ✅ DÜZELTİLDİ: Bookmark toggle
+  // ============================================
   const handleToggleBookmark = async () => {
-    if (content?.id) {
-      const result = await toggleBookmark(content.id);
-      if (result.success) {
-        console.log(`Bookmark ${result.bookmarked ? "eklendi" : "kaldırıldı"}`);
-      } else {
-        console.error("Bookmark error:", result.error);
-      }
+    if (!content?.id) {
+      console.error("❌ ContentCardModal: content.id yok!", content);
+      Alert.alert("Hata", "İçerik bilgisi eksik");
+      return;
+    }
+
+    console.log("📌 Modal bookmark toggle, contentId:", content.id);
+
+    const result = await toggleBookmark(content.id);
+
+    if (!result.success) {
+      console.error("❌ Bookmark hatası:", result.error);
+      Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
     }
   };
 
   if (!content) return null;
-
-  // Determine initial bookmark state based on source screen
-  const showBookmarkFilled = isFromSavedScreen
-    ? true
-    : isBookmarked(content.id);
 
   return (
     <Modal
@@ -168,7 +168,7 @@ const ContentCardModal = ({
             },
           ]}
         >
-          {/* Linear Gradient Header for Status Bar */}
+          {/* Linear Gradient Header */}
           <LinearGradient
             colors={["#FDE0FF", "#D6E4FF"]}
             start={{ x: 0.84, y: 0 }}
@@ -185,21 +185,12 @@ const ContentCardModal = ({
                 <ArrowLeftFill width={24} height={24} />
               </View>
             </TouchableOpacity>
+
             {/* Bookmark Button */}
-            {/* // ✅ YENİ KOD */}
             <TouchableOpacity
-              onPress={() => {
-                if (!content?.id) {
-                  console.error(
-                    "❌ ContentCardModal: content.id yok!",
-                    content,
-                  );
-                  Alert.alert("Hata", "İçerik bilgisi eksik");
-                  return;
-                }
-                console.log("📌 Modal bookmark, contentId:", content.id);
-                toggleBookmark(content.id);
-              }}
+              style={styles.bookmarkButton}
+              onPress={handleToggleBookmark}
+              activeOpacity={0.7}
             >
               <View style={styles.iconCircle}>
                 {isBookmarked(content.id) ? (
@@ -214,7 +205,7 @@ const ContentCardModal = ({
           {/* Header Image Section */}
           <View style={styles.imageContainer}>
             <Image
-              source={getImageSource(content.image)}
+              source={getImageSource(content.image || content.photo)}
               style={styles.headerImage}
               resizeMode="cover"
             />
@@ -237,16 +228,20 @@ const ContentCardModal = ({
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              {/* Main Title - h5SemiBold */}
+              {/* Main Title */}
               <Text style={styles.mainTitle}>{content.title}</Text>
 
-              {/* Subtitle - h7Medium */}
-              <Text style={styles.subtitle}>
-                {content.subtitle || content.description}
-              </Text>
+              {/* Subtitle */}
+              {(content.subtitle || content.description) && (
+                <Text style={styles.subtitle}>
+                  {content.subtitle || content.description}
+                </Text>
+              )}
 
-              {/* Full Content - bodyMediumRegular */}
-              <Text style={styles.bodyText}>{content.fullContent}</Text>
+              {/* Full Content */}
+              {content.fullContent && (
+                <Text style={styles.bodyText}>{content.fullContent}</Text>
+              )}
             </ScrollView>
           </View>
 

@@ -1,4 +1,4 @@
-// screens/NotificationsScreen.js
+// screens/NotificationsScreen.js - DÜZELTİLMİŞ - TAM KOD
 import React, { useEffect, useCallback, useMemo } from "react";
 import {
   StyleSheet,
@@ -40,10 +40,10 @@ import { useAuth } from "../context/AuthContext";
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 
-// Notification Icon Component - Border YOK, sadece daire ve ikon
+// Notification Icon Component
 const NotificationIconWithCircle = ({ size = 40 }) => {
   const circleSize = scale(size);
-  const iconSize = scale(size * 0.5); // İkon dairenin yarısı kadar
+  const iconSize = scale(size * 0.5);
 
   return (
     <View
@@ -57,7 +57,6 @@ const NotificationIconWithCircle = ({ size = 40 }) => {
       ]}
     >
       <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24">
-        {/* Bell icon */}
         <Path
           d="M12 2C8.69 2 6 4.69 6 8V11.59C6 12.32 5.71 13.02 5.19 13.54L4.29 14.44C3.59 15.14 4.09 16.33 5.08 16.33H18.92C19.91 16.33 20.41 15.14 19.71 14.44L18.81 13.54C18.29 13.02 18 12.32 18 11.59V8C18 4.69 15.31 2 12 2Z"
           stroke={palette.blue400}
@@ -79,7 +78,7 @@ const NotificationIconWithCircle = ({ size = 40 }) => {
   );
 };
 
-// Empty State için büyük notification ikonu
+// Empty State Icon
 const EmptyStateNotificationIcon = () => {
   return (
     <View style={styles.emptyIconWrapper}>
@@ -104,34 +103,24 @@ const EmptyStateNotificationIcon = () => {
 const NotificationsScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const {
-    notifications,
-    generateCalendarNotifications,
-    markNotificationAsRead,
-    markAllNotificationsAsRead,
-    // ✅ YENİ: Backend fonksiyonu
-    fetchNotifications,
-  } = useAuth();
+  const { notifications, markNotificationAsRead, fetchNotifications } =
+    useAuth();
 
-  // Ekran odaklandığında bildirimleri yenile
   // ============================================
-  // ✅ DEĞİŞTİ: Backend'den de bildirim çek
+  // ✅ DÜZELTİLDİ: Sadece backend notifications çek
   // ============================================
   useFocusEffect(
     useCallback(() => {
       const loadNotifications = async () => {
-        // 1. Local calendar notifications
-        await generateCalendarNotifications();
-
-        // 2. ✅ YENİ: Backend notifications
+        console.log("📞 Backend notifications çekiliyor...");
         await fetchNotifications();
-
-        console.log("✅ Bildirimler yenilendi (calendar + backend)");
+        console.log("✅ Bildirimler yüklendi");
       };
 
       loadNotifications();
     }, []),
   );
+
   // Bildirimleri tarihe göre sırala (en yeni en üstte)
   const sortedNotifications = useMemo(() => {
     if (!notifications || notifications.length === 0) return [];
@@ -144,20 +133,20 @@ const NotificationsScreen = () => {
 
   const handleNotificationPress = (notification) => {
     // Bildirimi okundu olarak işaretle
-    if (!notification.isRead) {
+    if (!notification.read) {
       markNotificationAsRead(notification.id);
     }
 
     // Bildirim tipine göre yönlendirme
     if (
-      notification.type === "appointment" ||
-      notification.type === "reminder"
+      notification.type === "APPOINTMENT" ||
+      notification.type === "REMINDER"
     ) {
       navigation.navigate("Calendar");
     }
   };
 
-  // Zaman formatlama (6 dakika önce, 3 saat önce, vb.)
+  // Zaman formatlama
   const formatTimeAgo = (dateString) => {
     const now = new Date();
     const date = new Date(dateString);
@@ -173,7 +162,9 @@ const NotificationsScreen = () => {
     return `${Math.floor(diffDays / 7)} hafta önce`;
   };
 
-  // Bildirim item render
+  // ============================================
+  // ✅ DÜZELTİLDİ: Backend notification formatı
+  // ============================================
   const renderNotificationItem = ({ item }) => {
     return (
       <TouchableOpacity
@@ -181,25 +172,22 @@ const NotificationsScreen = () => {
         activeOpacity={0.7}
         onPress={() => handleNotificationPress(item)}
       >
-        {/* Bell Icon with Circle Background - Border YOK */}
         <NotificationIconWithCircle size={40} />
 
-        {/* Content */}
         <View style={styles.contentContainer}>
-          {/* Mixed Typography Text */}
+          {/* Backend'den gelen title ve body */}
           <Text style={styles.notificationText}>
-            {item.prefix}
-            {item.highlight && (
-              <Text style={styles.highlightText}>{item.highlight}</Text>
+            {item.title}
+            {item.body && (
+              <Text style={styles.highlightText}> - {item.body}</Text>
             )}
           </Text>
 
-          {/* Time */}
           <Text style={styles.timeText}>{formatTimeAgo(item.createdAt)}</Text>
         </View>
 
         {/* Unread Indicator */}
-        {!item.isRead && <View style={styles.unreadDot} />}
+        {!item.read && <View style={styles.unreadDot} />}
       </TouchableOpacity>
     );
   };
@@ -207,13 +195,10 @@ const NotificationsScreen = () => {
   // Empty State
   const renderEmptyState = () => (
     <View style={styles.emptyStateContainer}>
-      {/* Bell Icon with Circle Background */}
       <EmptyStateNotificationIcon />
 
-      {/* Title */}
       <Text style={styles.emptyTitle}>Yeni bir bildirim yok</Text>
 
-      {/* Description */}
       <Text style={styles.emptyDescription}>
         Şu anda gösterilecek bir bildirim yok. Bebeğinle ilgili önemli
         bildirimler burada listelenecek.
@@ -240,7 +225,6 @@ const NotificationsScreen = () => {
       >
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
-            {/* Back Button */}
             <TouchableOpacity
               onPress={handleBackPress}
               activeOpacity={0.7}
@@ -249,22 +233,22 @@ const NotificationsScreen = () => {
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
 
-            {/* Title */}
             <Text style={styles.headerTitle}>Bildirimler</Text>
 
-            {/* Placeholder for alignment */}
             <View style={styles.placeholder} />
           </View>
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Content - Beyaz arka plan */}
+      {/* Content */}
       <View style={styles.content}>
         {hasNotifications ? (
           <FlatList
             data={sortedNotifications}
             renderItem={renderNotificationItem}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) =>
+              item.id?.toString() || Math.random().toString()
+            }
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContainer}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -329,9 +313,8 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.md,
     backgroundColor: palette.white,
   },
-  // Notification icon circle - Border YOK, sadece arka plan rengi
   notificationIconCircle: {
-    backgroundColor: palette.blue50, // DFE9FF - açık mavi arka plan
+    backgroundColor: palette.blue50,
     justifyContent: "center",
     alignItems: "center",
     marginRight: HorizontalSpacing.sm,
@@ -354,12 +337,11 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     marginTop: VerticalSpacing["2xs"],
   },
-  // Unread dot - gradient1 rengi (mavi)
   unreadDot: {
     width: scale(8),
     height: scale(8),
     borderRadius: scale(4),
-    backgroundColor: palette.blue500, // 54A2FE - gradient1'in son rengi
+    backgroundColor: palette.blue500,
     marginTop: verticalScale(6),
   },
   separator: {
@@ -379,7 +361,7 @@ const styles = StyleSheet.create({
     width: scale(120),
     height: scale(120),
     borderRadius: scale(60),
-    backgroundColor: palette.blue50, // DFE9FF - açık mavi arka plan
+    backgroundColor: palette.blue50,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: VerticalSpacing.lg,

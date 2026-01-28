@@ -753,17 +753,24 @@ export const AuthProvider = ({ children }) => {
             payload: { user },
           });
 
-          // Backend'den verileri çek
           setTimeout(async () => {
             console.log("🚀 Backend veriler çekiliyor...");
             await registerDeviceToken();
-            await fetchBabies();
+
+            const babiesResult = await fetchBabies();
+
+            // ✅ YENİ: Her bebek için growth records çek
+            if (babiesResult.success && babiesResult.babies) {
+              for (const baby of babiesResult.babies) {
+                await fetchGrowthRecords(baby.id);
+              }
+            }
+
             await fetchNotifications();
             await fetchAllContent();
             await fetchReadingList("baby");
             await fetchReadingList("parent");
           }, 1000);
-
           console.log("✅ Giriş başarılı:", email);
           return { success: true };
         } catch (decodeError) {
@@ -1002,9 +1009,43 @@ export const AuthProvider = ({ children }) => {
 
       const user = JSON.parse(userData);
 
-      if (!user.id) {
-        console.log("⚠️ fetchBabies: User ID yok");
-        return { success: false, error: "User ID bulunamadı" };
+      // ✅ DÜZELTİLDİ: userId kontrolü
+      if (!user.id || user.id === "undefined" || user.id === "null") {
+        console.error("❌ fetchBabies: Geçersiz User ID:", user.id);
+
+        // Token'dan tekrar user ID almayı dene
+        const accessToken = await AsyncStorage.getItem("accessToken");
+        if (accessToken) {
+          try {
+            const base64Url = accessToken.split(".")[1];
+            const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+            const jsonPayload = decodeURIComponent(
+              atob(base64)
+                .split("")
+                .map(
+                  (c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2),
+                )
+                .join(""),
+            );
+            const decoded = JSON.parse(jsonPayload);
+
+            const userId =
+              decoded.userId || decoded.user_id || decoded.id || decoded.sub;
+
+            if (userId) {
+              console.log("✅ Token'dan user ID bulundu:", userId);
+              user.id = userId;
+              await AsyncStorage.setItem("userData", JSON.stringify(user));
+            } else {
+              return { success: false, error: "User ID bulunamadı" };
+            }
+          } catch (decodeError) {
+            console.error("❌ Token decode hatası:", decodeError);
+            return { success: false, error: "User ID alınamadı" };
+          }
+        } else {
+          return { success: false, error: "Token bulunamadı" };
+        }
       }
 
       console.log("📞 fetchBabies API çağrısı yapılıyor, userId:", user.id);
@@ -1345,6 +1386,15 @@ export const AuthProvider = ({ children }) => {
   /**
    * Kullanıcının okuma listesini (bookmarks) çek
    */
+  // AuthContext.js - SADECE BOOKMARK FONKSİYONLARI DÜZELTMESİ
+
+  // ============================================
+  // READING LIST / BOOKMARK FUNCTIONS - DÜZELTİLMİŞ
+  // ============================================
+
+  /**
+   * ✅ DÜZELTİLDİ: Okuma listesini çek ve state'i HEMEN güncelle
+   */
   const fetchReadingList = async (audience = null) => {
     try {
       const result = await readingListAPI.getReadingList(audience);
@@ -1355,14 +1405,11 @@ export const AuthProvider = ({ children }) => {
       );
 
       if (result.success) {
-        // ✅ Backend response: { userId, data: [{userId, contentId}] }
         let list = [];
 
         if (result.data && Array.isArray(result.data.data)) {
-          // Backend format: {userId: 12, data: [...]}
           list = result.data.data;
         } else if (Array.isArray(result.data)) {
-          // Fallback: direkt array
           list = result.data;
         }
 
@@ -1372,7 +1419,7 @@ export const AuthProvider = ({ children }) => {
           "item",
         );
 
-        // Bookmarks objesi oluştur
+        // ✅ YENİ: Bookmarks objesi oluştur ve HEMEN dispatch et
         const bookmarksToAdd = {};
         list.forEach((item) => {
           if (item.contentId) {
@@ -1391,6 +1438,7 @@ export const AuthProvider = ({ children }) => {
           : "readingList";
         await AsyncStorage.setItem(storageKey, JSON.stringify(list));
 
+        // ✅ YENİ: State'i HEMEN güncelle
         dispatch({
           type: AUTH_ACTIONS.SET_READING_LIST,
           payload: { list, audience: audience?.toLowerCase() },
@@ -1407,66 +1455,86 @@ export const AuthProvider = ({ children }) => {
   };
 
   /**
-   * İçeriği okuma listesine ekle (bookmark)
+   * ✅ DÜZELTİLDİ: Bookmark ekle ve state'i HEMEN güncelle
    */
   const addBookmark = async (contentId) => {
     try {
       console.log("📌 Bookmark ekleniyor, contentId:", contentId);
 
+      // ✅ YENİ: Optimistic update - UI'ı hemen güncelle
+      dispatch({
+        type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+        payload: contentId,
+      });
+
       const result = await readingListAPI.addToReadingList(contentId);
 
       if (result.success) {
-        console.log("✅ Bookmark eklendi");
-
-        // Reading list'i yeniden çek
-        await fetchReadingList("baby");
-        await fetchReadingList("parent");
-
-        return { success: true };
+        console.log("✅ Bookmark backend'e eklendi");
+        return { success: true, bookmarked: true };
       } else {
+        // ✅ Başarısızsa geri al
         console.error("❌ Bookmark ekleme hatası:", result.error);
+        dispatch({
+          type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+          payload: contentId,
+        });
         return { success: false, error: result.error };
       }
     } catch (error) {
       console.error("❌ addBookmark hatası:", error);
+      // ✅ Hata varsa geri al
+      dispatch({
+        type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+        payload: contentId,
+      });
       return { success: false, error: error.message };
     }
   };
 
   /**
-   * İçeriği okuma listesinden çıkar (unbookmark)
+   * ✅ DÜZELTİLDİ: Bookmark kaldır ve state'i HEMEN güncelle
    */
   const removeBookmark = async (contentId) => {
     try {
       console.log("🗑️ Bookmark kaldırılıyor, contentId:", contentId);
 
+      // ✅ YENİ: Optimistic update - UI'ı hemen güncelle
+      dispatch({
+        type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+        payload: contentId,
+      });
+
       const result = await readingListAPI.removeFromReadingList(contentId);
 
       if (result.success) {
-        console.log("✅ Bookmark kaldırıldı");
-
-        // Reading list'i yeniden çek
-        await fetchReadingList("baby");
-        await fetchReadingList("parent");
-
-        return { success: true };
+        console.log("✅ Bookmark backend'den kaldırıldı");
+        return { success: true, bookmarked: false };
       } else {
+        // ✅ Başarısızsa geri al
         console.error("❌ Bookmark kaldırma hatası:", result.error);
+        dispatch({
+          type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+          payload: contentId,
+        });
         return { success: false, error: result.error };
       }
     } catch (error) {
       console.error("❌ removeBookmark hatası:", error);
+      // ✅ Hata varsa geri al
+      dispatch({
+        type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
+        payload: contentId,
+      });
       return { success: false, error: error.message };
     }
   };
 
   /**
-   * Bookmark'ı toggle et (varsa kaldır, yoksa ekle)
+   * ✅ DÜZELTİLDİ: Toggle bookmark - state sync sorunu çözüldü
    */
-  // ✅ DÜZELTİLMİŞ: toggleBookmark
   const toggleBookmark = async (contentId) => {
     try {
-      // ✅ Önce kontrol et
       if (!contentId) {
         console.error("❌ toggleBookmark: contentId null veya undefined!");
         return { success: false, error: "Content ID gerekli" };
@@ -1474,6 +1542,7 @@ export const AuthProvider = ({ children }) => {
 
       console.log("🔄 toggleBookmark çağrıldı, contentId:", contentId);
 
+      // ✅ YENİ: GÜNCEL state'i kontrol et
       const isCurrentlyBookmarked = isBookmarked(contentId);
 
       console.log("📊 Mevcut bookmark durumu:", isCurrentlyBookmarked);
@@ -2756,6 +2825,46 @@ export const AuthProvider = ({ children }) => {
       };
     }
   };
+  // AuthContext.js - deleteHeadCircumferenceMeasurement'tan SONRA
+
+  /**
+   * Bebeğin tüm growth kayıtlarını çek ve state'e ekle
+   */
+  const fetchGrowthRecords = async (babyId) => {
+    try {
+      console.log("📊 Fetching all growth records for baby:", babyId);
+
+      const [heightResult, weightResult, headResult] = await Promise.all([
+        getHeightMeasurements(babyId),
+        getWeightMeasurements(babyId),
+        getHeadCircumferenceMeasurements(babyId),
+      ]);
+
+      if (heightResult.success && weightResult.success && headResult.success) {
+        const growthData = {
+          [babyId]: {
+            boy: heightResult.records || [],
+            kilo: weightResult.records || [],
+            bas: headResult.records || [],
+          },
+        };
+
+        dispatch({
+          type: AUTH_ACTIONS.SET_GROWTH_RECORDS,
+          payload: growthData,
+        });
+
+        console.log("✅ Growth records fetched and stored");
+        return { success: true };
+      } else {
+        console.error("❌ Growth records fetch failed");
+        return { success: false, error: "Growth records alınamadı" };
+      }
+    } catch (error) {
+      console.error("❌ fetchGrowthRecords hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
 
   // ============================================
   // 5️⃣ HEALTH TRACKING FUNCTIONS (9 adet)
@@ -3124,6 +3233,8 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // AuthContext.js - clearAllTrackingData fonksiyonunu düzelt
+
   const clearAllTrackingData = async () => {
     await AsyncStorage.multiRemove([
       "babies",
@@ -3138,25 +3249,6 @@ export const AuthProvider = ({ children }) => {
       "notifications",
     ]);
 
-    // ```
-
-    // ---
-
-    // ## 🧪 Test Senaryosu
-
-    // Şimdi test edin:
-
-    // 1. **AsyncStorage'ı temizleyin**
-    // 2. **Eski email/şifre ile login yapın**
-    // 3. **Konsol loglarına bakın:**
-    // ```
-    // 👶 ========== checkHasBabies BAŞLADI ==========
-    // 📦 AsyncStorage babies: YOK
-    // 🔍 AsyncStorage'da baby yok, backend kontrol ediliyor...
-    // 👤 User ID: 123
-    // 📞 Backend'e fetchBabies çağrısı yapılıyor...
-    // 📥 Backend sonucu: { success: true, babyCount: 2 }
-    // ✅ Backend'de 2 bebek var!
     dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
     dispatch({ type: AUTH_ACTIONS.CLEAR_SLEEP_RECORDS });
     dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
@@ -3167,8 +3259,30 @@ export const AuthProvider = ({ children }) => {
     dispatch({ type: AUTH_ACTIONS.SET_BOOKMARKS, payload: {} });
     dispatch({ type: AUTH_ACTIONS.CLEAR_CALENDAR_EVENTS });
     dispatch({ type: AUTH_ACTIONS.CLEAR_NOTIFICATIONS });
+
     return { success: true };
   };
+
+  // ```
+
+  // ---
+
+  // ## 🧪 Test Senaryosu
+
+  // Şimdi test edin:
+
+  // 1. **AsyncStorage'ı temizleyin**
+  // 2. **Eski email/şifre ile login yapın**
+  // 3. **Konsol loglarına bakın:**
+  // ```
+  // 👶 ========== checkHasBabies BAŞLADI ==========
+  // 📦 AsyncStorage babies: YOK
+  // 🔍 AsyncStorage'da baby yok, backend kontrol ediliyor...
+  // 👤 User ID: 123
+  // 📞 Backend'e fetchBabies çağrısı yapılıyor...
+  // 📥 Backend sonucu: { success: true, babyCount: 2 }
+  // ✅ Backend'de 2 bebek var!
+
   // AuthContext.js - clearAllTrackingData'dan SONRA ekle
 
   const checkHasBabies = async () => {
@@ -3226,6 +3340,24 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
   };
+  // AuthContext.js - checkHasBabies'ten SONRA, value'dan ÖNCE
+
+  const getGrowthRecordsByBaby = (babyId) => {
+    const records = state.growthRecords[babyId] || {
+      boy: [],
+      kilo: [],
+      bas: [],
+    };
+
+    console.log(`📊 Growth records for baby ${babyId}:`, {
+      boy: records.boy?.length || 0,
+      kilo: records.kilo?.length || 0,
+      bas: records.bas?.length || 0,
+    });
+
+    return records;
+  };
+
   const value = {
     ...state,
     login,
@@ -3321,6 +3453,9 @@ export const AuthProvider = ({ children }) => {
     clearAllTrackingData,
 
     checkHasBabies,
+
+    fetchGrowthRecords, // ✅ EKLE
+    getGrowthRecordsByBaby, // ✅ EKLE (önceki hata)
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

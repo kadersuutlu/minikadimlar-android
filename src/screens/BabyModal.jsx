@@ -1,4 +1,4 @@
-// screens/BabyModal.js - TAM DÜZELTİLMİŞ VERSİYON
+// screens/BabyModal.js - BEBEK EKLEME MODU - TAM KOD
 import React, { useState, useEffect } from "react";
 import {
   Modal,
@@ -48,7 +48,7 @@ import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
 
-const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
+const BabyModal = ({ visible, onClose, onSave }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -85,54 +85,25 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     };
   }, []);
 
-  // ✅ YENİ: Photo değiştiğinde log
-  useEffect(() => {
-    console.log("📸 Photo state değişti:", photo ? "VAR" : "YOK");
-  }, [photo]);
-
-  // Reset form when modal opens
+  // Modal açılınca formu TAMAMEN temizle
   useEffect(() => {
     if (visible) {
-      if (initialData) {
-        console.log("📝 Modal açıldı - InitialData:", {
-          name: initialData.name,
-          relationship: initialData.relationship,
-          gender: initialData.gender,
-          photo: initialData.photo ? "VAR" : "YOK",
-        });
-
-        setName(initialData.name || "");
-        setBirthDate(formatDateForDisplay(initialData.birthDate) || "");
-        setGender(initialData.gender || null);
-
-        // ✅ Relationship'i MUTLAKA set et
-        // Backend'den gelen değer uppercase olabilir, lowercase'e çevir
-        const relationshipValue = initialData.relationship
-          ? initialData.relationship.toLowerCase()
-          : "mother";
-
-        setRelationship(relationshipValue);
-        setPhoto(initialData.photo || null);
-        setTouched({});
-        setErrors({});
-        console.log(
-          "📋 Relationship set edildi:",
-          initialData.relationship || "mother",
-        );
-      } else {
-        // Yeni bebek eklerken form'u sıfırla
-        resetForm();
-      }
+      resetForm();
     }
-    // ✅ ÖNEMLİ: Modal kapanınca form'u SIFIRLAMIYORUZ
-    // Çünkü photo kaybolmasın
-  }, [visible, initialData]);
+  }, [visible]);
 
-  // Format date for display
-  const formatDateForDisplay = (dateString) => {
-    if (!dateString) return "";
-    const [year, month, day] = dateString.split("-");
-    return `${day}/${month}/${year}`;
+  // Form reset fonksiyonu
+  const resetForm = () => {
+    setName("");
+    setBirthDate("");
+    setGender(null);
+    setRelationship("");
+    setPhoto(null);
+    setTouched({});
+    setErrors({});
+    setShowNotification(false);
+    setNotificationMessage("");
+    console.log("🔄 Form sıfırlandı");
   };
 
   const relationshipOptions = [
@@ -162,9 +133,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   };
 
   const handleCameraSelect = async () => {
-    console.log("📷 Kamera açılıyor...");
     setShowPhotoOptions(false);
-
     const photoUri = await takePhoto();
     if (photoUri) {
       setPhoto(photoUri);
@@ -173,9 +142,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   };
 
   const handleGallerySelect = async () => {
-    console.log("🖼️ Galeri açılıyor...");
     setShowPhotoOptions(false);
-
     const photoUri = await pickImage();
     if (photoUri) {
       setPhoto(photoUri);
@@ -226,25 +193,12 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
   };
 
   const isFormValid = () => {
-    const valid =
+    return (
       name.trim() !== "" &&
       birthDate.trim() !== "" &&
       gender !== null &&
-      relationship !== "";
-
-    // ✅ DEBUG: Form durumunu logla (sadece edit modda)
-    if (initialData) {
-      console.log("🔍 Form Valid Check:", {
-        name: name.trim(),
-        birthDate: birthDate.trim(),
-        gender,
-        relationship,
-        photo: photo ? "VAR" : "YOK",
-        isValid: valid,
-      });
-    }
-
-    return valid;
+      relationship !== ""
+    );
   };
 
   const handleSave = async () => {
@@ -265,7 +219,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     setLoading(true);
     try {
       const babyData = {
-        ...(initialData && { id: initialData.id }),
         name: name.trim(),
         birthDate: convertBirthDate(birthDate),
         gender: gender,
@@ -274,27 +227,19 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
       };
 
       console.log("💾 Bebek kaydediliyor:", babyData);
-
       await onSave(babyData);
 
-      const successMessage = initialData
-        ? "Bebeğinizin bilgileri başarı ile güncellendi"
-        : "Bebek başarı ile eklendi";
-
-      setNotificationMessage(successMessage);
+      setNotificationMessage("Bebek başarı ile eklendi");
       setShowNotification(true);
 
-      // ✅ DEĞİŞİKLİK: resetForm() ÇAĞIRMIYORUZ
-      // Photo kaybolmasın diye sadece modal'ı kapatıyoruz
       setTimeout(() => {
         setShowNotification(false);
         setNotificationMessage("");
-        onClose(); // Sadece modal'ı kapat
-      }, 2000); // 2 saniye sonra kapat
+        resetForm();
+        onClose();
+      }, 2000);
     } catch (error) {
       console.error("❌ Bebek kaydetme hatası:", error);
-
-      // ✅ YENİ: Hata mesajını göster
       if (error.message && error.message.includes("Unauthorized")) {
         alert("Yetkilendirme hatası. Lütfen tekrar giriş yapın.");
       } else {
@@ -303,18 +248,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const resetForm = () => {
-    setName("");
-    setBirthDate("");
-    setGender(null);
-    setRelationship("");
-    setPhoto(null);
-    setTouched({});
-    setErrors({});
-    setShowNotification(false);
-    setNotificationMessage("");
   };
 
   const handleCancel = () => {
@@ -354,17 +287,14 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
               end={{ x: 0.5, y: 1 }}
               style={styles.gradientContainer}
             >
-              {/* Handle Bar */}
               <View style={styles.handleBarContainer}>
                 <View style={styles.handleBar} />
               </View>
 
-              {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Bebek Bilgileri</Text>
+                <Text style={styles.title}>Bebek Ekle</Text>
               </View>
 
-              {/* ScrollView - Form içeriği */}
               <ScrollView
                 style={styles.scrollView}
                 contentContainerStyle={[
@@ -377,7 +307,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                 nestedScrollEnabled={true}
                 bounces={false}
               >
-                {/* Avatar */}
                 <View style={styles.avatarContainer}>
                   <TouchableOpacity onPress={handlePhotoSelect}>
                     {photo ? (
@@ -396,9 +325,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                   </TouchableOpacity>
                 </View>
 
-                {/* Form */}
                 <View style={styles.form}>
-                  {/* Baby Name */}
                   <CustomInput
                     variant="filled"
                     label="Bebeğinizin Adı*"
@@ -407,7 +334,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                     onChangeText={(text) => handleChange("name", text)}
                   />
 
-                  {/* Birth Date */}
                   <CustomInput
                     variant="filled"
                     label="Bebeğinizin Doğum Tarihi*"
@@ -424,7 +350,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                     }
                   />
 
-                  {/* Gender Radio Buttons */}
                   <View style={styles.genderContainer}>
                     <Text style={styles.labelStyle}>
                       Bebeğinizin Cinsiyeti*
@@ -450,7 +375,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                     </View>
                   </View>
 
-                  {/* Relationship Dropdown */}
                   <CustomDropdown
                     label="Bebekle İlişki Durumunuz*"
                     required={false}
@@ -463,11 +387,9 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                   />
                 </View>
 
-                {/* Spacer */}
                 <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
               </ScrollView>
 
-              {/* Bottom Buttons - Her zaman sabit */}
               {!keyboardVisible && (
                 <View
                   style={[
@@ -481,14 +403,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                   ]}
                 >
                   <CustomButton
-                    title="Değişiklikleri Kaydet"
+                    title="Kaydet"
                     variant={isFormValid() && !loading ? "active" : "disabled"}
                     onPress={handleSave}
                     disabled={!isFormValid() || loading}
                     fullWidth
                   />
 
-                  {/* Gradient Border Button - Vazgeç */}
                   <View style={styles.gradientBorderContainer}>
                     <LinearGradient
                       colors={palette.gradients.gradient1}
@@ -520,7 +441,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
                 </View>
               )}
 
-              {/* Success Notification */}
               <SuccessNotification
                 visible={showNotification}
                 message={notificationMessage}
@@ -531,7 +451,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData = null }) => {
           </View>
         </KeyboardAvoidingView>
 
-        {/* Photo Selection Popup (Android) */}
         {showPhotoOptions && Platform.OS === "android" && (
           <View style={styles.photoPopupOverlay}>
             <TouchableOpacity
@@ -595,8 +514,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
     borderTopRightRadius: ComponentSpacing.modal.borderRadius,
   },
-
-  // Handle Bar
   handleBarContainer: {
     alignItems: "center",
     paddingTop: VerticalSpacing.sm,
@@ -607,8 +524,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray300,
     borderRadius: scale(2),
   },
-
-  // Header
   header: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.md,
@@ -618,8 +533,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
   },
-
-  // ScrollView
   scrollView: {
     flex: 1,
   },
@@ -628,8 +541,6 @@ const styles = StyleSheet.create({
     paddingBottom: VerticalSpacing.md,
     flexGrow: 1,
   },
-
-  // Avatar
   avatarContainer: {
     alignItems: "center",
     marginBottom: VerticalSpacing.lg,
@@ -651,8 +562,6 @@ const styles = StyleSheet.create({
     width: moderateScale(70),
     height: moderateScale(70),
   },
-
-  // Form
   form: {
     gap: VerticalGap["2xs"],
   },
@@ -669,15 +578,12 @@ const styles = StyleSheet.create({
     gap: Gap.md,
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Buttons - Sabit alt kısım
   buttonContainer: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.md,
     gap: VerticalGap.sm,
     backgroundColor: "transparent",
   },
-
   gradientBorderContainer: {
     width: "100%",
   },
@@ -705,8 +611,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
-  // Photo Popup
   photoPopupOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 1000,

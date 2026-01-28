@@ -1,4 +1,4 @@
-// screens/ReadingListScreen.js
+// screens/ReadingListScreen.js - DÜZELTİLMİŞ - TAM KOD
 import {
   StyleSheet,
   Text,
@@ -14,7 +14,7 @@ import {
 import React, { useState, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -52,20 +52,21 @@ import Img2 from "../../assets/icons/ForYourContentImg2.png";
 import Img3 from "../../assets/icons/ForYourContentImg3.png";
 import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
-import { Alert } from "react-native"; // ✅ Alert ekle
+import { Alert } from "react-native";
+
 const ReadingListScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const {
-    toggleBookmark,
-    isBookmarked,
-    getContentsByCategory, // ✅ YENİ: Backend fonksiyonları
-    fetchContentByCategory,
-  } = useAuth();
-  const [activeTab, setActiveTab] = useState("baby");
+  const { toggleBookmark, isBookmarked, fetchContentByCategory } = useAuth();
+
+  // ============================================
+  // ✅ YENİ: Route'dan gelen activeTab parametresini al
+  // ============================================
+  const [activeTab, setActiveTab] = useState(route.params?.activeTab || "baby");
   const [searchText, setSearchText] = useState("");
 
-  // ✅ YENİ: Content state'i
+  // Content state
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,8 +75,15 @@ const ReadingListScreen = () => {
   const [selectedContent, setSelectedContent] = useState(null);
 
   // ============================================
-  // ✅ YENİ: Backend'den içerikleri çek (tab değişince)
+  // ✅ YENİ: Route parametresi değişince tab'ı güncelle
   // ============================================
+  useEffect(() => {
+    if (route.params?.activeTab) {
+      setActiveTab(route.params.activeTab);
+    }
+  }, [route.params?.activeTab]);
+
+  // Backend'den içerikleri çek (tab değişince)
   useEffect(() => {
     const loadContents = async () => {
       setLoading(true);
@@ -102,7 +110,7 @@ const ReadingListScreen = () => {
     };
 
     loadContents();
-  }, [activeTab]); // ✅ activeTab değişince yeniden çek
+  }, [activeTab]);
 
   // Background colors for cards
   const backgroundColors = [
@@ -117,14 +125,11 @@ const ReadingListScreen = () => {
     return backgroundColors[index % backgroundColors.length];
   };
 
-  // ✅ YENİ KOD:
   const getImageSource = (imageUrl) => {
-    // ✅ Backend'den tam URL geliyorsa direkt kullan
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
     }
 
-    // ✅ Fallback: Backend'de foto yoksa local asset kullan
     const imageMap = {
       Story1: Story1,
       Story2: Story2,
@@ -138,26 +143,38 @@ const ReadingListScreen = () => {
 
     return imageMap[imageUrl] || Story1;
   };
-  const handleToggleBookmark = async (itemId) => {
-    const result = await toggleBookmark(itemId);
-    if (result.success) {
-      console.log(`Bookmark ${result.bookmarked ? "eklendi" : "kaldırıldı"}`);
-    } else {
-      console.error("Bookmark error:", result.error);
+
+  // ============================================
+  // ✅ DÜZELTİLDİ: Bookmark toggle - optimistic update
+  // ============================================
+  const handleToggleBookmark = async (contentId) => {
+    if (!contentId) {
+      console.error("❌ contentId yok!");
+      Alert.alert("Hata", "İçerik ID'si bulunamadı");
+      return;
+    }
+
+    console.log("📌 Bookmark toggle, contentId:", contentId);
+
+    const result = await toggleBookmark(contentId);
+
+    if (!result.success) {
+      console.error("❌ Bookmark hatası:", result.error);
+      Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
     }
   };
 
   // ============================================
-  // ✅ DEĞİŞTİ: Local state'ten filtrele
+  // ✅ DÜZELTİLDİ: Search - sadece title ve description
   // ============================================
   const getFilteredContent = () => {
-    if (!searchText) return contents;
+    if (!searchText.trim()) return contents;
 
+    const searchLower = searchText.toLowerCase();
     return contents.filter(
       (item) =>
-        item.title.toLowerCase().includes(searchText.toLowerCase()) ||
-        (item.description &&
-          item.description.toLowerCase().includes(searchText.toLowerCase())),
+        item.title?.toLowerCase().includes(searchLower) ||
+        item.description?.toLowerCase().includes(searchLower),
     );
   };
 
@@ -173,7 +190,7 @@ const ReadingListScreen = () => {
 
   const renderContentCard = (item, index) => (
     <TouchableOpacity
-      key={item.id}
+      key={item.id || `content-${index}`}
       style={[
         styles.contentCard,
         { backgroundColor: getBackgroundColor(index) },
@@ -199,20 +216,7 @@ const ReadingListScreen = () => {
 
           <TouchableOpacity
             style={styles.bookmarkIcon}
-            onPress={() => {
-              console.log("🔔 Bookmark tıklandı, content:", {
-                id: item.id,
-                title: item.title,
-              });
-
-              if (!item.id) {
-                console.error("❌ Content ID yok!", item);
-                Alert.alert("Hata", "İçerik ID'si bulunamadı");
-                return;
-              }
-
-              handleToggleBookmark(item.id);
-            }}
+            onPress={() => handleToggleBookmark(item.id)}
             activeOpacity={0.7}
           >
             {isBookmarked(item.id) ? (
@@ -325,7 +329,6 @@ const ReadingListScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ✅ Loading state */}
         {loading ? (
           <View style={styles.loadingContainer}>
             <Text style={styles.loadingText}>Yükleniyor...</Text>
@@ -338,7 +341,6 @@ const ReadingListScreen = () => {
           </View>
         )}
 
-        {/* ✅ Empty state */}
         {!loading && getFilteredContent().length === 0 && (
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
