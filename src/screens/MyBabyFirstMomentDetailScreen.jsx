@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   Image,
   Platform,
-  useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,21 +17,13 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles, FontFamily } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-  fontScale,
-} from "../utils/responsive";
+import { scale, verticalScale, fontScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
 
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -41,17 +33,50 @@ import EditIcon from "../../assets/icons/Edit.svg";
 const MyBabyFirstMomentDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
   const { record, babyId } = route.params;
+
+  // ✅ Backend fonksiyonları
+  const { updateFirstMoment, deleteFirstMoment } = useAuth();
 
   const handleBackPress = () => navigation.goBack();
 
   const handleEditPress = () => {
-    // Navigate back to main screen with edit record
-    navigation.navigate("FirstsTracking", {
-      editRecord: record,
-      babyId: babyId,
-    });
+    // ✅ Edit modal açmak yerine, inline edit yapabiliriz
+    // Ya da ana ekrana geri dön ve form'u doldur
+    Alert.alert("Düzenle", "Bu anı düzenlemek istiyor musunuz?", [
+      { text: "İptal", style: "cancel" },
+      {
+        text: "Düzenle",
+        onPress: () => {
+          // Ana ekrana geri dön ve formu doldur
+          navigation.navigate("FirstsTracking", {
+            babyId: babyId,
+            editingMoment: record, // ✅ Düzenleme için record'u gönder
+          });
+        },
+      },
+    ]);
+  };
+
+  const months = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+  ];
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
   return (
@@ -86,11 +111,22 @@ const MyBabyFirstMomentDetailScreen = () => {
         <View style={styles.content}>
           <View style={styles.whiteContainer}>
             {record.photo && (
-              <Image source={{ uri: record.photo }} style={styles.mainImage} />
+              <Image
+                source={{ uri: record.photo }}
+                style={styles.mainImage}
+                onError={(error) => {
+                  console.error(
+                    "❌ First moment image load error:",
+                    error.nativeEvent.error,
+                  );
+                }}
+              />
             )}
 
             <Text style={styles.momentTitle}>{record.title}</Text>
-            <Text style={styles.momentDate}>{record.date}</Text>
+            <Text style={styles.momentDate}>
+              {formatDate(record.momentDate)}
+            </Text>
             {record.notes ? (
               <Text style={styles.momentNotes}>{record.notes}</Text>
             ) : null}
@@ -100,14 +136,7 @@ const MyBabyFirstMomentDetailScreen = () => {
               onPress={handleEditPress}
               activeOpacity={0.7}
             >
-              {/* <LinearGradient
-                colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
-                style={styles.editButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              > */}
               <EditIcon width={scale(48)} height={scale(24)} />
-              {/* </LinearGradient> */}
             </TouchableOpacity>
           </View>
         </View>
@@ -188,6 +217,7 @@ const styles = StyleSheet.create({
     height: verticalScale(250),
     borderRadius: scale(12),
     marginBottom: VerticalSpacing.xl,
+    backgroundColor: palette.gray100,
   },
   momentTitle: {
     fontFamily: FontFamily.courgette,
@@ -215,11 +245,5 @@ const styles = StyleSheet.create({
     height: scale(56),
     borderRadius: scale(28),
     overflow: "hidden",
-  },
-  editButtonGradient: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

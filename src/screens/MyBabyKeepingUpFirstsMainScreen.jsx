@@ -1,62 +1,67 @@
-// screens/MyBabyKeepingUpFirstsMainScreen.js
-import React, { useState, useRef } from "react";
+// screens/MyBabyHealthTrackingDetailScreen.js
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
   TouchableOpacity,
+  ScrollView,
   TextInput,
   KeyboardAvoidingView,
   Platform,
-  Alert,
-  Image,
+  Keyboard,
   StatusBar,
-  useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import * as ImagePicker from "expo-image-picker";
 import Modal from "react-native-modal";
-import {
-  Swipeable,
-  GestureHandlerRootView,
-} from "react-native-gesture-handler";
-import Svg, { Path, Circle } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { scale, verticalScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
 
-// Components
-import CustomButton from "../components/CustomButton";
-
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import BabyFirstsIcon from "../../assets/icons/BabyFirsts.svg";
-import BabyFirstsIconEmpty from "../../assets/icons/BabyFirstsIconEmpty.svg";
-import ButtonPlus from "../../assets/icons/LargeButtonDegrade.svg";
+import ToothIcon from "../../assets/icons/ToothIconBackground.svg";
+import ThermometerIcon from "../../assets/icons/ThermometerIconBackground.svg";
+import SyringeIcon from "../../assets/icons/SyringeIconBackground.svg";
+import PillIcon from "../../assets/icons/PillIconBackground.svg";
 
-const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
-      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      d="M8 2V5M16 2V5M3.5 9.09H20.5M21 8.5V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V8.5C3 5.5 4.5 3.5 8 3.5H16C19.5 3.5 21 5.5 21 8.5Z"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeMiterlimit="10"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ClockIcon = ({ size = 20, color = "#868C91" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M12 6V12L16 14"
       stroke={color}
       strokeWidth="1.5"
       strokeLinecap="round"
@@ -65,76 +70,34 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
-const WarningIcon = ({ size = 48 }) => (
-  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
-    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
-    <Path
-      d="M24 16V26M24 32V32.01"
-      stroke="white"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-// Developer Mode
-const DEVELOPER_MODE = false;
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
 
-const MyBabyKeepingUpFirstsMainScreen = () => {
+const MyBabyHealthTrackingDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
-  const {
-    addFirstMomentRecord,
-    getFirstMomentRecordsByBaby,
-    deleteFirstMomentRecord,
-    clearFirstMomentRecords,
-    babies,
-  } = useAuth();
+  const { type, babyId: routeBabyId } = route.params;
 
-  // Get babyId from route params or use first baby
-  const babyId = route.params?.babyId || babies?.[0]?.id;
-  const editRecord = route.params?.editRecord;
+  // ✅ Backend fonksiyonu
+  const { addHealthRecord, babies } = useAuth();
 
-  // Get records for current baby
-  const firstMomentRecords = getFirstMomentRecordsByBaby(babyId);
+  const babyId = routeBabyId || babies?.[0]?.id;
 
-  // Edit mode: populate form with record data
-  React.useEffect(() => {
-    if (editRecord) {
-      setEditingRecord(editRecord);
-      setMomentTitle(editRecord.title || "");
-      setSelectedDate(editRecord.date || "");
-      setNotes(editRecord.notes || "");
-      setSelectedPhoto(editRecord.photo || null);
-    }
-  }, [editRecord]);
-
-  const [dateModalVisible, setDateModalVisible] = useState(false);
-  const [photoModalVisible, setPhotoModalVisible] = useState(false);
-  const [selectedDate, setSelectedDate] = useState("");
-  const [momentTitle, setMomentTitle] = useState("");
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedTime, setSelectedTime] = useState(null);
+  const [isDatePickerVisible, setDatePickerVisible] = useState(false);
+  const [isTimePickerVisible, setTimePickerVisible] = useState(false);
   const [notes, setNotes] = useState("");
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
-  const [longPressCount, setLongPressCount] = useState(0);
   const [isNotesFocused, setIsNotesFocused] = useState(false);
-  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [recordToDelete, setRecordToDelete] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [editingRecord, setEditingRecord] = useState(null);
-  const swipeableRefs = useRef({});
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Date picker temp values
+  const notesInputRef = useRef(null);
+
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
-
-  const titleInputRef = useRef(null);
-  const notesInputRef = useRef(null);
+  const [tempHour, setTempHour] = useState(new Date().getHours());
+  const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
 
   const months = [
     "Ocak",
@@ -151,6 +114,118 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     "Aralık",
   ];
 
+  // ====================================
+  // CONFIG
+  // ====================================
+
+  const getConfig = () => {
+    switch (type) {
+      case "tooth":
+        return {
+          title: "Bebeğimin Dişi Çıktı",
+          subtitle: "Diş Çıkarma Zamanı",
+          placeholder:
+            "Bebeğinizin diş çıkarması ile ilgili detayları buraya ekleyebilirsiniz.",
+          icon: <ToothIcon width={scale(93)} height={scale(93)} />,
+        };
+      case "fever":
+        return {
+          title: "Bebeğimin Ateşi Çıktı",
+          subtitle: "Ateş Çıkma Zamanı",
+          placeholder: "Bebeğinizin ateş ölçülerini buraya ekleyebilirsiniz.",
+          icon: <ThermometerIcon width={scale(93)} height={scale(93)} />,
+        };
+      case "vaccine":
+        return {
+          title: "Bebeğim Aşı Oldu",
+          subtitle: "Aşı Zamanı",
+          placeholder:
+            "Bebeğinizin aşısıyla ilgili detayları buraya ekleyebilirsiniz.",
+          icon: <SyringeIcon width={scale(93)} height={scale(93)} />,
+        };
+      case "medicine":
+        return {
+          title: "Bebeğimin İlaçları",
+          subtitle: "İlaç Zamanı",
+          placeholder:
+            "Bebeğinizin ilacıyla ilgili detayları buraya ekleyebilirsiniz.",
+          icon: <PillIcon width={scale(93)} height={scale(93)} />,
+        };
+      default:
+        return {
+          title: "Sağlık Takibi",
+          subtitle: "",
+          placeholder: "",
+          icon: null,
+        };
+    }
+  };
+
+  const config = getConfig();
+  const isMedicineType = type === "medicine";
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // ✅ SAVE HEALTH RECORD
+  const handleSave = async () => {
+    if (!isFormValid()) {
+      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
+      return;
+    }
+
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek seçilmedi");
+      return;
+    }
+
+    setIsSaving(true);
+
+    // Tarihi ISO formatına çevir
+    const dateObj = new Date(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      isMedicineType ? selectedTime.hour : 0,
+      isMedicineType ? selectedTime.minute : 0,
+    );
+    const trackingDate = dateObj.toISOString();
+
+    console.log("💾 Sağlık kaydı ekleniyor:", {
+      babyId,
+      category: type,
+      trackingDate,
+      notes: notes.trim(),
+    });
+
+    const result = await addHealthRecord(
+      babyId,
+      type,
+      trackingDate,
+      notes.trim(),
+    );
+
+    setIsSaving(false);
+
+    if (result.success) {
+      console.log("✅ Sağlık kaydı eklendi");
+      Alert.alert("Başarılı", "Sağlık kaydı eklendi", [
+        {
+          text: "Tamam",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } else {
+      console.error("❌ Sağlık kayıt hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+    }
+  };
+
+  // ====================================
+  // HELPERS
+  // ====================================
+
   const handleBackPress = () => navigation.goBack();
 
   const formatDate = (date) =>
@@ -160,187 +235,79 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         }`
       : "";
 
-  const handleDateModalOpen = () => {
-    if (selectedDate) {
-      const parts = selectedDate.split(" ");
-      if (parts.length === 3) {
-        setTempDay(parseInt(parts[0]));
-        setTempMonth(months.indexOf(parts[1]));
-        setTempYear(parseInt(parts[2]));
-      }
-    } else {
-      setTempDay(new Date().getDate());
-      setTempMonth(new Date().getMonth());
-      setTempYear(new Date().getFullYear());
-    }
-    setDateModalVisible(true);
-    StatusBar.setBarStyle("light-content");
-  };
+  const formatTime = (time) =>
+    time
+      ? `${time.hour.toString().padStart(2, "0")}:${time.minute
+          .toString()
+          .padStart(2, "0")}`
+      : "";
 
-  const handleDateModalClose = () => {
-    setDateModalVisible(false);
-    StatusBar.setBarStyle("dark-content");
-  };
-
-  const handleDateSave = () => {
-    setSelectedDate(`${tempDay} ${months[tempMonth]} ${tempYear}`);
-    handleDateModalClose();
-  };
-
-  const handlePhotoModalOpen = () => {
-    setPhotoModalVisible(true);
-    StatusBar.setBarStyle("light-content");
-  };
-
-  const handlePhotoModalClose = () => {
-    setPhotoModalVisible(false);
-    StatusBar.setBarStyle("dark-content");
-  };
-
-  const handlePhotoOption = async (option) => {
-    handlePhotoModalClose();
-
-    if (option === "library") {
-      const { status } =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("İzin Gerekli", "Galeriye erişim izni vermeniz gerekiyor.");
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-      if (!result.canceled) {
-        setSelectedPhoto(result.assets[0].uri);
-      }
-    } else if (option === "camera") {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("İzin Gerekli", "Kamera erişim izni vermeniz gerekiyor.");
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-      if (!result.canceled) {
-        setSelectedPhoto(result.assets[0].uri);
-      }
-    }
-  };
-
-  const handleRemovePhoto = () => {
-    setSelectedPhoto(null);
-  };
-
-  const handleSave = async () => {
-    if (!momentTitle.trim() || !selectedDate || !babyId) {
-      if (!babyId) {
-        Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
-        return;
-      }
-      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
-      return;
-    }
-
-    // If editing, delete old record first
-    if (editingRecord) {
-      await deleteFirstMomentRecord(editingRecord.id);
-    }
-
-    const recordData = {
-      babyId: babyId,
-      title: momentTitle.trim(),
-      date: selectedDate,
-      notes: notes.trim(),
-      photo: selectedPhoto,
+  const openDatePicker = () => {
+    const c = selectedDate || {
+      day: new Date().getDate(),
+      month: new Date().getMonth(),
+      year: new Date().getFullYear(),
     };
-
-    const result = await addFirstMomentRecord(recordData);
-
-    if (result.success) {
-      setMomentTitle("");
-      setSelectedDate("");
-      setNotes("");
-      setSelectedPhoto(null);
-      setEditingRecord(null);
-      setRefreshKey((prev) => prev + 1);
-    }
+    setTempDay(c.day);
+    setTempMonth(c.month);
+    setTempYear(c.year);
+    setDatePickerVisible(true);
+    StatusBar.setBarStyle("light-content");
   };
 
-  const handleRecordPress = (record) => {
-    navigation.navigate("MyBabyFirstMomentDetail", { record, babyId });
+  const openTimePicker = () => {
+    const c = selectedTime || {
+      hour: new Date().getHours(),
+      minute: new Date().getMinutes(),
+    };
+    setTempHour(c.hour);
+    setTempMinute(c.minute);
+    setTimePickerVisible(true);
+    StatusBar.setBarStyle("light-content");
   };
 
-  // Delete handlers
-  const handleDeletePress = (record) => {
-    setRecordToDelete(record);
-    setDeleteModalVisible(true);
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  const handleConfirmDate = () => {
+    setSelectedDate({ day: tempDay, month: tempMonth, year: tempYear });
+    setDatePickerVisible(false);
+    StatusBar.setBarStyle("dark-content");
   };
 
-  const confirmDelete = async () => {
-    if (recordToDelete && deleteFirstMomentRecord) {
-      await deleteFirstMomentRecord(recordToDelete.id);
-      setRefreshKey((prev) => prev + 1);
-    }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
+  const handleConfirmTime = () => {
+    setSelectedTime({ hour: tempHour, minute: tempMinute });
+    setTimePickerVisible(false);
+    StatusBar.setBarStyle("dark-content");
   };
 
-  const cancelDelete = () => {
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
+  const handleCloseModal = () => {
+    setDatePickerVisible(false);
+    setTimePickerVisible(false);
+    StatusBar.setBarStyle("dark-content");
   };
 
-  // Developer Mode
-  const handleClearData = () => {
-    Alert.alert(
-      "Verileri Temizle",
-      "Tüm ilk anlar kayıtlarını silmek istediğinizden emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: async () => {
-            const result = await clearFirstMomentRecords();
-            if (result.success) {
-              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-              setRefreshKey((prev) => prev + 1);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleLogoPress = () => {
-    if (!DEVELOPER_MODE) return;
-    const newCount = longPressCount + 1;
-    setLongPressCount(newCount);
-    if (newCount >= 5) {
-      handleClearData();
-      setLongPressCount(0);
-    }
-  };
+  const isFormValid = () =>
+    isMedicineType
+      ? selectedDate &&
+        selectedTime &&
+        notes.trim() !== "" &&
+        babyId &&
+        !isSaving
+      : selectedDate && notes.trim() !== "" && babyId && !isSaving;
 
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
+
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
   const years = generateArray(
     new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
+    new Date().getFullYear() + 2,
   );
+  const hoursArr = generateArray(0, 23);
+  const minutesArr = generateArray(0, 59);
 
-  const isFormValid =
-    momentTitle.trim() !== "" && selectedDate.trim() !== "" && babyId;
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
 
-  // Date Picker Column
   const DatePickerColumn = ({
     data,
     selectedValue,
@@ -349,7 +316,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     colType,
   }) => {
     const scrollRef = useRef(null);
-    React.useEffect(() => {
+
+    useEffect(() => {
       const idx = data.findIndex((i) => i === selectedValue);
       if (idx !== -1 && scrollRef.current)
         setTimeout(
@@ -358,7 +326,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               y: idx * ITEM_HEIGHT,
               animated: false,
             }),
-          100
+          100,
         );
     }, [data, selectedValue]);
 
@@ -417,383 +385,344 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     );
   };
 
-  const renderRightActions = (record) => (
-    <TouchableOpacity
-      style={styles.deleteAction}
-      onPress={() => handleDeletePress(record)}
-      activeOpacity={0.8}
-    >
-      <DeleteIcon size={scale(24)} color={palette.white} />
-      <Text style={styles.deleteActionText}>Sil</Text>
-    </TouchableOpacity>
-  );
+  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+    const scrollRef = useRef(null);
 
-  const DeleteConfirmationModal = () => (
-    <Modal
-      isVisible={isDeleteModalVisible}
-      statusBarTranslucent
-      onBackdropPress={cancelDelete}
-      onBackButtonPress={cancelDelete}
-      style={styles.centerModal}
-      backdropOpacity={0.56}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver
-    >
-      <View style={styles.deleteModalContent}>
-        <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
-          Silmek istediğine emin misin?
-        </Text>
-        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
-        <View style={styles.deleteModalButtons}>
-          <TouchableOpacity
-            style={styles.deleteModalButtonOutline}
-            onPress={confirmDelete}
-          >
-            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.deleteModalButtonFilled}
-            onPress={cancelDelete}
-          >
-            <LinearGradient
-              colors={palette.gradients.gradient1}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.deleteModalButtonGradient}
+    useEffect(() => {
+      const idx = data.findIndex((i) => i === selectedValue);
+      if (idx !== -1 && scrollRef.current)
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({
+              y: idx * ITEM_HEIGHT,
+              animated: false,
+            }),
+          100,
+        );
+    }, [data, selectedValue]);
+
+    const onScroll = (e) => {
+      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+      if (data[idx] !== undefined && data[idx] !== selectedValue)
+        onValueChange(data[idx]);
+    };
+
+    return (
+      <View style={[styles.pickerColumn, styles.timeColumn]}>
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          onMomentumScrollEnd={onScroll}
+          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+        >
+          {data.map((item, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.pickerItem}
+              onPress={() => {
+                onValueChange(item);
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
+              }}
             >
-              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+              <Text
+                style={
+                  item === selectedValue
+                    ? styles.timeTextSelected
+                    : styles.timeTextUnselected
+                }
+              >
+                {format ? format(item) : item}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  };
+
+  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
+    <Modal
+      isVisible={visible}
+      statusBarTranslucent
+      onBackdropPress={onCancel}
+      onBackButtonPress={onCancel}
+      style={styles.modal}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      hideModalContentWhileAnimating
+    >
+      <View style={styles.modalContent}>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.pickersRow}>
+            <DatePickerColumn
+              data={days}
+              selectedValue={tempDay}
+              onValueChange={setTempDay}
+              format={(v) => v.toString().padStart(2, "0")}
+              colType="day"
+            />
+            <DatePickerColumn
+              data={generateArray(0, 11)}
+              selectedValue={tempMonth}
+              onValueChange={setTempMonth}
+              format={(v) => months[v]}
+              colType="month"
+            />
+            <DatePickerColumn
+              data={years}
+              selectedValue={tempYear}
+              onValueChange={setTempYear}
+              format={(v) => v.toString()}
+              colType="year"
+            />
+          </View>
         </View>
+        <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
+          <LinearGradient
+            colors={palette.gradients.gradient1}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.saveButtonGradient}
+          >
+            <Text style={styles.saveButtonText}>Kaydet</Text>
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
     </Modal>
   );
 
-  return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <View style={styles.container}>
-        <LinearGradient
-          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
-          style={styles.gradientContainer}
-          start={{ x: 0.84, y: 0 }}
-          end={{ x: 0.61, y: 1 }}
-        >
-          <SafeAreaView edges={["top"]}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={handleBackPress}
-                style={styles.backButton}
-              >
-                <ArrowLeft width={scale(24)} height={scale(24)} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleLogoPress}
-                activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
-              >
-                <Text style={styles.title}>İlklerin Takibi</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.notificationButton}>
-                <Notification width={scale(32)} height={scale(32)} />
-              </TouchableOpacity>
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={{ flex: 1 }}
-          keyboardVerticalOffset={0}
-        >
-          <ScrollView
-            style={styles.scrollView}
-            contentContainerStyle={styles.scrollViewContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.content}>
-              {/* Title Input */}
-              <TouchableOpacity
-                style={styles.inputWrapper}
-                onPress={() => titleInputRef.current?.focus()}
-                activeOpacity={1}
-              >
-                <Text style={styles.inputLabel}>Bebeğinizin Unutulmaz Anı</Text>
-                <TextInput
-                  ref={titleInputRef}
-                  style={[styles.inputField, styles.inputText]}
-                  value={momentTitle}
-                  onChangeText={setMomentTitle}
-                  placeholder="Bebeğinizin unutulmaz anına bir başlık verin"
-                  placeholderTextColor={palette.gray300}
-                  returnKeyType="next"
-                  maxLength={30}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-                <Text style={styles.titleCharCount}>
-                  {momentTitle.length}/30
-                </Text>
-              </TouchableOpacity>
-
-              {/* Date Input */}
-              <TouchableOpacity
-                style={styles.inputWrapper}
-                onPress={handleDateModalOpen}
-              >
-                <Text style={styles.inputLabel}>Tarih</Text>
-                <View style={styles.inputField}>
-                  <Text
-                    style={[
-                      styles.inputText,
-                      !selectedDate && styles.placeholderText,
-                    ]}
-                  >
-                    {selectedDate || "Tarih Seçin"}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              {/* Notes Input */}
-              <TouchableOpacity
-                style={styles.inputWrapper}
-                onPress={() => notesInputRef.current?.focus()}
-                activeOpacity={1}
-              >
-                <Text style={styles.inputLabel}>Notlarınız</Text>
-                <TextInput
-                  ref={notesInputRef}
-                  style={[
-                    styles.textAreaInput,
-                    styles.inputText,
-                    isNotesFocused && styles.textAreaInputFocused,
-                  ]}
-                  value={notes}
-                  onChangeText={setNotes}
-                  onFocus={() => setIsNotesFocused(true)}
-                  onBlur={() => setIsNotesFocused(false)}
-                  placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
-                  placeholderTextColor={palette.gray300}
-                  multiline
-                  maxLength={200}
-                  textAlignVertical="top"
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-                <Text style={styles.charCount}>{notes.length}/200</Text>
-              </TouchableOpacity>
-
-              {/* Photo Section */}
-              <View style={styles.photoSection}>
-                {selectedPhoto ? (
-                  <View style={styles.photoContainer}>
-                    <Image
-                      source={{ uri: selectedPhoto }}
-                      style={[styles.photoImage, { width: width - scale(32) }]}
-                    />
-                    <TouchableOpacity
-                      style={styles.removePhotoButton}
-                      onPress={handleRemovePhoto}
-                    >
-                      <Text style={styles.removePhotoText}>✕</Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={styles.addPhotoButton}
-                    onPress={handlePhotoModalOpen}
-                  >
-                    <View style={styles.addPhotoCircle}>
-                      <ButtonPlus width={scale(32)} height={scale(32)} />
-                    </View>
-                    <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* Save Button */}
-              <CustomButton
-                title="Kaydet"
-                onPress={handleSave}
-                variant={isFormValid ? "active" : "disabled"}
-                style={styles.saveButton}
-                textStyle={styles.saveButtonText}
-              />
-            </View>
-
-            {/* History Section */}
-            <View style={styles.historySection}>
-              <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
-              {firstMomentRecords.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <BabyFirstsIconEmpty
-                    width={ComponentSpacing.emptyState.iconSize}
-                    height={ComponentSpacing.emptyState.iconSize}
-                  />
-                  <Text style={styles.emptyStateText} numberOfLines={2}>
-                    {"Henüz bebeğinizin bir ilkini\nkaydetmediniz"}
-                  </Text>
-                </View>
-              ) : (
-                firstMomentRecords.map((record, index) => (
-                  <Swipeable
-                    key={record.id}
-                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                    renderRightActions={() => renderRightActions(record)}
-                    rightThreshold={40}
-                    overshootRight={false}
-                  >
-                    <View>
-                      <TouchableOpacity
-                        style={styles.historyItem}
-                        onPress={() => handleRecordPress(record)}
-                        activeOpacity={0.7}
-                      >
-                        <View style={styles.historyIconContainer}>
-                          {record.photo ? (
-                            <Image
-                              source={{ uri: record.photo }}
-                              style={styles.historyItemImage}
-                            />
-                          ) : (
-                            <BabyFirstsIcon
-                              width={scale(44)}
-                              height={scale(44)}
-                            />
-                          )}
-                        </View>
-                        <View style={styles.historyItemContent}>
-                          <Text style={styles.historyItemTitle}>
-                            {record.title}
-                          </Text>
-                          <Text style={styles.historyItemDate}>
-                            {record.date}
-                          </Text>
-                        </View>
-                        <ArrowRight width={scale(24)} height={scale(24)} />
-                      </TouchableOpacity>
-                      {index < firstMomentRecords.length - 1 && (
-                        <View style={styles.historyDivider} />
-                      )}
-                    </View>
-                  </Swipeable>
-                ))
-              )}
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-
-        {/* Date Modal */}
-        <Modal
-          isVisible={dateModalVisible}
-          onBackdropPress={handleDateModalClose}
-          style={styles.modalOverlay}
-          backdropOpacity={0.56}
-          animationIn="slideInUp"
-          animationOut="slideOutDown"
-          useNativeDriver
-          statusBarTranslucent
-        >
-          <View style={styles.dateModalWrapper}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.datePickerTitle}>Tarih Seç</Text>
-
-            <View style={styles.pickerContainer}>
-              <View style={styles.pickerSelector} />
-              <View style={styles.pickersRow}>
-                <DatePickerColumn
-                  data={days}
-                  selectedValue={tempDay}
-                  onValueChange={setTempDay}
-                  format={(v) => v.toString().padStart(2, "0")}
-                  colType="day"
-                />
-                <DatePickerColumn
-                  data={generateArray(0, 11)}
-                  selectedValue={tempMonth}
-                  onValueChange={setTempMonth}
-                  format={(v) => months[v]}
-                  colType="month"
-                />
-                <DatePickerColumn
-                  data={years}
-                  selectedValue={tempYear}
-                  onValueChange={setTempYear}
-                  format={(v) => v.toString()}
-                  colType="year"
-                />
-              </View>
-            </View>
-
-            <CustomButton
-              title="Kaydet"
-              onPress={handleDateSave}
-              variant="active"
-              style={styles.modalSaveButton}
-              textStyle={styles.saveButtonText}
+  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
+    <Modal
+      isVisible={visible}
+      statusBarTranslucent
+      onBackdropPress={onCancel}
+      onBackButtonPress={onCancel}
+      style={styles.modal}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      hideModalContentWhileAnimating
+    >
+      <View style={styles.modalContent}>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.timePickersRow}>
+            <TimePickerColumn
+              data={hoursArr}
+              selectedValue={tempHour}
+              onValueChange={setTempHour}
+              format={(v) => v.toString().padStart(2, "0")}
+            />
+            <Text style={styles.timeSeparator}>:</Text>
+            <TimePickerColumn
+              data={minutesArr}
+              selectedValue={tempMinute}
+              onValueChange={setTempMinute}
+              format={(v) => v.toString().padStart(2, "0")}
             />
           </View>
-        </Modal>
-
-        {/* Photo Options Modal */}
-        <Modal
-          isVisible={photoModalVisible}
-          onBackdropPress={handlePhotoModalClose}
-          style={styles.modalOverlay}
-          backdropOpacity={0.56}
-          animationIn="slideInUp"
-          animationOut="slideOutDown"
-          useNativeDriver
-          statusBarTranslucent
-        >
-          <View style={styles.photoModalWrapper}>
-            <View style={styles.modalHandle} />
-            <TouchableOpacity
-              style={styles.photoModalButton}
-              onPress={() => handlePhotoOption("camera")}
-            >
-              <Text style={styles.photoModalButtonText}>Fotoğraf Çek</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.photoModalButton}
-              onPress={() => handlePhotoOption("library")}
-            >
-              <Text style={styles.photoModalButtonText}>Kütüphaneden Seç</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.photoModalButton, styles.photoModalButtonLast]}
-              onPress={handlePhotoModalClose}
-            >
-              <Text style={styles.photoModalButtonText}>Vazgeç</Text>
-            </TouchableOpacity>
-          </View>
-        </Modal>
-
-        {/* Delete Confirmation Modal */}
-        <DeleteConfirmationModal />
-
-        {/* Developer Mode Badge */}
-        {DEVELOPER_MODE && (
-          <View style={styles.devModeBadge}>
-            <Text style={styles.devModeBadgeText}>DEV MODE</Text>
-          </View>
-        )}
+        </View>
+        <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
+          <LinearGradient
+            colors={palette.gradients.gradient1}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.saveButtonGradient}
+          >
+            <Text style={styles.saveButtonText}>Kaydet</Text>
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
-    </GestureHandlerRootView>
+    </Modal>
+  );
+
+  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+    <TouchableOpacity
+      style={[styles.selectorButton, style]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      {icon}
+      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
+        {value || placeholder}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.container}>
+      <LinearGradient
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+        style={styles.gradientContainer}
+        start={{ x: 0.84, y: 0 }}
+        end={{ x: 0.61, y: 1 }}
+      >
+        <SafeAreaView edges={["top"]}>
+          <View style={styles.header}>
+            <TouchableOpacity
+              onPress={handleBackPress}
+              style={styles.backButton}
+            >
+              <ArrowLeft width={scale(24)} height={scale(24)} />
+            </TouchableOpacity>
+            <Text style={styles.headerMainTitle}>Sağlık Takibi</Text>
+            <TouchableOpacity style={styles.notificationButton}>
+              <Notification width={scale(32)} height={scale(32)} />
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </LinearGradient>
+
+      <View style={styles.titleSection}>
+        <Text style={styles.pageTitle} numberOfLines={1}>
+          {config.title}
+        </Text>
+      </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={0}
+      >
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollViewContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.content}>
+            <View style={styles.topSection}>
+              <View style={styles.iconContainer}>{config.icon}</View>
+            </View>
+
+            <View style={styles.inputSection}>
+              <Text style={styles.inputLabel}>{config.subtitle}</Text>
+              {isMedicineType ? (
+                <View style={styles.selectorRow}>
+                  <SelectorButton
+                    icon={
+                      <CalendarIcon size={scale(20)} color={palette.gray300} />
+                    }
+                    placeholder="Tarih Seçin"
+                    value={formatDate(selectedDate)}
+                    onPress={openDatePicker}
+                    style={styles.halfSelector}
+                  />
+                  <SelectorButton
+                    icon={
+                      <ClockIcon size={scale(20)} color={palette.gray300} />
+                    }
+                    placeholder="Saat Seçin"
+                    value={formatTime(selectedTime)}
+                    onPress={openTimePicker}
+                    style={styles.halfSelector}
+                  />
+                </View>
+              ) : (
+                <SelectorButton
+                  icon={
+                    <CalendarIcon size={scale(20)} color={palette.gray300} />
+                  }
+                  placeholder="Tarih Seçin"
+                  value={formatDate(selectedDate)}
+                  onPress={openDatePicker}
+                  style={styles.fullSelector}
+                />
+              )}
+            </View>
+
+            <TouchableOpacity
+              style={styles.inputSection}
+              onPress={() => notesInputRef.current?.focus()}
+              activeOpacity={1}
+            >
+              <Text style={styles.inputLabel}>Notlarınız</Text>
+              <TextInput
+                ref={notesInputRef}
+                style={[
+                  styles.textAreaInput,
+                  isNotesFocused && styles.textAreaInputFocused,
+                ]}
+                value={notes}
+                onChangeText={setNotes}
+                onFocus={() => setIsNotesFocused(true)}
+                onBlur={() => setIsNotesFocused(false)}
+                placeholder={config.placeholder}
+                placeholderTextColor={palette.gray300}
+                multiline
+                maxLength={200}
+                textAlignVertical="top"
+                autoCorrect={false}
+                autoCapitalize="none"
+                spellCheck={false}
+                autoComplete="off"
+                importantForAutofill="no"
+                textContentType="none"
+              />
+              <Text style={styles.charCount}>{notes.length}/200</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={handleSave}
+              disabled={!isFormValid()}
+              activeOpacity={isFormValid() ? 0.8 : 1}
+            >
+              <LinearGradient
+                colors={
+                  isFormValid()
+                    ? palette.gradients.gradient1
+                    : ["#A3B2F5", "#A3C9F5"]
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.mainButtonGradient}
+              >
+                <Text style={styles.mainButtonText}>
+                  {isSaving ? "Kaydediliyor..." : "Kaydet"}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <DatePickerModal
+        visible={isDatePickerVisible}
+        onConfirm={handleConfirmDate}
+        onCancel={handleCloseModal}
+      />
+      {isMedicineType && (
+        <TimePickerModal
+          visible={isTimePickerVisible}
+          onConfirm={handleConfirmTime}
+          onCancel={handleCloseModal}
+        />
+      )}
+    </View>
   );
 };
 
-export default MyBabyKeepingUpFirstsMainScreen;
+export default MyBabyHealthTrackingDetailScreen;
 
+// Styles aynı kalıyor (önceki style'lar)
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
+    backgroundColor: palette.white,
   },
   gradientContainer: {
     width: "100%",
@@ -813,7 +742,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: scale(40),
   },
-  title: {
+  headerMainTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
@@ -824,35 +753,83 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
 
-  // Content
+  // Title Section
+  titleSection: {
+    paddingTop: VerticalSpacing["2xl"],
+    paddingHorizontal: HorizontalSpacing.md,
+    backgroundColor: palette.white,
+    alignItems: "center",
+  },
+  pageTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
+  },
+
+  // ScrollView
   scrollView: {
     flex: 1,
   },
   scrollViewContent: {
     paddingBottom: VerticalSpacing["3xl"],
   },
+
+  // Content
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
-    backgroundColor: palette.white,
   },
 
-  // Input Wrapper
-  inputWrapper: {
-    marginTop: VerticalSpacing.sm,
+  // Top Section
+  topSection: {
+    alignItems: "center",
+    marginBottom: VerticalSpacing["2xl"],
+  },
+  iconContainer: {
+    width: scale(120),
+    height: scale(120),
+    borderRadius: scale(60),
+    backgroundColor: "#F8F4FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // Input Section
+  inputSection: {
+    marginTop: VerticalSpacing.md,
   },
   inputLabel: {
-    marginBottom: VerticalSpacing["2xs"],
+    marginBottom: VerticalSpacing.xs,
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
-  inputField: {
+  selectorRow: {
+    flexDirection: "row",
+    gap: Gap.md,
+  },
+  selectorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Gap.sm,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
     borderRadius: scale(12),
-    paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
+  },
+  halfSelector: {
+    flex: 1,
+  },
+  fullSelector: {
+    width: "100%",
+  },
+  selectorText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+    flex: 1,
+  },
+  selectorTextFilled: {
+    color: palette.gray500,
   },
   textAreaInput: {
     borderWidth: 1,
@@ -863,229 +840,70 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     minHeight: verticalScale(120),
     ...TextStyles.bodyMediumRegular,
-  },
-  textAreaInputFocused: {
-    borderColor: palette.blue500 || "#5B98E8",
-    borderWidth: 1,
-  },
-  inputText: {
-    ...TextStyles.bodyMediumRegular,
     color: palette.gray500,
   },
-  placeholderText: {
-    color: palette.gray300,
-  },
-  titleCharCount: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
-    textAlign: "right",
-    marginTop: VerticalSpacing["2xs"],
+  textAreaInputFocused: {
+    borderColor: palette.blue500,
+    borderWidth: 1,
   },
   charCount: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
-    marginTop: VerticalSpacing["2xs"],
+    marginTop: VerticalSpacing.xs,
   },
 
-  // Photo Section
-  photoSection: {
-    marginTop: VerticalSpacing.md,
+  // Add Button
+  addButton: {
+    marginTop: VerticalSpacing["2xl"],
+  },
+  mainButtonGradient: {
+    paddingVertical: VerticalSpacing.md,
+    borderRadius: scale(100),
     alignItems: "center",
   },
-  addPhotoButton: {
-    width: "100%",
-    alignItems: "center",
-    borderWidth: scale(12),
-    borderColor: palette.gray50 || "#FAFAFA",
-    borderRadius: scale(12),
-    paddingVertical: VerticalSpacing.xl,
-    backgroundColor: palette.white,
-  },
-  addPhotoCircle: {
-    width: scale(60),
-    height: scale(60),
-    borderRadius: scale(30),
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: VerticalSpacing.xs,
-  },
-  addPhotoText: {
-    ...TextStyles.h7Regular,
-    color: palette.gray400,
-  },
-  photoContainer: {
-    position: "relative",
-    width: "100%",
-  },
-  photoImage: {
-    height: verticalScale(200),
-    borderRadius: scale(12),
-  },
-  removePhotoButton: {
-    position: "absolute",
-    top: VerticalSpacing.xs,
-    right: HorizontalSpacing.xs,
-    width: scale(28),
-    height: scale(28),
-    borderRadius: scale(14),
-    backgroundColor: palette.white,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  removePhotoText: {
-    fontSize: moderateScale(18),
-    color: palette.gray500,
-  },
-
-  // Save Button
-  saveButton: {
-    marginTop: VerticalSpacing.xl,
-  },
-  saveButtonText: {
+  mainButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
-  },
-
-  // History Section
-  historySection: {
-    flex: 1,
-    backgroundColor: palette.white,
-    borderTopLeftRadius: scale(30),
-    borderTopRightRadius: scale(30),
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.xl,
-    paddingBottom: VerticalSpacing.xl,
-    marginTop: VerticalSpacing["2xl"],
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
-      },
-    }),
-  },
-  historyTitle: {
-    ...TextStyles.h6SemiBold,
-    color: palette.gray500,
-    marginLeft: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.md,
-  },
-
-  // Empty State
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: ComponentSpacing.emptyState.paddingVertical,
-    paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
-    gap: ComponentSpacing.emptyState.gap,
-  },
-  emptyStateText: {
-    ...TextStyles.h7Medium,
-    color: palette.gray500,
-    marginTop: VerticalSpacing.md,
-    textAlign: "center",
-  },
-
-  // History Item
-  historyItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: palette.white,
-    borderRadius: scale(12),
-    padding: HorizontalSpacing.md,
-  },
-  historyDivider: {
-    height: 1,
-    backgroundColor: palette.gray100 || "#E8E8E8",
-    marginHorizontal: HorizontalSpacing.md,
-  },
-  historyIconContainer: {
-    width: scale(60),
-    height: scale(60),
-    borderRadius: scale(12),
-    backgroundColor: palette.white,
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-    marginRight: HorizontalSpacing.sm,
-  },
-  historyItemImage: {
-    width: "100%",
-    height: "100%",
-  },
-  historyItemContent: {
-    flex: 1,
-  },
-  historyItemTitle: {
-    ...TextStyles.bodyMediumMedium,
-    color: palette.gray500,
-    marginBottom: VerticalSpacing["2xs"],
-  },
-  historyItemDate: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray400,
-  },
-
-  // Delete Action
-  deleteAction: {
-    backgroundColor: "#FF4444",
-    justifyContent: "center",
-    alignItems: "center",
-    width: scale(80),
-    borderRadius: scale(12),
-    marginVertical: VerticalSpacing["2xs"],
-  },
-  deleteActionText: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.white,
-    marginTop: VerticalSpacing["2xs"],
   },
 
   // Modal
-  modalOverlay: {
+  modal: {
     justifyContent: "flex-end",
     margin: 0,
   },
-  centerModal: {
-    justifyContent: "center",
-    alignItems: "center",
-    margin: HorizontalSpacing.lg,
-  },
-  dateModalWrapper: {
+  modalContent: {
     backgroundColor: palette.white,
-    paddingHorizontal: HorizontalSpacing.lg,
-    paddingTop: VerticalSpacing.sm,
-    paddingBottom: VerticalSpacing["2xl"],
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom:
+      Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
   modalHandle: {
-    width: scale(40),
-    height: verticalScale(4),
-    backgroundColor: palette.gray100 || "#E5E7EB",
-    borderRadius: scale(2),
+    width: scale(62),
+    height: verticalScale(5),
+    backgroundColor: palette.gray500,
+    borderRadius: scale(2.5),
     alignSelf: "center",
-    marginBottom: VerticalSpacing.lg,
+    marginBottom: VerticalSpacing.md,
   },
-  datePickerTitle: {
+  modalTitle: {
     ...TextStyles.h6Medium,
-    marginBottom: VerticalSpacing.xl,
-    textAlign: "center",
     color: palette.gray500,
+    textAlign: "center",
+    marginBottom: VerticalSpacing["2xl"],
+    paddingBottom: VerticalSpacing.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
-    paddingBottom: VerticalSpacing.sm,
   },
 
   // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: VerticalSpacing.xl,
+    marginBottom: VerticalSpacing["2xl"],
   },
   pickerSelector: {
     position: "absolute",
@@ -1094,10 +912,16 @@ const styles = StyleSheet.create({
     right: 0,
     height: ITEM_HEIGHT,
     backgroundColor: palette.gray50 || "#F3F4F6",
-    borderRadius: scale(12),
+    borderRadius: scale(8),
     zIndex: 0,
   },
   pickersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+  },
+  timePickersRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1117,6 +941,10 @@ const styles = StyleSheet.create({
   },
   yearColumn: {
     flex: 1,
+  },
+  timeColumn: {
+    flex: 1,
+    maxWidth: scale(80),
   },
 
   // Picker Item
@@ -1144,99 +972,32 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
 
-  modalSaveButton: {
-    marginTop: VerticalSpacing.xs,
+  // Time Picker Text Styles
+  timeTextUnselected: {
+    ...TextStyles.h4Regular,
+    color: palette.gray300,
+  },
+  timeTextSelected: {
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+  },
+  timeSeparator: {
+    ...TextStyles.h2Medium,
+    color: palette.gray500,
+    marginHorizontal: HorizontalSpacing.xs,
   },
 
-  // Photo Modal
-  photoModalWrapper: {
-    backgroundColor: palette.white,
-    paddingHorizontal: HorizontalSpacing.lg,
-    paddingTop: VerticalSpacing.sm,
-    paddingBottom: VerticalSpacing["2xl"],
-    borderTopLeftRadius: scale(24),
-    borderTopRightRadius: scale(24),
+  // Save Button
+  saveButton: {
+    marginTop: VerticalSpacing.xs,
   },
-  photoModalButton: {
+  saveButtonGradient: {
     paddingVertical: VerticalSpacing.md,
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: palette.gray50 || "#F0F0F0",
-  },
-  photoModalButtonLast: {
-    borderBottomWidth: 0,
-  },
-  photoModalButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
-
-  // Delete Modal
-  deleteModalContent: {
-    backgroundColor: palette.white,
-    borderRadius: scale(24),
-    padding: HorizontalSpacing.xl,
-    alignItems: "center",
-    width: "100%",
-  },
-  deleteModalTitle: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-    marginTop: VerticalSpacing.md,
-    textAlign: "center",
-  },
-  deleteModalSubtitle: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-    marginTop: VerticalSpacing.xs,
-    textAlign: "center",
-  },
-  deleteModalButtons: {
-    flexDirection: "row",
-    marginTop: VerticalSpacing.xl,
-    gap: Gap.md,
-    width: "100%",
-  },
-  deleteModalButtonOutline: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#6781F5",
     borderRadius: scale(100),
-    paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: {
-    ...TextStyles.h7Medium,
-    color: "#6781F5",
-  },
-  deleteModalButtonFilled: {
-    flex: 1,
-    borderRadius: scale(100),
-    overflow: "hidden",
-  },
-  deleteModalButtonGradient: {
-    paddingVertical: VerticalSpacing.sm,
-    alignItems: "center",
-  },
-  deleteModalButtonFilledText: {
-    ...TextStyles.h7Medium,
+  saveButtonText: {
+    ...TextStyles.h6Medium,
     color: palette.white,
-  },
-
-  // Developer Mode
-  devModeBadge: {
-    position: "absolute",
-    top: verticalScale(100),
-    right: 0,
-    backgroundColor: "#FF4444",
-    paddingHorizontal: HorizontalSpacing.sm,
-    paddingVertical: VerticalSpacing["2xs"],
-    borderTopLeftRadius: scale(8),
-    borderBottomLeftRadius: scale(8),
-  },
-  devModeBadgeText: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.white,
-    fontSize: moderateScale(10),
   },
 });

@@ -1,5 +1,5 @@
 // screens/MyBabyHealthTrackingMainPageScreen.js
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -8,11 +8,14 @@ import {
   TouchableOpacity,
   Alert,
   Platform,
-  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
 import Modal from "react-native-modal";
 import {
   Swipeable,
@@ -28,7 +31,6 @@ import {
   VerticalSpacing,
   ComponentSpacing,
   Gap,
-  VerticalGap,
 } from "../constants/Spacing";
 
 // Utils
@@ -83,25 +85,108 @@ const DEVELOPER_MODE = false;
 const MyBabyHealthTrackingMainPageScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
+
+  // ✅ Backend fonksiyonları
   const {
-    getTodayHealthTrackingRecords,
-    clearHealthTrackingRecords,
-    deleteHealthTrackingRecord,
     babies,
+    getHealthRecordsByCategory, // ✅ Kategoriye göre
+    getHealthRecordsByBaby, // ✅ Bebeğe göre (tüm kategoriler)
+    deleteHealthRecord, // ✅ Silme
   } = useAuth();
 
-  // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
   const [longPressCount, setLongPressCount] = useState(0);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const swipeableRefs = useRef({});
 
-  // Get records for current baby
-  const todayRecords = getTodayHealthTrackingRecords(babyId);
+  // ✅ Backend state'leri
+  const [healthRecords, setHealthRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // ✅ 1. FETCH ALL HEALTH RECORDS
+  const fetchHealthRecords = async () => {
+    if (!babyId) {
+      console.log("⚠️ fetchHealthRecords: babyId yok");
+      return;
+    }
+
+    setLoading(true);
+    console.log("📞 fetchHealthRecords:", babyId);
+
+    const result = await getHealthRecordsByBaby(babyId);
+
+    if (result.success) {
+      // ✅ Backend format: [{ id, category, trackingDate, notes }]
+      const records = result.records || [];
+      console.log("✅ Sağlık kayıtları alındı:", records.length);
+      setHealthRecords(records);
+    } else {
+      console.error("❌ Sağlık kayıtları alınamadı:", result.error);
+      setHealthRecords([]);
+    }
+
+    setLoading(false);
+  };
+
+  // ✅ 2. DELETE HEALTH RECORD
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    console.log("🗑️ Sağlık kaydı siliniyor:", recordToDelete.id);
+
+    const result = await deleteHealthRecord(recordToDelete.id);
+
+    if (result.success) {
+      console.log("✅ Sağlık kaydı silindi");
+      await fetchHealthRecords();
+    } else {
+      console.error("❌ Silme hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
+
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  useEffect(() => {
+    if (babyId) {
+      fetchHealthRecords();
+    }
+  }, [babyId]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (babyId) {
+        fetchHealthRecords();
+      }
+    }, [babyId]),
+  );
+
+  // ====================================
+  // HELPERS
+  // ====================================
 
   const handleBackPress = () => navigation.goBack();
 
@@ -111,28 +196,28 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       type: "tooth",
       icon: <ToothIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Dişi",
-      screenName: "MyBabyToothTracking",
+      screenName: "MyBabyHealthTrackingDetail",
     },
     {
       id: 2,
       type: "fever",
       icon: <ThermometerIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Ateşi",
-      screenName: "MyBabyFeverTracking",
+      screenName: "MyBabyHealthTrackingDetail",
     },
     {
       id: 3,
       type: "vaccine",
       icon: <SyringeIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Aşıları",
-      screenName: "MyBabyVaccineTracking",
+      screenName: "MyBabyHealthTrackingDetail",
     },
     {
       id: 4,
       type: "medicine",
       icon: <PillIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin İlaçları",
-      screenName: "MyBabyMedicineTracking",
+      screenName: "MyBabyHealthTrackingDetail",
     },
   ];
 
@@ -140,8 +225,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     navigation.navigate(item.screenName, { type: item.type, babyId });
   };
 
-  const getRecordIcon = (type) => {
-    switch (type) {
+  const getRecordIcon = (category) => {
+    switch (category) {
       case "tooth":
         return <ToothIconBackground width={scale(44)} height={scale(44)} />;
       case "fever":
@@ -159,8 +244,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  const getRecordTitle = (type) => {
-    switch (type) {
+  const getRecordTitle = (category) => {
+    switch (category) {
       case "tooth":
         return "Bebeğimin dişi çıktı";
       case "fever":
@@ -174,45 +259,24 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  const formatDate = (dateString) => dateString;
-
-  // Delete handlers
-  const handleDeletePress = (record) => {
-    setRecordToDelete(record);
-    setDeleteModalVisible(true);
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
-  };
-
-  const confirmDelete = async () => {
-    if (recordToDelete && deleteHealthTrackingRecord) {
-      await deleteHealthTrackingRecord(recordToDelete.id);
-      setRefreshKey((prev) => prev + 1);
-    }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  const cancelDelete = () => {
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  const handleClearData = () => {
-    Alert.alert(
-      "Verileri Temizle",
-      "Tüm sağlık takibi kayıtlarını silmek istediğinizden emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: async () => {
-            const result = await clearHealthTrackingRecords();
-            if (result.success) Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-          },
-        },
-      ]
-    );
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    const months = [
+      "Ocak",
+      "Şubat",
+      "Mart",
+      "Nisan",
+      "Mayıs",
+      "Haziran",
+      "Temmuz",
+      "Ağustos",
+      "Eylül",
+      "Ekim",
+      "Kasım",
+      "Aralık",
+    ];
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
   const handleLogoPress = () => {
@@ -220,10 +284,14 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
     if (newCount >= 5) {
-      handleClearData();
+      Alert.alert("Dev Mode", "Temizleme özelliği devre dışı");
       setLongPressCount(0);
     }
   };
+
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
 
   const renderRightActions = (record) => (
     <TouchableOpacity
@@ -347,10 +415,14 @@ const MyBabyHealthTrackingMainPageScreen = () => {
             </View>
           </View>
 
-          {/* History Section - Full width like Beslenme */}
+          {/* History Section */}
           <View style={styles.historySection}>
             <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
-            {todayRecords.length === 0 ? (
+            {loading ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyStateText}>Yükleniyor...</Text>
+              </View>
+            ) : healthRecords.length === 0 ? (
               <View style={styles.emptyState}>
                 <HealthTrackingHeartEmpty
                   width={ComponentSpacing.emptyState.iconSize}
@@ -361,32 +433,35 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                 </Text>
               </View>
             ) : (
-              todayRecords.map((record, index) => (
-                <Swipeable
-                  key={record.id}
-                  ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                  renderRightActions={() => renderRightActions(record)}
-                  rightThreshold={40}
-                  overshootRight={false}
-                >
-                  <View style={styles.historyItem}>
-                    <View style={styles.historyIconContainer}>
-                      {getRecordIcon(record.type)}
-                    </View>
-                    <View style={styles.historyItemContent}>
-                      <Text style={styles.historyItemTitle}>
-                        {getRecordTitle(record.type)}
+              healthRecords
+                .slice()
+                .reverse()
+                .map((record, index) => (
+                  <Swipeable
+                    key={record.id || index}
+                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                    renderRightActions={() => renderRightActions(record)}
+                    rightThreshold={40}
+                    overshootRight={false}
+                  >
+                    <View style={styles.historyItem}>
+                      <View style={styles.historyIconContainer}>
+                        {getRecordIcon(record.category)}
+                      </View>
+                      <View style={styles.historyItemContent}>
+                        <Text style={styles.historyItemTitle}>
+                          {getRecordTitle(record.category)}
+                        </Text>
+                        <Text style={styles.historyItemSubtitle}>
+                          {record.notes || "Not yok"}
+                        </Text>
+                      </View>
+                      <Text style={styles.historyItemTime}>
+                        {formatDate(record.trackingDate)}
                       </Text>
-                      <Text style={styles.historyItemSubtitle}>
-                        {record.notes}
-                      </Text>
                     </View>
-                    <Text style={styles.historyItemTime}>
-                      {formatDate(record.date)}
-                    </Text>
-                  </View>
-                </Swipeable>
-              ))
+                  </Swipeable>
+                ))
             )}
           </View>
         </ScrollView>
@@ -405,6 +480,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 
 export default MyBabyHealthTrackingMainPageScreen;
 
+// Styles aynı kalıyor...
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -494,7 +570,7 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
 
-  // History Section - Full width like Beslenme
+  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
@@ -545,11 +621,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderRadius: scale(12),
     padding: HorizontalSpacing.md,
-  },
-  historyDivider: {
-    height: 1,
-    backgroundColor: palette.gray50 || "#EEEEEE",
-    marginHorizontal: HorizontalSpacing.md,
   },
   historyIconContainer: {
     width: scale(60),

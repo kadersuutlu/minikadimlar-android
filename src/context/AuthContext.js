@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-
+import { trackingAPI, firstMomentsAPI } from "../services/api";
 // API servislerini import et
 import {
   authAPI,
@@ -1623,400 +1623,6 @@ export const AuthProvider = ({ children }) => {
     return state.notifications.filter((n) => !n.read).length;
   };
 
-  // ============================================
-  // LOCAL TRACKING FUNCTIONS (SLEEP, NUTRITION, ETC.)
-  // ============================================
-
-  const addSleepRecord = async (recordData) => {
-    try {
-      if (!recordData.babyId) {
-        return { success: false, error: "Bebek ID gerekli" };
-      }
-      const newRecord = {
-        id: `sleep_${Date.now()}`,
-        ...recordData,
-        createdAt: new Date().toISOString(),
-      };
-      const storedData = await AsyncStorage.getItem("sleepRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      current.push(newRecord);
-      await AsyncStorage.setItem("sleepRecords", JSON.stringify(current));
-      dispatch({ type: AUTH_ACTIONS.ADD_SLEEP_RECORD, payload: newRecord });
-      return { success: true, record: newRecord };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const deleteSleepRecord = async (recordId) => {
-    try {
-      const storedData = await AsyncStorage.getItem("sleepRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      const updated = current.filter((record) => record.id !== recordId);
-      await AsyncStorage.setItem("sleepRecords", JSON.stringify(updated));
-      dispatch({ type: AUTH_ACTIONS.DELETE_SLEEP_RECORD, payload: recordId });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const getTodaySleepRecords = (babyId) => {
-    if (!babyId) return [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return state.sleepRecords.filter((record) => {
-      if (record.babyId !== babyId) return false;
-      const recordDate = new Date(record.startDate);
-      return recordDate >= today && recordDate < tomorrow;
-    });
-  };
-
-  const calculateTotalSleep = (babyId) => {
-    const todayRecords = getTodaySleepRecords(babyId);
-    const totalMinutes = todayRecords.reduce((sum, record) => {
-      const start = new Date(record.startDate);
-      const end = new Date(record.endDate);
-      return sum + Math.floor((end - start) / (1000 * 60));
-    }, 0);
-    return { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
-  };
-
-  const clearSleepRecords = async () => {
-    await AsyncStorage.removeItem("sleepRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_SLEEP_RECORDS });
-    return { success: true };
-  };
-
-  const addNutritionRecord = async (recordData) => {
-    try {
-      if (!recordData.babyId) {
-        return { success: false, error: "Bebek ID gerekli" };
-      }
-      const newRecord = {
-        id: `nutrition_${Date.now()}`,
-        ...recordData,
-        createdAt: new Date().toISOString(),
-      };
-      const storedData = await AsyncStorage.getItem("nutritionRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      current.push(newRecord);
-      await AsyncStorage.setItem("nutritionRecords", JSON.stringify(current));
-      dispatch({ type: AUTH_ACTIONS.ADD_NUTRITION_RECORD, payload: newRecord });
-      return { success: true, record: newRecord };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const deleteNutritionRecord = async (recordId) => {
-    try {
-      const storedData = await AsyncStorage.getItem("nutritionRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      const updated = current.filter((record) => record.id !== recordId);
-      await AsyncStorage.setItem("nutritionRecords", JSON.stringify(updated));
-      dispatch({
-        type: AUTH_ACTIONS.DELETE_NUTRITION_RECORD,
-        payload: recordId,
-      });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const getTodayNutritionRecords = (babyId) => {
-    if (!babyId) return [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return state.nutritionRecords.filter((record) => {
-      if (record.babyId !== babyId) return false;
-      const recordDate = new Date(record.createdAt);
-      return recordDate >= today && recordDate < tomorrow;
-    });
-  };
-
-  const calculateTotalFeeding = (babyId) => {
-    const todayRecords = getTodayNutritionRecords(babyId);
-    let totalBreastfeedingMs = 0,
-      totalBottle = 0,
-      totalSolidFood = 0;
-    todayRecords.forEach((record) => {
-      if (record.type === "breastfeeding" || record.type === "annesütü") {
-        if (record.startDate && record.endDate) {
-          totalBreastfeedingMs +=
-            new Date(record.endDate).getTime() -
-            new Date(record.startDate).getTime();
-        }
-      } else if (record.type === "bottle" || record.type === "biberon") {
-        totalBottle += record.amount || 0;
-      } else if (record.type === "solid") {
-        totalSolidFood += 1;
-      }
-    });
-    const totalMinutes = Math.floor(totalBreastfeedingMs / (1000 * 60));
-    return {
-      hours: Math.floor(totalMinutes / 60),
-      minutes: totalMinutes % 60,
-      breastfeeding: totalMinutes,
-      bottle: totalBottle,
-      solidFood: totalSolidFood,
-      totalRecords: todayRecords.length,
-    };
-  };
-
-  const clearNutritionRecords = async () => {
-    await AsyncStorage.removeItem("nutritionRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_NUTRITION_RECORDS });
-    return { success: true };
-  };
-
-  const addDiaperRecord = async (recordData) => {
-    try {
-      if (!recordData.babyId) {
-        return { success: false, error: "Bebek ID gerekli" };
-      }
-      const newRecord = {
-        id: `diaper_${Date.now()}`,
-        ...recordData,
-        createdAt: new Date().toISOString(),
-      };
-      const storedData = await AsyncStorage.getItem("diaperRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      current.push(newRecord);
-      await AsyncStorage.setItem("diaperRecords", JSON.stringify(current));
-      dispatch({ type: AUTH_ACTIONS.ADD_DIAPER_RECORD, payload: newRecord });
-      return { success: true, record: newRecord };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const deleteDiaperRecord = async (recordId) => {
-    try {
-      const storedData = await AsyncStorage.getItem("diaperRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      const updated = current.filter((record) => record.id !== recordId);
-      await AsyncStorage.setItem("diaperRecords", JSON.stringify(updated));
-      dispatch({ type: AUTH_ACTIONS.DELETE_DIAPER_RECORD, payload: recordId });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const getTodayDiaperRecords = (babyId) => {
-    if (!babyId) return [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return state.diaperRecords.filter((record) => {
-      if (record.babyId !== babyId) return false;
-      const recordDate = new Date(record.createdAt);
-      return recordDate >= today && recordDate < tomorrow;
-    });
-  };
-
-  const clearDiaperRecords = async () => {
-    await AsyncStorage.removeItem("diaperRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_DIAPER_RECORDS });
-    return { success: true };
-  };
-
-  const addGrowthRecord = async (babyId, type, recordData) => {
-    if (!babyId) return { success: false, error: "Bebek ID gerekli" };
-    if (!["boy", "kilo", "bas"].includes(type))
-      return { success: false, error: "Geçersiz tip" };
-    const newRecord = {
-      id: `growth_${type}_${Date.now()}`,
-      value: Number(recordData.value),
-      date: String(recordData.date),
-      createdAt: new Date().toISOString(),
-    };
-    const storedData = await AsyncStorage.getItem("growthRecords");
-    const current = storedData
-      ? validateGrowthRecords(JSON.parse(storedData))
-      : {};
-    const babyRecords = current[babyId] || { boy: [], kilo: [], bas: [] };
-    babyRecords[type] = [newRecord, ...(babyRecords[type] || [])];
-    current[babyId] = babyRecords;
-    await AsyncStorage.setItem("growthRecords", JSON.stringify(current));
-    dispatch({
-      type: AUTH_ACTIONS.ADD_GROWTH_RECORD,
-      payload: { babyId, type, record: newRecord },
-    });
-    return { success: true, record: newRecord };
-  };
-
-  const getGrowthRecordsByBaby = (babyId) => {
-    if (!babyId) return { boy: [], kilo: [], bas: [] };
-    return state.growthRecords[babyId] || { boy: [], kilo: [], bas: [] };
-  };
-
-  const deleteGrowthRecord = async (babyId, type, recordId) => {
-    try {
-      if (!babyId) return { success: false, error: "Bebek ID gerekli" };
-      if (!["boy", "kilo", "bas"].includes(type))
-        return { success: false, error: "Geçersiz tip" };
-
-      const storedData = await AsyncStorage.getItem("growthRecords");
-      const current = storedData
-        ? validateGrowthRecords(JSON.parse(storedData))
-        : {};
-
-      if (current[babyId] && current[babyId][type]) {
-        current[babyId][type] = current[babyId][type].filter(
-          (record) => record.id !== recordId,
-        );
-        await AsyncStorage.setItem("growthRecords", JSON.stringify(current));
-      }
-
-      dispatch({
-        type: AUTH_ACTIONS.DELETE_GROWTH_RECORD,
-        payload: { babyId, type, recordId },
-      });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const clearGrowthRecords = async () => {
-    await AsyncStorage.removeItem("growthRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_GROWTH_RECORDS });
-    return { success: true };
-  };
-
-  const addHealthTrackingRecord = async (recordData) => {
-    try {
-      if (!recordData.babyId) {
-        return { success: false, error: "Bebek ID gerekli" };
-      }
-      const newRecord = {
-        id: `health_${Date.now()}`,
-        ...recordData,
-        createdAt: new Date().toISOString(),
-      };
-      const storedData = await AsyncStorage.getItem("healthTrackingRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      current.push(newRecord);
-      await AsyncStorage.setItem(
-        "healthTrackingRecords",
-        JSON.stringify(current),
-      );
-      dispatch({
-        type: AUTH_ACTIONS.ADD_HEALTH_TRACKING_RECORD,
-        payload: newRecord,
-      });
-      return { success: true, record: newRecord };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const deleteHealthTrackingRecord = async (recordId) => {
-    try {
-      const storedData = await AsyncStorage.getItem("healthTrackingRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      const updated = current.filter((record) => record.id !== recordId);
-      await AsyncStorage.setItem(
-        "healthTrackingRecords",
-        JSON.stringify(updated),
-      );
-      dispatch({
-        type: AUTH_ACTIONS.DELETE_HEALTH_TRACKING_RECORD,
-        payload: recordId,
-      });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const getTodayHealthTrackingRecords = (babyId) => {
-    if (!babyId) return [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return state.healthTrackingRecords.filter((record) => {
-      if (record.babyId !== babyId) return false;
-      const recordDate = new Date(record.createdAt);
-      return recordDate >= today && recordDate < tomorrow;
-    });
-  };
-
-  const getHealthTrackingRecordsByBaby = (babyId) => {
-    if (!babyId) return [];
-    return state.healthTrackingRecords.filter(
-      (record) => record.babyId === babyId,
-    );
-  };
-
-  const clearHealthTrackingRecords = async () => {
-    await AsyncStorage.removeItem("healthTrackingRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_HEALTH_TRACKING_RECORDS });
-    return { success: true };
-  };
-
-  const addFirstMomentRecord = async (recordData) => {
-    try {
-      if (!recordData.babyId) {
-        return { success: false, error: "Bebek ID gerekli" };
-      }
-      const newRecord = {
-        id: `first_${Date.now()}`,
-        ...recordData,
-        createdAt: new Date().toISOString(),
-      };
-      const storedData = await AsyncStorage.getItem("firstMomentRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      current.push(newRecord);
-      await AsyncStorage.setItem("firstMomentRecords", JSON.stringify(current));
-      dispatch({
-        type: AUTH_ACTIONS.ADD_FIRST_MOMENT_RECORD,
-        payload: newRecord,
-      });
-      return { success: true, record: newRecord };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const deleteFirstMomentRecord = async (recordId) => {
-    try {
-      const storedData = await AsyncStorage.getItem("firstMomentRecords");
-      const current = storedData ? JSON.parse(storedData) : [];
-      const updated = current.filter((record) => record.id !== recordId);
-      await AsyncStorage.setItem("firstMomentRecords", JSON.stringify(updated));
-      dispatch({
-        type: AUTH_ACTIONS.DELETE_FIRST_MOMENT_RECORD,
-        payload: recordId,
-      });
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
-  const getFirstMomentRecordsByBaby = (babyId) => {
-    if (!babyId) return [];
-    return state.firstMomentRecords.filter(
-      (record) => record.babyId === babyId,
-    );
-  };
-
-  const clearFirstMomentRecords = async () => {
-    await AsyncStorage.removeItem("firstMomentRecords");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_FIRST_MOMENT_RECORDS });
-    return { success: true };
-  };
-
   const getBabyRecap = (babyId, months = 3) => {
     if (!babyId) return null;
 
@@ -2483,6 +2089,1040 @@ export const AuthProvider = ({ children }) => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_NOTIFICATIONS });
     return { success: true };
   };
+  // ============================================
+  // 1️⃣ SLEEP TRACKING FUNCTIONS (5 adet)
+  // ============================================
+
+  /**
+   * Uyku takibi başlat (timer)
+   */
+  const startSleepTracking = async (babyId, startedAt) => {
+    try {
+      console.log("🛌 Starting sleep tracking:", { babyId, startedAt });
+
+      const result = await trackingAPI.startSleep(babyId, startedAt);
+
+      if (result.success) {
+        // Timer ID'sini AsyncStorage'a kaydet
+        await AsyncStorage.setItem("currentSleepId", result.data.id);
+        await AsyncStorage.setItem("sleepStartTime", startedAt);
+        console.log("✅ Sleep tracking started, ID saved:", result.data.id);
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Start sleep tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Uyku takibi başlatılamadı",
+      };
+    }
+  };
+
+  /**
+   * Uyku takibi bitir (timer)
+   */
+  const endSleepTracking = async (sleepId, endedAt) => {
+    try {
+      console.log("🛌 Ending sleep tracking:", { sleepId, endedAt });
+
+      const result = await trackingAPI.endSleep(sleepId, endedAt);
+
+      if (result.success) {
+        // Timer ID'sini temizle
+        await AsyncStorage.removeItem("currentSleepId");
+        await AsyncStorage.removeItem("sleepStartTime");
+        console.log("✅ Sleep tracking ended, storage cleared");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - End sleep tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Uyku takibi sonlandırılamadı",
+      };
+    }
+  };
+
+  /**
+   * Manuel uyku kaydı ekle
+   */
+  const addManualSleepTracking = async (babyId, startedAt, endedAt) => {
+    try {
+      console.log("🛌 Adding manual sleep tracking:", {
+        babyId,
+        startedAt,
+        endedAt,
+      });
+
+      const result = await trackingAPI.addSleepManual(
+        babyId,
+        startedAt,
+        endedAt,
+      );
+
+      if (result.success) {
+        console.log("✅ Manual sleep tracking added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add manual sleep tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Manuel uyku kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Belirli tarihin uyku kayıtlarını getir
+   */
+  const getSleepTrackingByDate = async (babyId, date) => {
+    try {
+      console.log("🛌 Fetching sleep tracking for date:", { babyId, date });
+
+      const result = await trackingAPI.getSleepTracking(babyId, date);
+
+      if (result.success) {
+        console.log(
+          "✅ Sleep tracking by date fetched:",
+          result.records?.length || 0,
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Get sleep tracking by date error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Günlük uyku kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Uyku kaydı sil
+   */
+  const deleteSleepTracking = async (sleepId) => {
+    try {
+      console.log("🛌 Deleting sleep tracking:", sleepId);
+
+      const result = await trackingAPI.deleteSleepTracking(sleepId);
+
+      if (result.success) {
+        console.log("✅ Sleep tracking deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete sleep tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Uyku kaydı silinemedi",
+      };
+    }
+  };
+
+  // ============================================
+  // 2️⃣ NUTRITION TRACKING FUNCTIONS (6 adet)
+  // ============================================
+
+  /**
+   * Emzirme başlat (timer)
+   * @param {string} side - "LEFT" veya "RIGHT" (BÜYÜK HARF!)
+   */
+  const startBreastfeeding = async (babyId, startedAt, side) => {
+    try {
+      // Side'ı uppercase yap (backend LEFT/RIGHT bekliyor)
+      const upperSide = side.toUpperCase();
+      console.log("🍼 Starting breastfeeding:", {
+        babyId,
+        startedAt,
+        side: upperSide,
+      });
+
+      const result = await trackingAPI.startBreastFeeding(
+        babyId,
+        startedAt,
+        upperSide,
+      );
+
+      if (result.success) {
+        // Timer ID'sini AsyncStorage'a kaydet
+        await AsyncStorage.setItem("currentNutritionId", result.data.id);
+        await AsyncStorage.setItem("nutritionStartTime", startedAt);
+        await AsyncStorage.setItem("nutritionSide", upperSide);
+        console.log("✅ Breastfeeding started, ID saved:", result.data.id);
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Start breastfeeding error:", error);
+      return {
+        success: false,
+        error: error.message || "Emzirme takibi başlatılamadı",
+      };
+    }
+  };
+
+  /**
+   * Emzirme bitir (timer)
+   */
+  const endBreastfeeding = async (nutritionId, endedAt) => {
+    try {
+      console.log("🍼 Ending breastfeeding:", { nutritionId, endedAt });
+
+      const result = await trackingAPI.endBreastFeeding(nutritionId, endedAt);
+
+      if (result.success) {
+        // Timer ID'sini temizle
+        await AsyncStorage.removeItem("currentNutritionId");
+        await AsyncStorage.removeItem("nutritionStartTime");
+        await AsyncStorage.removeItem("nutritionSide");
+        console.log("✅ Breastfeeding ended, storage cleared");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - End breastfeeding error:", error);
+      return {
+        success: false,
+        error: error.message || "Emzirme takibi sonlandırılamadı",
+      };
+    }
+  };
+
+  /**
+   * Manuel emzirme kaydı ekle
+   * @param {string} side - "LEFT" veya "RIGHT" (BÜYÜK HARF!)
+   */
+  const addManualBreastfeeding = async (babyId, startedAt, endedAt, side) => {
+    try {
+      const upperSide = side.toUpperCase();
+      console.log("🍼 Adding manual breastfeeding:", {
+        babyId,
+        startedAt,
+        endedAt,
+        side: upperSide,
+      });
+
+      const result = await trackingAPI.addBreastFeedingManual(
+        babyId,
+        startedAt,
+        endedAt,
+        upperSide,
+      );
+
+      if (result.success) {
+        console.log("✅ Manual breastfeeding added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add manual breastfeeding error:", error);
+      return {
+        success: false,
+        error: error.message || "Manuel emzirme kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Biberon kaydı ekle
+   * @param {number} amountMl - Miktar (ml)
+   */
+  const addBottleFeeding = async (babyId, startedAt, amountMl) => {
+    try {
+      console.log("🍼 Adding bottle feeding:", { babyId, startedAt, amountMl });
+
+      const result = await trackingAPI.addBottleFeeding(
+        babyId,
+        startedAt,
+        amountMl,
+      );
+
+      if (result.success) {
+        console.log("✅ Bottle feeding added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add bottle feeding error:", error);
+      return {
+        success: false,
+        error: error.message || "Biberon kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Belirli tarihin beslenme kayıtlarını getir
+   */
+  const getNutritionTrackingByDate = async (babyId, date) => {
+    try {
+      console.log("🍼 Fetching nutrition tracking for date:", { babyId, date });
+
+      const result = await trackingAPI.getNutritionTracking(babyId, date);
+
+      if (result.success) {
+        console.log(
+          "✅ Nutrition tracking by date fetched:",
+          result.records?.length || 0,
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Get nutrition tracking by date error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Günlük beslenme kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Beslenme kaydı sil
+   */
+  const deleteNutritionTracking = async (nutritionId) => {
+    try {
+      console.log("🍼 Deleting nutrition tracking:", nutritionId);
+
+      const result = await trackingAPI.deleteNutritionTracking(nutritionId);
+
+      if (result.success) {
+        console.log("✅ Nutrition tracking deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete nutrition tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Beslenme kaydı silinemedi",
+      };
+    }
+  };
+
+  // ============================================
+  // 3️⃣ DIAPER TRACKING FUNCTIONS (3 adet)
+  // ============================================
+
+  /**
+   * Bez değişimi kaydı ekle
+   */
+  const addDiaperTracking = async (babyId, date) => {
+    try {
+      console.log("🧷 Adding diaper tracking:", { babyId, date });
+
+      const result = await trackingAPI.addDiaperTracking(babyId, date);
+
+      if (result.success) {
+        console.log("✅ Diaper tracking added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add diaper tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Bez değişimi kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Belirli tarihin bez kayıtlarını getir
+   */
+  const getDiaperTrackingByDate = async (babyId, date) => {
+    try {
+      console.log("🧷 Fetching diaper tracking for date:", { babyId, date });
+
+      const result = await trackingAPI.getDiaperTracking(babyId, date);
+
+      if (result.success) {
+        console.log(
+          "✅ Diaper tracking by date fetched:",
+          result.records?.length || 0,
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Get diaper tracking by date error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Günlük bez değişimi kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Bez kaydı sil
+   */
+  const deleteDiaperTracking = async (diaperId) => {
+    try {
+      console.log("🧷 Deleting diaper tracking:", diaperId);
+
+      const result = await trackingAPI.deleteDiaperTracking(diaperId);
+
+      if (result.success) {
+        console.log("✅ Diaper tracking deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete diaper tracking error:", error);
+      return {
+        success: false,
+        error: error.message || "Bez değişimi kaydı silinemedi",
+      };
+    }
+  };
+
+  // ============================================
+  // 4️⃣ GROWTH TRACKING FUNCTIONS (9 adet)
+  // ============================================
+
+  /**
+   * Boy ölçümü ekle
+   * @param {number} height - Boy (cm)
+   */
+  const addHeightMeasurement = async (babyId, height, heightDate) => {
+    try {
+      console.log("📏 Adding height measurement:", {
+        babyId,
+        height,
+        heightDate,
+      });
+
+      const result = await trackingAPI.addHeight(babyId, height, heightDate);
+
+      if (result.success) {
+        console.log("✅ Height measurement added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add height measurement error:", error);
+      return {
+        success: false,
+        error: error.message || "Boy ölçümü eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * ⚠️ KRİTİK: Kilo ölçümü ekle - GRAM CİNSİNDEN!
+   * @param {number} weight - Kilo (GRAM! 4500 = 4.5kg)
+   */
+  const addWeightMeasurement = async (babyId, weight, weightDate) => {
+    try {
+      console.log("⚖️ Adding weight measurement (GRAM):", {
+        babyId,
+        weight,
+        weightDate,
+      });
+      console.warn("⚠️ Weight must be in GRAMS! Example: 4500 = 4.5kg");
+
+      const result = await trackingAPI.addWeight(babyId, weight, weightDate);
+
+      if (result.success) {
+        console.log("✅ Weight measurement added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add weight measurement error:", error);
+      return {
+        success: false,
+        error: error.message || "Kilo ölçümü eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Baş çevresi ölçümü ekle
+   * @param {number} headCircumference - Baş çevresi (cm)
+   */
+  const addHeadCircumferenceMeasurement = async (
+    babyId,
+    headCircumference,
+    headCircumferenceDate,
+  ) => {
+    try {
+      console.log("👶 Adding head circumference measurement:", {
+        babyId,
+        headCircumference,
+        headCircumferenceDate,
+      });
+
+      const result = await trackingAPI.addHeadCircumference(
+        babyId,
+        headCircumference,
+        headCircumferenceDate,
+      );
+
+      if (result.success) {
+        console.log("✅ Head circumference measurement added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Add head circumference measurement error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Baş çevresi ölçümü eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Boy ölçümlerini getir
+   */
+  const getHeightMeasurements = async (babyId) => {
+    try {
+      console.log("📏 Fetching height measurements for baby:", babyId);
+
+      const result = await trackingAPI.getHeights(babyId);
+
+      if (result.success) {
+        console.log(
+          "✅ Height measurements fetched:",
+          result.records?.length || 0,
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get height measurements error:", error);
+      return {
+        success: false,
+        error: error.message || "Boy ölçümleri alınamadı",
+      };
+    }
+  };
+
+  /**
+   * ⚠️ KRİTİK: Kilo ölçümlerini getir - GRAM CİNSİNDEN DÖNER!
+   * Frontend'de gösterirken: (weight / 1000).toFixed(1) + " kg"
+   */
+  const getWeightMeasurements = async (babyId) => {
+    try {
+      console.log("⚖️ Fetching weight measurements (GRAM) for baby:", babyId);
+
+      const result = await trackingAPI.getWeights(babyId);
+
+      if (result.success) {
+        console.log(
+          "✅ Weight measurements fetched (GRAM):",
+          result.records?.length || 0,
+        );
+        console.warn(
+          "⚠️ Weights are in GRAMS! Convert to kg: (weight / 1000).toFixed(1)",
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get weight measurements error:", error);
+      return {
+        success: false,
+        error: error.message || "Kilo ölçümleri alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Baş çevresi ölçümlerini getir
+   */
+  const getHeadCircumferenceMeasurements = async (babyId) => {
+    try {
+      console.log(
+        "👶 Fetching head circumference measurements for baby:",
+        babyId,
+      );
+
+      const result = await trackingAPI.getHeadCircumferences(babyId);
+
+      if (result.success) {
+        console.log(
+          "✅ Head circumference measurements fetched:",
+          result.records?.length || 0,
+        );
+        return { success: true, records: result.records || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Get head circumference measurements error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Baş çevresi ölçümleri alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Boy ölçümü sil
+   */
+  const deleteHeightMeasurement = async (heightId) => {
+    try {
+      console.log("📏 Deleting height measurement:", heightId);
+
+      const result = await trackingAPI.deleteHeight(heightId);
+
+      if (result.success) {
+        console.log("✅ Height measurement deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete height measurement error:", error);
+      return {
+        success: false,
+        error: error.message || "Boy ölçümü silinemedi",
+      };
+    }
+  };
+
+  /**
+   * Kilo ölçümü sil
+   */
+  const deleteWeightMeasurement = async (weightId) => {
+    try {
+      console.log("⚖️ Deleting weight measurement:", weightId);
+
+      const result = await trackingAPI.deleteWeight(weightId);
+
+      if (result.success) {
+        console.log("✅ Weight measurement deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete weight measurement error:", error);
+      return {
+        success: false,
+        error: error.message || "Kilo ölçümü silinemedi",
+      };
+    }
+  };
+
+  /**
+   * Baş çevresi ölçümü sil
+   */
+  const deleteHeadCircumferenceMeasurement = async (headId) => {
+    try {
+      console.log("👶 Deleting head circumference measurement:", headId);
+
+      const result = await trackingAPI.deleteHeadCircumference(headId);
+
+      if (result.success) {
+        console.log("✅ Head circumference measurement deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Delete head circumference measurement error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Baş çevresi ölçümü silinemedi",
+      };
+    }
+  };
+
+  // ============================================
+  // 5️⃣ HEALTH TRACKING FUNCTIONS (9 adet)
+  // ============================================
+
+  /**
+   * Aşı kaydı ekle
+   */
+  const addVaccinationRecord = async (babyId, name, date, notes) => {
+    try {
+      console.log("💉 Adding vaccination record:", {
+        babyId,
+        name,
+        date,
+        notes,
+      });
+
+      // Backend'e category: "vaccine" ile gönder
+      const result = await trackingAPI.addHealthTracking({
+        babyId,
+        category: "vaccine",
+        name,
+        date,
+        notes,
+      });
+
+      if (result.success) {
+        console.log("✅ Vaccination record added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add vaccination record error:", error);
+      return {
+        success: false,
+        error: error.message || "Aşı kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * İlaç kaydı ekle
+   */
+  const addMedicationRecord = async (babyId, name, dosage, time, notes) => {
+    try {
+      console.log("💊 Adding medication record:", {
+        babyId,
+        name,
+        dosage,
+        time,
+        notes,
+      });
+
+      // Backend'e category: "medicine" ile gönder
+      const result = await trackingAPI.addHealthTracking({
+        babyId,
+        category: "medicine",
+        name,
+        dosage,
+        time,
+        notes,
+      });
+
+      if (result.success) {
+        console.log("✅ Medication record added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add medication record error:", error);
+      return {
+        success: false,
+        error: error.message || "İlaç kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Doktor ziyareti kaydı ekle
+   */
+  const addDoctorVisitRecord = async (
+    babyId,
+    doctorName,
+    visitDate,
+    reason,
+    notes,
+  ) => {
+    try {
+      console.log("👨‍⚕️ Adding doctor visit record:", {
+        babyId,
+        doctorName,
+        visitDate,
+        reason,
+        notes,
+      });
+
+      // Backend'e category: "doctor" ile gönder
+      const result = await trackingAPI.addHealthTracking({
+        babyId,
+        category: "doctor",
+        doctorName,
+        visitDate,
+        reason,
+        notes,
+      });
+
+      if (result.success) {
+        console.log("✅ Doctor visit record added");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add doctor visit record error:", error);
+      return {
+        success: false,
+        error: error.message || "Doktor ziyareti kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * Aşı kayıtlarını getir
+   */
+  const getVaccinationRecords = async (babyId) => {
+    try {
+      console.log("💉 Fetching vaccination records for baby:", babyId);
+
+      const result = await trackingAPI.getHealthTracking(babyId);
+
+      if (result.success) {
+        // Sadece vaccine kategorisindeki kayıtları filtrele
+        const vaccineRecords = (result.records || []).filter(
+          (record) => record.category === "vaccine",
+        );
+        console.log("✅ Vaccination records fetched:", vaccineRecords.length);
+        return { success: true, records: vaccineRecords };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get vaccination records error:", error);
+      return {
+        success: false,
+        error: error.message || "Aşı kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * İlaç kayıtlarını getir
+   */
+  const getMedicationRecords = async (babyId) => {
+    try {
+      console.log("💊 Fetching medication records for baby:", babyId);
+
+      const result = await trackingAPI.getHealthTracking(babyId);
+
+      if (result.success) {
+        // Sadece medicine kategorisindeki kayıtları filtrele
+        const medicineRecords = (result.records || []).filter(
+          (record) => record.category === "medicine",
+        );
+        console.log("✅ Medication records fetched:", medicineRecords.length);
+        return { success: true, records: medicineRecords };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get medication records error:", error);
+      return {
+        success: false,
+        error: error.message || "İlaç kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Doktor ziyareti kayıtlarını getir
+   */
+  const getDoctorVisitRecords = async (babyId) => {
+    try {
+      console.log("👨‍⚕️ Fetching doctor visit records for baby:", babyId);
+
+      const result = await trackingAPI.getHealthTracking(babyId);
+
+      if (result.success) {
+        // Sadece doctor kategorisindeki kayıtları filtrele
+        const doctorRecords = (result.records || []).filter(
+          (record) => record.category === "doctor",
+        );
+        console.log("✅ Doctor visit records fetched:", doctorRecords.length);
+        return { success: true, records: doctorRecords };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get doctor visit records error:", error);
+      return {
+        success: false,
+        error: error.message || "Doktor ziyareti kayıtları alınamadı",
+      };
+    }
+  };
+
+  /**
+   * Aşı kaydı sil
+   */
+  const deleteVaccinationRecord = async (vaccinationId) => {
+    try {
+      console.log("💉 Deleting vaccination record:", vaccinationId);
+
+      const result = await trackingAPI.deleteHealthTracking(vaccinationId);
+
+      if (result.success) {
+        console.log("✅ Vaccination record deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete vaccination record error:", error);
+      return {
+        success: false,
+        error: error.message || "Aşı kaydı silinemedi",
+      };
+    }
+  };
+
+  /**
+   * İlaç kaydı sil
+   */
+  const deleteMedicationRecord = async (medicationId) => {
+    try {
+      console.log("💊 Deleting medication record:", medicationId);
+
+      const result = await trackingAPI.deleteHealthTracking(medicationId);
+
+      if (result.success) {
+        console.log("✅ Medication record deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete medication record error:", error);
+      return {
+        success: false,
+        error: error.message || "İlaç kaydı silinemedi",
+      };
+    }
+  };
+
+  /**
+   * Doktor ziyareti kaydı sil
+   */
+  const deleteDoctorVisitRecord = async (doctorVisitId) => {
+    try {
+      console.log("👨‍⚕️ Deleting doctor visit record:", doctorVisitId);
+
+      const result = await trackingAPI.deleteHealthTracking(doctorVisitId);
+
+      if (result.success) {
+        console.log("✅ Doctor visit record deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error(
+        "❌ AuthContext - Delete doctor visit record error:",
+        error,
+      );
+      return {
+        success: false,
+        error: error.message || "Doktor ziyareti kaydı silinemedi",
+      };
+    }
+  };
+
+  // ============================================
+  // 6️⃣ FIRST MOMENTS FUNCTIONS (3 adet)
+  // ============================================
+
+  /**
+   * İlk an kaydı ekle (Fotoğraf yükleme ile - MULTIPART!)
+   * @param {object} photoFile - { uri, name, type }
+   */
+  const addFirstMoment = async (
+    babyId,
+    title,
+    date,
+    description,
+    photoFile,
+  ) => {
+    try {
+      console.log("📸 Adding first moment:", {
+        babyId,
+        title,
+        date,
+        description,
+      });
+
+      const result = await firstMomentsAPI.addFirstMoment(
+        babyId,
+        title,
+        date,
+        description,
+        photoFile,
+      );
+
+      if (result.success) {
+        console.log("✅ First moment added with photo");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Add first moment error:", error);
+      return {
+        success: false,
+        error: error.message || "İlk an kaydı eklenemedi",
+      };
+    }
+  };
+
+  /**
+   * İlk anları getir
+   */
+  const getFirstMoments = async (babyId) => {
+    try {
+      console.log("📸 Fetching first moments for baby:", babyId);
+
+      const result = await firstMomentsAPI.getFirstMoments(babyId);
+
+      if (result.success) {
+        console.log("✅ First moments fetched:", result.data?.length || 0);
+        return { success: true, moments: result.data || [] };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Get first moments error:", error);
+      return {
+        success: false,
+        error: error.message || "İlk anlar alınamadı",
+      };
+    }
+  };
+
+  /**
+   * İlk an kaydı sil
+   */
+  const deleteFirstMoment = async (momentId) => {
+    try {
+      console.log("📸 Deleting first moment:", momentId);
+
+      const result = await firstMomentsAPI.deleteFirstMoment(momentId);
+
+      if (result.success) {
+        console.log("✅ First moment deleted");
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ AuthContext - Delete first moment error:", error);
+      return {
+        success: false,
+        error: error.message || "İlk an kaydı silinemedi",
+      };
+    }
+  };
 
   const clearAllTrackingData = async () => {
     await AsyncStorage.multiRemove([
@@ -2622,39 +3262,53 @@ export const AuthProvider = ({ children }) => {
     generateCalendarNotifications,
     markAllNotificationsAsRead,
     clearNotifications,
-    // Sleep
-    addSleepRecord,
-    deleteSleepRecord,
-    getTodaySleepRecords,
-    calculateTotalSleep,
-    clearSleepRecords,
-    // Nutrition
-    addNutritionRecord,
-    deleteNutritionRecord,
-    getTodayNutritionRecords,
-    calculateTotalFeeding,
-    clearNutritionRecords,
-    // Diaper
-    addDiaperRecord,
-    deleteDiaperRecord,
-    getTodayDiaperRecords,
-    clearDiaperRecords,
-    // Growth
-    addGrowthRecord,
-    getGrowthRecordsByBaby,
-    deleteGrowthRecord,
-    clearGrowthRecords,
-    // Health
-    addHealthTrackingRecord,
-    deleteHealthTrackingRecord,
-    getTodayHealthTrackingRecords,
-    getHealthTrackingRecordsByBaby,
-    clearHealthTrackingRecords,
-    // First Moments
-    addFirstMomentRecord,
-    deleteFirstMomentRecord,
-    getFirstMomentRecordsByBaby,
-    clearFirstMomentRecords,
+
+    // 🛌 Sleep Tracking (5 adet)
+    startSleepTracking,
+    endSleepTracking,
+    addManualSleepTracking,
+    getSleepTrackingByDate,
+    deleteSleepTracking,
+
+    // 🍼 Nutrition Tracking (6 adet)
+    startBreastfeeding,
+    endBreastfeeding,
+    addManualBreastfeeding,
+    addBottleFeeding,
+    getNutritionTrackingByDate,
+    deleteNutritionTracking,
+
+    // 🧷 Diaper Tracking (3 adet)
+    addDiaperTracking,
+    getDiaperTrackingByDate,
+    deleteDiaperTracking,
+
+    // 📏 Growth Tracking (9 adet)
+    addHeightMeasurement,
+    addWeightMeasurement, // ⚠️ GRAM!
+    addHeadCircumferenceMeasurement,
+    getHeightMeasurements,
+    getWeightMeasurements, // ⚠️ GRAM döner!
+    getHeadCircumferenceMeasurements,
+    deleteHeightMeasurement,
+    deleteWeightMeasurement,
+    deleteHeadCircumferenceMeasurement,
+
+    // 💉 Health Tracking (9 adet)
+    addVaccinationRecord,
+    addMedicationRecord,
+    addDoctorVisitRecord,
+    getVaccinationRecords,
+    getMedicationRecords,
+    getDoctorVisitRecords,
+    deleteVaccinationRecord,
+    deleteMedicationRecord,
+    deleteDoctorVisitRecord,
+
+    // 📸 First Moments (3 adet)
+    addFirstMoment, // ⚠️ MULTIPART!
+    getFirstMoments,
+    deleteFirstMoment,
     // Recap
     getBabyRecap,
     // Calendar

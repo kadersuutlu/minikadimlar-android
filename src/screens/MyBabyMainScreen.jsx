@@ -9,9 +9,7 @@ import {
   StatusBar as RNStatusBar,
   Image,
   TouchableOpacity,
-  useWindowDimensions,
   Dimensions,
-  Button,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -65,7 +63,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const isCompact = deviceSize === "xs" || deviceSize === "small";
 const isMedium = deviceSize === "medium";
 
-// Kart boyutları - ekran genişliğine göre hesapla
+// Kart boyutları
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
 const CARD_GAP = HorizontalSpacing.sm;
 const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
@@ -73,34 +71,29 @@ const CARD_WIDTH = AVAILABLE_WIDTH / 2;
 const CARD_HEIGHT = isCompact
   ? moderateScale(95)
   : isMedium
-  ? moderateScale(124)
-  : moderateScale(135);
+    ? moderateScale(124)
+    : moderateScale(135);
 
-// Baby card yüksekliği
 const BABY_CARD_HEIGHT = isCompact
   ? moderateScale(125)
   : isMedium
-  ? moderateScale(140)
-  : moderateScale(160);
+    ? moderateScale(140)
+    : moderateScale(160);
 
-// Header yüksekliği
 const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
-
-// İkon boyutları
 const ACTIVITY_ICON_SIZE = isCompact ? scale(65) : scale(94);
 const ACTIVITY_ICON_HEIGHT = isCompact ? scale(48) : scale(70);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
-  const { clearAllTrackingData } = useAuth();
-  const { width, height } = useWindowDimensions();
   const {
     babies,
     user,
     fetchBabies,
     updateBaby,
     addBaby,
-    getGrowthRecordsByBaby,
+    getHeightMeasurements,
+    getWeightMeasurements,
   } = useAuth();
 
   const [showBabyModal, setShowBabyModal] = useState(false);
@@ -108,16 +101,66 @@ const MyBabyMainScreen = () => {
   const [currentBabyIndex, setCurrentBabyIndex] = useState(0);
   const [previousBabiesLength, setPreviousBabiesLength] = useState(0);
 
-  // ✅ Düzeltildi - fetchBabies dependency olarak eklenmedi
+  // ✅ Growth records state'leri
+  const [growthData, setGrowthData] = useState({});
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // ✅ Bebek growth verilerini fetch et
+  const fetchBabyGrowthData = async (babyId) => {
+    if (!babyId) return;
+
+    console.log("📏 MyBabyMainScreen - Growth data çekiliyor:", babyId);
+
+    // Height
+    const heightResult = await getHeightMeasurements(babyId);
+    let lastHeight = null;
+    if (heightResult.success && heightResult.records?.length > 0) {
+      lastHeight = heightResult.records[0].height; // ✅ Son kayıt
+      console.log("✅ Last height:", lastHeight);
+    }
+
+    // Weight
+    const weightResult = await getWeightMeasurements(babyId);
+    let lastWeightKg = null;
+    if (weightResult.success && weightResult.records?.length > 0) {
+      const lastWeightGram = weightResult.records[0].weight;
+      lastWeightKg = (lastWeightGram / 1000).toFixed(1); // ✅ GRAM → KG
+      console.log("✅ Last weight:", lastWeightKg, "kg");
+    }
+
+    setGrowthData((prev) => ({
+      ...prev,
+      [babyId]: {
+        height: lastHeight,
+        weight: lastWeightKg,
+      },
+    }));
+  };
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
   useFocusEffect(
     useCallback(() => {
       if (user) {
         console.log("📍 MyBabyMainScreen - fetchBabies çağrılıyor");
         fetchBabies();
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user])
+    }, [user]),
   );
+
+  // ✅ Bebekler yüklendiğinde growth data çek
+  useEffect(() => {
+    if (babies.length > 0) {
+      babies.forEach((baby) => {
+        fetchBabyGrowthData(baby.id);
+      });
+    }
+  }, [babies]);
 
   useEffect(() => {
     if (babies.length > 0) {
@@ -136,11 +179,14 @@ const MyBabyMainScreen = () => {
     setPreviousBabiesLength(babies.length);
   }, [babies.length, previousBabiesLength]);
 
-  // Modal Handlers
+  // ====================================
+  // MODAL HANDLERS
+  // ====================================
+
   const handleEditBaby = useCallback(() => {
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
-      babies.length - 1
+      babies.length - 1,
     );
     const currentBaby = babies[safeIndex];
 
@@ -172,6 +218,12 @@ const MyBabyMainScreen = () => {
 
         if (result.success) {
           await fetchBabies();
+
+          // ✅ Yeni eklenen/güncellenen bebeğin growth data'sını çek
+          if (result.baby?.id) {
+            await fetchBabyGrowthData(result.baby.id);
+          }
+
           setShowBabyModal(false);
           setSelectedBaby(null);
         } else {
@@ -181,10 +233,13 @@ const MyBabyMainScreen = () => {
         alert("Beklenmeyen bir hata oluştu");
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby]
+    [updateBaby, addBaby, fetchBabies, selectedBaby],
   );
 
-  // Helper Functions
+  // ====================================
+  // HELPER FUNCTIONS
+  // ====================================
+
   const calculateAge = useCallback((birthDate) => {
     if (!birthDate) return "Yaş bilinmiyor";
 
@@ -200,7 +255,7 @@ const MyBabyMainScreen = () => {
       const daysInPreviousMonth = new Date(
         now.getFullYear(),
         now.getMonth(),
-        0
+        0,
       ).getDate();
       days += daysInPreviousMonth;
     }
@@ -233,7 +288,10 @@ const MyBabyMainScreen = () => {
     });
   }, []);
 
-  // Activity Cards Data - seçili bebeğin ID'sini geçir
+  // ====================================
+  // ACTIVITY CARDS
+  // ====================================
+
   const currentBaby = babies[currentBabyIndex] || babies[0];
 
   const activityCards = [
@@ -287,7 +345,10 @@ const MyBabyMainScreen = () => {
     },
   ];
 
-  // Render Baby Card
+  // ====================================
+  // RENDER BABY CARD
+  // ====================================
+
   const renderBabyCard = useCallback(() => {
     if (babies.length === 0) {
       return (
@@ -309,7 +370,7 @@ const MyBabyMainScreen = () => {
 
     const safeIndex = Math.min(
       Math.max(0, currentBabyIndex),
-      babies.length - 1
+      babies.length - 1,
     );
     const currentBaby = babies[safeIndex];
 
@@ -321,17 +382,22 @@ const MyBabyMainScreen = () => {
       );
     }
 
-    // Bebek bazlı GrowthRecords'tan son değerleri al
-    const babyGrowthRecords = getGrowthRecordsByBaby(currentBaby.id);
-    const lastHeight = babyGrowthRecords?.boy?.[0]?.value;
-    const lastWeightGram = babyGrowthRecords?.kilo?.[0]?.value;
+    // ✅ Growth data'dan boy ve kilo al
+    const babyGrowth = growthData[currentBaby.id] || {};
+    const heightValue = babyGrowth.height;
+    const weightValueKg = babyGrowth.weight;
 
-    // Baby data'dan veya growthRecords'tan
-    const heightValue = lastHeight || currentBaby.height;
-    // Gram → kg dönüşümü (kullanıcı gram giriyor, card'da kg gösteriyoruz)
-    const weightValueKg = lastWeightGram
-      ? (lastWeightGram / 1000).toFixed(1)
-      : currentBaby.weight;
+    // ✅ Photo URL kontrolü
+    const hasValidPhoto =
+      currentBaby.photo && currentBaby.photo.startsWith("http");
+
+    console.log("👶 Baby Card Render:", {
+      name: currentBaby.name,
+      photo: currentBaby.photo,
+      hasValidPhoto,
+      height: heightValue,
+      weight: weightValueKg,
+    });
 
     return (
       <LinearGradient
@@ -385,10 +451,19 @@ const MyBabyMainScreen = () => {
 
           <View style={styles.babyInfo}>
             <View style={styles.babyAvatar}>
-              {currentBaby.photo ? (
+              {hasValidPhoto ? (
                 <Image
                   source={{ uri: currentBaby.photo }}
                   style={styles.babyImage}
+                  onError={(error) => {
+                    console.error(
+                      "❌ Baby image load error:",
+                      error.nativeEvent.error,
+                    );
+                  }}
+                  onLoad={() => {
+                    console.log("✅ Baby image loaded successfully");
+                  }}
                 />
               ) : (
                 <DefaultBabyProfil
@@ -403,7 +478,8 @@ const MyBabyMainScreen = () => {
               <Text style={styles.babyAge}>
                 {formatAge(calculateAge(currentBaby.birthDate))}
               </Text>
-              {/* Boy ve Kilo - growthRecords'tan */}
+
+              {/* ✅ Boy ve Kilo - Backend'den */}
               {(heightValue || weightValueKg) && (
                 <View style={styles.babyStats}>
                   {heightValue && (
@@ -445,13 +521,16 @@ const MyBabyMainScreen = () => {
   }, [
     babies,
     currentBabyIndex,
+    growthData,
     calculateAge,
     formatAge,
     handleAddBaby,
-    getGrowthRecordsByBaby,
   ]);
 
-  // Render Dots
+  // ====================================
+  // RENDER DOTS
+  // ====================================
+
   const renderDots = useCallback(() => {
     if (babies.length <= 1) return null;
 
@@ -469,6 +548,14 @@ const MyBabyMainScreen = () => {
     );
   }, [babies.length, currentBabyIndex]);
 
+  // ====================================
+  // NOTIFICATION HANDLER
+  // ====================================
+
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
+
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -480,7 +567,7 @@ const MyBabyMainScreen = () => {
       {/* Header Section */}
       <View style={styles.headerContainer}>
         <HomeRectangle
-          width={width + HorizontalSpacing.lg}
+          width={SCREEN_WIDTH + HorizontalSpacing.lg}
           height={HEADER_HEIGHT}
           style={styles.waveBackground}
           preserveAspectRatio="none"
@@ -492,15 +579,16 @@ const MyBabyMainScreen = () => {
         <View style={styles.userInfo}>
           <View style={styles.userSection}>
             <View style={styles.userTextContainer}>
-              <Text style={styles.greeting}>Bebeğim</Text>
-              <Button
-                title="DEBUG: AsyncStorage Temizle"
-                onPress={() => clearAllTrackingData()}
-              />
+              <Text style={styles.greeting}>
+                {user?.name ? `Merhaba, ${user.name}` : "Bebeğim"}
+              </Text>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.notificationContainer}>
+          <TouchableOpacity
+            style={styles.notificationContainer}
+            onPress={handleNotificationPress}
+          >
             <Notification
               width={scale(isCompact ? 28 : 32)}
               height={scale(isCompact ? 28 : 32)}

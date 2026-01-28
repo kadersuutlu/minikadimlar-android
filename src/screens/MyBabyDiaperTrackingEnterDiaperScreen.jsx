@@ -5,10 +5,10 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Platform,
-  StatusBar,
   ScrollView,
-  useWindowDimensions,
+  StatusBar,
+  Platform,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,20 +36,20 @@ import {
 } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Components
-import CustomButton from "../components/CustomButton";
+import { scale, verticalScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
 
+// Components
+import CustomButton from "../components/CustomButton";
+
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import Diaper from "../../assets/icons/Diaper.svg";
-import DiaperBackground from "../../assets/icons/DiaperBackground.svg";
-import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
+import DiaperIcon from "../../assets/icons/DiaperIcon.svg";
+import DiaperIconEmpty from "../../assets/icons/DiaperIconEmpty.svg";
+import HistoryDiaper from "../../assets/icons/HistoryDiaper.svg";
 
 // Calendar Icon Component
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
@@ -65,7 +65,6 @@ const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   </Svg>
 );
 
-// Clock Icon Component
 const ClockIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -97,10 +96,10 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
-const WarningIcon = ({ size = 48 }) => (
+const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
-    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Circle cx="24" cy="24" r="24" fill={`${color}20`} />
+    <Circle cx="24" cy="24" r="18" fill={color} />
     <Path
       d="M24 16V26M24 32V32.01"
       stroke="white"
@@ -117,29 +116,41 @@ const VISIBLE_ITEMS = 3;
 const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
-  const { addDiaperRecord, getTodayDiaperRecords, deleteDiaperRecord, babies } =
-    useAuth();
+
+  // ✅ Backend fonksiyonları
+  const {
+    babies,
+    addDiaperTracking,
+    getDiaperTrackingByDate,
+    deleteDiaperTracking,
+  } = useAuth();
 
   // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
 
-  const [refreshKey, setRefreshKey] = useState(0);
+  // ✅ Form states
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
+
+  // ✅ Backend states
+  const [diaperRecords, setDiaperRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // ✅ Modal states
   const [isDatePickerVisible, setDatePickerVisible] = useState(false);
   const [isTimePickerVisible, setTimePickerVisible] = useState(false);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
-  const swipeableRefs = useRef({});
+
+  // ✅ Picker temp values
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
 
-  // Get records for current baby
-  const todayRecords = getTodayDiaperRecords(babyId);
+  const swipeableRefs = useRef({});
 
   const months = [
     "Ocak",
@@ -156,45 +167,135 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     "Aralık",
   ];
 
-  useFocusEffect(
-    React.useCallback(() => {
-      setRefreshKey((prev) => prev + 1);
-    }, [])
-  );
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
 
-  const isFormValid = selectedDate && selectedTime && babyId;
+  // ✅ 1. ADD DIAPER RECORD
+  const handleAddDiaper = async () => {
+    if (!selectedDate || !selectedTime || !babyId) {
+      Alert.alert("Uyarı", "Lütfen tarih ve saat seçin");
+      return;
+    }
 
-  const getFullDateTime = () => {
-    if (!selectedDate || !selectedTime) return null;
-    return new Date(
+    setIsSaving(true);
+
+    const dateTime = new Date(
       selectedDate.year,
       selectedDate.month,
       selectedDate.day,
       selectedTime.hour,
-      selectedTime.minute
+      selectedTime.minute,
     );
+
+    // ✅ Backend'e ISO string format
+    const date = dateTime.toISOString();
+
+    console.log("💾 Bez değişimi kaydı ekleniyor:", { babyId, date });
+
+    const result = await addDiaperTracking(babyId, date);
+
+    setIsSaving(false);
+
+    if (result.success) {
+      console.log("✅ Bez kaydı eklendi");
+      Alert.alert("Başarılı", "Bez değişimi kaydedildi");
+      setSelectedDate(null);
+      setSelectedTime(null);
+      await fetchDiaperRecords();
+    } else {
+      console.error("❌ Bez kayıt hatası:", result.error);
+      Alert.alert("Hata", result.error || "Bez kaydı eklenemedi");
+    }
   };
 
-  const handleSave = async () => {
-    if (!isFormValid) return;
-    const dateTime = getFullDateTime();
-    await addDiaperRecord({
-      babyId: babyId,
-      type: "diaper",
-      time: dateTime.toISOString(),
-    });
-    setSelectedDate(null);
-    setSelectedTime(null);
-    setRefreshKey((prev) => prev + 1);
+  // ✅ 2. FETCH DIAPER RECORDS
+  const fetchDiaperRecords = async () => {
+    if (!babyId) {
+      console.log("⚠️ fetchDiaperRecords: babyId yok");
+      return;
+    }
+
+    setLoading(true);
+    const today = new Date();
+    const dateStr = today.toISOString().split("T")[0]; // "2025-01-28"
+    console.log("📞 fetchDiaperRecords:", { babyId, dateStr });
+
+    const result = await getDiaperTrackingByDate(babyId, dateStr);
+
+    if (result.success) {
+      // ✅ Backend format: [{ babyId, data: [...] }]
+      const records = result.records || [];
+      console.log("✅ Bez kayıtları alındı:", records.length);
+      setDiaperRecords(records);
+    } else {
+      console.error("❌ Bez kayıtları alınamadı:", result.error);
+      setDiaperRecords([]);
+    }
+
+    setLoading(false);
   };
+
+  // ✅ 3. DELETE DIAPER RECORD
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    console.log("🗑️ Bez kaydı siliniyor:", recordToDelete.id);
+
+    const result = await deleteDiaperTracking(recordToDelete.id);
+
+    if (result.success) {
+      console.log("✅ Bez kaydı silindi");
+      await fetchDiaperRecords();
+    } else {
+      console.error("❌ Silme hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
+
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  // Component mount - İlk yükleme
+  useEffect(() => {
+    if (babyId) {
+      fetchDiaperRecords();
+    }
+  }, [babyId]);
+
+  // Focus effect - Ekrana dönüldüğünde yenile
+  useFocusEffect(
+    React.useCallback(() => {
+      if (babyId) {
+        fetchDiaperRecords();
+      }
+    }, [babyId]),
+  );
+
+  // ====================================
+  // HELPERS
+  // ====================================
 
   const handleBackPress = () => navigation.goBack();
 
   const formatDate = (date) => {
     if (!date) return "";
-    return `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${
-      date.year
-    }`;
+    return `${date.day} ${months[date.month]}, ${date.year}`;
   };
 
   const formatTime = (time) => {
@@ -236,41 +337,26 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     setTimePickerVisible(false);
   };
 
-  // Delete handlers
-  const handleDeletePress = (record) => {
-    setRecordToDelete(record);
-    setDeleteModalVisible(true);
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
-  };
-
-  const confirmDelete = async () => {
-    if (recordToDelete && deleteDiaperRecord) {
-      await deleteDiaperRecord(recordToDelete.id);
-      setRefreshKey((prev) => prev + 1);
-    }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  const cancelDelete = () => {
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
+
   const getDaysInMonth = (month, year) =>
     new Date(year, month + 1, 0).getDate();
 
   const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
   const years = generateArray(
     new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
+    new Date().getFullYear() + 2,
   );
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
-  // Date Picker Column
+  const isFormValid = selectedDate && selectedTime && babyId;
+
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
+
   const DatePickerColumn = ({
     data,
     selectedValue,
@@ -353,7 +439,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     );
   };
 
-  // Time Picker Column
   const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
     const scrollViewRef = useRef(null);
 
@@ -434,6 +519,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Tarih Seç</Text>
+
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -460,6 +546,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             />
           </View>
         </View>
+
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -487,6 +574,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Saat Seç</Text>
+
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -505,6 +593,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             />
           </View>
         </View>
+
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -559,9 +648,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress }) => (
+  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
     <TouchableOpacity
-      style={styles.selectorButton}
+      style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
     >
@@ -583,40 +672,55 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </TouchableOpacity>
   );
 
-  const renderDiaperHistory = () => {
-    if (todayRecords.length === 0) {
+  const renderHistory = () => {
+    if (loading) {
       return (
         <View style={styles.emptyState}>
-          <Diaper
-            width={ComponentSpacing.emptyState.iconSize}
-            height={ComponentSpacing.emptyState.iconSize}
-          />
-          <Text style={styles.emptyStateText} numberOfLines={2}>
-            {"Bugün bebeğinizin bez değişimini\nkaydetmediniz"}
+          <Text style={styles.emptyStateText}>Yükleniyor...</Text>
+        </View>
+      );
+    }
+
+    if (diaperRecords.length === 0) {
+      return (
+        <View style={styles.emptyState}>
+          <DiaperIconEmpty width={scale(44)} height={scale(44)} />
+          <Text style={styles.emptyStateText}>
+            Bugün bebeğinizin bez{"\n"}değişimini kaydetmediniz
           </Text>
         </View>
       );
     }
-    return todayRecords.map((record) => (
-      <Swipeable
-        key={record.id}
-        ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-        renderRightActions={() => renderRightActions(record)}
-        rightThreshold={40}
-        overshootRight={false}
-      >
-        <View style={styles.historyItem}>
-          <DiaperBackground width={scale(44)} height={scale(44)} />
-          <View style={styles.historyItemContent}>
-            <Text style={styles.historyItemTitle}>Bez Değişimi</Text>
-            <Text style={styles.historyItemTime}>
-              {new Date(record.time).getHours().toString().padStart(2, "0")}:
-              {new Date(record.time).getMinutes().toString().padStart(2, "0")}
-            </Text>
-          </View>
-        </View>
-      </Swipeable>
-    ));
+
+    return diaperRecords
+      .slice()
+      .reverse()
+      .map((record, index) => {
+        // ✅ Backend'den gelen field: date (ISO string)
+        const date = new Date(record.date);
+        const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date
+          .getMinutes()
+          .toString()
+          .padStart(2, "0")}`;
+
+        return (
+          <Swipeable
+            key={record.id || index}
+            ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+            renderRightActions={() => renderRightActions(record)}
+            rightThreshold={40}
+            overshootRight={false}
+          >
+            <View style={styles.historyItem}>
+              <HistoryDiaper width={scale(44)} height={scale(44)} />
+              <View style={styles.historyItemContent}>
+                <Text style={styles.historyItemTitle}>Bez Değişimi</Text>
+                <Text style={styles.historyItemTime}>{timeStr}</Text>
+              </View>
+            </View>
+          </Swipeable>
+        );
+      });
   };
 
   return (
@@ -638,7 +742,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Bez Takibi</Text>
               <TouchableOpacity style={styles.notificationButton}>
-                <Notification width={scale(24)} height={scale(24)} />
+                <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
             </View>
           </SafeAreaView>
@@ -646,14 +750,16 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
         <ScrollView
           style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollViewContent}
         >
-          <Text style={styles.newTitle}>Yeni Bez Bilgisi Ekle</Text>
-          <View style={styles.contentSection}>
-            <Diaper width={scale(105)} height={scale(105)} />
+          <View style={styles.content}>
+            <Text style={styles.pageTitle}>Bez Değişim Girişi</Text>
+            <DiaperIcon width={scale(105)} height={scale(105)} />
+
+            {/* Date/Time Selection */}
             <View style={styles.inputSection}>
-              <Text style={styles.sectionLabel}>Bez Değiştirme Zamanı</Text>
+              <Text style={styles.inputLabel}>Bez Değişim Zamanı</Text>
               <View style={styles.selectorRow}>
                 <SelectorButton
                   icon={
@@ -662,42 +768,37 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                   placeholder="Tarih Seçin"
                   value={formatDate(selectedDate)}
                   onPress={openDatePicker}
+                  style={styles.halfSelector}
                 />
                 <SelectorButton
                   icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                   placeholder="Saat Seçin"
                   value={formatTime(selectedTime)}
                   onPress={openTimePicker}
+                  style={styles.halfSelector}
                 />
               </View>
             </View>
-            <TouchableOpacity
-              disabled={!isFormValid}
-              onPress={handleSave}
-              style={styles.saveButtonWrapper}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={
-                  !isFormValid ? ["#A3B2F5", "#A3C9F5"] : ["#6781F5", "#54A2FE"]
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.manualButtonGradient}
-              >
-                <View style={styles.manualButtonContent}>
-                  <ButtonPlus width={scale(24)} height={scale(24)} />
-                  <Text style={styles.manualButtonText}>Kaydet</Text>
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
+
+            {/* Submit Button */}
+            <CustomButton
+              title={isSaving ? "Kaydediliyor..." : "Bez Değişimi Kaydet"}
+              onPress={handleAddDiaper}
+              variant={isFormValid && !isSaving ? "active" : "disabled"}
+              style={styles.submitButton}
+              textStyle={styles.submitButtonText}
+              disabled={!isFormValid || isSaving}
+            />
           </View>
+
+          {/* History Section */}
           <View style={styles.historySection}>
-            <Text style={styles.historyTitle}>Bez Geçmişi</Text>
-            {renderDiaperHistory()}
+            <Text style={styles.historyTitle}>Bez Değişim Geçmişi</Text>
+            {renderHistory()}
           </View>
         </ScrollView>
 
+        {/* Modals */}
         <DatePickerModal
           visible={isDatePickerVisible}
           onConfirm={handleConfirmDate}
@@ -709,6 +810,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           onCancel={() => setTimePickerVisible(false)}
         />
         <DeleteConfirmationModal />
+
         <StatusBar
           backgroundColor="transparent"
           barStyle="dark-content"
@@ -760,43 +862,38 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  scrollViewContent: {
+  scrollContent: {
     flexGrow: 1,
   },
 
-  // New Title
-  newTitle: {
-    textAlign: "center",
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-    marginTop: VerticalSpacing["4xl"],
-  },
-
-  // Content Section
-  contentSection: {
+  // Content
+  content: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["2xl"],
     alignItems: "center",
     gap: VerticalGap.xl,
-    paddingTop: VerticalSpacing["3xl"],
-    paddingHorizontal: HorizontalSpacing.md,
+  },
+  pageTitle: {
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
   },
 
   // Input Section
   inputSection: {
     width: "100%",
   },
-  sectionLabel: {
+  inputLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     marginBottom: VerticalSpacing.sm,
   },
+
+  // Selector
   selectorRow: {
     flexDirection: "row",
     gap: Gap.md,
   },
-
-  // Selector Button
   selectorButton: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: Gap.sm,
@@ -807,6 +904,9 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     backgroundColor: palette.white,
   },
+  halfSelector: {
+    flex: 1,
+  },
   selectorText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
@@ -816,40 +916,26 @@ const styles = StyleSheet.create({
     color: palette.gray500,
   },
 
-  // Save Button
-  saveButtonWrapper: {
-    alignSelf: "center",
-    marginTop: VerticalSpacing.xl,
-    width: scale(200),
+  // Submit Button
+  submitButton: {
+    width: "100%",
+    marginTop: VerticalSpacing.md,
   },
-  manualButtonGradient: {
-    paddingVertical: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.xl,
-    borderRadius: scale(32),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  manualButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: Gap.md,
-  },
-  manualButtonText: {
+  submitButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
   },
 
   // History Section
   historySection: {
+    flex: 1,
     backgroundColor: palette.white,
-    borderTopLeftRadius: ComponentSpacing.historyCard.borderRadius,
-    borderTopRightRadius: ComponentSpacing.historyCard.borderRadius,
-    paddingHorizontal: ComponentSpacing.historyCard.paddingHorizontal,
-    paddingTop: ComponentSpacing.historyCard.paddingTop,
-    paddingBottom: ComponentSpacing.historyCard.paddingBottom,
-    marginTop: VerticalSpacing["4xl"],
-    minHeight: verticalScale(300),
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -865,24 +951,18 @@ const styles = StyleSheet.create({
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginBottom: ComponentSpacing.historyCard.titleMarginBottom,
-    paddingHorizontal: HorizontalSpacing.md,
+    marginLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     backgroundColor: palette.white,
     borderRadius: scale(12),
     padding: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.sm,
-    marginHorizontal: HorizontalSpacing.md,
   },
   historyItemContent: {
     flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginLeft: HorizontalSpacing.md,
   },
   historyItemTitle: {
@@ -892,7 +972,7 @@ const styles = StyleSheet.create({
   },
   historyItemTime: {
     ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
+    color: palette.gray400,
   },
 
   // Delete Action
@@ -903,7 +983,6 @@ const styles = StyleSheet.create({
     width: scale(80),
     borderRadius: scale(12),
     marginVertical: VerticalSpacing["2xs"],
-    marginRight: HorizontalSpacing.md,
   },
   deleteActionText: {
     ...TextStyles.bodySmallMedium,
@@ -921,8 +1000,8 @@ const styles = StyleSheet.create({
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
+    marginTop: VerticalSpacing.md,
     textAlign: "center",
-    marginTop: VerticalSpacing.sm,
   },
 
   // Modal
@@ -937,10 +1016,10 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: palette.white,
-    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
-    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: ComponentSpacing.modal.paddingTop,
+    paddingTop: VerticalSpacing.xs,
     paddingBottom:
       Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
   },
@@ -956,8 +1035,8 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: VerticalSpacing["2xl"],
-    paddingBottom: VerticalSpacing.md,
+    marginBottom: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
@@ -1050,7 +1129,7 @@ const styles = StyleSheet.create({
     marginHorizontal: HorizontalSpacing.xs,
   },
 
-  // Save Button in Modal
+  // Save Button
   saveButton: {
     marginTop: VerticalSpacing.xs,
   },

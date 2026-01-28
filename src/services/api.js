@@ -1,15 +1,16 @@
 // src/services/api.js
-// Backend API ile iletişim kuran servis dosyası
+// Backend API ile iletişim kuran servis dosyası - TAMAMEN YENİDEN YAZILMIŞ
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import axios from "axios";
 
-// Backend URL - Canlı sunucu
+// ============================================
+// BACKEND URL
+// ============================================
 const BASE_URL =
   "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
 
 // ============================================
-// YARDIMCI FONKSİYONLAR
+// TOKEN YÖNETİMİ
 // ============================================
 
 /**
@@ -18,10 +19,6 @@ const BASE_URL =
 const getToken = async () => {
   try {
     const token = await AsyncStorage.getItem("accessToken");
-    console.log("🔑 getToken çağrıldı, token:", token ? "VAR" : "YOK");
-    if (token) {
-      console.log("🔑 Token ilk 50 karakter:", token.substring(0, 50));
-    }
     return token;
   } catch (error) {
     console.error("❌ Token alınamadı:", error);
@@ -49,9 +46,6 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     const token = await getToken();
     if (token) {
       headers.Authorization = `Bearer ${token}`;
-      console.log("🔐 Authorization header eklendi");
-    } else {
-      console.log("⚠️ Token bulunamadı, Authorization header yok");
     }
   }
 
@@ -86,7 +80,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
 
 export const tokenManager = {
   /**
-   * Token'ı al (alias for getToken)
+   * Token'ı al
    */
   getAccessToken: async () => {
     return await getToken();
@@ -231,16 +225,12 @@ export const babyAPI = {
     try {
       const token = await getToken();
       if (!token) {
-        console.error("❌ Token bulunamadı!");
         return { success: false, error: "Token bulunamadı" };
       }
 
-      console.log("🔑 Baby eklerken token var:", token.substring(0, 50));
-
-      // ✅ FormData oluştur
       const formData = new FormData();
 
-      // Baby request JSON olarak
+      // Baby request JSON
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
@@ -248,15 +238,13 @@ export const babyAPI = {
         relationship: babyData.relationship.toUpperCase(),
       };
 
-      console.log("📝 Baby Request JSON:", JSON.stringify(request));
-
-      // ✅ React Native için özel format
+      // React Native format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
       });
 
-      // ✅ Photo varsa ekle
+      // Photo varsa ekle
       if (babyData.photo && babyData.photo.startsWith("file://")) {
         const photoUri = babyData.photo;
         const filename = photoUri.split("/").pop();
@@ -268,30 +256,17 @@ export const babyAPI = {
           name: filename,
           type: type,
         });
-
-        console.log("📸 Photo FormData'ya eklendi:", filename);
       }
 
-      console.log("📡 Baby API POST - FormData hazır");
-
       const url = `${BASE_URL}/api/baby/addBaby`;
-
-      console.log("🌐 Baby API URL:", url);
-      console.log(
-        "🔐 Authorization Header:",
-        `Bearer ${token.substring(0, 30)}...`,
-      );
 
       const response = await fetch(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          // ❌ Content-Type EKLEME! FormData otomatik ayarlar
         },
         body: formData,
       });
-
-      console.log("📥 Baby API Response Status:", response.status);
 
       const data = await response.json();
 
@@ -309,7 +284,7 @@ export const babyAPI = {
   },
 
   /**
-   * ✅ DÜZELTİLDİ: Bebek güncelle
+   * Bebek güncelle
    * PUT /api/baby/{id}
    * Content-Type: multipart/form-data
    */
@@ -317,33 +292,25 @@ export const babyAPI = {
     try {
       const token = await getToken();
       if (!token) {
-        console.error("❌ Token bulunamadı!");
         return { success: false, error: "Token bulunamadı" };
       }
 
-      console.log("🔄 Baby güncelleniyor, ID:", babyId);
-
       const formData = new FormData();
 
-      // ✅ YENİ: Tüm field'ları MUTLAKA gönder
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
-        gender: babyData.gender, // ✅ Zaten uppercase
-        relationship: babyData.relationship, // ✅ Zaten uppercase
+        gender: babyData.gender,
+        relationship: babyData.relationship,
       };
 
-      // ✅ undefined kontrolü YOK - Tüm field'lar gönderiliyor
-
-      console.log("📤 updateBaby Request:", request);
-
-      // ✅ React Native için özel format
+      // React Native format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
       });
 
-      // ✅ Photo varsa ve yeni seçilmişse ekle
+      // Photo varsa ve yeni seçilmişse ekle
       if (babyData.photo && babyData.photo.startsWith("file://")) {
         const photoUri = babyData.photo;
         const filename = photoUri.split("/").pop();
@@ -355,15 +322,9 @@ export const babyAPI = {
           name: filename,
           type: type,
         });
-
-        console.log("📸 Yeni photo FormData'ya eklendi:", filename);
       }
 
-      console.log("📡 Baby API PUT - FormData hazır");
-
       const url = `${BASE_URL}/api/baby/${babyId}`;
-
-      console.log("🌐 Baby Update URL:", url);
 
       const response = await fetch(url, {
         method: "PUT",
@@ -372,8 +333,6 @@ export const babyAPI = {
         },
         body: formData,
       });
-
-      console.log("📥 Baby Update Response Status:", response.status);
 
       const data = await response.json();
 
@@ -465,17 +424,12 @@ export const readingListAPI = {
   /**
    * Okuma listesini getir
    * GET /api/reading-list?audience=BABY
-   * ✅ userId token'dan alınıyor, URL'de gönderme!
    */
   getReadingList: async (audience) => {
     let url = "/api/reading-list";
-
     if (audience) {
       url += `?audience=${audience.toUpperCase()}`;
     }
-
-    console.log("📚 Reading List API URL:", url);
-
     return apiRequest(url, {}, true);
   },
 
@@ -559,25 +513,14 @@ export const notificationAPI = {
 // ============================================
 
 export const trackingAPI = {
-  // Sleep Tracking
-  getSleepTracking: async (babyId, date = null) => {
-    const url = date
-      ? `/api/sleep-tracking/babies/${babyId}/by-date?date=${date}`
-      : `/api/sleep-tracking/babies/${babyId}`;
-    return apiRequest(url, {}, true);
-  },
+  // ============================================
+  // SLEEP TRACKING
+  // ============================================
 
-  addSleepManual: async (sleepData) => {
-    return apiRequest(
-      "/api/sleep-tracking/manual",
-      {
-        method: "POST",
-        body: JSON.stringify(sleepData),
-      },
-      true,
-    );
-  },
-
+  /**
+   * Uyku takibi başlat (timer)
+   * POST /api/sleep-tracking/start
+   */
   startSleep: async (babyId, startedAt) => {
     return apiRequest(
       "/api/sleep-tracking/start",
@@ -589,6 +532,10 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Uyku takibi bitir (timer)
+   * PATCH /api/sleep-tracking/end
+   */
   endSleep: async (id, endedAt) => {
     return apiRequest(
       "/api/sleep-tracking/end",
@@ -600,51 +547,70 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Manuel uyku kaydı ekle
+   * POST /api/sleep-tracking/manual
+   */
+  addSleepManual: async (babyId, startedAt, endedAt) => {
+    return apiRequest(
+      "/api/sleep-tracking/manual",
+      {
+        method: "POST",
+        body: JSON.stringify({ babyId, startedAt, endedAt }),
+      },
+      true,
+    );
+  },
+
+  /**
+   * Uyku kayıtlarını getir
+   * GET /api/sleep-tracking/babies/{babyId}/by-date?date=2025-01-28
+   */
+  getSleepTracking: async (babyId, date = null) => {
+    const url = date
+      ? `/api/sleep-tracking/babies/${babyId}/by-date?date=${date}`
+      : `/api/sleep-tracking/babies/${babyId}`;
+
+    const result = await apiRequest(url, {}, true);
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Uyku kaydı sil
+   * DELETE /api/sleep-tracking/{id}
+   */
   deleteSleepTracking: async (id) => {
     return apiRequest(`/api/sleep-tracking/${id}`, { method: "DELETE" }, true);
   },
 
-  // Nutrition Tracking
-  getNutritionTracking: async (babyId, date = null) => {
-    const url = date
-      ? `/api/nutrition-tracking/babies/${babyId}/by-date?date=${date}`
-      : `/api/nutrition-tracking/babies/${babyId}`;
-    return apiRequest(url, {}, true);
-  },
+  // ============================================
+  // NUTRITION TRACKING
+  // ============================================
 
-  addBottleFeeding: async (nutritionData) => {
-    return apiRequest(
-      "/api/nutrition-tracking/bottle/manual",
-      {
-        method: "POST",
-        body: JSON.stringify(nutritionData),
-      },
-      true,
-    );
-  },
-
-  addBreastFeedingManual: async (nutritionData) => {
-    return apiRequest(
-      "/api/nutrition-tracking/breast/manual",
-      {
-        method: "POST",
-        body: JSON.stringify(nutritionData),
-      },
-      true,
-    );
-  },
-
+  /**
+   * Emzirme başlat (timer)
+   * POST /api/nutrition-tracking/breast/start
+   * @param {string} side - "LEFT" or "RIGHT"
+   */
   startBreastFeeding: async (babyId, startedAt, side) => {
     return apiRequest(
       "/api/nutrition-tracking/breast/start",
       {
         method: "POST",
-        body: JSON.stringify({ babyId, startedAt, side }),
+        body: JSON.stringify({ babyId, startedAt, side: side.toUpperCase() }),
       },
       true,
     );
   },
 
+  /**
+   * Emzirme bitir (timer)
+   * PATCH /api/nutrition-tracking/breast/end
+   */
   endBreastFeeding: async (id, endedAt) => {
     return apiRequest(
       "/api/nutrition-tracking/breast/end",
@@ -656,6 +622,62 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Manuel emzirme kaydı ekle
+   * POST /api/nutrition-tracking/breast/manual
+   */
+  addBreastFeedingManual: async (babyId, startedAt, endedAt, side) => {
+    return apiRequest(
+      "/api/nutrition-tracking/breast/manual",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          babyId,
+          startedAt,
+          endedAt,
+          side: side.toUpperCase(),
+        }),
+      },
+      true,
+    );
+  },
+
+  /**
+   * Biberon kaydı ekle
+   * POST /api/nutrition-tracking/bottle/manual
+   */
+  addBottleFeeding: async (babyId, startedAt, amountMl) => {
+    return apiRequest(
+      "/api/nutrition-tracking/bottle/manual",
+      {
+        method: "POST",
+        body: JSON.stringify({ babyId, startedAt, amountMl }),
+      },
+      true,
+    );
+  },
+
+  /**
+   * Beslenme kayıtlarını getir
+   * GET /api/nutrition-tracking/babies/{babyId}/by-date?date=2025-01-28
+   */
+  getNutritionTracking: async (babyId, date = null) => {
+    const url = date
+      ? `/api/nutrition-tracking/babies/${babyId}/by-date?date=${date}`
+      : `/api/nutrition-tracking/babies/${babyId}`;
+
+    const result = await apiRequest(url, {}, true);
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Beslenme kaydı sil
+   * DELETE /api/nutrition-tracking/{id}
+   */
   deleteNutritionTracking: async (id) => {
     return apiRequest(
       `/api/nutrition-tracking/${id}`,
@@ -664,83 +686,164 @@ export const trackingAPI = {
     );
   },
 
-  // Diaper Tracking
-  getDiaperTracking: async (babyId, date = null) => {
-    const url = date
-      ? `/api/diaper-tracking/babies/${babyId}/by-date?date=${date}`
-      : `/api/diaper-tracking/babies/${babyId}`;
-    return apiRequest(url, {}, true);
-  },
+  // ============================================
+  // DIAPER TRACKING
+  // ============================================
 
-  addDiaperTracking: async (diaperData) => {
+  /**
+   * Bez değişimi kaydı ekle
+   * POST /api/diaper-tracking/add-diaper-tracking
+   */
+  addDiaperTracking: async (babyId, date) => {
     return apiRequest(
       "/api/diaper-tracking/add-diaper-tracking",
       {
         method: "POST",
-        body: JSON.stringify(diaperData),
+        body: JSON.stringify({ babyId, date }),
       },
       true,
     );
   },
 
+  /**
+   * Bez kayıtlarını getir
+   * GET /api/diaper-tracking/babies/{babyId}/by-date?date=2025-01-28
+   */
+  getDiaperTracking: async (babyId, date = null) => {
+    const url = date
+      ? `/api/diaper-tracking/babies/${babyId}/by-date?date=${date}`
+      : `/api/diaper-tracking/babies/${babyId}`;
+
+    const result = await apiRequest(url, {}, true);
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Bez kaydı sil
+   * DELETE /api/diaper-tracking/{id}
+   */
   deleteDiaperTracking: async (id) => {
     return apiRequest(`/api/diaper-tracking/${id}`, { method: "DELETE" }, true);
   },
 
-  // Growth Tracking
-  getHeights: async (babyId) => {
-    return apiRequest(
-      `/api/growth-tracking/heights/babies/${babyId}`,
-      {},
-      true,
-    );
-  },
+  // ============================================
+  // GROWTH TRACKING
+  // ============================================
 
-  getWeights: async (babyId) => {
-    return apiRequest(
-      `/api/growth-tracking/weights/babies/${babyId}`,
-      {},
-      true,
-    );
-  },
-
-  getHeadCircumferences: async (babyId) => {
-    return apiRequest(`/api/growth-tracking/heads/babies/${babyId}`, {}, true);
-  },
-
-  addHeight: async (growthData) => {
+  /**
+   * Boy ölçümü ekle
+   * POST /api/growth-tracking/height
+   */
+  addHeight: async (babyId, height, heightDate) => {
     return apiRequest(
       "/api/growth-tracking/height",
       {
         method: "POST",
-        body: JSON.stringify(growthData),
+        body: JSON.stringify({ babyId, height, heightDate }),
       },
       true,
     );
   },
 
-  addWeight: async (growthData) => {
+  /**
+   * ⚠️ KRİTİK: Kilo ölçümü ekle - GRAM!
+   * POST /api/growth-tracking/weight
+   * @param {number} weight - GRAM cinsinden (4500 = 4.5kg)
+   */
+  addWeight: async (babyId, weight, weightDate) => {
     return apiRequest(
       "/api/growth-tracking/weight",
       {
         method: "POST",
-        body: JSON.stringify(growthData),
+        body: JSON.stringify({ babyId, weight, weightDate }),
       },
       true,
     );
   },
 
-  addHeadCircumference: async (growthData) => {
+  /**
+   * Baş çevresi ölçümü ekle
+   * POST /api/growth-tracking/head-circumference
+   */
+  addHeadCircumference: async (
+    babyId,
+    headCircumference,
+    headCircumferenceDate,
+  ) => {
     return apiRequest(
       "/api/growth-tracking/head-circumference",
       {
         method: "POST",
-        body: JSON.stringify(growthData),
+        body: JSON.stringify({
+          babyId,
+          headCircumference,
+          headCircumferenceDate,
+        }),
       },
       true,
     );
   },
 
+  /**
+   * Boy ölçümlerini getir
+   * GET /api/growth-tracking/heights/babies/{babyId}
+   */
+  getHeights: async (babyId) => {
+    const result = await apiRequest(
+      `/api/growth-tracking/heights/babies/${babyId}`,
+      {},
+      true,
+    );
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * ⚠️ KRİTİK: Kilo ölçümlerini getir - GRAM döner!
+   * GET /api/growth-tracking/weights/babies/{babyId}
+   * Frontend'de gösterirken: (weight / 1000).toFixed(1) + " kg"
+   */
+  getWeights: async (babyId) => {
+    const result = await apiRequest(
+      `/api/growth-tracking/weights/babies/${babyId}`,
+      {},
+      true,
+    );
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Baş çevresi ölçümlerini getir
+   * GET /api/growth-tracking/heads/babies/{babyId}
+   */
+  getHeadCircumferences: async (babyId) => {
+    const result = await apiRequest(
+      `/api/growth-tracking/heads/babies/${babyId}`,
+      {},
+      true,
+    );
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Boy ölçümü sil
+   * DELETE /api/growth-tracking/height/{id}
+   */
   deleteHeight: async (id) => {
     return apiRequest(
       `/api/growth-tracking/height/${id}`,
@@ -749,6 +852,10 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Kilo ölçümü sil
+   * DELETE /api/growth-tracking/weight/{id}
+   */
   deleteWeight: async (id) => {
     return apiRequest(
       `/api/growth-tracking/weight/${id}`,
@@ -757,6 +864,10 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Baş çevresi ölçümü sil
+   * DELETE /api/growth-tracking/head-circumference/{id}
+   */
   deleteHeadCircumference: async (id) => {
     return apiRequest(
       `/api/growth-tracking/head-circumference/${id}`,
@@ -765,14 +876,15 @@ export const trackingAPI = {
     );
   },
 
-  // Health Tracking
-  getHealthTracking: async (babyId, category = null) => {
-    const url = category
-      ? `/api/health-tracking/babies/${babyId}/by-category?category=${category}`
-      : `/api/health-tracking/babies/${babyId}`;
-    return apiRequest(url, {}, true);
-  },
+  // ============================================
+  // HEALTH TRACKING
+  // ============================================
 
+  /**
+   * Sağlık kaydı ekle
+   * POST /api/health-tracking
+   * @param {object} healthData - { babyId, category, name?, date?, notes?, dosage?, time?, doctorName?, visitDate?, reason? }
+   */
   addHealthTracking: async (healthData) => {
     return apiRequest(
       "/api/health-tracking",
@@ -784,6 +896,28 @@ export const trackingAPI = {
     );
   },
 
+  /**
+   * Sağlık kayıtlarını getir
+   * GET /api/health-tracking/babies/{babyId}
+   * GET /api/health-tracking/babies/{babyId}/by-category?category=vaccine
+   */
+  getHealthTracking: async (babyId, category = null) => {
+    const url = category
+      ? `/api/health-tracking/babies/${babyId}/by-category?category=${category}`
+      : `/api/health-tracking/babies/${babyId}`;
+
+    const result = await apiRequest(url, {}, true);
+
+    if (result.success) {
+      return { success: true, records: result.data || [] };
+    }
+    return result;
+  },
+
+  /**
+   * Sağlık kaydı sil
+   * DELETE /api/health-tracking/{id}
+   */
   deleteHealthTracking: async (id) => {
     return apiRequest(`/api/health-tracking/${id}`, { method: "DELETE" }, true);
   },
@@ -795,11 +929,11 @@ export const trackingAPI = {
 
 export const firstMomentsAPI = {
   /**
-   * İlk an oluştur
+   * İlk an ekle
    * POST /api/first-moments
    * Content-Type: multipart/form-data
    */
-  createFirstMoment: async (momentData) => {
+  addFirstMoment: async (babyId, title, date, description, photoFile) => {
     try {
       const token = await getToken();
       if (!token) {
@@ -809,28 +943,28 @@ export const firstMomentsAPI = {
       const formData = new FormData();
 
       const request = {
-        babyId: momentData.babyId,
-        title: momentData.title,
-        notes: momentData.notes || "",
-        date: momentData.date,
+        babyId,
+        title,
+        notes: description || "",
+        date,
       };
 
-      // ✅ React Native için özel format
+      // React Native format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
       });
 
-      if (momentData.photo && momentData.photo.startsWith("file://")) {
-        const photoUri = momentData.photo;
-        const filename = photoUri.split("/").pop();
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : `image/jpeg`;
+      // Photo ekle
+      if (photoFile && photoFile.uri) {
+        const filename =
+          photoFile.uri.split("/").pop() || `moment_${Date.now()}.jpg`;
+        const fileType = photoFile.type || "image/jpeg";
 
         formData.append("photo", {
-          uri: photoUri,
+          uri: photoFile.uri,
           name: filename,
-          type: type,
+          type: fileType,
         });
       }
 
@@ -847,6 +981,7 @@ export const firstMomentsAPI = {
       const data = await response.json();
 
       if (response.ok) {
+        console.log("✅ First moment eklendi");
         return { success: true, data };
       } else {
         return {
@@ -878,12 +1013,13 @@ export const firstMomentsAPI = {
         date: momentData.date,
       };
 
-      // ✅ React Native için özel format
+      // React Native format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
       });
 
+      // Photo varsa ekle
       if (momentData.photo && momentData.photo.startsWith("file://")) {
         const photoUri = momentData.photo;
         const filename = photoUri.split("/").pop();
@@ -923,7 +1059,7 @@ export const firstMomentsAPI = {
   },
 
   /**
-   * Bebek bazında ilk anları getir
+   * İlk anları getir
    * GET /api/first-moments/babies/{babyId}
    */
   getFirstMoments: async (babyId) => {
@@ -948,7 +1084,10 @@ export const firstMomentsAPI = {
 // ============================================
 
 export const eventsAPI = {
-  // Appointments
+  /**
+   * Randevu oluştur
+   * POST /api/events/appointments
+   */
   createAppointment: async (appointmentData) => {
     return apiRequest(
       "/api/events/appointments",
@@ -960,6 +1099,10 @@ export const eventsAPI = {
     );
   },
 
+  /**
+   * Randevuları getir
+   * GET /api/events/appointments/babies/{babyId}
+   */
   getAppointments: async (babyId, date = null) => {
     const url = date
       ? `/api/events/appointments/babies/${babyId}/by-date?date=${date}`
@@ -967,7 +1110,10 @@ export const eventsAPI = {
     return apiRequest(url, {}, true);
   },
 
-  // Reminders
+  /**
+   * Hatırlatma oluştur
+   * POST /api/events/reminders
+   */
   createReminder: async (reminderData) => {
     return apiRequest(
       "/api/events/reminders",
@@ -979,6 +1125,10 @@ export const eventsAPI = {
     );
   },
 
+  /**
+   * Hatırlatmaları getir
+   * GET /api/events/reminders/babies/{babyId}
+   */
   getReminders: async (babyId, date = null) => {
     const url = date
       ? `/api/events/reminders/babies/${babyId}/by-date?date=${date}`
@@ -986,7 +1136,10 @@ export const eventsAPI = {
     return apiRequest(url, {}, true);
   },
 
-  // Delete event
+  /**
+   * Etkinlik sil
+   * DELETE /api/events/{eventId}
+   */
   deleteEvent: async (eventId) => {
     return apiRequest(`/api/events/${eventId}`, { method: "DELETE" }, true);
   },
@@ -1023,6 +1176,10 @@ export const recapAPI = {
     return apiRequest(`/api/recap/babies/${babyId}?months=${months}`, {}, true);
   },
 };
+
+// ============================================
+// EXPORT DEFAULT
+// ============================================
 
 export default {
   tokenManager,

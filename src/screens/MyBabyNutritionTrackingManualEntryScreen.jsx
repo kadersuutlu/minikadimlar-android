@@ -8,7 +8,7 @@ import {
   StatusBar,
   TouchableOpacity,
   ScrollView,
-  useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,7 +19,12 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale } from "../utils/responsive";
@@ -35,6 +40,7 @@ import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BreastfeedingIconEmpty from "../../assets/icons/BreastfeedingIconEmpty.svg";
 
+// Calendar Icon Component
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -48,6 +54,7 @@ const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   </Svg>
 );
 
+// Clock Icon Component
 const ClockIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -73,26 +80,44 @@ const VISIBLE_ITEMS = 3;
 const MyBabyNutritionTrackingManualEntryScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { addNutritionRecord, babies } = useAuth();
+
+  // ✅ Backend fonksiyonu
+  const { babies, addManualBreastfeeding } = useAuth();
 
   // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
 
+  // Start date/time states
   const [startDate, setStartDate] = useState(null);
   const [startTime, setStartTime] = useState(null);
+
+  // End date/time states
   const [endDate, setEndDate] = useState(null);
   const [endTime, setEndTime] = useState(null);
+
+  // ✅ Side selection state (left/right)
   const [selectedSide, setSelectedSide] = useState(null);
+
+  // Modal visibility states
   const [isStartDatePickerVisible, setStartDatePickerVisible] = useState(false);
   const [isStartTimePickerVisible, setStartTimePickerVisible] = useState(false);
   const [isEndDatePickerVisible, setEndDatePickerVisible] = useState(false);
   const [isEndTimePickerVisible, setEndTimePickerVisible] = useState(false);
+
+  // Current picker type (to know which picker to update)
   const [currentPickerType, setCurrentPickerType] = useState(null);
+
+  // Temp values for date picker
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
+
+  // Temp values for time picker
   const [tempHour, setTempHour] = useState(new Date().getHours());
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
+
+  // Loading state
+  const [isSaving, setIsSaving] = useState(false);
 
   const months = [
     "Ocak",
@@ -111,6 +136,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
 
   const handleBackPress = () => navigation.goBack();
 
+  // Format functions
   const formatDate = (date) => {
     if (!date) return "";
     return `${date.day} ${months[date.month]}, ${date.year}`;
@@ -123,6 +149,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       .padStart(2, "0")}`;
   };
 
+  // Open picker handlers - Start
   const openStartDatePicker = () => {
     const current = startDate || {
       day: new Date().getDate(),
@@ -147,6 +174,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     setStartTimePickerVisible(true);
   };
 
+  // Open picker handlers - End
   const openEndDatePicker = () => {
     const current = endDate ||
       startDate || {
@@ -172,8 +200,10 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     setEndTimePickerVisible(true);
   };
 
+  // Confirm handlers
   const handleConfirmDate = () => {
     const dateObj = { day: tempDay, month: tempMonth, year: tempYear };
+
     if (currentPickerType === "startDate") {
       setStartDate(dateObj);
       setStartDatePickerVisible(false);
@@ -185,6 +215,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
 
   const handleConfirmTime = () => {
     const timeObj = { hour: tempHour, minute: tempMinute };
+
     if (currentPickerType === "startTime") {
       setStartTime(timeObj);
       setStartTimePickerVisible(false);
@@ -194,37 +225,74 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     }
   };
 
+  // Get full DateTime
   const getFullDateTime = (date, time) => {
     if (!date || !time) return null;
     return new Date(date.year, date.month, date.day, time.hour, time.minute);
   };
 
+  // Form validation
   const isFormValid =
     startDate && startTime && endDate && endTime && selectedSide && babyId;
 
+  // ✅ Submit handler - Backend entegrasyonu
   const handleManualEntry = async () => {
-    if (!isFormValid) return;
+    if (!isFormValid) {
+      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
+      return;
+    }
+
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek seçilmedi");
+      return;
+    }
 
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
 
     if (endDateTime <= startDateTime) {
-      alert("Bitiş zamanı başlangıç zamanından sonra olmalıdır");
+      Alert.alert("Uyarı", "Bitiş zamanı başlangıç zamanından sonra olmalıdır");
       return;
     }
 
-    await addNutritionRecord({
-      babyId: babyId,
-      type: "breastfeeding",
-      side: selectedSide,
-      startDate: startDateTime.toISOString(),
-      endDate: endDateTime.toISOString(),
-      method: "manual",
+    setIsSaving(true);
+
+    // ✅ Backend'e ISO string format ve UPPERCASE side
+    const startedAt = startDateTime.toISOString();
+    const endedAt = endDateTime.toISOString();
+    const side = selectedSide.toUpperCase(); // "left" → "LEFT", "right" → "RIGHT"
+
+    console.log("💾 Manuel emzirme kaydı ekleniyor:", {
+      babyId,
+      startedAt,
+      endedAt,
+      side,
     });
 
-    navigation.goBack();
+    const result = await addManualBreastfeeding(
+      babyId,
+      startedAt,
+      endedAt,
+      side,
+    );
+
+    setIsSaving(false);
+
+    if (result.success) {
+      console.log("✅ Manuel emzirme kaydı eklendi");
+      Alert.alert("Başarılı", "Emzirme kaydı eklendi", [
+        {
+          text: "Tamam",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } else {
+      console.error("❌ Manuel emzirme kayıt hatası:", result.error);
+      Alert.alert("Hata", result.error || "Emzirme kaydı eklenemedi");
+    }
   };
 
+  // Generate arrays
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
@@ -234,11 +302,12 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
   const years = generateArray(
     new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
+    new Date().getFullYear() + 2,
   );
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
+  // Date Picker Column
   const DatePickerColumn = ({
     data,
     selectedValue,
@@ -321,6 +390,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     );
   };
 
+  // Time Picker Column
   const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
     const scrollViewRef = useRef(null);
 
@@ -385,6 +455,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     );
   };
 
+  // Date Picker Modal
   const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -401,6 +472,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Tarih Seç</Text>
+
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -427,6 +499,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             />
           </View>
         </View>
+
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -438,6 +511,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     </Modal>
   );
 
+  // Time Picker Modal
   const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -454,6 +528,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Saat Seç</Text>
+
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -472,6 +547,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             />
           </View>
         </View>
+
         <CustomButton
           title="Kaydet"
           variant="active"
@@ -483,6 +559,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     </Modal>
   );
 
+  // Selector Button Component
   const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
     <TouchableOpacity
       style={[styles.selectorButton, style]}
@@ -617,11 +694,12 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       {/* Bottom Button */}
       <View style={styles.bottomButtonContainer}>
         <CustomButton
-          title="Emzirme Girişi Yap"
+          title={isSaving ? "Kaydediliyor..." : "Emzirme Girişi Yap"}
           onPress={handleManualEntry}
-          variant={isFormValid ? "active" : "disabled"}
+          variant={isFormValid && !isSaving ? "active" : "disabled"}
           style={styles.submitButton}
           textStyle={styles.submitButtonText}
+          disabled={!isFormValid || isSaving}
         />
       </View>
 
@@ -702,7 +780,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
     alignItems: "center",
-    gap: VerticalSpacing.xl,
+    gap: VerticalGap.xl,
   },
   pageTitle: {
     ...TextStyles.h5SemiBold,

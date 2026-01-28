@@ -9,6 +9,7 @@ import {
   StatusBar,
   Platform,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,6 +24,7 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import Svg, { Path, Circle } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -36,7 +38,7 @@ import {
 } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { scale, verticalScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
@@ -48,8 +50,6 @@ import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
 import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
-import RedCross from "../../assets/icons/RedCross.svg";
-import Warning from "../../assets/icons/Warning.svg";
 
 // Delete Icon Component
 const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
@@ -64,7 +64,7 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
-// Warning Icon Component (for modal)
+// Warning Icon Component
 const WarningIcon = ({ size = 48 }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <Circle cx="24" cy="24" r="24" fill="#6781F520" />
@@ -83,41 +83,224 @@ const BabySleepTrackingStartSleepScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { width, height } = useWindowDimensions();
+
+  // ✅ Backend fonksiyonları
   const {
-    getTodaySleepRecords,
-    calculateTotalSleep,
-    addSleepRecord,
-    deleteSleepRecord,
     babies,
+    startSleepTracking,
+    endSleepTracking,
+    getSleepTrackingByDate,
+    deleteSleepTracking,
   } = useAuth();
 
   // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
-  const [isRunning, setIsRunning] = useState(false);
+  // ✅ Backend state'leri
+  const [sleepRecords, setSleepRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+
+  // ✅ Timer state'leri
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [currentSleepId, setCurrentSleepId] = useState(null);
+  const [timerStartTime, setTimerStartTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [startTime, setStartTime] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+
+  // ✅ UI state'leri
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const intervalRef = useRef(null);
   const swipeableRefs = useRef({});
 
-  // Get records for current baby
-  const todayRecords = getTodaySleepRecords(babyId);
-  const totalSleep = calculateTotalSleep(babyId);
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
 
-  useFocusEffect(
-    React.useCallback(() => {
+  // ✅ 1. TIMER START
+  const handleStartSleep = async () => {
+    if (!babyId) {
+      Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
+      return;
+    }
+
+    const startTime = new Date().toISOString();
+    console.log("🛌 Uyku başlatılıyor:", { babyId, startTime });
+
+    const result = await startSleepTracking(babyId, startTime);
+
+    if (result.success) {
+      console.log("✅ Uyku başladı, ID:", result.data.id);
+
+      setCurrentSleepId(result.data.id);
+      setIsTimerRunning(true);
+      setTimerStartTime(new Date(startTime).getTime());
+
+      // Timer state'i sakla
+      await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
+      await AsyncStorage.setItem("timerStartTime", startTime);
+    } else {
+      console.error("❌ Uyku başlatma hatası:", result.error);
+      Alert.alert("Hata", result.error || "Uyku takibi başlatılamadı");
+    }
+  };
+
+  // ✅ 2. TIMER STOP
+  const handleStopSleep = async () => {
+    const endTime = new Date().toISOString();
+
+    if (!currentSleepId) {
+      Alert.alert("Hata", "Aktif uyku kaydı bulunamadı");
+      return;
+    }
+
+    console.log("🛌 Uyku sonlandırılıyor:", { currentSleepId, endTime });
+
+    const result = await endSleepTracking(currentSleepId, endTime);
+
+    if (result.success) {
+      console.log("✅ Uyku bitti");
+
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setTimerStartTime(null);
+      setElapsedTime(0);
+
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+
+      await fetchSleepRecords();
+    } else {
+      console.error("❌ Uyku sonlandırma hatası:", result.error);
+      Alert.alert("Hata", result.error || "Uyku takibi sonlandırılamadı");
+    }
+  };
+
+  // ✅ 3. KAYITLARI ÇEK
+  const fetchSleepRecords = async () => {
+    if (!babyId) {
+      console.log("⚠️ fetchSleepRecords: babyId yok");
+      return;
+    }
+
+    setLoading(true);
+    const dateStr = selectedDate.toISOString().split("T")[0]; // "2025-01-28"
+    console.log("📞 fetchSleepRecords:", { babyId, dateStr });
+
+    const result = await getSleepTrackingByDate(babyId, dateStr);
+
+    if (result.success) {
+      // ✅ Backend format: [{ babyId, data: [...] }]
+      const records = result.records || [];
+      console.log("✅ Uyku kayıtları alındı:", records.length);
+      setSleepRecords(records);
+    } else {
+      console.error("❌ Uyku kayıtları alınamadı:", result.error);
+      setSleepRecords([]);
+    }
+
+    setLoading(false);
+  };
+
+  // ✅ 4. KAYIT SİL
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    // Close all swipeables
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    console.log("🗑️ Uyku kaydı siliniyor:", recordToDelete.id);
+
+    const result = await deleteSleepTracking(recordToDelete.id);
+
+    if (result.success) {
+      console.log("✅ Uyku kaydı silindi");
+      await fetchSleepRecords();
       setRefreshKey((prev) => prev + 1);
-    }, [])
-  );
+    } else {
+      console.error("❌ Silme hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
 
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // HESAPLAMALAR
+  // ====================================
+
+  // ✅ Total sleep hesapla (frontend'de)
+  const calculateTotalSleep = () => {
+    const totalMs = sleepRecords.reduce((acc, record) => {
+      if (!record.startedAt || !record.endedAt) return acc;
+
+      const start = new Date(record.startedAt);
+      const end = new Date(record.endedAt);
+      const durationMs = end - start;
+      return acc + durationMs;
+    }, 0);
+
+    // Eğer timer çalışıyorsa onu da ekle
+    const activeMs = isTimerRunning ? elapsedTime : 0;
+    const total = totalMs + activeMs;
+
+    const hours = Math.floor(total / (1000 * 60 * 60));
+    const minutes = Math.floor((total % (1000 * 60 * 60)) / (1000 * 60));
+
+    return { hours, minutes };
+  };
+
+  const totalSleep = calculateTotalSleep();
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  // Component mount - İlk yükleme
   useEffect(() => {
-    if (isRunning) {
+    if (babyId) {
+      fetchSleepRecords();
+    }
+  }, [babyId, selectedDate]);
+
+  // Timer restore - Uygulama açıldığında
+  useEffect(() => {
+    const restoreTimer = async () => {
+      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
+      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+
+      if (savedSleepId && savedStartTime) {
+        console.log("⏰ Timer restore ediliyor:", {
+          savedSleepId,
+          savedStartTime,
+        });
+        setCurrentSleepId(savedSleepId);
+        setTimerStartTime(new Date(savedStartTime).getTime());
+        setIsTimerRunning(true);
+      }
+    };
+
+    restoreTimer();
+  }, []);
+
+  // Timer interval - Her saniye güncelle
+  useEffect(() => {
+    if (isTimerRunning && timerStartTime) {
       intervalRef.current = setInterval(() => {
-        setElapsedTime(Date.now() - startTime);
+        setElapsedTime(Date.now() - timerStartTime);
       }, 1000);
     } else {
       if (intervalRef.current) {
@@ -130,7 +313,21 @@ const BabySleepTrackingStartSleepScreen = () => {
         clearInterval(intervalRef.current);
       }
     };
-  }, [isRunning, startTime]);
+  }, [isTimerRunning, timerStartTime]);
+
+  // Focus effect - Ekrana dönüldüğünde yenile
+  useFocusEffect(
+    React.useCallback(() => {
+      if (babyId) {
+        fetchSleepRecords();
+      }
+      setRefreshKey((prev) => prev + 1);
+    }, [babyId]),
+  );
+
+  // ====================================
+  // HELPERS
+  // ====================================
 
   const formatTime = (ms) => {
     const totalSeconds = Math.floor(ms / 1000);
@@ -140,63 +337,18 @@ const BabySleepTrackingStartSleepScreen = () => {
 
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
       2,
-      "0"
+      "0",
     )}:${String(seconds).padStart(2, "0")}`;
-  };
-
-  const handleTimerPress = async () => {
-    if (!babyId) {
-      alert("Lütfen önce bir bebek ekleyin");
-      return;
-    }
-
-    if (!isRunning) {
-      const now = Date.now();
-      setStartTime(now);
-      setIsRunning(true);
-    } else {
-      const endTime = Date.now();
-      await addSleepRecord({
-        babyId: babyId,
-        startDate: new Date(startTime).toISOString(),
-        endDate: new Date(endTime).toISOString(),
-        type: "timer",
-      });
-
-      setIsRunning(false);
-      setElapsedTime(0);
-      setStartTime(null);
-      setRefreshKey((prev) => prev + 1);
-    }
   };
 
   const handleBackPress = () => {
     navigation.goBack();
   };
 
-  // Delete handlers
-  const handleDeletePress = (record) => {
-    setRecordToDelete(record);
-    setDeleteModalVisible(true);
-    // Close all swipeables
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
-  };
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
 
-  const confirmDelete = async () => {
-    if (recordToDelete && deleteSleepRecord) {
-      await deleteSleepRecord(recordToDelete.id);
-      setRefreshKey((prev) => prev + 1);
-    }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  const cancelDelete = () => {
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  // Render right actions for swipeable
   const renderRightActions = (record) => (
     <TouchableOpacity
       style={styles.deleteAction}
@@ -208,7 +360,6 @@ const BabySleepTrackingStartSleepScreen = () => {
     </TouchableOpacity>
   );
 
-  // Delete Confirmation Modal
   const DeleteConfirmationModal = () => (
     <Modal
       isVisible={isDeleteModalVisible}
@@ -252,7 +403,6 @@ const BabySleepTrackingStartSleepScreen = () => {
     </Modal>
   );
 
-  // Gradient yüksekliği - ekranın %60'ı
   const gradientHeight = height * 0.64;
 
   return (
@@ -286,13 +436,13 @@ const BabySleepTrackingStartSleepScreen = () => {
 
               <View style={styles.timerSection}>
                 <TouchableOpacity
-                  onPress={handleTimerPress}
+                  onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
                   activeOpacity={0.9}
                 >
                   <View style={styles.outherRound}>
                     <View style={styles.innerRound}>
                       <Text style={styles.timerLabel}>
-                        {isRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
+                        {isTimerRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
                       </Text>
                       <Text style={styles.timerValue}>
                         {formatTime(elapsedTime)}
@@ -329,7 +479,11 @@ const BabySleepTrackingStartSleepScreen = () => {
 
         <View style={styles.sleephistoryCard}>
           <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
-          {todayRecords.length === 0 ? (
+          {loading ? (
+            <View style={styles.sleephistoryContent}>
+              <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
+            </View>
+          ) : sleepRecords.length === 0 ? (
             <View style={styles.sleephistoryContent}>
               <SleepingBabyEmpty
                 width={ComponentSpacing.emptyState.iconSize}
@@ -344,9 +498,10 @@ const BabySleepTrackingStartSleepScreen = () => {
               style={styles.recordsList}
               showsVerticalScrollIndicator={false}
             >
-              {[...todayRecords].reverse().map((record) => {
-                const start = new Date(record.startDate);
-                const end = new Date(record.endDate);
+              {[...sleepRecords].reverse().map((record) => {
+                // ✅ Backend'den gelen field'lar: startedAt, endedAt
+                const start = new Date(record.startedAt);
+                const end = new Date(record.endedAt);
                 const duration = Math.floor((end - start) / (1000 * 60));
                 const hours = Math.floor(duration / 60);
                 const mins = duration % 60;

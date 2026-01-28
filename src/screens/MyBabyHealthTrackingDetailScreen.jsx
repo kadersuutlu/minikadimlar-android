@@ -11,7 +11,7 @@ import {
   Platform,
   Keyboard,
   StatusBar,
-  useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,16 +22,10 @@ import Svg, { Path } from "react-native-svg";
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { scale, verticalScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
@@ -83,9 +77,10 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { type, babyId: routeBabyId } = route.params;
-  const { addHealthTrackingRecord, babies } = useAuth();
 
-  // Get babyId from route params or use first baby
+  // ✅ Backend fonksiyonu
+  const { addHealthRecord, babies } = useAuth();
+
   const babyId = routeBabyId || babies?.[0]?.id;
 
   const [selectedDate, setSelectedDate] = useState(null);
@@ -94,6 +89,8 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const [isTimePickerVisible, setTimePickerVisible] = useState(false);
   const [notes, setNotes] = useState("");
   const [isNotesFocused, setIsNotesFocused] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
   const notesInputRef = useRef(null);
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
@@ -117,8 +114,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
     "Aralık",
   ];
 
-  const handleBackPress = () => navigation.goBack();
-  const isMedicineType = type === "medicine";
+  // ====================================
+  // CONFIG
+  // ====================================
 
   const getConfig = () => {
     switch (type) {
@@ -164,6 +162,71 @@ const MyBabyHealthTrackingDetailScreen = () => {
   };
 
   const config = getConfig();
+  const isMedicineType = type === "medicine";
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // ✅ SAVE HEALTH RECORD
+  const handleSave = async () => {
+    if (!isFormValid()) {
+      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
+      return;
+    }
+
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek seçilmedi");
+      return;
+    }
+
+    setIsSaving(true);
+
+    // Tarihi ISO formatına çevir
+    const dateObj = new Date(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      isMedicineType ? selectedTime.hour : 0,
+      isMedicineType ? selectedTime.minute : 0,
+    );
+    const trackingDate = dateObj.toISOString();
+
+    console.log("💾 Sağlık kaydı ekleniyor:", {
+      babyId,
+      category: type,
+      trackingDate,
+      notes: notes.trim(),
+    });
+
+    const result = await addHealthRecord(
+      babyId,
+      type,
+      trackingDate,
+      notes.trim(),
+    );
+
+    setIsSaving(false);
+
+    if (result.success) {
+      console.log("✅ Sağlık kaydı eklendi");
+      Alert.alert("Başarılı", "Sağlık kaydı eklendi", [
+        {
+          text: "Tamam",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } else {
+      console.error("❌ Sağlık kayıt hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+    }
+  };
+
+  // ====================================
+  // HELPERS
+  // ====================================
+
+  const handleBackPress = () => navigation.goBack();
 
   const formatDate = (date) =>
     date
@@ -171,6 +234,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
           date.year
         }`
       : "";
+
   const formatTime = (time) =>
     time
       ? `${time.hour.toString().padStart(2, "0")}:${time.minute
@@ -222,41 +286,28 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const isFormValid = () =>
     isMedicineType
-      ? selectedDate && selectedTime && notes.trim() !== "" && babyId
-      : selectedDate && notes.trim() !== "" && babyId;
-
-  const handleSave = async () => {
-    if (!isFormValid()) return;
-    let dateString = formatDate(selectedDate);
-    if (isMedicineType && selectedTime)
-      dateString += `, ${formatTime(selectedTime)}`;
-    const result = await addHealthTrackingRecord({
-      babyId: babyId,
-      type,
-      date: dateString,
-      notes: notes.trim(),
-      time: new Date().toISOString(),
-    });
-    if (result.success) {
-      setSelectedDate(null);
-      setSelectedTime(null);
-      setNotes("");
-      Keyboard.dismiss();
-      navigation.goBack();
-    }
-  };
+      ? selectedDate &&
+        selectedTime &&
+        notes.trim() !== "" &&
+        babyId &&
+        !isSaving
+      : selectedDate && notes.trim() !== "" && babyId && !isSaving;
 
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
+
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
   const years = generateArray(
     new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
+    new Date().getFullYear() + 2,
   );
   const hoursArr = generateArray(0, 23);
   const minutesArr = generateArray(0, 59);
 
-  // Date Picker Column
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
+
   const DatePickerColumn = ({
     data,
     selectedValue,
@@ -265,6 +316,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
     colType,
   }) => {
     const scrollRef = useRef(null);
+
     useEffect(() => {
       const idx = data.findIndex((i) => i === selectedValue);
       if (idx !== -1 && scrollRef.current)
@@ -274,7 +326,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
               y: idx * ITEM_HEIGHT,
               animated: false,
             }),
-          100
+          100,
         );
     }, [data, selectedValue]);
 
@@ -333,9 +385,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
     );
   };
 
-  // Time Picker Column
   const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
     const scrollRef = useRef(null);
+
     useEffect(() => {
       const idx = data.findIndex((i) => i === selectedValue);
       if (idx !== -1 && scrollRef.current)
@@ -345,7 +397,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
               y: idx * ITEM_HEIGHT,
               animated: false,
             }),
-          100
+          100,
         );
     }, [data, selectedValue]);
 
@@ -639,7 +691,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
                 end={{ x: 1, y: 0 }}
                 style={styles.mainButtonGradient}
               >
-                <Text style={styles.mainButtonText}>Kaydet</Text>
+                <Text style={styles.mainButtonText}>
+                  {isSaving ? "Kaydediliyor..." : "Kaydet"}
+                </Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -664,6 +718,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
 export default MyBabyHealthTrackingDetailScreen;
 
+// Styles aynı kalıyor (önceki style'lar)
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -1,20 +1,30 @@
-// screens/MyBabySleepTrackingLoginSleepScreen.js
-import React, { useState, useRef, useEffect } from "react";
+// screens/BabySleepTrackingStartSleepScreen.js
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Platform,
-  StatusBar,
   TouchableOpacity,
   ScrollView,
+  StatusBar,
+  Platform,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useNavigation,
+  useFocusEffect,
+  useRoute,
+} from "@react-navigation/native";
 import Modal from "react-native-modal";
-import Svg, { Path, Rect } from "react-native-svg";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -28,45 +38,24 @@ import {
 } from "../constants/Spacing";
 
 // Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { scale, verticalScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
 
-// Components
-import CustomButton from "../components/CustomButton";
-
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
+import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
+import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
+import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
 
-// Calendar Icon Component
-const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
+// Delete Icon Component
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
-      d="M8 2V5M16 2V5M3.5 9.09H20.5M21 8.5V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V8.5C3 5.5 4.5 3.5 8 3.5H16C19.5 3.5 21 5.5 21 8.5Z"
-      stroke={color}
-      strokeWidth="1.5"
-      strokeMiterlimit="10"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-// Clock Icon Component
-const ClockIcon = ({ size = 20, color = "#868C91" }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-      stroke={color}
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <Path
-      d="M12 6V12L16 14"
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
       stroke={color}
       strokeWidth="1.5"
       strokeLinecap="round"
@@ -75,597 +64,510 @@ const ClockIcon = ({ size = 20, color = "#868C91" }) => (
   </Svg>
 );
 
-const ITEM_HEIGHT = verticalScale(50);
-const VISIBLE_ITEMS = 3;
+// Warning Icon Component
+const WarningIcon = ({ size = 48 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
+    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
-const MyBabySleepTrackingLoginSleepScreen = () => {
+const BabySleepTrackingStartSleepScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const { addSleepRecord, babies } = useAuth();
+
+  // ✅ Backend fonksiyonları
+  const {
+    babies,
+    startSleepTracking,
+    endSleepTracking,
+    getSleepTrackingByDate,
+    deleteSleepTracking,
+  } = useAuth();
 
   // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
-  // Start date/time states
-  const [startDate, setStartDate] = useState(null);
-  const [startTime, setStartTime] = useState(null);
+  // ✅ Backend state'leri
+  const [sleepRecords, setSleepRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
-  // End date/time states
-  const [endDate, setEndDate] = useState(null);
-  const [endTime, setEndTime] = useState(null);
+  // ✅ Timer state'leri
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [currentSleepId, setCurrentSleepId] = useState(null);
+  const [timerStartTime, setTimerStartTime] = useState(null);
+  const [elapsedTime, setElapsedTime] = useState(0);
 
-  // Modal visibility states
-  const [isStartDatePickerVisible, setStartDatePickerVisible] = useState(false);
-  const [isStartTimePickerVisible, setStartTimePickerVisible] = useState(false);
-  const [isEndDatePickerVisible, setEndDatePickerVisible] = useState(false);
-  const [isEndTimePickerVisible, setEndTimePickerVisible] = useState(false);
+  // ✅ UI state'leri
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Current picker type (to know which picker to update)
-  const [currentPickerType, setCurrentPickerType] = useState(null);
+  const intervalRef = useRef(null);
+  const swipeableRefs = useRef({});
 
-  // Temp values for date picker
-  const [tempDay, setTempDay] = useState(new Date().getDate());
-  const [tempMonth, setTempMonth] = useState(new Date().getMonth());
-  const [tempYear, setTempYear] = useState(new Date().getFullYear());
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
 
-  // Temp values for time picker
-  const [tempHour, setTempHour] = useState(new Date().getHours());
-  const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
-
-  const months = [
-    "Ocak",
-    "Şubat",
-    "Mart",
-    "Nisan",
-    "Mayıs",
-    "Haziran",
-    "Temmuz",
-    "Ağustos",
-    "Eylül",
-    "Ekim",
-    "Kasım",
-    "Aralık",
-  ];
-
-  const handleBackPress = () => navigation.goBack();
-
-  // Format functions
-  const formatDate = (date) => {
-    if (!date) return "";
-    return `${date.day} ${months[date.month]}, ${date.year}`;
-  };
-
-  const formatTime = (time) => {
-    if (!time) return "";
-    return `${time.hour.toString().padStart(2, "0")}:${time.minute
-      .toString()
-      .padStart(2, "0")}`;
-  };
-
-  // Open picker handlers - Start
-  const openStartDatePicker = () => {
-    const current = startDate || {
-      day: new Date().getDate(),
-      month: new Date().getMonth(),
-      year: new Date().getFullYear(),
-    };
-    setTempDay(current.day);
-    setTempMonth(current.month);
-    setTempYear(current.year);
-    setCurrentPickerType("startDate");
-    setStartDatePickerVisible(true);
-  };
-
-  const openStartTimePicker = () => {
-    const current = startTime || {
-      hour: new Date().getHours(),
-      minute: new Date().getMinutes(),
-    };
-    setTempHour(current.hour);
-    setTempMinute(current.minute);
-    setCurrentPickerType("startTime");
-    setStartTimePickerVisible(true);
-  };
-
-  // Open picker handlers - End
-  const openEndDatePicker = () => {
-    const current = endDate ||
-      startDate || {
-        day: new Date().getDate(),
-        month: new Date().getMonth(),
-        year: new Date().getFullYear(),
-      };
-    setTempDay(current.day);
-    setTempMonth(current.month);
-    setTempYear(current.year);
-    setCurrentPickerType("endDate");
-    setEndDatePickerVisible(true);
-  };
-
-  const openEndTimePicker = () => {
-    const current = endTime || {
-      hour: new Date().getHours(),
-      minute: new Date().getMinutes(),
-    };
-    setTempHour(current.hour);
-    setTempMinute(current.minute);
-    setCurrentPickerType("endTime");
-    setEndTimePickerVisible(true);
-  };
-
-  // Confirm handlers
-  const handleConfirmDate = () => {
-    const dateObj = { day: tempDay, month: tempMonth, year: tempYear };
-
-    if (currentPickerType === "startDate") {
-      setStartDate(dateObj);
-      setStartDatePickerVisible(false);
-    } else if (currentPickerType === "endDate") {
-      setEndDate(dateObj);
-      setEndDatePickerVisible(false);
-    }
-  };
-
-  const handleConfirmTime = () => {
-    const timeObj = { hour: tempHour, minute: tempMinute };
-
-    if (currentPickerType === "startTime") {
-      setStartTime(timeObj);
-      setStartTimePickerVisible(false);
-    } else if (currentPickerType === "endTime") {
-      setEndTime(timeObj);
-      setEndTimePickerVisible(false);
-    }
-  };
-
-  // Get full DateTime
-  const getFullDateTime = (date, time) => {
-    if (!date || !time) return null;
-    return new Date(date.year, date.month, date.day, time.hour, time.minute);
-  };
-
-  // Form validation
-  const isFormValid = startDate && startTime && endDate && endTime && babyId;
-
-  // Submit handler
-  const handleManualEntry = async () => {
-    if (!isFormValid) return;
-
-    const startDateTime = getFullDateTime(startDate, startTime);
-    const endDateTime = getFullDateTime(endDate, endTime);
-
-    if (endDateTime <= startDateTime) {
-      // End time must be after start time
-      alert("Bitiş zamanı başlangıç zamanından sonra olmalıdır");
+  // ✅ 1. TIMER START
+  const handleStartSleep = async () => {
+    if (!babyId) {
+      Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
       return;
     }
 
-    await addSleepRecord({
-      babyId: babyId,
-      startDate: startDateTime.toISOString(),
-      endDate: endDateTime.toISOString(),
-      type: "manual",
-    });
+    const startTime = new Date().toISOString();
+    console.log("🛌 Uyku başlatılıyor:", { babyId, startTime });
 
+    const result = await startSleepTracking(babyId, startTime);
+
+    if (result.success) {
+      console.log("✅ Uyku başladı, ID:", result.data.id);
+
+      setCurrentSleepId(result.data.id);
+      setIsTimerRunning(true);
+      setTimerStartTime(new Date(startTime).getTime());
+
+      // Timer state'i sakla
+      await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
+      await AsyncStorage.setItem("timerStartTime", startTime);
+    } else {
+      console.error("❌ Uyku başlatma hatası:", result.error);
+      Alert.alert("Hata", result.error || "Uyku takibi başlatılamadı");
+    }
+  };
+
+  // ✅ 2. TIMER STOP
+  const handleStopSleep = async () => {
+    const endTime = new Date().toISOString();
+
+    if (!currentSleepId) {
+      Alert.alert("Hata", "Aktif uyku kaydı bulunamadı");
+      return;
+    }
+
+    console.log("🛌 Uyku sonlandırılıyor:", { currentSleepId, endTime });
+
+    const result = await endSleepTracking(currentSleepId, endTime);
+
+    if (result.success) {
+      console.log("✅ Uyku bitti");
+
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setTimerStartTime(null);
+      setElapsedTime(0);
+
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+
+      await fetchSleepRecords();
+    } else {
+      console.error("❌ Uyku sonlandırma hatası:", result.error);
+      Alert.alert("Hata", result.error || "Uyku takibi sonlandırılamadı");
+    }
+  };
+
+  // ✅ 3. KAYITLARI ÇEK
+  const fetchSleepRecords = async () => {
+    if (!babyId) {
+      console.log("⚠️ fetchSleepRecords: babyId yok");
+      return;
+    }
+
+    setLoading(true);
+    const dateStr = selectedDate.toISOString().split("T")[0]; // "2025-01-28"
+    console.log("📞 fetchSleepRecords:", { babyId, dateStr });
+
+    const result = await getSleepTrackingByDate(babyId, dateStr);
+
+    if (result.success) {
+      // ✅ Backend format: [{ babyId, data: [...] }]
+      const records = result.records || [];
+      console.log("✅ Uyku kayıtları alındı:", records.length);
+      setSleepRecords(records);
+    } else {
+      console.error("❌ Uyku kayıtları alınamadı:", result.error);
+      setSleepRecords([]);
+    }
+
+    setLoading(false);
+  };
+
+  // ✅ 4. KAYIT SİL
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    // Close all swipeables
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    console.log("🗑️ Uyku kaydı siliniyor:", recordToDelete.id);
+
+    const result = await deleteSleepTracking(recordToDelete.id);
+
+    if (result.success) {
+      console.log("✅ Uyku kaydı silindi");
+      await fetchSleepRecords();
+      setRefreshKey((prev) => prev + 1);
+    } else {
+      console.error("❌ Silme hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
+
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // HESAPLAMALAR
+  // ====================================
+
+  // ✅ Total sleep hesapla (frontend'de)
+  const calculateTotalSleep = () => {
+    const totalMs = sleepRecords.reduce((acc, record) => {
+      if (!record.startedAt || !record.endedAt) return acc;
+
+      const start = new Date(record.startedAt);
+      const end = new Date(record.endedAt);
+      const durationMs = end - start;
+      return acc + durationMs;
+    }, 0);
+
+    // Eğer timer çalışıyorsa onu da ekle
+    const activeMs = isTimerRunning ? elapsedTime : 0;
+    const total = totalMs + activeMs;
+
+    const hours = Math.floor(total / (1000 * 60 * 60));
+    const minutes = Math.floor((total % (1000 * 60 * 60)) / (1000 * 60));
+
+    return { hours, minutes };
+  };
+
+  const totalSleep = calculateTotalSleep();
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  // Component mount - İlk yükleme
+  useEffect(() => {
+    if (babyId) {
+      fetchSleepRecords();
+    }
+  }, [babyId, selectedDate]);
+
+  // Timer restore - Uygulama açıldığında
+  useEffect(() => {
+    const restoreTimer = async () => {
+      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
+      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+
+      if (savedSleepId && savedStartTime) {
+        console.log("⏰ Timer restore ediliyor:", {
+          savedSleepId,
+          savedStartTime,
+        });
+        setCurrentSleepId(savedSleepId);
+        setTimerStartTime(new Date(savedStartTime).getTime());
+        setIsTimerRunning(true);
+      }
+    };
+
+    restoreTimer();
+  }, []);
+
+  // Timer interval - Her saniye güncelle
+  useEffect(() => {
+    if (isTimerRunning && timerStartTime) {
+      intervalRef.current = setInterval(() => {
+        setElapsedTime(Date.now() - timerStartTime);
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [isTimerRunning, timerStartTime]);
+
+  // Focus effect - Ekrana dönüldüğünde yenile
+  useFocusEffect(
+    React.useCallback(() => {
+      if (babyId) {
+        fetchSleepRecords();
+      }
+      setRefreshKey((prev) => prev + 1);
+    }, [babyId]),
+  );
+
+  // ====================================
+  // HELPERS
+  // ====================================
+
+  const formatTime = (ms) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+      2,
+      "0",
+    )}:${String(seconds).padStart(2, "0")}`;
+  };
+
+  const handleBackPress = () => {
     navigation.goBack();
   };
 
-  // Generate arrays
-  const generateArray = (start, end) => {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  };
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
 
-  const getDaysInMonth = (month, year) => {
-    return new Date(year, month + 1, 0).getDate();
-  };
-
-  const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
-  const years = generateArray(
-    new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
-  );
-  const hours = generateArray(0, 23);
-  const minutes = generateArray(0, 59);
-
-  // Date Picker Column
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    type,
-  }) => {
-    const scrollViewRef = useRef(null);
-
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current) {
-        setTimeout(() => {
-          scrollViewRef.current?.scrollTo({
-            y: index * ITEM_HEIGHT,
-            animated: false,
-          });
-        }, 100);
-      }
-    }, [data, selectedValue]);
-
-    const handleScroll = (event) => {
-      const yOffset = event.nativeEvent.contentOffset.y;
-      const index = Math.round(yOffset / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue) {
-        onValueChange(data[index]);
-      }
-    };
-
-    const getTextStyle = (isSelected) => {
-      if (type === "day") {
-        return isSelected
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected;
-      }
-      return isSelected
-        ? styles.dateMonthYearTextSelected
-        : styles.dateMonthYearTextUnselected;
-    };
-
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          type === "day" && styles.dayColumn,
-          type === "month" && styles.monthColumn,
-          type === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => {
-            const isSelected = item === selectedValue;
-            return (
-              <TouchableOpacity
-                key={index}
-                style={styles.pickerItem}
-                onPress={() => {
-                  onValueChange(item);
-                  scrollViewRef.current?.scrollTo({
-                    y: index * ITEM_HEIGHT,
-                    animated: true,
-                  });
-                }}
-              >
-                <Text style={getTextStyle(isSelected)}>
-                  {format ? format(item) : item}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  // Time Picker Column
-  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
-    const scrollViewRef = useRef(null);
-
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current) {
-        setTimeout(() => {
-          scrollViewRef.current?.scrollTo({
-            y: index * ITEM_HEIGHT,
-            animated: false,
-          });
-        }, 100);
-      }
-    }, [data, selectedValue]);
-
-    const handleScroll = (event) => {
-      const yOffset = event.nativeEvent.contentOffset.y;
-      const index = Math.round(yOffset / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue) {
-        onValueChange(data[index]);
-      }
-    };
-
-    return (
-      <View style={[styles.pickerColumn, styles.timeColumn]}>
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => {
-            const isSelected = item === selectedValue;
-            return (
-              <TouchableOpacity
-                key={index}
-                style={styles.pickerItem}
-                onPress={() => {
-                  onValueChange(item);
-                  scrollViewRef.current?.scrollTo({
-                    y: index * ITEM_HEIGHT,
-                    animated: true,
-                  });
-                }}
-              >
-                <Text
-                  style={
-                    isSelected
-                      ? styles.timeTextSelected
-                      : styles.timeTextUnselected
-                  }
-                >
-                  {format ? format(item) : item}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  // Date Picker Modal
-  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
-
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.pickersRow}>
-            <DatePickerColumn
-              data={days}
-              selectedValue={tempDay}
-              onValueChange={setTempDay}
-              format={(val) => val.toString().padStart(2, "0")}
-              type="day"
-            />
-            <DatePickerColumn
-              data={generateArray(0, 11)}
-              selectedValue={tempMonth}
-              onValueChange={setTempMonth}
-              format={(val) => months[val]}
-              type="month"
-            />
-            <DatePickerColumn
-              data={years}
-              selectedValue={tempYear}
-              onValueChange={setTempYear}
-              format={(val) => val.toString()}
-              type="year"
-            />
-          </View>
-        </View>
-
-        <CustomButton
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  // Time Picker Modal
-  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
-
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.timePickersRow}>
-            <TimePickerColumn
-              data={hours}
-              selectedValue={tempHour}
-              onValueChange={setTempHour}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-            <Text style={styles.timeSeparator}>:</Text>
-            <TimePickerColumn
-              data={minutes}
-              selectedValue={tempMinute}
-              onValueChange={setTempMinute}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-          </View>
-        </View>
-
-        <CustomButton
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  // Selector Button Component
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const renderRightActions = (record) => (
     <TouchableOpacity
-      style={[styles.selectorButton, style]}
-      onPress={onPress}
-      activeOpacity={0.7}
+      style={styles.deleteAction}
+      onPress={() => handleDeletePress(record)}
+      activeOpacity={0.8}
     >
-      {icon}
-      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
-        {value || placeholder}
-      </Text>
+      <DeleteIcon size={scale(24)} color={palette.white} />
+      <Text style={styles.deleteActionText}>Sil</Text>
     </TouchableOpacity>
   );
 
-  return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              style={styles.backButton}
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text style={styles.deleteModalTitle}>
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+        <View style={styles.deleteModalButtons}>
+          <TouchableOpacity
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
+          >
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
             >
-              <ArrowLeft width={scale(24)} height={scale(24)} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Uyku Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={scale(32)} height={scale(32)} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          {/* Title */}
-          <View style={styles.topSection}>
-            <Text style={styles.pageTitle}>Geçmiş Uyku Girişi</Text>
-            <SleepingBabyEmpty width={scale(105)} height={scale(105)} />
-          </View>
-
-          {/* Start Time Section */}
-          <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Uyku Başlangıç Zamanı</Text>
-            <View style={styles.selectorRow}>
-              <SelectorButton
-                icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Tarih Seçin"
-                value={formatDate(startDate)}
-                onPress={openStartDatePicker}
-                style={styles.halfSelector}
-              />
-              <SelectorButton
-                icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Saat Seçin"
-                value={formatTime(startTime)}
-                onPress={openStartTimePicker}
-                style={styles.halfSelector}
-              />
-            </View>
-          </View>
-
-          {/* End Time Section */}
-          <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Uyku Bitiş Zamanı</Text>
-            <View style={styles.selectorRow}>
-              <SelectorButton
-                icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Tarih Seçin"
-                value={formatDate(endDate)}
-                onPress={openEndDatePicker}
-                style={styles.halfSelector}
-              />
-              <SelectorButton
-                icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Saat Seçin"
-                value={formatTime(endTime)}
-                onPress={openEndTimePicker}
-                style={styles.halfSelector}
-              />
-            </View>
-          </View>
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
-      </ScrollView>
+      </View>
+    </Modal>
+  );
 
-      {/* Bottom Button */}
-      <View style={styles.bottomButtonContainer}>
-        <CustomButton
-          title="Uyku Girişi Yap"
-          onPress={handleManualEntry}
-          variant={isFormValid ? "active" : "disabled"}
-          style={styles.submitButton}
-          textStyle={styles.submitButtonText}
+  const gradientHeight = height * 0.64;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#D6E4FF", "#FDE0FF"]}
+          style={[styles.gradientContainer, { height: gradientHeight }]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+        >
+          <SafeAreaView style={styles.safeArea} edges={["top"]}>
+            <View style={styles.header}>
+              <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
+                <ArrowLeft width={scale(24)} height={scale(24)} />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Uyku Takibi</Text>
+              <Notification width={scale(32)} height={scale(32)} />
+            </View>
+
+            <View style={styles.allContent}>
+              <View style={styles.topSection}>
+                <SleepingBaby width={scale(75)} height={scale(75)} />
+                <View style={styles.sleepTitle}>
+                  <Text style={styles.totalSleepTime}>Toplam Uyku Süresi</Text>
+                  <Text style={styles.totalsleeptimeValue}>
+                    {totalSleep.hours} Saat {totalSleep.minutes} Dakika
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.timerSection}>
+                <TouchableOpacity
+                  onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
+                  activeOpacity={0.9}
+                >
+                  <View style={styles.outherRound}>
+                    <View style={styles.innerRound}>
+                      <Text style={styles.timerLabel}>
+                        {isTimerRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
+                      </Text>
+                      <Text style={styles.timerValue}>
+                        {formatTime(elapsedTime)}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.buttonContainer}
+                onPress={() =>
+                  navigation.navigate("MyBabySleepTrackingLoginSleep", {
+                    babyId,
+                  })
+                }
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.buttonGradient}
+                >
+                  <View style={styles.buttonContent}>
+                    <ButtonPlus width={scale(24)} height={scale(24)} />
+                    <Text style={styles.buttonText}>Uyku Girişi Yap</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+
+        <View style={styles.sleephistoryCard}>
+          <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
+          {loading ? (
+            <View style={styles.sleephistoryContent}>
+              <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
+            </View>
+          ) : sleepRecords.length === 0 ? (
+            <View style={styles.sleephistoryContent}>
+              <SleepingBabyEmpty
+                width={ComponentSpacing.emptyState.iconSize}
+                height={ComponentSpacing.emptyState.iconSize}
+              />
+              <Text style={styles.sleephistorysubTitle}>
+                Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              style={styles.recordsList}
+              showsVerticalScrollIndicator={false}
+            >
+              {[...sleepRecords].reverse().map((record) => {
+                // ✅ Backend'den gelen field'lar: startedAt, endedAt
+                const start = new Date(record.startedAt);
+                const end = new Date(record.endedAt);
+                const duration = Math.floor((end - start) / (1000 * 60));
+                const hours = Math.floor(duration / 60);
+                const mins = duration % 60;
+
+                return (
+                  <Swipeable
+                    key={record.id}
+                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                    renderRightActions={() => renderRightActions(record)}
+                    rightThreshold={40}
+                    overshootRight={false}
+                  >
+                    <View style={styles.recordItem}>
+                      <SleepingBabyEmptyRectangle
+                        width={scale(44)}
+                        height={scale(44)}
+                      />
+                      <View style={styles.recordInfo}>
+                        <Text style={styles.recordDuration}>
+                          {hours > 0 ? `${hours} Saat ` : ""}
+                          {mins} Dakika
+                        </Text>
+                        <Text style={styles.recordTime}>
+                          {start.getHours().toString().padStart(2, "0")}:
+                          {start.getMinutes().toString().padStart(2, "0")} -{" "}
+                          {end.getHours().toString().padStart(2, "0")}:
+                          {end.getMinutes().toString().padStart(2, "0")}
+                        </Text>
+                      </View>
+                    </View>
+                  </Swipeable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+
+        <DeleteConfirmationModal />
+
+        <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+        <StatusBar
+          backgroundColor="transparent"
+          barStyle="dark-content"
+          translucent
         />
       </View>
-
-      {/* Date Picker Modals */}
-      <DatePickerModal
-        visible={isStartDatePickerVisible || isEndDatePickerVisible}
-        onConfirm={handleConfirmDate}
-        onCancel={() => {
-          setStartDatePickerVisible(false);
-          setEndDatePickerVisible(false);
-        }}
-      />
-
-      {/* Time Picker Modals */}
-      <TimePickerModal
-        visible={isStartTimePickerVisible || isEndTimePickerVisible}
-        onConfirm={handleConfirmTime}
-        onCancel={() => {
-          setStartTimePickerVisible(false);
-          setEndTimePickerVisible(false);
-        }}
-      />
-
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="dark-content"
-        translucent
-      />
-    </View>
+    </GestureHandlerRootView>
   );
 };
 
-export default MyBabySleepTrackingLoginSleepScreen;
+export default BabySleepTrackingStartSleepScreen;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.white,
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
     width: "100%",
-    paddingBottom: VerticalSpacing.xl,
-    borderBottomLeftRadius: scale(20),
-    borderBottomRightRadius: scale(20),
+  },
+  safeArea: {
+    flex: 1,
+    paddingHorizontal: HorizontalSpacing.md,
+  },
+  bottomSafeArea: {
+    backgroundColor: palette.white,
   },
 
   // Header
@@ -673,226 +575,241 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingVertical: VerticalSpacing.sm,
-  },
-  backButton: {
-    width: scale(40),
-    alignItems: "flex-start",
+    paddingTop: VerticalSpacing.xs,
   },
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    flex: 1,
-    textAlign: "center",
-  },
-  notificationButton: {
-    alignItems: "flex-end",
   },
 
-  // Content
-  scrollView: {
+  // All Content
+  allContent: {
     flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  content: {
-    flex: 1,
+    paddingTop: VerticalSpacing.xl,
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing["2xl"],
   },
 
   // Top Section
   topSection: {
-    alignItems: "center",
-    marginBottom: VerticalSpacing["2xl"],
-  },
-  pageTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-    marginBottom: VerticalSpacing["2xl"],
-  },
-
-  // Input Section
-  inputSection: {
-    marginBottom: VerticalSpacing.xl,
-  },
-  inputLabel: {
-    ...TextStyles.h7Medium,
-    color: palette.gray500,
-    marginBottom: VerticalSpacing.sm,
-  },
-
-  // Selector
-  selectorRow: {
-    flexDirection: "row",
-    gap: Gap.md,
-  },
-  selectorButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Gap.sm,
-    paddingVertical: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.md,
-    borderWidth: 1,
-    borderColor: palette.gray100 || "#E5E7EB",
-    borderRadius: scale(12),
-    backgroundColor: palette.white,
+    gap: Gap.xl,
   },
-  halfSelector: {
-    flex: 1,
+  sleepTitle: {
+    gap: VerticalGap.xs,
   },
-  selectorText: {
+  totalSleepTime: {
     ...TextStyles.bodyMediumRegular,
-    color: palette.gray300,
-    flex: 1,
+    color: palette.gray400,
   },
-  selectorTextFilled: {
+  totalsleeptimeValue: {
+    ...TextStyles.h6Medium,
     color: palette.gray500,
   },
 
-  // Bottom Button
-  bottomButtonContainer: {
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingVertical: VerticalSpacing.md,
-    backgroundColor: palette.white,
-  },
-  submitButton: {
-    marginBottom: VerticalSpacing.md,
+  // Timer Section
+  timerSection: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
     width: "100%",
   },
-  submitButtonText: {
+  outherRound: {
+    width: scale(190),
+    height: scale(190),
+    borderRadius: scale(100),
+    backgroundColor: "transparent",
+    borderWidth: 0.5,
+    borderColor: "#768CEF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  innerRound: {
+    width: scale(154),
+    height: scale(154),
+    borderRadius: scale(200),
+    backgroundColor: "#768CEF",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: VerticalGap.sm,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#9198D4",
+        shadowOffset: { width: 8, height: 8 },
+        shadowOpacity: 0.5,
+        shadowRadius: 32,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  timerLabel: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
+  },
+  timerValue: {
+    ...TextStyles.h3Medium,
+    color: palette.white,
+  },
+
+  // Button
+  buttonGradient: {
+    borderRadius: scale(32),
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingVertical: VerticalSpacing.sm,
+  },
+  buttonContainer: {
+    alignSelf: "center",
+    marginBottom: VerticalSpacing["4xl"],
+  },
+  buttonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Gap.sm,
+  },
+  buttonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
   },
 
-  // Modal
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
-  modalContent: {
+  // Sleep History Card
+  sleephistoryCard: {
+    flex: 1,
     backgroundColor: palette.white,
-    borderTopLeftRadius: scale(24),
-    borderTopRightRadius: scale(24),
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.xs,
-    paddingBottom:
-      Platform.OS === "ios" ? VerticalSpacing["2xl"] : VerticalSpacing.xl,
+    paddingTop: VerticalSpacing.xl,
+    marginTop: -scale(20),
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
   },
-  modalHandle: {
-    width: scale(62),
-    height: verticalScale(5),
-    backgroundColor: palette.gray500,
-    borderRadius: scale(2.5),
-    alignSelf: "center",
+  sleephistoryTitle: {
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    paddingLeft: HorizontalSpacing.md,
     marginBottom: VerticalSpacing.md,
   },
-  modalTitle: {
-    ...TextStyles.h6Medium,
+  sleephistoryContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: ComponentSpacing.emptyState.gap,
+    paddingTop: VerticalSpacing.lg,
+  },
+  sleephistorysubTitle: {
+    ...TextStyles.h7Medium,
     color: palette.gray500,
     textAlign: "center",
-    marginBottom: VerticalSpacing.xl,
-    paddingBottom: VerticalSpacing.xs,
+  },
+
+  // Records List
+  recordsList: {
+    flex: 1,
+  },
+  recordItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: Gap.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
+    backgroundColor: palette.white,
   },
-
-  // Picker Container
-  pickerContainer: {
-    position: "relative",
-    height: ITEM_HEIGHT * VISIBLE_ITEMS,
-    marginBottom: VerticalSpacing["2xl"],
-  },
-  pickerSelector: {
-    position: "absolute",
-    top: ITEM_HEIGHT,
-    left: 0,
-    right: 0,
-    height: ITEM_HEIGHT,
-    backgroundColor: palette.gray50 || "#F3F4F6",
-    borderRadius: scale(8),
-    zIndex: 0,
-  },
-  pickersRow: {
+  recordInfo: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    height: "100%",
+    justifyContent: "space-between",
   },
-  timePickersRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100%",
-  },
-
-  // Picker Columns
-  pickerColumn: {
-    flex: 1,
-    height: "100%",
-  },
-  dayColumn: {
-    flex: 0.8,
-  },
-  monthColumn: {
-    flex: 1.2,
-  },
-  yearColumn: {
-    flex: 1,
-  },
-  timeColumn: {
-    flex: 1,
-    maxWidth: scale(80),
-  },
-
-  // Picker Item
-  pickerItem: {
-    height: ITEM_HEIGHT,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  // Date Picker Text Styles
-  dateDayTextUnselected: {
-    ...TextStyles.h7Medium,
-    color: palette.gray200,
-  },
-  dateDayTextSelected: {
+  recordDuration: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
   },
-  dateMonthYearTextUnselected: {
-    ...TextStyles.h6Medium,
-    color: palette.gray200,
-  },
-  dateMonthYearTextSelected: {
-    ...TextStyles.h5Medium,
-    color: palette.gray500,
-  },
-
-  // Time Picker Text Styles
-  timeTextUnselected: {
-    ...TextStyles.h4Regular,
+  recordTime: {
+    ...TextStyles.bodySmallRegular,
     color: palette.gray300,
   },
-  timeTextSelected: {
-    ...TextStyles.h2Medium,
-    color: palette.gray500,
+
+  // Delete Action (Swipe)
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    marginVertical: VerticalSpacing["2xs"],
   },
-  timeSeparator: {
-    ...TextStyles.h2Medium,
-    color: palette.gray500,
-    marginHorizontal: HorizontalSpacing.xs,
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
   },
 
-  // Save Button
-  saveButton: {
-    marginTop: VerticalSpacing.xs,
+  // Delete Modal
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: HorizontalSpacing.lg,
   },
-  saveButtonText: {
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
     ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
+  },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: {
+    ...TextStyles.h7Medium,
     color: palette.white,
   },
 });

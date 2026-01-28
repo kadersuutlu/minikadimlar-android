@@ -13,11 +13,14 @@ import {
   StatusBar,
   Keyboard,
   Alert,
-  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
 import Modal from "react-native-modal";
 import {
   Swipeable,
@@ -54,7 +57,6 @@ import BabyHeadEmpty from "../../assets/icons/BabyHeadEmpty.svg";
 import BabyGrowthHeight from "../../assets/icons/SavedGrowthHeight.svg";
 import BabyGrowthWeight from "../../assets/icons/SavedGrowthWeight.svg";
 import BabyGrowthHead from "../../assets/icons/SavedGrowthHead.svg";
-
 import DefaultHeight from "../../assets/icons/DefaultHeight.svg";
 import DefaultWeight from "../../assets/icons/DefaultWeight.svg";
 import DefaultHead from "../../assets/icons/DefaultHead.svg";
@@ -94,15 +96,20 @@ const MyBabyGrowthTrackingScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
 
+  // ✅ Backend fonksiyonları
   const {
-    addGrowthRecord,
-    getGrowthRecordsByBaby,
-    deleteGrowthRecord,
-    clearGrowthRecords,
     babies,
+    addHeightMeasurement,
+    addWeightMeasurement,
+    addHeadCircumferenceMeasurement,
+    getHeightMeasurements,
+    getWeightMeasurements,
+    getHeadCircumferenceMeasurements,
+    deleteHeightMeasurement,
+    deleteWeightMeasurement,
+    deleteHeadCircumferenceMeasurement,
   } = useAuth();
 
-  // Seçili bebek ID'si - route'tan gelir veya ilk bebek kullanılır
   const selectedBabyId = route.params?.babyId || babies?.[0]?.id;
   const selectedBaby =
     babies?.find((b) => b.id === selectedBabyId) || babies?.[0];
@@ -115,8 +122,14 @@ const MyBabyGrowthTrackingScreen = () => {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const swipeableRefs = useRef({});
+
+  // ✅ Backend state'leri
+  const [heightRecords, setHeightRecords] = useState([]);
+  const [weightRecords, setWeightRecords] = useState([]);
+  const [headRecords, setHeadRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Picker temp values
   const [tempDay, setTempDay] = useState(new Date().getDate());
@@ -139,20 +152,247 @@ const MyBabyGrowthTrackingScreen = () => {
     "Aralık",
   ];
 
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // ✅ 1. SAVE MEASUREMENT
+  const handleSave = async () => {
+    if (!valueInput || !selectedDate || !selectedBabyId) {
+      if (!selectedBabyId) {
+        Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
+      }
+      return;
+    }
+
+    const numericValue = parseFloat(valueInput.replace(",", "."));
+    if (isNaN(numericValue) || numericValue <= 0) {
+      Alert.alert("Hata", "Lütfen geçerli bir değer girin");
+      return;
+    }
+
+    setIsSaving(true);
+
+    // Tarihi ISO formatına çevir
+    const parts = selectedDate.split(" "); // "28 Ocak 2025"
+    const day = parseInt(parts[0]);
+    const monthIndex = months.indexOf(parts[1]);
+    const year = parseInt(parts[2]);
+    const dateISO = new Date(year, monthIndex, day).toISOString();
+
+    let result;
+
+    if (activeTab === "boy") {
+      console.log("📏 Boy ölçümü ekleniyor:", {
+        babyId: selectedBabyId,
+        height: numericValue,
+        date: dateISO,
+      });
+      result = await addHeightMeasurement(
+        selectedBabyId,
+        numericValue,
+        dateISO,
+      );
+    } else if (activeTab === "kilo") {
+      // ⚠️ KRİTİK: Backend GRAM bekliyor, kullanıcı KG giriyor
+      const weightInGrams = Math.round(numericValue * 1000);
+      console.log("⚖️ Kilo ölçümü ekleniyor:", {
+        babyId: selectedBabyId,
+        weight: weightInGrams,
+        date: dateISO,
+      });
+      result = await addWeightMeasurement(
+        selectedBabyId,
+        weightInGrams,
+        dateISO,
+      );
+    } else {
+      console.log("👶 Baş çevresi ölçümü ekleniyor:", {
+        babyId: selectedBabyId,
+        headCircumference: numericValue,
+        date: dateISO,
+      });
+      result = await addHeadCircumferenceMeasurement(
+        selectedBabyId,
+        numericValue,
+        dateISO,
+      );
+    }
+
+    setIsSaving(false);
+
+    if (result.success) {
+      console.log("✅ Ölçüm kaydedildi");
+      Alert.alert("Başarılı", "Ölçüm kaydedildi");
+      setValueInput("");
+      setSelectedDate("");
+      await fetchRecordsForActiveTab();
+      Keyboard.dismiss();
+    } else {
+      console.error("❌ Ölçüm kayıt hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+    }
+  };
+
+  // ✅ 2. FETCH RECORDS
+  const fetchRecordsForActiveTab = async () => {
+    if (!selectedBabyId) {
+      console.log("⚠️ fetchRecordsForActiveTab: babyId yok");
+      return;
+    }
+
+    setLoading(true);
+
+    let result;
+    if (activeTab === "boy") {
+      console.log("📞 fetchHeightMeasurements:", selectedBabyId);
+      result = await getHeightMeasurements(selectedBabyId);
+      if (result.success) {
+        // ✅ Backend format: [{ babyId, data: [{ height, heightDate }] }]
+        const records = result.records || [];
+        console.log("✅ Boy kayıtları alındı:", records.length);
+        setHeightRecords(records);
+      }
+    } else if (activeTab === "kilo") {
+      console.log("📞 fetchWeightMeasurements:", selectedBabyId);
+      result = await getWeightMeasurements(selectedBabyId);
+      if (result.success) {
+        // ⚠️ Backend'den GRAM gelir → KG'ye çevir
+        const records = (result.records || []).map((record) => ({
+          ...record,
+          weightKg: (record.weight / 1000).toFixed(1), // gram → kg
+        }));
+        console.log("✅ Kilo kayıtları alındı:", records.length);
+        setWeightRecords(records);
+      }
+    } else {
+      console.log("📞 fetchHeadCircumferenceMeasurements:", selectedBabyId);
+      result = await getHeadCircumferenceMeasurements(selectedBabyId);
+      if (result.success) {
+        const records = result.records || [];
+        console.log("✅ Baş çevresi kayıtları alındı:", records.length);
+        setHeadRecords(records);
+      }
+    }
+
+    if (!result.success) {
+      console.error("❌ Kayıtlar alınamadı:", result.error);
+    }
+
+    setLoading(false);
+  };
+
+  // ✅ 3. DELETE RECORD
+  const handleDeletePress = (record) => {
+    setRecordToDelete({ ...record, type: activeTab });
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    console.log("🗑️ Ölçüm kaydı siliniyor:", {
+      type: recordToDelete.type,
+      id: recordToDelete.id,
+    });
+
+    let result;
+
+    if (recordToDelete.type === "boy") {
+      result = await deleteHeightMeasurement(recordToDelete.id);
+    } else if (recordToDelete.type === "kilo") {
+      result = await deleteWeightMeasurement(recordToDelete.id);
+    } else {
+      result = await deleteHeadCircumferenceMeasurement(recordToDelete.id);
+    }
+
+    if (result.success) {
+      console.log("✅ Ölçüm kaydı silindi");
+      await fetchRecordsForActiveTab();
+    } else {
+      console.error("❌ Silme hatası:", result.error);
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
+
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // HELPERS
+  // ====================================
+
+  const getRecords = () => {
+    if (activeTab === "boy") return heightRecords;
+    if (activeTab === "kilo") return weightRecords;
+    return headRecords;
+  };
+
+  const getLastValue = () => {
+    const records = getRecords();
+    if (records.length === 0) {
+      return activeTab === "kilo" ? "0.0 kg" : "0.0 cm";
+    }
+
+    const last = records[records.length - 1]; // Son kayıt
+
+    if (activeTab === "kilo") {
+      return last.weightKg ? `${last.weightKg} kg` : "0.0 kg";
+    } else if (activeTab === "boy") {
+      return last.height ? `${last.height} cm` : "0.0 cm";
+    } else {
+      return last.headCircumference ? `${last.headCircumference} cm` : "0.0 cm";
+    }
+  };
+
+  const formatDateDisplay = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+  };
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  useEffect(() => {
+    if (selectedBabyId) {
+      fetchRecordsForActiveTab();
+    }
+  }, [selectedBabyId, activeTab]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (selectedBabyId) {
+        fetchRecordsForActiveTab();
+      }
+    }, [selectedBabyId, activeTab]),
+  );
+
   useEffect(() => {
     const show = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setIsKeyboardVisible(true)
+      () => setIsKeyboardVisible(true),
     );
     const hide = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setIsKeyboardVisible(false)
+      () => setIsKeyboardVisible(false),
     );
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
+
+  // ====================================
+  // UI HANDLERS
+  // ====================================
 
   const handleBackPress = () => navigation.goBack();
 
@@ -183,116 +423,12 @@ const MyBabyGrowthTrackingScreen = () => {
     handleDateModalClose();
   };
 
-  const handleSave = async () => {
-    if (!valueInput || !selectedDate || !selectedBabyId) {
-      if (!selectedBabyId) {
-        Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
-      }
-      return;
-    }
-    const numericValue = parseFloat(valueInput.replace(",", "."));
-    if (isNaN(numericValue)) return;
-
-    // Bebek ID'si ile birlikte kaydet
-    await addGrowthRecord(selectedBabyId, activeTab, {
-      date: selectedDate,
-      value: numericValue,
-    });
-    setValueInput("");
-    setSelectedDate("");
-    setRefreshKey((prev) => prev + 1);
-    Keyboard.dismiss();
-  };
-
-  // Delete handlers
-  const handleDeletePress = (record) => {
-    setRecordToDelete({ ...record, type: activeTab });
-    setDeleteModalVisible(true);
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
-  };
-
-  const confirmDelete = async () => {
-    if (recordToDelete && deleteGrowthRecord) {
-      await deleteGrowthRecord(
-        selectedBabyId,
-        recordToDelete.type,
-        recordToDelete.id
-      );
-      setRefreshKey((prev) => prev + 1);
-    }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  const cancelDelete = () => {
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
-  };
-
-  // Bebek bazlı kayıtları al
-  const getRecords = () => {
-    try {
-      if (!selectedBabyId) return [];
-      const babyRecords = getGrowthRecordsByBaby(selectedBabyId);
-      const records = babyRecords?.[activeTab];
-      if (!records || !Array.isArray(records)) return [];
-      return records.filter(
-        (r) => r && typeof r === "object" && r.value !== undefined
-      );
-    } catch {
-      return [];
-    }
-  };
-
-  const getLastValue = () => {
-    try {
-      if (!selectedBabyId) return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
-      const babyRecords = getGrowthRecordsByBaby(selectedBabyId);
-      const records = babyRecords?.[activeTab];
-      if (!records || !Array.isArray(records) || records.length === 0)
-        return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
-      const last = records[0];
-      if (last && "value" in last && last.value !== undefined) {
-        if (activeTab === "kilo") {
-          // Gram → kg dönüşümü
-          const kgValue = (last.value / 1000).toFixed(1);
-          return `${kgValue} kg`;
-        }
-        return `${last.value} cm`;
-      }
-      return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
-    } catch {
-      return activeTab === "kilo" ? "0.00 kg" : "0.00 cm";
-    }
-  };
-
-  const handleClearData = () => {
-    Alert.alert(
-      "Verileri Temizle",
-      "Tüm büyüme takibi kayıtlarını silmek istediğinizden emin misiniz?",
-      [
-        { text: "İptal", style: "cancel" },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: async () => {
-            const result = await clearGrowthRecords();
-            if (result.success) {
-              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-              setRefreshKey((prev) => prev + 1);
-            }
-          },
-        },
-      ]
-    );
-  };
-
   const handleTitlePress = () => {
     if (!DEVELOPER_MODE) return;
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
     if (newCount >= 5) {
-      handleClearData();
+      Alert.alert("Dev Mode", "Temizleme özelliği devre dışı");
       setLongPressCount(0);
     }
   };
@@ -302,10 +438,13 @@ const MyBabyGrowthTrackingScreen = () => {
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
   const years = generateArray(
     new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2
+    new Date().getFullYear() + 2,
   );
 
-  // Date Picker Column
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
+
   const DatePickerColumn = ({
     data,
     selectedValue,
@@ -323,14 +462,16 @@ const MyBabyGrowthTrackingScreen = () => {
               y: idx * ITEM_HEIGHT,
               animated: false,
             }),
-          100
+          100,
         );
     }, [data, selectedValue]);
+
     const onScroll = (e) => {
       const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
       if (data[idx] !== undefined && data[idx] !== selectedValue)
         onValueChange(data[idx]);
     };
+
     const getTextStyle = (isSelected) => {
       if (colType === "day")
         return isSelected
@@ -340,6 +481,7 @@ const MyBabyGrowthTrackingScreen = () => {
         ? styles.dateMonthYearTextSelected
         : styles.dateMonthYearTextUnselected;
     };
+
     return (
       <View
         style={[
@@ -392,8 +534,20 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const renderRecordItem = ({ item }) => {
     if (!item || typeof item !== "object") return null;
-    const value = item.value !== undefined ? String(item.value) : "0";
-    const date = item.date ? String(item.date) : "";
+
+    let value, date;
+
+    if (activeTab === "boy") {
+      value = item.height || 0;
+      date = formatDateDisplay(item.heightDate);
+    } else if (activeTab === "kilo") {
+      value = item.weightKg || "0.0";
+      date = formatDateDisplay(item.weightDate);
+    } else {
+      value = item.headCircumference || 0;
+      date = formatDateDisplay(item.headCircumferenceDate);
+    }
+
     return (
       <Swipeable
         ref={(ref) => (swipeableRefs.current[item.id] = ref)}
@@ -416,11 +570,11 @@ const MyBabyGrowthTrackingScreen = () => {
               {activeTab === "boy"
                 ? "Boy"
                 : activeTab === "kilo"
-                ? "Kilo"
-                : "Baş Çevresi"}
+                  ? "Kilo"
+                  : "Baş Çevresi"}
             </Text>
             <Text style={styles.recordValue}>
-              {value} {activeTab === "kilo" ? "g" : "cm"}
+              {value} {activeTab === "kilo" ? "kg" : "cm"}
             </Text>
           </View>
           <Text style={styles.recordDate}>{date}</Text>
@@ -552,9 +706,11 @@ const MyBabyGrowthTrackingScreen = () => {
   );
 
   const lastValueText = getLastValue();
-  const hasRecords = getRecords().length > 0;
   const isFormValid =
-    selectedDate.trim() !== "" && valueInput.trim() !== "" && selectedBabyId;
+    selectedDate.trim() !== "" &&
+    valueInput.trim() !== "" &&
+    selectedBabyId &&
+    !isSaving;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -612,8 +768,8 @@ const MyBabyGrowthTrackingScreen = () => {
                   {activeTab === "boy"
                     ? "Son Ölçülen Boy"
                     : activeTab === "kilo"
-                    ? "Son Ölçülen Kilo"
-                    : "Son Ölçülen Baş Çevresi"}
+                      ? "Son Ölçülen Kilo"
+                      : "Son Ölçülen Baş Çevresi"}
                 </Text>
                 <Text style={styles.totalValue}>{lastValueText}</Text>
                 {activeTab === "boy" && (
@@ -635,8 +791,8 @@ const MyBabyGrowthTrackingScreen = () => {
                   {activeTab === "boy"
                     ? "Boy Ölçüm Tarihi"
                     : activeTab === "kilo"
-                    ? "Kilo Ölçüm Tarihi"
-                    : "Baş Çevresi Ölçüm Tarihi"}
+                      ? "Kilo Ölçüm Tarihi"
+                      : "Baş Çevresi Ölçüm Tarihi"}
                 </Text>
                 <View style={styles.inputField}>
                   <Text
@@ -657,10 +813,10 @@ const MyBabyGrowthTrackingScreen = () => {
               >
                 <Text style={styles.inputLabel}>
                   {activeTab === "boy"
-                    ? "Bebeğinizin Boyu"
+                    ? "Bebeğinizin Boyu (cm)"
                     : activeTab === "kilo"
-                    ? "Bebeğinizin Kilosu"
-                    : "Bebeğinizin Baş Çevresi"}
+                      ? "Bebeğinizin Kilosu (kg)"
+                      : "Bebeğinizin Baş Çevresi (cm)"}
                 </Text>
                 <TextInput
                   ref={valueInputRef}
@@ -670,13 +826,13 @@ const MyBabyGrowthTrackingScreen = () => {
                   placeholder={
                     isKeyboardVisible
                       ? activeTab === "kilo"
-                        ? "g"
+                        ? "kg"
                         : "cm"
                       : activeTab === "boy"
-                      ? "Bebeğinizin Boyunu Yazın"
-                      : activeTab === "kilo"
-                      ? "Bebeğinizin Kilosunu Yazın"
-                      : "Bebeğinizin Baş Ölçüsünü Yazın"
+                        ? "Bebeğinizin Boyunu Yazın"
+                        : activeTab === "kilo"
+                          ? "Bebeğinizin Kilosunu Yazın (kg)"
+                          : "Bebeğinizin Baş Ölçüsünü Yazın"
                   }
                   placeholderTextColor={palette.gray300}
                   keyboardType="decimal-pad"
@@ -703,7 +859,9 @@ const MyBabyGrowthTrackingScreen = () => {
                 >
                   <View style={styles.manualButtonContent}>
                     <ButtonPlus width={scale(24)} height={scale(24)} />
-                    <Text style={styles.manualButtonText}>Kaydet</Text>
+                    <Text style={styles.manualButtonText}>
+                      {isSaving ? "Kaydediliyor..." : "Kaydet"}
+                    </Text>
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
@@ -711,16 +869,12 @@ const MyBabyGrowthTrackingScreen = () => {
               <View style={styles.recordsSection}>
                 <View style={styles.recordsHeader}>
                   <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
-                  {DEVELOPER_MODE && getRecords().length > 0 && (
-                    <TouchableOpacity
-                      onPress={handleClearData}
-                      style={styles.clearButton}
-                    >
-                      <Text style={styles.clearButtonText}>Temizle</Text>
-                    </TouchableOpacity>
-                  )}
                 </View>
-                {getRecords().length === 0 ? (
+                {loading ? (
+                  <View style={styles.emptyState}>
+                    <Text style={styles.emptyStateText}>Yükleniyor...</Text>
+                  </View>
+                ) : getRecords().length === 0 ? (
                   <View style={styles.emptyState}>
                     {activeTab === "boy" && (
                       <BabyHeightEmpty width={scale(20)} height={scale(48)} />
@@ -732,7 +886,13 @@ const MyBabyGrowthTrackingScreen = () => {
                       <BabyHeadEmpty width={scale(62)} height={scale(48)} />
                     )}
                     <Text style={styles.emptyStateText} numberOfLines={2}>
-                      {"Henüz bebeğinizin boyunu\nkaydetmediniz"}
+                      {`Henüz bebeğinizin ${
+                        activeTab === "boy"
+                          ? "boyunu"
+                          : activeTab === "kilo"
+                            ? "kilosunu"
+                            : "baş çevresini"
+                      }\nkaydetmediniz`}
                     </Text>
                   </View>
                 ) : (
@@ -740,10 +900,9 @@ const MyBabyGrowthTrackingScreen = () => {
                     data={getRecords()}
                     renderItem={renderRecordItem}
                     keyExtractor={(item, index) =>
-                      item?.id || `record-${index}`
+                      item?.id?.toString() || `record-${index}`
                     }
                     scrollEnabled={false}
-                    extraData={refreshKey}
                   />
                 )}
               </View>
