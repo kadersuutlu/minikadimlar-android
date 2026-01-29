@@ -69,9 +69,25 @@ import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 import { Alert } from "react-native";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const HomeScreen = () => {
   const navigation = useNavigation();
+
+  const clearStorage = async () => {
+    Alert.alert("Temizle", "Tüm veriler silinecek. Emin misiniz?", [
+      { text: "İptal", style: "cancel" },
+      {
+        text: "Temizle",
+        onPress: async () => {
+          await AsyncStorage.clear();
+          console.log("🗑️ AsyncStorage temizlendi!");
+          alert("Veriler temizlendi! Uygulamayı yeniden başlatın.");
+        },
+        style: "destructive",
+      },
+    ]);
+  };
   const handleNotificationPress = () => {
     navigation.navigate("Notifications");
   };
@@ -107,43 +123,77 @@ const HomeScreen = () => {
   const [contentsLoading, setContentsLoading] = React.useState(true);
 
   // Backend'den içerikleri çek
+  // ============================================
+  // ✅ DÜZELTİLDİ: Backend'den içerikleri çek ve state'e kaydet
+  // ============================================
   React.useEffect(() => {
     const loadContents = async () => {
       setContentsLoading(true);
       console.log("📚 HomeScreen - İçerikler backend'den çekiliyor...");
 
       try {
+        // Baby contents
+        console.log("🔄 Baby contents çağrısı yapılıyor...");
         const babyResult = await fetchContentByCategory("baby");
+
+        console.log("📦 Baby Result RAW:", babyResult);
+        console.log("📦 Baby Result Success:", babyResult.success);
+        console.log("📦 Baby Result Contents:", babyResult.contents);
+        console.log(
+          "📦 Baby Result Contents Length:",
+          babyResult.contents?.length,
+        );
+
         if (babyResult.success && babyResult.contents) {
           console.log(
             "✅ Baby içerikler yüklendi:",
             babyResult.contents.length,
           );
+          console.log("📋 İlk baby content:", babyResult.contents[0]);
           setBabyContents(babyResult.contents);
         } else {
           console.log("⚠️ Baby içerik yüklenemedi:", babyResult.error);
+          setBabyContents([]);
         }
 
+        // Parent contents
+        console.log("🔄 Parent contents çağrısı yapılıyor...");
         const parentResult = await fetchContentByCategory("parent");
+
+        console.log("📦 Parent Result RAW:", parentResult);
+        console.log("📦 Parent Result Success:", parentResult.success);
+        console.log("📦 Parent Result Contents:", parentResult.contents);
+        console.log(
+          "📦 Parent Result Contents Length:",
+          parentResult.contents?.length,
+        );
+
         if (parentResult.success && parentResult.contents) {
           console.log(
             "✅ Parent içerikler yüklendi:",
             parentResult.contents.length,
           );
+          console.log("📋 İlk parent content:", parentResult.contents[0]);
           setParentContents(parentResult.contents);
         } else {
           console.log("⚠️ Parent içerik yüklenemedi:", parentResult.error);
+          setParentContents([]);
         }
       } catch (error) {
         console.error("❌ İçerik yükleme hatası:", error);
+        console.error("❌ Error stack:", error.stack);
+        setBabyContents([]);
+        setParentContents([]);
       } finally {
         setContentsLoading(false);
+        console.log("✅ İçerik yükleme tamamlandı");
+        console.log("📊 Baby contents state:", babyContents.length);
+        console.log("📊 Parent contents state:", parentContents.length);
       }
     };
 
     loadContents();
-  }, []);
-
+  }, []); // ✅ Sadece mount'ta çalışsın
   const getImageSource = (imageUrl) => {
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
@@ -276,6 +326,8 @@ const HomeScreen = () => {
     });
   }, []);
 
+  // screens/HomeScreen.js - handleToggleBookmark fonksiyonu
+
   const handleToggleBookmark = React.useCallback(
     async (contentId) => {
       if (!contentId) {
@@ -293,7 +345,13 @@ const HomeScreen = () => {
 
         if (!result.success) {
           console.error("❌ Bookmark hatası:", result.error);
-          Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
+
+          // ✅ YENİ: Kullanıcıya göster
+          Alert.alert(
+            "Bookmark Hatası",
+            result.error || "Bookmark işlemi başarısız",
+            [{ text: "Tamam" }],
+          );
         } else {
           console.log("✅ Bookmark başarılı");
         }
@@ -505,24 +563,42 @@ const HomeScreen = () => {
                 <Text style={styles.userName}>{user?.name || "Kullanıcı"}</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.notificationContainer}>
-              <TouchableOpacity
-                onPress={handleNotificationPress}
-                activeOpacity={0.7}
-              >
-                <Notification
-                  width={32}
-                  height={32}
-                  style={styles.notificationIcon}
+
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              {/* ✅ GEÇİCİ: Temizleme butonu */}
+              {__DEV__ && (
+                <TouchableOpacity
+                  onPress={clearStorage}
+                  style={{
+                    marginRight: 10,
+                    backgroundColor: "red",
+                    padding: 8,
+                    borderRadius: 5,
+                  }}
+                >
+                  <Text style={{ color: "white", fontSize: 10 }}>🗑️</Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity style={styles.notificationContainer}>
+                <TouchableOpacity
+                  onPress={handleNotificationPress}
+                  activeOpacity={0.7}
+                >
+                  <Notification
+                    width={32}
+                    height={32}
+                    style={styles.notificationIcon}
+                  />
+                </TouchableOpacity>
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.notificationBadge}
                 />
               </TouchableOpacity>
-              <LinearGradient
-                colors={palette.gradients.gradient1}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.notificationBadge}
-              />
-            </TouchableOpacity>
+            </View>
           </View>
           {renderBabyCard()}
           {renderDots()}

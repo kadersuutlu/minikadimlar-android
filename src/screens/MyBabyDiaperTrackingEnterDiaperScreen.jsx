@@ -47,9 +47,9 @@ import CustomButton from "../components/CustomButton";
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import DiaperIcon from "../../assets/icons/DiaperIcon.svg";
-import DiaperIconEmpty from "../../assets/icons/DiaperIconEmpty.svg";
-import HistoryDiaper from "../../assets/icons/HistoryDiaper.svg";
+import DiaperIcon from "../../assets/icons/Diaper.svg";
+import DiaperIconEmpty from "../../assets/icons/Diaper.svg";
+import HistoryDiaper from "../../assets/icons/Diaper.svg";
 
 // Calendar Icon Component
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
@@ -224,13 +224,18 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     const result = await getDiaperTrackingByDate(babyId, dateStr);
 
     if (result.success) {
-      // ✅ Backend format: [{ babyId, data: [...] }]
-      const records = result.records || [];
-      console.log("✅ Bez kayıtları alındı:", records.length);
+      let records = [];
+
+      if (Array.isArray(result.records) && result.records.length > 0) {
+        if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
+          records = result.records[0].data;
+        } else {
+          records = result.records;
+        }
+      }
+
+      console.log("✅ Kayıtlar alındı:", records.length);
       setDiaperRecords(records);
-    } else {
-      console.error("❌ Bez kayıtları alınamadı:", result.error);
-      setDiaperRecords([]);
     }
 
     setLoading(false);

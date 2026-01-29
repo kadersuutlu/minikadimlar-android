@@ -248,8 +248,19 @@ const MyBabyGrowthTrackingScreen = () => {
       console.log("📞 fetchHeightMeasurements:", selectedBabyId);
       result = await getHeightMeasurements(selectedBabyId);
       if (result.success) {
-        // ✅ Backend format: [{ babyId, data: [{ height, heightDate }] }]
-        const records = result.records || [];
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          if (
+            result.records[0]?.data &&
+            Array.isArray(result.records[0].data)
+          ) {
+            records = result.records[0].data;
+          } else {
+            records = result.records;
+          }
+        }
+
         console.log("✅ Boy kayıtları alındı:", records.length);
         setHeightRecords(records);
       }
@@ -257,19 +268,45 @@ const MyBabyGrowthTrackingScreen = () => {
       console.log("📞 fetchWeightMeasurements:", selectedBabyId);
       result = await getWeightMeasurements(selectedBabyId);
       if (result.success) {
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          if (
+            result.records[0]?.data &&
+            Array.isArray(result.records[0].data)
+          ) {
+            records = result.records[0].data;
+          } else {
+            records = result.records;
+          }
+        }
+
         // ⚠️ Backend'den GRAM gelir → KG'ye çevir
-        const records = (result.records || []).map((record) => ({
+        const recordsWithKg = records.map((record) => ({
           ...record,
           weightKg: (record.weight / 1000).toFixed(1), // gram → kg
         }));
-        console.log("✅ Kilo kayıtları alındı:", records.length);
-        setWeightRecords(records);
+
+        console.log("✅ Kilo kayıtları alındı:", recordsWithKg.length);
+        setWeightRecords(recordsWithKg);
       }
     } else {
       console.log("📞 fetchHeadCircumferenceMeasurements:", selectedBabyId);
       result = await getHeadCircumferenceMeasurements(selectedBabyId);
       if (result.success) {
-        const records = result.records || [];
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          if (
+            result.records[0]?.data &&
+            Array.isArray(result.records[0].data)
+          ) {
+            records = result.records[0].data;
+          } else {
+            records = result.records;
+          }
+        }
+
         console.log("✅ Baş çevresi kayıtları alındı:", records.length);
         setHeadRecords(records);
       }

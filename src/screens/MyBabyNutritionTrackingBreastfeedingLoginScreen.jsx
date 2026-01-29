@@ -377,13 +377,18 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     const result = await getNutritionTrackingByDate(babyId, dateStr);
 
     if (result.success) {
-      // ✅ Backend format: [{ babyId, data: [...], totalBreastMinutes }]
-      const records = result.records || [];
-      console.log("✅ Beslenme kayıtları alındı:", records.length);
+      let records = [];
+
+      if (Array.isArray(result.records) && result.records.length > 0) {
+        if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
+          records = result.records[0].data;
+        } else {
+          records = result.records;
+        }
+      }
+
+      console.log("✅ Kayıtlar alındı:", records.length);
       setNutritionRecords(records);
-    } else {
-      console.error("❌ Beslenme kayıtları alınamadı:", result.error);
-      setNutritionRecords([]);
     }
 
     setLoading(false);

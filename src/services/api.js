@@ -437,30 +437,142 @@ export const readingListAPI = {
    * Okuma listesine ekle (bookmark)
    * POST /api/reading-list
    */
+  // src/services/api.js - readingListAPI.addToReadingList
+
+  /**
+   * ✅ DÜZELTİLDİ: Detaylı loglama
+   * Okuma listesine ekle (bookmark)
+   * POST /api/reading-list
+   */
   addToReadingList: async (contentId) => {
-    return apiRequest(
-      "/api/reading-list",
-      {
+    try {
+      console.log("═══════════════════════════════════════");
+      console.log("🔄 API: addToReadingList BAŞLADI");
+      console.log("contentId:", contentId);
+
+      const token = await getToken();
+      console.log("🔑 Token:", token ? "VAR" : "YOK!");
+
+      if (!token) {
+        return { success: false, error: "Token bulunamadı" };
+      }
+
+      const url = `${BASE_URL}/api/reading-list`;
+      const body = JSON.stringify({ contentId });
+
+      console.log("📤 REQUEST:");
+      console.log("URL:", url);
+      console.log("Body:", body);
+      console.log("═══════════════════════════════════════");
+
+      const response = await fetch(url, {
         method: "POST",
-        body: JSON.stringify({ contentId }),
-      },
-      true,
-    );
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: body,
+      });
+
+      console.log("═══════════════════════════════════════");
+      console.log("📥 RESPONSE:");
+      console.log("Status:", response.status);
+      console.log("OK:", response.ok);
+      console.log("═══════════════════════════════════════");
+
+      if (response.ok) {
+        try {
+          const data = await response.json();
+          console.log("✅ Response Data:", JSON.stringify(data, null, 2));
+          return { success: true, data };
+        } catch (parseError) {
+          console.log("⚠️ JSON parse hatası ama response OK");
+          return { success: true };
+        }
+      }
+
+      // ✅ Hata durumu
+      try {
+        const errorData = await response.json();
+        console.error("❌ ERROR DATA:", JSON.stringify(errorData, null, 2));
+        return {
+          success: false,
+          error: errorData.detail || "Bookmark eklenemedi",
+        };
+      } catch (parseError) {
+        console.error("❌ Error response parse edilemedi");
+        return {
+          success: false,
+          error: `HTTP ${response.status}: ${response.statusText}`,
+        };
+      }
+    } catch (error) {
+      console.error("❌ addToReadingList catch hatası:", error);
+      return { success: false, error: error.message };
+    }
   },
 
   /**
    * Okuma listesinden çıkar (unbookmark)
    * DELETE /api/reading-list
    */
+  // src/services/api.js - readingListAPI.removeFromReadingList fonksiyonu
+
+  /**
+   * ✅ DÜZELTİLDİ: 204 No Content için özel handling
+   * Okuma listesinden çıkar (unbookmark)
+   * DELETE /api/reading-list
+   */
   removeFromReadingList: async (contentId) => {
-    return apiRequest(
-      "/api/reading-list",
-      {
+    try {
+      const token = await getToken();
+      if (!token) {
+        return { success: false, error: "Token bulunamadı" };
+      }
+
+      const url = `${BASE_URL}/api/reading-list`;
+
+      const response = await fetch(url, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ contentId }),
-      },
-      true,
-    );
+      });
+
+      console.log("🗑️ DELETE Response Status:", response.status);
+
+      // ✅ YENİ: 204 No Content kontrolü
+      if (response.status === 204) {
+        console.log("✅ Bookmark kaldırıldı (204 No Content)");
+        return { success: true };
+      }
+
+      // ✅ YENİ: Diğer success kodları için JSON parse
+      if (response.ok) {
+        try {
+          const data = await response.json();
+          console.log("✅ Bookmark kaldırıldı:", data);
+          return { success: true, data };
+        } catch (parseError) {
+          // JSON parse hatası ama response OK
+          console.log("✅ Bookmark kaldırıldı (JSON parse edilemedi ama OK)");
+          return { success: true };
+        }
+      }
+
+      // ✅ Hata durumu
+      const errorData = await response.json();
+      console.error("❌ Bookmark kaldırma hatası:", errorData);
+      return {
+        success: false,
+        error: errorData.detail || "Bookmark kaldırılamadı",
+      };
+    } catch (error) {
+      console.error("❌ removeFromReadingList catch hatası:", error);
+      return { success: false, error: error.message };
+    }
   },
 };
 
@@ -792,52 +904,101 @@ export const trackingAPI = {
    * Boy ölçümlerini getir
    * GET /api/growth-tracking/heights/babies/{babyId}
    */
+  /**
+   * ✅ DÜZELTİLDİ: 400 Business hatası = Boş kayıt
+   * Boy ölçümlerini getir
+   */
   getHeights: async (babyId) => {
-    const result = await apiRequest(
-      `/api/growth-tracking/heights/babies/${babyId}`,
-      {},
-      true,
-    );
+    try {
+      const result = await apiRequest(
+        `/api/growth-tracking/heights/babies/${babyId}`,
+        {},
+        true,
+      );
 
-    if (result.success) {
+      // ✅ YENİ: 400 Business hatası = Kayıt yok
+      if (!result.success) {
+        if (
+          result.error?.includes("No height records") ||
+          result.error?.includes("Business Rule")
+        ) {
+          console.log(`⚠️ Bebek ${babyId} için boy kaydı yok (beklenen durum)`);
+          return { success: true, records: [] }; // ✅ Boş array döndür
+        }
+        return result; // Diğer hatalar
+      }
+
       return { success: true, records: result.data || [] };
+    } catch (error) {
+      console.error("❌ getHeights hatası:", error);
+      return { success: false, error: error.message };
     }
-    return result;
   },
 
   /**
-   * ⚠️ KRİTİK: Kilo ölçümlerini getir - GRAM döner!
-   * GET /api/growth-tracking/weights/babies/{babyId}
-   * Frontend'de gösterirken: (weight / 1000).toFixed(1) + " kg"
+   * ✅ DÜZELTİLDİ: 400 Business hatası = Boş kayıt
+   * Kilo ölçümlerini getir (GRAM!)
    */
   getWeights: async (babyId) => {
-    const result = await apiRequest(
-      `/api/growth-tracking/weights/babies/${babyId}`,
-      {},
-      true,
-    );
+    try {
+      const result = await apiRequest(
+        `/api/growth-tracking/weights/babies/${babyId}`,
+        {},
+        true,
+      );
 
-    if (result.success) {
+      // ✅ YENİ: 400 Business hatası = Kayıt yok
+      if (!result.success) {
+        if (
+          result.error?.includes("No weight records") ||
+          result.error?.includes("Business Rule")
+        ) {
+          console.log(
+            `⚠️ Bebek ${babyId} için kilo kaydı yok (beklenen durum)`,
+          );
+          return { success: true, records: [] }; // ✅ Boş array döndür
+        }
+        return result; // Diğer hatalar
+      }
+
       return { success: true, records: result.data || [] };
+    } catch (error) {
+      console.error("❌ getWeights hatası:", error);
+      return { success: false, error: error.message };
     }
-    return result;
   },
 
   /**
+   * ✅ DÜZELTİLDİ: 400 Business hatası = Boş kayıt
    * Baş çevresi ölçümlerini getir
-   * GET /api/growth-tracking/heads/babies/{babyId}
    */
   getHeadCircumferences: async (babyId) => {
-    const result = await apiRequest(
-      `/api/growth-tracking/heads/babies/${babyId}`,
-      {},
-      true,
-    );
+    try {
+      const result = await apiRequest(
+        `/api/growth-tracking/heads/babies/${babyId}`,
+        {},
+        true,
+      );
 
-    if (result.success) {
+      // ✅ YENİ: 400 Business hatası = Kayıt yok
+      if (!result.success) {
+        if (
+          result.error?.includes("No head") ||
+          result.error?.includes("Business Rule")
+        ) {
+          console.log(
+            `⚠️ Bebek ${babyId} için baş çevresi kaydı yok (beklenen durum)`,
+          );
+          return { success: true, records: [] }; // ✅ Boş array döndür
+        }
+        return result; // Diğer hatalar
+      }
+
       return { success: true, records: result.data || [] };
+    } catch (error) {
+      console.error("❌ getHeadCircumferences hatası:", error);
+      return { success: false, error: error.message };
     }
-    return result;
   },
 
   /**

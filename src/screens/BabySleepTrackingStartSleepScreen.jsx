@@ -180,6 +180,7 @@ const BabySleepTrackingStartSleepScreen = () => {
   };
 
   // ✅ 3. KAYITLARI ÇEK
+  // ✅ 3. KAYITLARI ÇEK - DÜZELTİLMİŞ
   const fetchSleepRecords = async () => {
     if (!babyId) {
       console.log("⚠️ fetchSleepRecords: babyId yok");
@@ -187,19 +188,32 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
 
     setLoading(true);
-    const dateStr = selectedDate.toISOString().split("T")[0]; // "2025-01-28"
+    const dateStr = selectedDate.toISOString().split("T")[0]; // "2026-01-29"
     console.log("📞 fetchSleepRecords:", { babyId, dateStr });
 
     const result = await getSleepTrackingByDate(babyId, dateStr);
 
     if (result.success) {
-      // ✅ Backend format: [{ babyId, data: [...] }]
-      const records = result.records || [];
+      // ✅ YENİ: Backend nested format kontrolü
+      let records = [];
+
+      if (Array.isArray(result.records) && result.records.length > 0) {
+        // Backend format: [{ babyId, data: [...] }]
+        if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
+          console.log("📦 Backend nested format: [{ babyId, data: [...] }]");
+          records = result.records[0].data;
+        } else {
+          // Direct array
+          console.log("📦 Backend direct array format");
+          records = result.records;
+        }
+      }
+
       console.log("✅ Uyku kayıtları alındı:", records.length);
-      setSleepRecords(records);
+      setSleepRecords(records); // ✅ DOĞRU: setSleepRecords
     } else {
       console.error("❌ Uyku kayıtları alınamadı:", result.error);
-      setSleepRecords([]);
+      setSleepRecords([]); // ✅ DOĞRU: setSleepRecords
     }
 
     setLoading(false);

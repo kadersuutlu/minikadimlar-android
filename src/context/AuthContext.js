@@ -167,20 +167,49 @@ const authReducer = (state, action) => {
       };
     case AUTH_ACTIONS.SET_BOOKMARKS:
       return { ...state, bookmarks: action.payload };
+    // src/context/AuthContext.js - authReducer içinde
+
     case AUTH_ACTIONS.SET_READING_LIST:
       const { list, audience } = action.payload;
-      const newBookmarks = { ...state.bookmarks };
+
+      console.log("🔧 REDUCER: SET_READING_LIST");
+      console.log("📦 list:", list);
+      console.log("📦 audience:", audience);
+      console.log("📦 list type:", Array.isArray(list));
+      console.log("📦 list length:", list?.length);
+
+      // ✅ YENİ: Mevcut bookmarks'ı koru
+      const currentBookmarks = { ...state.bookmarks };
+      console.log(
+        "📦 Mevcut bookmarks:",
+        Object.keys(currentBookmarks).length,
+        "adet",
+      );
 
       // ✅ list'in array olduğundan emin ol
       if (Array.isArray(list)) {
-        list.forEach((item) => {
+        list.forEach((item, index) => {
+          console.log(`  📋 Item ${index + 1}:`, item);
+
           if (item && item.contentId) {
-            newBookmarks[item.contentId] = true;
+            currentBookmarks[item.contentId] = true;
+            console.log(`  ✅ Bookmark eklendi: contentId=${item.contentId}`);
+          } else {
+            console.log(`  ⚠️ Item contentId yok:`, item);
           }
         });
+      } else {
+        console.log("⚠️ list array değil!");
       }
 
-      return { ...state, bookmarks: newBookmarks };
+      console.log(
+        "📦 Yeni bookmarks:",
+        Object.keys(currentBookmarks).length,
+        "adet",
+      );
+      console.log("📦 Bookmark keys:", Object.keys(currentBookmarks));
+
+      return { ...state, bookmarks: currentBookmarks };
     case AUTH_ACTIONS.TOGGLE_BOOKMARK:
       return {
         ...state,
@@ -676,6 +705,10 @@ export const AuthProvider = ({ children }) => {
   /**
    * GİRİŞ YAP - Backend API'ye istek atar
    */
+  /**
+   * ✅ DÜZELTİLDİ: Register sırasında kaydedilen name'i kullan
+   * GİRİŞ YAP - Backend API'ye istek atar
+   */
   const login = async (email, password) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
@@ -687,10 +720,19 @@ export const AuthProvider = ({ children }) => {
         await tokenManager.saveTokens(accessToken, refreshToken);
 
         console.log("✅ Token kaydedildi");
-        console.log(
-          "🔑 AccessToken (ilk 100 karakter):",
-          accessToken.substring(0, 100),
-        );
+
+        // ✅ Önce eski userData'dan name'i al
+        let existingUserName = "";
+        try {
+          const oldUserData = await AsyncStorage.getItem("userData");
+          if (oldUserData) {
+            const oldUser = JSON.parse(oldUserData);
+            existingUserName = oldUser.name || "";
+            console.log("📦 AsyncStorage'dan name alındı:", existingUserName);
+          }
+        } catch (storageError) {
+          console.log("⚠️ AsyncStorage okuma hatası:", storageError);
+        }
 
         // Token'ı decode et
         try {
@@ -704,47 +746,31 @@ export const AuthProvider = ({ children }) => {
           );
           const decoded = JSON.parse(jsonPayload);
 
-          console.log("═══════════════════════════════════════");
-          console.log("🔍 DECODED TOKEN - TAM İÇERİK:");
-          console.log(JSON.stringify(decoded, null, 2));
-          console.log("═══════════════════════════════════════");
-          console.log("📋 Token'daki tüm field'lar:", Object.keys(decoded));
-          console.log("═══════════════════════════════════════");
+          console.log("🔍 DECODED TOKEN:", Object.keys(decoded));
 
-          // userId için tüm olası field'ları dene
           const userId =
             decoded.userId ||
             decoded.user_id ||
             decoded.id ||
             decoded.sub ||
-            decoded.uid ||
             null;
 
-          console.log("🆔 userId değeri:", userId);
-          console.log("🆔 decoded.userId:", decoded.userId);
-          console.log("🆔 decoded.user_id:", decoded.user_id);
-          console.log("🆔 decoded.id:", decoded.id);
-          console.log("🆔 decoded.sub:", decoded.sub);
+          const userName =
+            existingUserName ||
+            decoded.userName ||
+            decoded.username ||
+            decoded.name ||
+            email.split("@")[0];
 
-          if (!userId) {
-            console.error("❌❌❌ TOKEN'DA USER ID YOK! ❌❌❌");
-            console.error("Backend token'a userId eklememış!");
-            console.error("Token içeriği:", decoded);
-          } else {
-            console.log("✅✅✅ USER ID BULUNDU:", userId, "✅✅✅");
-          }
+          console.log("👤 Kullanılacak name:", userName);
 
-          // User object oluştur
           const user = {
             id: userId,
             email: decoded.email || decoded.mail || email,
-            name: decoded.userName || decoded.username || decoded.name || "",
+            name: userName,
             phone: decoded.phoneNumber || decoded.phone || "",
             createdAt: new Date().toISOString(),
           };
-
-          console.log("👤 Oluşturulan User Object:");
-          console.log(JSON.stringify(user, null, 2));
 
           await AsyncStorage.setItem("userData", JSON.stringify(user));
 
@@ -753,34 +779,45 @@ export const AuthProvider = ({ children }) => {
             payload: { user },
           });
 
+          // ✅ YENİ: İÇERİKLERİ HEMEN ÇEK!
           setTimeout(async () => {
             console.log("🚀 Backend veriler çekiliyor...");
+
+            // ✅ 1. Device token
             await registerDeviceToken();
 
+            // ✅ 2. Bebekler
             const babiesResult = await fetchBabies();
-
-            // ✅ YENİ: Her bebek için growth records çek
             if (babiesResult.success && babiesResult.babies) {
               for (const baby of babiesResult.babies) {
                 await fetchGrowthRecords(baby.id);
               }
             }
 
+            // ✅ 3. Bildirimler
             await fetchNotifications();
-            await fetchAllContent();
+
+            // ✅ 4. İÇERİKLER - BABY VE PARENT
+            console.log("📚 İçerikler çekiliyor...");
+            await fetchContentByCategory("baby");
+            await fetchContentByCategory("parent");
+            console.log("✅ İçerikler çekildi");
+
+            // ✅ 5. BOOKMARKLAR
+            console.log("📌 Bookmarklar çekiliyor...");
             await fetchReadingList("baby");
             await fetchReadingList("parent");
+            console.log("✅ Bookmarklar çekildi");
           }, 1000);
+
           console.log("✅ Giriş başarılı:", email);
           return { success: true };
         } catch (decodeError) {
           console.error("❌ Token decode hatası:", decodeError);
-          console.error("Token:", accessToken.substring(0, 100));
 
-          // Fallback
           const user = {
             email: email,
-            name: "",
+            name: existingUserName || email.split("@")[0],
             createdAt: new Date().toISOString(),
           };
 
@@ -811,7 +848,6 @@ export const AuthProvider = ({ children }) => {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
     }
   };
-
   /**
    * ÇIKIŞ YAP
    */
@@ -1232,64 +1268,42 @@ export const AuthProvider = ({ children }) => {
   // Aynı mantığı fetchContentByCategory'e de ekle
   // ============================================
 
-  // ✅ AuthContext.js - fetchContentByCategory Fonksiyonu DÜZELTMESİ
-
+  /**
+   * ✅ DÜZELTİLDİ: State'e kaydet
+   */
   const fetchContentByCategory = async (category) => {
     try {
       const audience = category.toUpperCase();
+      console.log(`🔍 fetchContentByCategory çağrıldı: ${audience}`);
+
       const result = await contentAPI.getContentByAudience(audience);
 
-      console.log("🔍 Backend Response:", JSON.stringify(result, null, 2));
+      console.log(
+        `🔍 Backend Response for ${audience}:`,
+        JSON.stringify(result, null, 2),
+      );
 
       if (result.success && result.data) {
-        // ✅ Backend dokümantasyona göre şöyle döndürüyor:
-        // [
-        //   {
-        //     "data": [
-        //       { "title": "...", "summary": "...", ... }
-        //     ]
-        //   }
-        // ]
-
         let rawContents = [];
 
-        // ✅ Format 1: Array of objects with "data" property
         if (Array.isArray(result.data) && result.data[0]?.data) {
-          console.log("📌 Backend Format: Array[{ data: [...] }]");
+          console.log(`📌 Backend Format: Array[{ data: [...] }]`);
           rawContents = result.data[0].data;
-        }
-        // ✅ Format 2: Direct array
-        else if (Array.isArray(result.data)) {
-          console.log("📌 Backend Format: Direct Array");
+        } else if (Array.isArray(result.data)) {
+          console.log(`📌 Backend Format: Direct Array`);
           rawContents = result.data;
-        }
-        // ✅ Format 3: { data: [...] }
-        else if (result.data.data && Array.isArray(result.data.data)) {
-          console.log("📌 Backend Format: { data: [...] }");
+        } else if (result.data.data && Array.isArray(result.data.data)) {
+          console.log(`📌 Backend Format: { data: [...] }`);
           rawContents = result.data.data;
         } else {
-          console.error("❌ Backend response format anlaşılamadı!");
-          console.log("📦 result.data:", result.data);
+          console.error(`❌ Backend response format anlaşılamadı!`);
           return { success: false, error: "Invalid response format" };
         }
 
-        console.log("📋 rawContents length:", rawContents.length);
+        console.log(`📋 rawContents length:`, rawContents.length);
 
-        // ✅ Her content'i logla
-        rawContents.forEach((content, index) => {
-          console.log(`📋 Content ${index + 1}:`, {
-            id: content.id || "YOK!",
-            title: content.title || "YOK!",
-            summary: content.summary || "YOK!",
-            text: content.text ? "VAR" : "YOK!",
-            photo: content.photo || "YOK!",
-            allKeys: Object.keys(content),
-          });
-        });
-
-        // ✅ Mapping
         const contentList = rawContents.map((content) => ({
-          id: content.id, // ⚠️ Eğer backend'de yoksa undefined olacak
+          id: content.id,
           title: content.title,
           description: content.summary || "",
           fullContent: content.text || "",
@@ -1301,19 +1315,43 @@ export const AuthProvider = ({ children }) => {
           text: content.text,
         }));
 
-        console.log(`✅ ${audience} içerikleri çekildi:`, contentList.length);
+        console.log(
+          `✅ ${audience} içerikleri map edildi:`,
+          contentList.length,
+        );
+
+        // ✅ YENİ: STATE'E KAYDET!
+        console.log(`💾 ${audience} içerikleri state'e kaydediliyor...`);
+
+        // Mevcut içeriklerle birleştir (diğer kategorinin içerikleri kaybolmasın)
+        const currentContents = state.contents || [];
+        const otherCategoryContents = currentContents.filter(
+          (c) => c.contentAudience?.toUpperCase() !== audience,
+        );
+        const updatedContents = [...otherCategoryContents, ...contentList];
+
+        dispatch({
+          type: AUTH_ACTIONS.SET_CONTENTS,
+          payload: updatedContents,
+        });
+
+        console.log(
+          `✅ State güncellendi. Toplam içerik:`,
+          updatedContents.length,
+        );
+        console.log(`  📊 ${audience}:`, contentList.length);
+        console.log(`  📊 Diğer:`, otherCategoryContents.length);
 
         return { success: true, contents: contentList };
       } else {
-        console.error("❌ Kategori içerik çekme hatası:", result.error);
+        console.error(`❌ Kategori içerik çekme hatası:`, result.error);
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error("❌ fetchContentByCategory hatası:", error);
+      console.error(`❌ fetchContentByCategory hatası:`, error);
       return { success: false, error: error.message };
     }
   };
-
   // ============================================
   // KULLANIM NOTU:
   // ============================================
@@ -1457,55 +1495,84 @@ export const AuthProvider = ({ children }) => {
   /**
    * ✅ DÜZELTİLDİ: Bookmark ekle ve state'i HEMEN güncelle
    */
+  // src/context/AuthContext.js - addBookmark fonksiyonu
+
+  /**
+   * ✅ DÜZELTİLDİ: Backend hatasını yakala ve state'i geri al
+   */
   const addBookmark = async (contentId) => {
     try {
-      console.log("📌 Bookmark ekleniyor, contentId:", contentId);
+      console.log("═══════════════════════════════════════");
+      console.log("📌 ADD BOOKMARK BAŞLADI");
+      console.log("contentId:", contentId);
+      console.log("═══════════════════════════════════════");
 
-      // ✅ YENİ: Optimistic update - UI'ı hemen güncelle
+      // ✅ Optimistic update
       dispatch({
         type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
         payload: contentId,
       });
+      console.log("✅ State optimistic olarak güncellendi");
 
+      // ✅ Backend'e POST
+      console.log("🔄 Backend'e POST gönderiliyor...");
       const result = await readingListAPI.addToReadingList(contentId);
+
+      console.log("═══════════════════════════════════════");
+      console.log("📥 BACKEND RESPONSE:");
+      console.log(JSON.stringify(result, null, 2));
+      console.log("═══════════════════════════════════════");
 
       if (result.success) {
         console.log("✅ Bookmark backend'e eklendi");
         return { success: true, bookmarked: true };
       } else {
-        // ✅ Başarısızsa geri al
-        console.error("❌ Bookmark ekleme hatası:", result.error);
+        // ✅ BAŞARISIZ - State'i geri al
+        console.error("❌ Backend hatası:", result.error);
+        console.log("🔄 State geri alınıyor (rollback)...");
+
         dispatch({
           type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
           payload: contentId,
         });
+
+        console.log("✅ State geri alındı");
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error("❌ addBookmark hatası:", error);
-      // ✅ Hata varsa geri al
+      console.error("❌ addBookmark catch hatası:", error);
+
+      // ✅ Hata varsa state'i geri al
+      console.log("🔄 State geri alınıyor (catch)...");
       dispatch({
         type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
         payload: contentId,
       });
+
       return { success: false, error: error.message };
     }
   };
-
   /**
    * ✅ DÜZELTİLDİ: Bookmark kaldır ve state'i HEMEN güncelle
+   */
+  // src/context/AuthContext.js - removeBookmark fonksiyonu
+
+  /**
+   * ✅ DÜZELTİLDİ: 204 No Content handling
    */
   const removeBookmark = async (contentId) => {
     try {
       console.log("🗑️ Bookmark kaldırılıyor, contentId:", contentId);
 
-      // ✅ YENİ: Optimistic update - UI'ı hemen güncelle
+      // ✅ Optimistic update
       dispatch({
         type: AUTH_ACTIONS.TOGGLE_BOOKMARK,
         payload: contentId,
       });
 
       const result = await readingListAPI.removeFromReadingList(contentId);
+
+      console.log("📥 removeBookmark result:", result);
 
       if (result.success) {
         console.log("✅ Bookmark backend'den kaldırıldı");
@@ -1563,18 +1630,54 @@ export const AuthProvider = ({ children }) => {
   /**
    * Bookmark durumunu kontrol et
    */
+  /**
+   * ✅ DÜZELTİLDİ: Debug loglama
+   * Bookmark durumunu kontrol et
+   */
   const isBookmarked = (contentId) => {
-    return state.bookmarks[contentId] === true;
-  };
+    const result = state.bookmarks[contentId] === true;
 
+    // ✅ İlk 3 çağrıda logla (spam olmasın)
+    if (Math.random() < 0.1) {
+      // %10 ihtimalle logla
+      console.log(`🔍 isBookmarked(${contentId}):`, result);
+      console.log("📦 state.bookmarks:", state.bookmarks);
+    }
+
+    return result;
+  };
   /**
    * Bookmark'lanmış içerikleri kategoriye göre getir
    */
+  /**
+   * ✅ DÜZELTİLDİ: Debug loglama
+   * Bookmark'lanmış içerikleri kategoriye göre getir
+   */
   const getBookmarkedContentsByCategory = (category) => {
-    const allContents = getContentsByCategory(category);
-    return allContents.filter((content) => isBookmarked(content.id));
-  };
+    console.log("═══════════════════════════════════════");
+    console.log("📚 getBookmarkedContentsByCategory ÇAĞRILDI");
+    console.log("category:", category);
 
+    const allContents = getContentsByCategory(category);
+    console.log("📦 Toplam içerik:", allContents.length);
+
+    console.log("📦 state.bookmarks:", state.bookmarks);
+    console.log("📦 Bookmark keys:", Object.keys(state.bookmarks));
+    console.log("📦 Bookmark values:", Object.values(state.bookmarks));
+
+    const bookmarked = allContents.filter((content) => {
+      const isBook = isBookmarked(content.id);
+      console.log(
+        `  🔍 Content ${content.id} "${content.title}": ${isBook ? "✅ BOOKMARKED" : "❌ NOT BOOKMARKED"}`,
+      );
+      return isBook;
+    });
+
+    console.log("✅ Bookmark'lanmış içerik:", bookmarked.length);
+    console.log("═══════════════════════════════════════");
+
+    return bookmarked;
+  };
   // ============================================
   // NOTIFICATION FUNCTIONS
   // ============================================
