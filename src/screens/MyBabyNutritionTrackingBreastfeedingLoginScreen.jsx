@@ -465,42 +465,59 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   }, [babyId, selectedDate]);
 
   // Timer restore - Uygulama açıldığında
+  // ✅ DOĞRU: Gerçek state'leri kullan
   useEffect(() => {
     const restoreTimer = async () => {
       const savedNutritionId = await AsyncStorage.getItem("currentNutritionId");
       const savedStartTime = await AsyncStorage.getItem("nutritionStartTime");
       const savedSide = await AsyncStorage.getItem("nutritionSide");
 
-      if (savedNutritionId && savedStartTime && savedSide) {
-        console.log("⏰ Nutrition timer restore ediliyor:", {
+      // ✅ Token kontrolü
+      const token = await AsyncStorage.getItem("accessToken");
+
+      if (savedNutritionId && savedStartTime && savedSide && token) {
+        console.log("⏰ Breast feeding timer restore ediliyor:", {
           savedNutritionId,
           savedStartTime,
           savedSide,
         });
 
+        // ✅ DOĞRU: Gerçek state'leri kullan
         setCurrentNutritionId(savedNutritionId);
         setActiveSide(savedSide);
 
+        // ✅ Timer'ı restart et
         const startTime = new Date(savedStartTime).getTime();
 
         if (savedSide === "LEFT") {
           setIsLeftActive(true);
           leftStartTimeRef.current = startTime;
+
           leftIntervalRef.current = setInterval(() => {
             setLeftElapsedTime(Date.now() - startTime);
           }, 1000);
         } else if (savedSide === "RIGHT") {
           setIsRightActive(true);
           rightStartTimeRef.current = startTime;
+
           rightIntervalRef.current = setInterval(() => {
             setRightElapsedTime(Date.now() - startTime);
           }, 1000);
         }
+
+        console.log("✅ Timer restore edildi");
+      } else if (savedNutritionId && !token) {
+        // ✅ Token yoksa timer state'ini temizle
+        console.log("⚠️ Token yok, eski timer state temizleniyor...");
+        await AsyncStorage.removeItem("currentNutritionId");
+        await AsyncStorage.removeItem("nutritionStartTime");
+        await AsyncStorage.removeItem("nutritionSide");
       }
     };
 
     restoreTimer();
 
+    // ✅ Cleanup
     return () => {
       if (leftIntervalRef.current) clearInterval(leftIntervalRef.current);
       if (rightIntervalRef.current) clearInterval(rightIntervalRef.current);

@@ -1036,51 +1036,53 @@ export const trackingAPI = {
       true,
     );
   },
-
-  // ============================================
-  // HEALTH TRACKING
-  // ============================================
-
+};
+export const healthAPI = {
   /**
    * Sağlık kaydı ekle
    * POST /api/health-tracking
-   * @param {object} healthData - { babyId, category, name?, date?, notes?, dosage?, time?, doctorName?, visitDate?, reason? }
    */
-  addHealthTracking: async (healthData) => {
-    return apiRequest(
+  addHealthRecord: async (babyId, category, trackingDate, notes = "") => {
+    return await apiRequest(
       "/api/health-tracking",
       {
         method: "POST",
-        body: JSON.stringify(healthData),
+        body: JSON.stringify({ babyId, category, trackingDate, notes }),
       },
       true,
     );
   },
 
   /**
-   * Sağlık kayıtlarını getir
+   * Bebeğin tüm sağlık kayıtlarını getir
    * GET /api/health-tracking/babies/{babyId}
-   * GET /api/health-tracking/babies/{babyId}/by-category?category=vaccine
    */
-  getHealthTracking: async (babyId, category = null) => {
-    const url = category
-      ? `/api/health-tracking/babies/${babyId}/by-category?category=${category}`
-      : `/api/health-tracking/babies/${babyId}`;
+  getHealthRecordsByBaby: async (babyId) => {
+    return await apiRequest(`/api/health-tracking/babies/${babyId}`, {}, true);
+  },
 
-    const result = await apiRequest(url, {}, true);
-
-    if (result.success) {
-      return { success: true, records: result.data || [] };
-    }
-    return result;
+  /**
+   * Kategoriye göre sağlık kayıtlarını getir
+   * GET /api/health-tracking/babies/{babyId}/category/{category}
+   */
+  getHealthRecordsByCategory: async (babyId, category) => {
+    return await apiRequest(
+      `/api/health-tracking/babies/${babyId}/category/${category}`,
+      {},
+      true,
+    );
   },
 
   /**
    * Sağlık kaydı sil
-   * DELETE /api/health-tracking/{id}
+   * DELETE /api/health-tracking/{recordId}
    */
-  deleteHealthTracking: async (id) => {
-    return apiRequest(`/api/health-tracking/${id}`, { method: "DELETE" }, true);
+  deleteHealthRecord: async (recordId) => {
+    return await apiRequest(
+      `/api/health-tracking/${recordId}`,
+      { method: "DELETE" },
+      true,
+    );
   },
 };
 
@@ -1350,6 +1352,7 @@ export default {
   readingListAPI,
   notificationAPI,
   trackingAPI,
+  healthAPI,
   firstMomentsAPI,
   eventsAPI,
   calendarAPI,

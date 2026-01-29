@@ -334,20 +334,10 @@ function InitialRouteChecker() {
         name="HealthTracking"
         component={MyBabyHealthTrackingMainPageScreen}
       />
+
+      {/* ✅ YENİ: Health Tracking Detail ekranı */}
       <Stack.Screen
-        name="MyBabyToothTracking"
-        component={MyBabyHealthTrackingDetailScreen}
-      />
-      <Stack.Screen
-        name="MyBabyFeverTracking"
-        component={MyBabyHealthTrackingDetailScreen}
-      />
-      <Stack.Screen
-        name="MyBabyVaccineTracking"
-        component={MyBabyHealthTrackingDetailScreen}
-      />
-      <Stack.Screen
-        name="MyBabyMedicineTracking"
+        name="MyBabyHealthTrackingDetail"
         component={MyBabyHealthTrackingDetailScreen}
       />
       <Stack.Screen

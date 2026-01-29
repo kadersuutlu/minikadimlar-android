@@ -111,28 +111,50 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   // ====================================
 
   // ✅ 1. FETCH ALL HEALTH RECORDS
+  // ✅ 1. FETCH ALL HEALTH RECORDS - TAM DÜZELTİLMİŞ
   const fetchHealthRecords = async () => {
     if (!babyId) {
       console.log("⚠️ fetchHealthRecords: babyId yok");
+      setHealthRecords([]);
+      setLoading(false);
       return;
     }
 
     setLoading(true);
     console.log("📞 fetchHealthRecords:", babyId);
 
-    const result = await getHealthRecordsByBaby(babyId);
+    try {
+      const result = await getHealthRecordsByBaby(babyId);
 
-    if (result.success) {
-      // ✅ Backend format: [{ id, category, trackingDate, notes }]
-      const records = result.records || [];
-      console.log("✅ Sağlık kayıtları alındı:", records.length);
-      setHealthRecords(records);
-    } else {
-      console.error("❌ Sağlık kayıtları alınamadı:", result.error);
+      if (result.success) {
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          if (
+            result.records[0]?.data &&
+            Array.isArray(result.records[0].data)
+          ) {
+            console.log("📦 Backend nested format: [{ babyId, data: [...] }]");
+            records = result.records[0].data;
+          } else {
+            console.log("📦 Backend direct array format");
+            records = result.records;
+          }
+        }
+
+        console.log("✅ Sağlık kayıtları alındı:", records.length);
+        setHealthRecords(records);
+      } else {
+        console.error("❌ Sağlık kayıtları alınamadı:", result.error);
+        setHealthRecords([]);
+      }
+    } catch (error) {
+      console.error("❌ fetchHealthRecords exception:", error);
       setHealthRecords([]);
+    } finally {
+      // ✅ MUTLAKA finally'de kapat!
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   // ✅ 2. DELETE HEALTH RECORD

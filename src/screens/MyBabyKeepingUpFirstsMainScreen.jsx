@@ -141,6 +141,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
 
   // ✅ 1. FETCH FIRST MOMENTS
+  // ✅ 1. FETCH FIRST MOMENTS - DÜZELTİLMİŞ
   const fetchFirstMoments = async () => {
     if (!babyId) {
       console.log("⚠️ fetchFirstMoments: babyId yok");
@@ -153,8 +154,33 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const result = await getFirstMoments(babyId);
 
     if (result.success) {
-      const records = result.moments || [];
+      // ✅ YENİ: Backend nested format kontrolü
+      let records = [];
+
+      if (result.moments) {
+        // Eğer moments direkt array ise
+        if (Array.isArray(result.moments)) {
+          records = result.moments;
+        }
+        // Eğer moments.data varsa (nested format)
+        else if (result.moments.data && Array.isArray(result.moments.data)) {
+          console.log("📦 Backend nested format: { babyId, data: [...] }");
+          records = result.moments.data;
+        }
+      }
+
       console.log("✅ İlk anlar alındı:", records.length);
+
+      // ✅ YENİ: Her kaydı kontrol et
+      records.forEach((record, index) => {
+        console.log(`  📋 Kayıt ${index + 1}:`, {
+          id: record.id,
+          title: record.title,
+          momentDate: record.momentDate,
+          photo: record.photo ? "VAR" : "YOK",
+        });
+      });
+
       setFirstMomentRecords(records);
     } else {
       console.error("❌ İlk anlar alınamadı:", result.error);

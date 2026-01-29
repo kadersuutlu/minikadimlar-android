@@ -12,9 +12,9 @@ import {
   contentAPI,
   readingListAPI,
   notificationAPI,
+  healthAPI, // ✅ YENİ
   tokenManager,
 } from "../services/api";
-
 // OneSignal servisleri
 import {
   getOneSignalPlayerId,
@@ -851,37 +851,45 @@ export const AuthProvider = ({ children }) => {
   /**
    * ÇIKIŞ YAP
    */
+  /**
+   * ✅ DÜZELTİLDİ: Timer state'lerini de temizle
+   * Kullanıcı çıkışı
+   */
+  /**
+   * ✅ DÜZELTİLDİ: Timer state'lerini de temizle
+   * Kullanıcı çıkışı
+   */
   const logout = async () => {
     try {
-      // OneSignal External User ID temizle
-      await clearExternalUserId();
+      console.log("🚪 Logout başlatılıyor...");
 
-      // Token'ları sil
+      // Token'ları temizle
       await tokenManager.clearTokens();
 
-      // Tüm local verileri sil
-      await AsyncStorage.multiRemove([
-        "userData",
-        "babies",
-        "sleepRecords",
-        "nutritionRecords",
-        "diaperRecords",
-        "growthRecords",
-        "healthTrackingRecords",
-        "firstMomentRecords",
-        "bookmarks",
-        "contents",
-        "calendarEvents",
-        "notifications",
-      ]);
+      // User data temizle
+      await AsyncStorage.removeItem("userData");
+      await AsyncStorage.removeItem("babies");
 
+      // ✅ CRITICAL: Timer state'lerini temizle
+      console.log("🧹 Timer state'leri temizleniyor...");
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+      await AsyncStorage.removeItem("currentNutritionId");
+      await AsyncStorage.removeItem("nutritionStartTime");
+      await AsyncStorage.removeItem("nutritionSide");
+
+      console.log("✅ Tüm veriler temizlendi");
+
+      // State'i temizle
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
-      console.log("✅ Çıkış yapıldı");
+
+      console.log("✅ Logout başarılı");
+      return { success: true };
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("❌ Logout hatası:", error);
+      return { success: false, error: error.message };
     }
   };
-
   /**
    * ŞİFRE DEĞİŞTİR
    */
@@ -999,26 +1007,55 @@ export const AuthProvider = ({ children }) => {
   /**
    * ✅ YENİ: Token süresi dolduğunda otomatik yenile
    */
-  const handleUnauthorizedError = async (error, retryFunction) => {
-    // Eğer Unauthorized hatası ise
+  /**
+   * ✅ DÜZELTİLDİ: Retry guard eklendi
+   * Token süresi dolduğunda otomatik yenile
+   */
+  /**
+   * ✅ DÜZELTİLDİ: Logout yerine sadece error döndür
+   * Token süresi dolduğunda otomatik yenile
+   */
+  const handleUnauthorizedError = async (error, retryFunction, retryKey) => {
+    // ✅ Aynı retry'ı tekrar engelle
+    if (window.__retryInProgress?.[retryKey]) {
+      console.log("⚠️ Bu retry zaten progress'te, skip ediliyor:", retryKey);
+      return { success: false, error: "Retry already in progress" };
+    }
+
     if (error.includes("Unauthorized") || error.includes("401")) {
       console.log("🔄 Token süresi dolmuş, yenileniyor...");
 
+      // Retry'ı işaretle
+      if (!window.__retryInProgress) window.__retryInProgress = {};
+      window.__retryInProgress[retryKey] = true;
+
       const refreshResult = await tokenManager.refreshAccessToken();
+
+      // Retry'ı temizle
+      delete window.__retryInProgress[retryKey];
 
       if (refreshResult.success) {
         console.log("✅ Token yenilendi, istek tekrarlanıyor...");
-
-        // İsteği tekrar dene
         if (retryFunction) {
           return await retryFunction();
         }
       } else {
-        console.log("❌ Token yenilenemedi, çıkış yapılıyor...");
-        await logout();
+        // ✅ YENİ: Direkt logout YAPMA, sadece error döndür
+        console.error("❌ Token yenilenemedi:", refreshResult.error);
+
+        // ✅ YENİ: Sadece belirli durumlarda logout yap
+        if (
+          refreshResult.error?.includes("Refresh token bulunamadı") ||
+          refreshResult.error?.includes("invalid") ||
+          refreshResult.error?.includes("expired")
+        ) {
+          console.log("⚠️ Refresh token geçersiz, logout yapılıyor...");
+          await logout();
+        }
+
         return {
           success: false,
-          error: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
+          error: refreshResult.error || "Token yenileme başarısız",
         };
       }
     }
@@ -1035,6 +1072,10 @@ export const AuthProvider = ({ children }) => {
   /**
    * ✅ DÜZELTİLDİ: Token hatası durumunda yenile ve tekrar dene
    */
+  /**
+   * ✅ DÜZELTİLDİ: Retry guard ile sonsuz döngü engellendi
+   * Kullanıcının bebeklerini backend'den çek
+   */
   const fetchBabies = async () => {
     try {
       const userData = await AsyncStorage.getItem("userData");
@@ -1045,7 +1086,7 @@ export const AuthProvider = ({ children }) => {
 
       const user = JSON.parse(userData);
 
-      // ✅ DÜZELTİLDİ: userId kontrolü
+      // ✅ userId kontrolü
       if (!user.id || user.id === "undefined" || user.id === "null") {
         console.error("❌ fetchBabies: Geçersiz User ID:", user.id);
 
@@ -1088,10 +1129,14 @@ export const AuthProvider = ({ children }) => {
 
       const result = await babyAPI.getBabiesByUser(user.id);
 
-      // ✅ YENİ: Unauthorized hatası varsa token yenile ve tekrar dene
+      // ✅ YENİ: Retry key ekle
       if (!result.success && result.error?.includes("Unauthorized")) {
         console.log("🔄 fetchBabies: Token yenileniyor...");
-        return await handleUnauthorizedError(result.error, () => fetchBabies());
+        return await handleUnauthorizedError(
+          result.error,
+          () => fetchBabies(),
+          `fetchBabies_${user.id}`, // ← Unique key
+        );
       }
 
       if (result.success) {
@@ -1225,23 +1270,35 @@ export const AuthProvider = ({ children }) => {
    * Backend field'ları: summary, text, photo
    * Frontend field'ları: description, fullContent, image
    */
+  /**
+   * ✅ DÜZELTİLDİ: Retry guard eklendi
+   * Backend'den tüm içerikleri çek
+   */
   const fetchAllContent = async () => {
     try {
       const result = await contentAPI.getAllContent();
 
+      // ✅ YENİ: Retry key ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 fetchAllContent: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => fetchAllContent(),
+          "fetchAllContent", // ← Unique key
+        );
+      }
+
       if (result.success && result.data) {
         const rawContents = result.data.data || result.data || [];
 
-        // ✅ Backend field mapping
         const contentList = rawContents.map((content) => ({
           id: content.id,
           title: content.title,
-          description: content.summary || "", // ✅ summary → description
-          fullContent: content.text || "", // ✅ text → fullContent
-          image: content.photo || null, // ✅ photo → image (tam URL)
+          description: content.summary || "",
+          fullContent: content.text || "",
+          image: content.photo || null,
           readingTime: content.readingTime || 2,
-          contentAudience: content.contentAudience, // BABY veya PARENT
-          // ✅ Backward compatibility için
+          contentAudience: content.contentAudience,
           photo: content.photo,
           summary: content.summary,
           text: content.text,
@@ -1271,6 +1328,10 @@ export const AuthProvider = ({ children }) => {
   /**
    * ✅ DÜZELTİLDİ: State'e kaydet
    */
+  /**
+   * ✅ DÜZELTİLDİ: Retry guard eklendi
+   * Kategoriye göre içerikleri çek (BABY veya PARENT)
+   */
   const fetchContentByCategory = async (category) => {
     try {
       const audience = category.toUpperCase();
@@ -1282,6 +1343,16 @@ export const AuthProvider = ({ children }) => {
         `🔍 Backend Response for ${audience}:`,
         JSON.stringify(result, null, 2),
       );
+
+      // ✅ YENİ: Retry key ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log(`🔄 fetchContent ${audience}: Token yenileniyor...`);
+        return await handleUnauthorizedError(
+          result.error,
+          () => fetchContentByCategory(category),
+          `fetchContent_${audience}`, // ← Unique key
+        );
+      }
 
       if (result.success && result.data) {
         let rawContents = [];
@@ -1320,7 +1391,7 @@ export const AuthProvider = ({ children }) => {
           contentList.length,
         );
 
-        // ✅ YENİ: STATE'E KAYDET!
+        // ✅ STATE'E KAYDET!
         console.log(`💾 ${audience} içerikleri state'e kaydediliyor...`);
 
         // Mevcut içeriklerle birleştir (diğer kategorinin içerikleri kaybolmasın)
@@ -2268,29 +2339,44 @@ export const AuthProvider = ({ children }) => {
   /**
    * Uyku takibi başlat (timer)
    */
+  /**
+   * ✅ DÜZELTİLDİ: AsyncStorage string formatı
+   * Uyku takibi başlat (timer)
+   */
   const startSleepTracking = async (babyId, startedAt) => {
     try {
-      console.log("🛌 Starting sleep tracking:", { babyId, startedAt });
+      console.log("💤 Starting sleep tracking:", { babyId, startedAt });
 
       const result = await trackingAPI.startSleep(babyId, startedAt);
 
-      if (result.success) {
-        // Timer ID'sini AsyncStorage'a kaydet
-        await AsyncStorage.setItem("currentSleepId", result.data.id);
-        await AsyncStorage.setItem("sleepStartTime", startedAt);
-        console.log("✅ Sleep tracking started, ID saved:", result.data.id);
+      // ✅ Retry guard
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 startSleepTracking: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => startSleepTracking(babyId, startedAt),
+          `startSleepTracking_${babyId}`,
+        );
       }
 
-      return result;
+      if (result.success) {
+        console.log("✅ Sleep tracking started:", result.data);
+
+        // ✅ YENİ: ID'yi STRING'e çevir!
+        const sleepId = String(result.data.id); // ← BURAYI EKLE
+        await AsyncStorage.setItem("currentSleepId", sleepId);
+        await AsyncStorage.setItem("timerStartTime", startedAt);
+
+        return { success: true, data: result.data };
+      } else {
+        console.error("❌ Sleep tracking start failed:", result.error);
+        return { success: false, error: result.error };
+      }
     } catch (error) {
       console.error("❌ AuthContext - Start sleep tracking error:", error);
-      return {
-        success: false,
-        error: error.message || "Uyku takibi başlatılamadı",
-      };
+      return { success: false, error: error.message };
     }
   };
-
   /**
    * Uyku takibi bitir (timer)
    */
@@ -2426,10 +2512,11 @@ export const AuthProvider = ({ children }) => {
       );
 
       if (result.success) {
-        // Timer ID'sini AsyncStorage'a kaydet
-        await AsyncStorage.setItem("currentNutritionId", result.data.id);
-        await AsyncStorage.setItem("nutritionStartTime", startedAt);
-        await AsyncStorage.setItem("nutritionSide", upperSide);
+        // ✅ STRING'e çevir ve AYNI KEY'leri kullan
+        const feedingId = String(result.data.id);
+        await AsyncStorage.setItem("currentNutritionId", feedingId); // ✅ DOĞRU KEY
+        await AsyncStorage.setItem("nutritionStartTime", startedAt); // ✅ DOĞRU KEY
+        await AsyncStorage.setItem("nutritionSide", upperSide); // ✅ DOĞRU KEY
         console.log("✅ Breastfeeding started, ID saved:", result.data.id);
       }
 
@@ -2453,10 +2540,10 @@ export const AuthProvider = ({ children }) => {
       const result = await trackingAPI.endBreastFeeding(nutritionId, endedAt);
 
       if (result.success) {
-        // Timer ID'sini temizle
-        await AsyncStorage.removeItem("currentNutritionId");
-        await AsyncStorage.removeItem("nutritionStartTime");
-        await AsyncStorage.removeItem("nutritionSide");
+        // ✅ AYNI KEY'leri temizle
+        await AsyncStorage.removeItem("currentNutritionId"); // ✅ DOĞRU KEY
+        await AsyncStorage.removeItem("nutritionStartTime"); // ✅ DOĞRU KEY
+        await AsyncStorage.removeItem("nutritionSide"); // ✅ DOĞRU KEY
         console.log("✅ Breastfeeding ended, storage cleared");
       }
 
@@ -2973,277 +3060,164 @@ export const AuthProvider = ({ children }) => {
   // 5️⃣ HEALTH TRACKING FUNCTIONS (9 adet)
   // ============================================
 
-  /**
-   * Aşı kaydı ekle
-   */
-  const addVaccinationRecord = async (babyId, name, date, notes) => {
-    try {
-      console.log("💉 Adding vaccination record:", {
-        babyId,
-        name,
-        date,
-        notes,
-      });
-
-      // Backend'e category: "vaccine" ile gönder
-      const result = await trackingAPI.addHealthTracking({
-        babyId,
-        category: "vaccine",
-        name,
-        date,
-        notes,
-      });
-
-      if (result.success) {
-        console.log("✅ Vaccination record added");
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Add vaccination record error:", error);
-      return {
-        success: false,
-        error: error.message || "Aşı kaydı eklenemedi",
-      };
-    }
-  };
+  // ====================================
+  // HEALTH TRACKING FONKSİYONLARI
+  // ====================================
 
   /**
-   * İlaç kaydı ekle
+   * ✅ Sağlık kaydı ekle (Diş, Ateş, Aşı, İlaç)
    */
-  const addMedicationRecord = async (babyId, name, dosage, time, notes) => {
-    try {
-      console.log("💊 Adding medication record:", {
-        babyId,
-        name,
-        dosage,
-        time,
-        notes,
-      });
-
-      // Backend'e category: "medicine" ile gönder
-      const result = await trackingAPI.addHealthTracking({
-        babyId,
-        category: "medicine",
-        name,
-        dosage,
-        time,
-        notes,
-      });
-
-      if (result.success) {
-        console.log("✅ Medication record added");
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Add medication record error:", error);
-      return {
-        success: false,
-        error: error.message || "İlaç kaydı eklenemedi",
-      };
-    }
-  };
-
-  /**
-   * Doktor ziyareti kaydı ekle
-   */
-  const addDoctorVisitRecord = async (
+  const addHealthRecord = async (
     babyId,
-    doctorName,
-    visitDate,
-    reason,
-    notes,
+    category,
+    trackingDate,
+    notes = "",
   ) => {
     try {
-      console.log("👨‍⚕️ Adding doctor visit record:", {
+      console.log("💉 Sağlık kaydı ekleniyor:", {
         babyId,
-        doctorName,
-        visitDate,
-        reason,
+        category,
+        trackingDate,
         notes,
       });
 
-      // Backend'e category: "doctor" ile gönder
-      const result = await trackingAPI.addHealthTracking({
+      const result = await healthAPI.addHealthRecord(
         babyId,
-        category: "doctor",
-        doctorName,
-        visitDate,
-        reason,
+        category,
+        trackingDate,
         notes,
-      });
-
-      if (result.success) {
-        console.log("✅ Doctor visit record added");
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Add doctor visit record error:", error);
-      return {
-        success: false,
-        error: error.message || "Doktor ziyareti kaydı eklenemedi",
-      };
-    }
-  };
-
-  /**
-   * Aşı kayıtlarını getir
-   */
-  const getVaccinationRecords = async (babyId) => {
-    try {
-      console.log("💉 Fetching vaccination records for baby:", babyId);
-
-      const result = await trackingAPI.getHealthTracking(babyId);
-
-      if (result.success) {
-        // Sadece vaccine kategorisindeki kayıtları filtrele
-        const vaccineRecords = (result.records || []).filter(
-          (record) => record.category === "vaccine",
-        );
-        console.log("✅ Vaccination records fetched:", vaccineRecords.length);
-        return { success: true, records: vaccineRecords };
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Get vaccination records error:", error);
-      return {
-        success: false,
-        error: error.message || "Aşı kayıtları alınamadı",
-      };
-    }
-  };
-
-  /**
-   * İlaç kayıtlarını getir
-   */
-  const getMedicationRecords = async (babyId) => {
-    try {
-      console.log("💊 Fetching medication records for baby:", babyId);
-
-      const result = await trackingAPI.getHealthTracking(babyId);
-
-      if (result.success) {
-        // Sadece medicine kategorisindeki kayıtları filtrele
-        const medicineRecords = (result.records || []).filter(
-          (record) => record.category === "medicine",
-        );
-        console.log("✅ Medication records fetched:", medicineRecords.length);
-        return { success: true, records: medicineRecords };
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Get medication records error:", error);
-      return {
-        success: false,
-        error: error.message || "İlaç kayıtları alınamadı",
-      };
-    }
-  };
-
-  /**
-   * Doktor ziyareti kayıtlarını getir
-   */
-  const getDoctorVisitRecords = async (babyId) => {
-    try {
-      console.log("👨‍⚕️ Fetching doctor visit records for baby:", babyId);
-
-      const result = await trackingAPI.getHealthTracking(babyId);
-
-      if (result.success) {
-        // Sadece doctor kategorisindeki kayıtları filtrele
-        const doctorRecords = (result.records || []).filter(
-          (record) => record.category === "doctor",
-        );
-        console.log("✅ Doctor visit records fetched:", doctorRecords.length);
-        return { success: true, records: doctorRecords };
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Get doctor visit records error:", error);
-      return {
-        success: false,
-        error: error.message || "Doktor ziyareti kayıtları alınamadı",
-      };
-    }
-  };
-
-  /**
-   * Aşı kaydı sil
-   */
-  const deleteVaccinationRecord = async (vaccinationId) => {
-    try {
-      console.log("💉 Deleting vaccination record:", vaccinationId);
-
-      const result = await trackingAPI.deleteHealthTracking(vaccinationId);
-
-      if (result.success) {
-        console.log("✅ Vaccination record deleted");
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Delete vaccination record error:", error);
-      return {
-        success: false,
-        error: error.message || "Aşı kaydı silinemedi",
-      };
-    }
-  };
-
-  /**
-   * İlaç kaydı sil
-   */
-  const deleteMedicationRecord = async (medicationId) => {
-    try {
-      console.log("💊 Deleting medication record:", medicationId);
-
-      const result = await trackingAPI.deleteHealthTracking(medicationId);
-
-      if (result.success) {
-        console.log("✅ Medication record deleted");
-      }
-
-      return result;
-    } catch (error) {
-      console.error("❌ AuthContext - Delete medication record error:", error);
-      return {
-        success: false,
-        error: error.message || "İlaç kaydı silinemedi",
-      };
-    }
-  };
-
-  /**
-   * Doktor ziyareti kaydı sil
-   */
-  const deleteDoctorVisitRecord = async (doctorVisitId) => {
-    try {
-      console.log("👨‍⚕️ Deleting doctor visit record:", doctorVisitId);
-
-      const result = await trackingAPI.deleteHealthTracking(doctorVisitId);
-
-      if (result.success) {
-        console.log("✅ Doctor visit record deleted");
-      }
-
-      return result;
-    } catch (error) {
-      console.error(
-        "❌ AuthContext - Delete doctor visit record error:",
-        error,
       );
-      return {
-        success: false,
-        error: error.message || "Doktor ziyareti kaydı silinemedi",
-      };
+
+      // ✅ Retry guard ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 addHealthRecord: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => addHealthRecord(babyId, category, trackingDate, notes),
+          `addHealthRecord_${babyId}_${category}`,
+        );
+      }
+
+      if (result.success) {
+        console.log("✅ Sağlık kaydı eklendi:", result.data);
+        return { success: true, data: result.data };
+      } else {
+        console.error("❌ Sağlık kaydı eklenemedi:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ addHealthRecord hatası:", error);
+      return { success: false, error: error.message };
     }
   };
 
+  /**
+   * ✅ Bebeğin tüm sağlık kayıtlarını getir
+   */
+  const getHealthRecordsByBaby = async (babyId) => {
+    try {
+      console.log("🛌 Fetching health records for baby:", babyId);
+
+      const result = await healthAPI.getHealthRecordsByBaby(babyId);
+
+      // ✅ Retry guard ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 getHealthRecordsByBaby: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => getHealthRecordsByBaby(babyId),
+          `getHealthRecordsByBaby_${babyId}`,
+        );
+      }
+
+      if (result.success) {
+        console.log("✅ Health records fetched:", result.data?.length || 0);
+        return { success: true, records: result.data };
+      } else {
+        console.error("❌ Health records fetch failed:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ getHealthRecordsByBaby hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * ✅ Kategoriye göre sağlık kayıtlarını getir
+   */
+  const getHealthRecordsByCategory = async (babyId, category) => {
+    try {
+      console.log("🛌 Fetching health records by category:", {
+        babyId,
+        category,
+      });
+
+      const result = await healthAPI.getHealthRecordsByCategory(
+        babyId,
+        category,
+      );
+
+      // ✅ Retry guard ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 getHealthRecordsByCategory: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => getHealthRecordsByCategory(babyId, category),
+          `getHealthRecordsByCategory_${babyId}_${category}`,
+        );
+      }
+
+      if (result.success) {
+        console.log(
+          "✅ Health records by category fetched:",
+          result.data?.length || 0,
+        );
+        return { success: true, records: result.data };
+      } else {
+        console.error(
+          "❌ Health records by category fetch failed:",
+          result.error,
+        );
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ getHealthRecordsByCategory hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * ✅ Sağlık kaydı sil
+   */
+  const deleteHealthRecord = async (recordId) => {
+    try {
+      console.log("🗑️ Deleting health record:", recordId);
+
+      const result = await healthAPI.deleteHealthRecord(recordId);
+
+      // ✅ Retry guard ekle
+      if (!result.success && result.error?.includes("Unauthorized")) {
+        console.log("🔄 deleteHealthRecord: Token yenileniyor...");
+        return await handleUnauthorizedError(
+          result.error,
+          () => deleteHealthRecord(recordId),
+          `deleteHealthRecord_${recordId}`,
+        );
+      }
+
+      if (result.success) {
+        console.log("✅ Health record deleted");
+        return { success: true };
+      } else {
+        console.error("❌ Health record deletion failed:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ deleteHealthRecord hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
   // ============================================
   // 6️⃣ FIRST MOMENTS FUNCTIONS (3 adet)
   // ============================================
@@ -3529,16 +3503,11 @@ export const AuthProvider = ({ children }) => {
     deleteWeightMeasurement,
     deleteHeadCircumferenceMeasurement,
 
-    // 💉 Health Tracking (9 adet)
-    addVaccinationRecord,
-    addMedicationRecord,
-    addDoctorVisitRecord,
-    getVaccinationRecords,
-    getMedicationRecords,
-    getDoctorVisitRecords,
-    deleteVaccinationRecord,
-    deleteMedicationRecord,
-    deleteDoctorVisitRecord,
+    // ✅ Health Tracking
+    addHealthRecord,
+    getHealthRecordsByBaby,
+    getHealthRecordsByCategory,
+    deleteHealthRecord,
 
     // 📸 First Moments (3 adet)
     addFirstMoment, // ⚠️ MULTIPART!

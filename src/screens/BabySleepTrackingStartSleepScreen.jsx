@@ -291,25 +291,33 @@ const BabySleepTrackingStartSleepScreen = () => {
   }, [babyId, selectedDate]);
 
   // Timer restore - Uygulama açıldığında
-  useEffect(() => {
-    const restoreTimer = async () => {
-      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
-      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+  // Timer restore - Uygulama açıldığında
+useEffect(() => {
+  const restoreTimer = async () => {
+    const savedSleepId = await AsyncStorage.getItem("currentSleepId");
+    const savedStartTime = await AsyncStorage.getItem("timerStartTime");
 
-      if (savedSleepId && savedStartTime) {
-        console.log("⏰ Timer restore ediliyor:", {
-          savedSleepId,
-          savedStartTime,
-        });
-        setCurrentSleepId(savedSleepId);
-        setTimerStartTime(new Date(savedStartTime).getTime());
-        setIsTimerRunning(true);
-      }
-    };
+    // ✅ YENİ: Token kontrolü ekle
+    const token = await AsyncStorage.getItem("accessToken");
 
-    restoreTimer();
-  }, []);
+    if (savedSleepId && savedStartTime && token) {
+      console.log("⏰ Timer restore ediliyor:", {
+        savedSleepId,
+        savedStartTime,
+      });
+      setCurrentSleepId(savedSleepId);
+      setTimerStartTime(new Date(savedStartTime).getTime());
+      setIsTimerRunning(true);
+    } else if (savedSleepId && !token) {
+      // ✅ YENİ: Token yoksa timer state'ini temizle
+      console.log("⚠️ Token yok, eski timer state temizleniyor...");
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+    }
+  };
 
+  restoreTimer();
+}, []);
   // Timer interval - Her saniye güncelle
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
