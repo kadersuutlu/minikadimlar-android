@@ -8,6 +8,9 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "assetBundlePatterns": ["**/*"],
+
+    "scheme": "minikadimlar",
+
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -21,7 +24,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Uygulamamız, yakınınızdaki etkinlikleri ve kreşleri size gösterebilmek için konum iznine ihtiyaç duyar."
-      }
+      },
+      "associatedDomains": ["applinks:app.minikadimlar.com"]
     },
     "android": {
       "versionCode": 3,
@@ -35,7 +39,24 @@
         "borderColor": "transparent"
       },
       "edgeToEdgeEnabled": false,
-      "package": "com.juniors.minikadimlar"
+      "package": "com.juniors.minikadimlar",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.minikadimlar.com",
+              "pathPrefix": "/reset-password"
+            },
+            {
+              "scheme": "minikadimlar"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

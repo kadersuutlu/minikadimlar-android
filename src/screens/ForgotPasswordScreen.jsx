@@ -16,30 +16,21 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
-import {
-  HorizontalSpacing,
-  VerticalSpacing,
-  ComponentSpacing,
-  Gap,
-  VerticalGap,
-} from "../constants/Spacing";
+import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 
 // Utils
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-  isSmallDevice,
-} from "../utils/responsive";
+import { scale, moderateScale, isSmallDevice } from "../utils/responsive";
 
 // Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+
+// Context
+import { useAuth } from "../context/AuthContext"; // ✅ EKLE
 
 // Assets
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -49,11 +40,13 @@ const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { forgotPassword } = useAuth(); // ✅ EKLE
 
   // Form states
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
+  const [loading, setLoading] = useState(false); // ✅ EKLE
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -79,7 +72,7 @@ const ForgotPasswordScreen = () => {
     return email.trim() !== "" && emailRegex.test(email);
   };
 
-  // Handle submit
+  // ✅ YENİ: Backend entegrasyonu
   const handleSubmit = async () => {
     setTouched(true);
     const validationError = validateEmail(email);
@@ -89,31 +82,31 @@ const ForgotPasswordScreen = () => {
       return;
     }
 
+    setLoading(true);
+    setError("");
+
     try {
-      // Check if user exists in AsyncStorage (registered users)
-      const usersData = await AsyncStorage.getItem("users");
-      const users = usersData ? JSON.parse(usersData) : [];
-      const userExistsInList = users.some(
-        (user) => user.email.toLowerCase() === email.toLowerCase()
-      );
+      const result = await forgotPassword(email.trim());
 
-      // Also check current logged in user (for mock login compatibility)
-      const currentUserData = await AsyncStorage.getItem("userData");
-      const currentUser = currentUserData ? JSON.parse(currentUserData) : null;
-      const isCurrentUser =
-        currentUser && currentUser.email.toLowerCase() === email.toLowerCase();
-
-      if (!userExistsInList && !isCurrentUser) {
-        setError("Bu e-mail adresi kayıtlı değil.");
-        return;
+      if (result.success) {
+        console.log("✅ Şifre sıfırlama emaili gönderildi:", email);
+        navigation.navigate("EmailSentSuccessMessage", { email });
+      } else {
+        // Backend hatası
+        if (
+          result.error?.includes("not found") ||
+          result.error?.includes("bulunamadı")
+        ) {
+          setError("Bu e-mail adresi kayıtlı değil.");
+        } else {
+          setError(result.error || "Bir hata oluştu. Lütfen tekrar deneyin.");
+        }
       }
-
-      // Email exists, navigate to success screen
-      console.log("Şifre sıfırlama e-postası gönderildi:", email);
-      navigation.navigate("EmailSentSuccessMessage", { email });
-    } catch (err) {
-      console.error("Error checking email:", err);
+    } catch (error) {
+      console.error("❌ ForgotPassword error:", error);
       setError("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -184,16 +177,17 @@ const ForgotPasswordScreen = () => {
                   onChangeText={handleEmailChange}
                   keyboardType="email-address"
                   helperText={error}
+                  editable={!loading}
                 />
               </View>
 
               {/* Button */}
               <View style={styles.bottomButtonContainer}>
                 <CustomButton
-                  title="Link Gönder"
-                  variant={isFormValid() ? "active" : "disabled"}
+                  title={loading ? "Gönderiliyor..." : "Link Gönder"}
+                  variant={isFormValid() && !loading ? "active" : "disabled"}
                   onPress={handleSubmit}
-                  disabled={!isFormValid()}
+                  disabled={!isFormValid() || loading}
                   style={styles.submitButton}
                   textStyle={styles.submitButtonText}
                 />

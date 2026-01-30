@@ -66,7 +66,7 @@ const BabiesScreen = () => {
       console.log("📍 BabiesScreen - Focus fetchBabies");
       fetchBabies();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, []),
   );
 
   const calculateAge = (birthDate) => {
@@ -92,7 +92,7 @@ const BabiesScreen = () => {
         <Text key="years-unit" style={styles.ageUnit}>
           {" "}
           Yıl{" "}
-        </Text>
+        </Text>,
       );
     }
     if (years > 0 || months > 0) {
@@ -103,7 +103,7 @@ const BabiesScreen = () => {
         <Text key="months-unit" style={styles.ageUnit}>
           {" "}
           Ay{" "}
-        </Text>
+        </Text>,
       );
     }
     elements.push(
@@ -113,13 +113,16 @@ const BabiesScreen = () => {
       <Text key="days-unit" style={styles.ageUnit}>
         {" "}
         Günlük
-      </Text>
+      </Text>,
     );
 
     return elements;
   };
 
   const handleEditBaby = (baby) => {
+    console.log("✏️ Edit butonu tıklandı");
+    console.log("📦 Gönderilen baby data:", JSON.stringify(baby, null, 2));
+
     setSelectedBaby(baby);
     setModalVisible(true);
   };

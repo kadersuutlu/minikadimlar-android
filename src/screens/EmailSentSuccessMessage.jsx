@@ -15,7 +15,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -45,8 +45,12 @@ import Logo from "../../assets/img/logo.svg";
 
 const EmailSentSuccessMessage = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+
+  // ✅ Route'dan email'i al
+  const email = route.params?.email || "";
 
   // Dynamic styles
   const dynamicStyles = {
@@ -54,14 +58,10 @@ const EmailSentSuccessMessage = () => {
     logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
-  // Dynamic text content based on screen size
-  const titleText = isSmallDevice
-    ? "Şifre Yenileme Bağlantınızı\nGönderdik"
-    : "Şifre Yenileme Bağlantınızı\nGönderdik";
-
-  const subtitleText = isSmallDevice
-    ? "zynp@gmail.com mail adresinize şifre yenileme\nbağlantınızı gönderdik."
-    : "zynp@gmail.com mail adresinize şifre yenileme\nbağlantınızı gönderdik.";
+  // ✅ YENİ: Geri dön butonu - Login ekranına yönlendir
+  const handleBackPress = () => {
+    navigation.navigate("SignIn");
+  };
 
   return (
     <View style={styles.container}>
@@ -83,7 +83,7 @@ const EmailSentSuccessMessage = () => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
-              onPress={() => navigation.goBack()}
+              onPress={handleBackPress}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
@@ -108,16 +108,25 @@ const EmailSentSuccessMessage = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text style={styles.title}>{titleText}</Text>
-                <Text style={styles.subtitle}>{subtitleText}</Text>
+                <Text style={styles.title}>
+                  Şifre Yenileme Bağlantınızı{"\n"}Gönderdik
+                </Text>
+                <Text style={styles.subtitle}>
+                  {email} mail adresinize şifre yenileme{"\n"}bağlantınızı
+                  gönderdik.
+                </Text>
+                <Text style={styles.infoText}>
+                  Lütfen email kutunuzu kontrol edin ve linke tıklayarak
+                  şifrenizi sıfırlayın.
+                </Text>
               </View>
 
               {/* Button */}
               <View style={styles.buttonWrapper}>
                 <CustomButton
-                  title="Devam Et"
+                  title="Giriş Yap"
                   variant="active"
-                  onPress={() => navigation.navigate("CreateNewPasswordScreen")}
+                  onPress={handleBackPress}
                   style={styles.submitButton}
                   textStyle={styles.submitButtonText}
                   activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
@@ -193,9 +202,15 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...TextStyles.bodyMediumRegular,
-    marginBottom: VerticalSpacing["4xl"],
+    marginBottom: VerticalSpacing.md,
     color: palette.gray400,
     lineHeight: moderateScale(20),
+  },
+  infoText: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing["2xl"],
+    lineHeight: moderateScale(18),
   },
 
   // Button Styles

@@ -1,5 +1,5 @@
 // screens/CreateNewPasswordScreen.js
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -9,13 +9,14 @@ import {
   Platform,
   StatusBar,
   useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -40,49 +41,65 @@ import {
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 
+// Context
+import { useAuth } from "../context/AuthContext";
+
 // Assets
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
 
 const CreateNewPasswordScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { resetPassword } = useAuth();
+
+  // ✅ Token'ı route'dan al
+  const token = route.params?.token || "";
 
   // Form states
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [generalError, setGeneralError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState({
     password: false,
     confirmPassword: false,
   });
 
+  // ✅ Token kontrolü
+  useEffect(() => {
+    if (!token) {
+      console.error("❌ Token bulunamadı!");
+      setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
+    } else {
+      console.log("✅ Token alındı:", token.substring(0, 20) + "...");
+    }
+  }, [token]);
+
   // Form validation
   const isFormValid = () => {
     return (
+      token &&
       password.trim() !== "" &&
       confirmPassword.trim() !== "" &&
-      password === confirmPassword
+      password === confirmPassword &&
+      password.length >= 6
     );
   };
 
   // Button variant
   const getButtonVariant = () => {
-    return isFormValid() ? "active" : "disabled";
-  };
-
-  // Button title
-  const getButtonTitle = () => {
-    if (password.trim() !== "" || confirmPassword.trim() !== "") {
-      return "Yeni Şifre Oluştur";
-    }
-    return "Devam Et";
+    return isFormValid() && !loading ? "active" : "disabled";
   };
 
   // Handle password change
   const handlePasswordChange = (text) => {
     setPassword(text);
+    setGeneralError("");
+
     // Eğer confirm password touched ise ve eşleşmiyorsa error göster
     if (touched.confirmPassword && confirmPassword.trim() !== "") {
       if (text !== confirmPassword) {
@@ -96,6 +113,8 @@ const CreateNewPasswordScreen = () => {
   // Handle confirm password change
   const handleConfirmPasswordChange = (text) => {
     setConfirmPassword(text);
+    setGeneralError("");
+
     if (touched.confirmPassword) {
       if (text !== password) {
         setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
@@ -115,20 +134,75 @@ const CreateNewPasswordScreen = () => {
     }
   };
 
-  // Handle submit
-  const handleSubmit = () => {
+  // ✅ Backend entegrasyonu
+  const handleSubmit = async () => {
     // Tüm alanları touched yap
     setTouched({ password: true, confirmPassword: true });
 
     // Validasyon kontrolü
+    if (!token) {
+      setGeneralError(
+        "Token bulunamadı. Lütfen email'deki linki tekrar kullanın.",
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      setGeneralError("Şifre en az 6 karakter olmalıdır.");
+      return;
+    }
+
     if (confirmPassword !== password) {
       setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
       return;
     }
 
-    if (isFormValid()) {
-      console.log("Yeni şifre oluşturuldu");
-      // API call here
+    if (!isFormValid()) {
+      setGeneralError("Lütfen tüm alanları doğru doldurun.");
+      return;
+    }
+
+    setLoading(true);
+    setGeneralError("");
+    setConfirmPasswordError("");
+
+    try {
+      console.log("🔐 Şifre sıfırlanıyor...");
+
+      const result = await resetPassword(token, password, confirmPassword);
+
+      if (result.success) {
+        console.log("✅ Şifre başarıyla sıfırlandı");
+
+        // Başarı mesajı göster ve login'e yönlendir
+        alert("Şifreniz başarıyla değiştirildi! Giriş yapabilirsiniz.");
+        navigation.navigate("SignIn");
+      } else {
+        console.error("❌ Şifre sıfırlama hatası:", result.error);
+
+        // Hata mesajlarını kullanıcı dostu hale getir
+        if (
+          result.error?.includes("expired") ||
+          result.error?.includes("geçersiz")
+        ) {
+          setGeneralError(
+            "Token'ın süresi dolmuş. Lütfen şifre sıfırlama işlemini tekrar başlatın.",
+          );
+        } else if (result.error?.includes("invalid")) {
+          setGeneralError(
+            "Geçersiz token. Lütfen email'deki linki tekrar kullanın.",
+          );
+        } else {
+          setGeneralError(
+            result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
+          );
+        }
+      }
+    } catch (error) {
+      console.error("❌ CreateNewPassword error:", error);
+      setGeneralError("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -158,7 +232,7 @@ const CreateNewPasswordScreen = () => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
-              onPress={() => navigation.goBack()}
+              onPress={() => navigation.navigate("SignIn")}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
@@ -189,16 +263,33 @@ const CreateNewPasswordScreen = () => {
                 </Text>
               </View>
 
+              {/* ✅ Token hatası varsa göster */}
+              {!token && (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>
+                    ⚠️ Token bulunamadı. Lütfen email'deki linki kullanın.
+                  </Text>
+                </View>
+              )}
+
+              {/* ✅ Genel hata mesajı */}
+              {generalError && (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>{generalError}</Text>
+                </View>
+              )}
+
               {/* Form */}
               <View style={styles.formContainer}>
                 <CustomInput
                   variant="filled"
-                  label="Şifreniz*"
-                  placeholder="Yeni Şifrenizi Girin"
+                  label="Yeni Şifreniz*"
+                  placeholder="Yeni Şifrenizi Girin (Min. 6 karakter)"
                   value={password}
                   onChangeText={handlePasswordChange}
                   secureTextEntry={true}
                   style={styles.inputSpacing}
+                  editable={!loading && !!token}
                 />
 
                 <CustomInput
@@ -214,14 +305,15 @@ const CreateNewPasswordScreen = () => {
                       ? confirmPasswordError
                       : ""
                   }
+                  editable={!loading && !!token}
                 />
 
                 <View style={styles.buttonWrapper}>
                   <CustomButton
-                    title={getButtonTitle()}
+                    title={loading ? "Kaydediliyor..." : "Şifreyi Değiştir"}
                     variant={getButtonVariant()}
                     onPress={handleSubmit}
-                    disabled={!isFormValid()}
+                    disabled={!isFormValid() || loading}
                     style={styles.submitButton}
                     textStyle={styles.submitButtonText}
                   />
@@ -299,6 +391,19 @@ const styles = StyleSheet.create({
     color: palette.gray400,
   },
 
+  // Error Container
+  errorContainer: {
+    backgroundColor: "#FFE5E5",
+    borderRadius: scale(8),
+    padding: HorizontalSpacing.sm,
+    marginBottom: VerticalSpacing.md,
+  },
+  errorText: {
+    ...TextStyles.bodySmallRegular,
+    color: "#D32F2F",
+    textAlign: "center",
+  },
+
   // Form Styles
   formContainer: {},
   inputSpacing: {
@@ -307,7 +412,7 @@ const styles = StyleSheet.create({
 
   // Button Styles
   buttonWrapper: {
-    marginTop: VerticalSpacing["4xl"],
+    marginTop: VerticalSpacing["2xl"],
   },
   submitButton: {
     width: "100%",

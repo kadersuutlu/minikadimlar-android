@@ -9,6 +9,7 @@ import {
   StatusBar,
   Platform,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -54,16 +55,18 @@ const ChangePasswordScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [currentPasswordError, setCurrentPasswordError] = useState("");
+  const [loading, setLoading] = useState(false); // ✅ EKLE
 
   // Update button variant based on form state
   const getButtonVariant = () => {
-    if (currentPassword && newPassword && confirmPassword) {
+    if (currentPassword && newPassword && confirmPassword && !loading) {
       return "active";
     }
     return "disabled";
   };
 
-  // Handle submit
+  // screens/ChangePasswordScreen.js - handleSubmit
+
   const handleSubmit = async () => {
     setErrorMessage("");
     setCurrentPasswordError("");
@@ -77,10 +80,17 @@ const ChangePasswordScreen = () => {
       return;
     }
 
+    if (newPassword.length < 6) {
+      setErrorMessage("Yeni şifre en az 6 karakter olmalıdır.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
       setErrorMessage("Girdiğiniz şifreler eşleşmiyor.");
       return;
     }
+
+    setLoading(true);
 
     try {
       const result = await changePassword(currentPassword, newPassword);
@@ -90,13 +100,31 @@ const ChangePasswordScreen = () => {
         setNewPassword("");
         setConfirmPassword("");
         setErrorMessage("");
-        navigation.goBack();
+
+        Alert.alert("Başarılı", "Şifreniz başarıyla değiştirildi!", [
+          {
+            text: "Tamam",
+            onPress: () => navigation.goBack(),
+          },
+        ]);
       } else {
-        setCurrentPasswordError("Mevcut şifrenizi doğru girmediniz.");
+        // ✅ Backend'den gelen hataya göre mesaj göster
+        if (
+          result.error?.includes("currentpassword") ||
+          result.error?.includes("invalid")
+        ) {
+          setCurrentPasswordError("Mevcut şifrenizi doğru girmediniz.");
+        } else {
+          setErrorMessage(
+            result.error || "Şifre değiştirilirken bir hata oluştu.",
+          );
+        }
       }
     } catch (error) {
       console.error("Şifre değiştirme hatası:", error);
       setErrorMessage("Şifre değiştirme sırasında bir hata oluştu.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -160,6 +188,7 @@ const ChangePasswordScreen = () => {
               secureTextEntry={true}
               helperText={currentPasswordError}
               style={styles.inputSpacing}
+              editable={!loading}
             />
 
             <View style={styles.passwordFooter}>
@@ -167,6 +196,7 @@ const ChangePasswordScreen = () => {
               <TouchableOpacity
                 onPress={() => navigation.navigate("ForgotPassword")}
                 style={styles.forgotPasswordButton}
+                disabled={loading}
               >
                 <Text style={styles.forgotPasswordText}>Şifremi Unuttum</Text>
               </TouchableOpacity>
@@ -177,6 +207,7 @@ const ChangePasswordScreen = () => {
           <CustomInput
             variant="clicked"
             label="Yeni Şifre*"
+            placeholder="En az 6 karakter"
             value={newPassword}
             onChangeText={(text) => {
               setNewPassword(text);
@@ -189,6 +220,7 @@ const ChangePasswordScreen = () => {
                 : ""
             }
             style={styles.inputSpacing}
+            editable={!loading}
           />
 
           {/* Confirm New Password */}
@@ -206,6 +238,7 @@ const ChangePasswordScreen = () => {
                 ? "Girdiğiniz şifreler eşleşmiyor."
                 : ""
             }
+            editable={!loading}
           />
         </View>
       </ScrollView>
@@ -214,10 +247,13 @@ const ChangePasswordScreen = () => {
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
-            title="Kaydet"
+            title={loading ? "Kaydediliyor..." : "Kaydet"}
             textStyle={styles.saveButtonText}
             variant={getButtonVariant()}
             onPress={handleSubmit}
+            disabled={
+              loading || !currentPassword || !newPassword || !confirmPassword
+            }
             style={styles.submitButton}
           />
 
@@ -234,6 +270,7 @@ const ChangePasswordScreen = () => {
                 onPress={handleBackPress}
                 style={styles.gradientBorderButton}
                 textStyle={styles.cancelButtonText}
+                disabled={loading}
               />
             </LinearGradient>
           </View>

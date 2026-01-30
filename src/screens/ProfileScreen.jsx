@@ -10,6 +10,7 @@ import {
   ScrollView,
   Modal,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -50,10 +51,12 @@ const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false); // ✅ EKLE
 
   const handleBackPress = () => {
     navigation.goBack();
   };
+
   const handleNotificationPress = () => {
     navigation.navigate("Notifications");
   };
@@ -63,17 +66,40 @@ const ProfileScreen = () => {
     setShowLogoutModal(true);
   }, []);
 
+  // screens/ProfileScreen.js - handleConfirmLogout
+
   const handleConfirmLogout = useCallback(async () => {
     console.log("Confirm logout triggered");
+    setIsLoggingOut(true);
+
     try {
       setShowLogoutModal(false);
-      await logout();
-    } catch (error) {
-      console.error("Logout error:", error);
-      setShowLogoutModal(false);
-    }
-  }, [logout]);
 
+      // Küçük bir delay (modal animasyonunun tamamlanması için)
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const result = await logout();
+
+      if (result.success) {
+        console.log("✅ Logout başarılı");
+
+        // ✅ YENİ: Navigation reset ekle
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "SignUpSignIn" }],
+        });
+      } else {
+        console.error("❌ Logout hatası:", result.error);
+        Alert.alert("Hata", "Çıkış yapılırken bir hata oluştu.");
+        setIsLoggingOut(false);
+      }
+    } catch (error) {
+      console.error("❌ Logout catch hatası:", error);
+      Alert.alert("Hata", "Çıkış yapılırken bir hata oluştu.");
+      setShowLogoutModal(false);
+      setIsLoggingOut(false);
+    }
+  }, [logout, navigation]);
   const handleCancelLogout = useCallback(() => {
     console.log("Cancel logout triggered");
     setShowLogoutModal(false);
@@ -133,6 +159,7 @@ const ProfileScreen = () => {
           </View>
         </SafeAreaView>
       </LinearGradient>
+
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
@@ -169,8 +196,11 @@ const ProfileScreen = () => {
                 style={styles.logoutItem}
                 onPress={handleLogoutPress}
                 activeOpacity={0.7}
+                disabled={isLoggingOut}
               >
-                <Text style={styles.logoutText}>Çıkış Yap</Text>
+                <Text style={styles.logoutText}>
+                  {isLoggingOut ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
+                </Text>
                 <Logout width={24} height={24} style={styles.logoutIcon} />
               </TouchableOpacity>
             </View>
@@ -218,11 +248,12 @@ const ProfileScreen = () => {
 
             <View style={styles.modalButtons}>
               <CustomButton
-                title="Çıkış Yap"
+                title={isLoggingOut ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
                 variant="active"
                 onPress={handleConfirmLogout}
                 style={styles.modalButton}
                 textStyle={styles.modalButtonText}
+                disabled={isLoggingOut}
               />
 
               <View style={styles.gradientBorderWrapper}>
@@ -238,6 +269,7 @@ const ProfileScreen = () => {
                     onPress={handleCancelLogout}
                     style={styles.gradientBorderButton}
                     textStyle={styles.cancelButtonText}
+                    disabled={isLoggingOut}
                   />
                 </LinearGradient>
               </View>

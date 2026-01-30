@@ -11,7 +11,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-
+// import * as Linking from "expo-linking";
 // OneSignal Service Import
 import {
   initializeOneSignal,
@@ -67,7 +67,20 @@ const AppTheme = {
     background: "#F5F5F5",
   },
 };
-
+// ✅ DEEP LINK CONFIG
+// const linking = {
+//   prefixes: ["minikadimlar://", "https://app.minikadimlar.com"],
+//   config: {
+//     screens: {
+//       CreateNewPasswordScreen: {
+//         path: "reset-password",
+//         parse: {
+//           token: (token) => token,
+//         },
+//       },
+//     },
+//   },
+// };
 // ============================================
 // NAVIGATION STACKS
 // ============================================
@@ -441,7 +454,11 @@ export default function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar translucent backgroundColor="transparent" style="dark" />
-        <NavigationContainer theme={AppTheme} ref={navigationRef}>
+        <NavigationContainer
+          theme={AppTheme}
+          ref={navigationRef}
+          // linking={linking}
+        >
           <InitialRouteChecker />
         </NavigationContainer>
       </AuthProvider>

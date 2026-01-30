@@ -1,4 +1,5 @@
 // screens/PersonalInfoScreen.js
+
 import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   TouchableOpacity,
   ScrollView,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,81 +44,145 @@ import Notification from "../../assets/icons/Notification.svg";
 const PersonalInfoScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const { user, updateUser } = useAuth();
+  const { user, updateUserProfile, fetchUserProfile } = useAuth();
 
   // Form states
-  const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [number, setNumber] = useState(user?.phone || "");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState(""); // ✅ BOŞ BAŞLASIN
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
-  // Update states when user changes
-  useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      setEmail(user.email || "");
-      setNumber(user.phone || "+90");
-    }
-  }, [user]);
-
+  // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  // ✅ Telefon formatla
   const formatPhoneNumber = (value) => {
+    // Sadece rakamları al
     const numbers = value.replace(/\D/g, "");
 
+    // Boşsa boş dön
     if (numbers.length === 0) {
-      return "+90";
+      return "";
     }
 
-    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
-
-    if (cleanNumbers.length <= 10) {
-      return `+90${cleanNumbers}`;
+    // +90 ile başlamazsa ekle
+    if (!value.startsWith("+90")) {
+      return `+90${numbers}`;
     }
 
-    return `+90${cleanNumbers.slice(0, 10)}`;
+    // Maksimum 13 karakter (+90 + 10 rakam)
+    if (numbers.length > 12) {
+      return `+90${numbers.slice(0, 10)}`;
+    }
+
+    return value;
+  };
+
+  useEffect(() => {
+    loadUserData();
+  }, []);
+
+  const loadUserData = async () => {
+    try {
+      setInitialLoading(true);
+      console.log("👤 Kullanıcı bilgileri yükleniyor...");
+
+      const result = await fetchUserProfile();
+
+      if (result.success && result.user) {
+        setName(result.user.name || "");
+        setEmail(result.user.email || "");
+        // ✅ Telefon her zaman BOŞ
+        setPhone("");
+        console.log("✅ Kullanıcı bilgileri yüklendi:", result.user);
+      } else {
+        if (user) {
+          setName(user.name || "");
+          setEmail(user.email || "");
+          setPhone(""); // ✅ BOŞ
+          console.log("⚠️ Backend'den çekilemedi, context'ten alındı");
+        }
+      }
+    } catch (error) {
+      console.error("❌ Kullanıcı bilgileri yükleme hatası:", error);
+      if (user) {
+        setName(user.name || "");
+        setEmail(user.email || "");
+        setPhone(""); // ✅ BOŞ
+      }
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
     if (field === "email") setEmail(value);
-    if (field === "number") setNumber(value);
-  };
-
-  const handlePhoneChange = (value) => {
-    const formatted = formatPhoneNumber(value);
-    handleChange("number", formatted);
+    if (field === "phone") {
+      // Telefonu formatla
+      setPhone(formatPhoneNumber(value));
+    }
   };
 
   const isFormValid = () => {
-    return name.trim() && email.trim() && emailRegex.test(email);
+    return (
+      name.trim() !== "" &&
+      email.trim() !== "" &&
+      emailRegex.test(email) &&
+      (name !== user?.name || email !== user?.email) // ✅ Telefon kontrolü YOK (backend'e gönderilmeyecek)
+    );
   };
 
   const handleSubmit = async () => {
     if (!isFormValid()) {
-      alert("Lütfen formdaki hataları düzeltin.");
+      Alert.alert("Hata", "Lütfen formdaki hataları düzeltin.");
       return;
     }
 
-    try {
-      const updatedUser = {
-        ...user,
-        name,
-        email,
-        phone: number,
-        updatedAt: new Date().toISOString(),
-      };
+    setLoading(true);
 
-      await updateUser(updatedUser);
-      console.log("Güncellenmiş bilgiler:", updatedUser);
-      alert("Bilgileriniz başarıyla güncellendi!");
-      navigation.goBack();
+    try {
+      console.log("💾 Profil güncelleniyor...");
+
+      // ✅ Sadece name ve email gönder (telefon GÖNDERİLMEZ)
+      const result = await updateUserProfile({
+        name: name.trim(),
+        email: email.trim(),
+      });
+
+      if (result.success) {
+        console.log("✅ Profil başarıyla güncellendi:", result.user);
+        Alert.alert("Başarılı", "Bilgileriniz başarıyla güncellendi!", [
+          {
+            text: "Tamam",
+            onPress: () => navigation.goBack(),
+          },
+        ]);
+      } else {
+        console.error("❌ Profil güncelleme hatası:", result.error);
+        Alert.alert(
+          "Hata",
+          result.error || "Bilgiler güncellenirken bir hata oluştu.",
+        );
+      }
     } catch (error) {
-      console.error("Güncelleme hatası:", error);
-      alert("Bilgiler güncellenirken bir hata oluştu.");
+      console.error("❌ Güncelleme catch hatası:", error);
+      Alert.alert("Hata", "Bilgiler güncellenirken bir hata oluştu.");
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleBackPress = () => navigation.goBack();
+
+  if (initialLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <Text style={styles.loadingText}>Yükleniyor...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -161,6 +227,7 @@ const PersonalInfoScreen = () => {
             value={name}
             onChangeText={(t) => handleChange("name", t)}
             style={styles.inputSpacing}
+            editable={!loading}
           />
 
           <CustomInput
@@ -175,14 +242,19 @@ const PersonalInfoScreen = () => {
                 : ""
             }
             style={styles.inputSpacing}
+            editable={!loading}
           />
 
+          {/* ✅ Telefon Input - Düzenlenebilir, Boş */}
           <CustomInput
             variant="clicked"
             label="Telefon Numarası"
-            value={number}
-            onChangeText={handlePhoneChange}
-            keyboardType="numeric"
+            placeholder="+90"
+            value={phone}
+            onChangeText={(t) => handleChange("phone", t)}
+            keyboardType="phone-pad"
+            editable={!loading} // ✅ DÜZENLENEBİLİR
+            style={styles.inputSpacing}
           />
         </View>
       </ScrollView>
@@ -190,9 +262,10 @@ const PersonalInfoScreen = () => {
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
-            title="Kaydet"
-            variant="active"
+            title={loading ? "Kaydediliyor..." : "Kaydet"}
+            variant={isFormValid() && !loading ? "active" : "disabled"}
             onPress={handleSubmit}
+            disabled={!isFormValid() || loading}
             style={styles.submitButton}
             textStyle={styles.buttonText}
           />
@@ -210,6 +283,7 @@ const PersonalInfoScreen = () => {
                 onPress={handleBackPress}
                 style={styles.gradientBorderButton}
                 textStyle={styles.cancelButtonText}
+                disabled={loading}
               />
             </LinearGradient>
           </View>
@@ -231,6 +305,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
+  },
+  loadingContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray400,
   },
   gradientContainer: {
     width: "100%",

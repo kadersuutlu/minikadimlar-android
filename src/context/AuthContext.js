@@ -14,6 +14,7 @@ import {
   notificationAPI,
   healthAPI, // ✅ YENİ
   tokenManager,
+  usersAPI,
 } from "../services/api";
 // OneSignal servisleri
 import {
@@ -859,6 +860,13 @@ export const AuthProvider = ({ children }) => {
    * ✅ DÜZELTİLDİ: Timer state'lerini de temizle
    * Kullanıcı çıkışı
    */
+  // src/context/AuthContext.js - logout fonksiyonu
+
+  // src/context/AuthContext.js
+
+  /**
+   * Çıkış yap
+   */
   const logout = async () => {
     try {
       console.log("🚪 Logout başlatılıyor...");
@@ -870,8 +878,7 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem("userData");
       await AsyncStorage.removeItem("babies");
 
-      // ✅ CRITICAL: Timer state'lerini temizle
-      console.log("🧹 Timer state'leri temizleniyor...");
+      // Timer state'lerini temizle
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
       await AsyncStorage.removeItem("currentNutritionId");
@@ -880,10 +887,11 @@ export const AuthProvider = ({ children }) => {
 
       console.log("✅ Tüm veriler temizlendi");
 
-      // State'i temizle
+      // ✅ ÖNCE state'i temizle
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
 
       console.log("✅ Logout başarılı");
+
       return { success: true };
     } catch (error) {
       console.error("❌ Logout hatası:", error);
@@ -927,7 +935,126 @@ export const AuthProvider = ({ children }) => {
       console.error("Error updating user:", error);
     }
   };
+  // src/context/AuthContext.js - changePassword'den SONRA EKLE
 
+  /**
+   * ✅ YENİ: Şifremi Unuttum
+   * Email'e şifre sıfırlama linki gönderir
+   */
+  const forgotPassword = async (email) => {
+    try {
+      console.log("📧 Şifre sıfırlama emaili gönderiliyor:", email);
+
+      const result = await authAPI.forgotPassword(email);
+
+      if (result.success) {
+        console.log("✅ Şifre sıfırlama emaili gönderildi");
+        return { success: true };
+      } else {
+        console.error("❌ Email gönderme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ forgotPassword hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * ✅ YENİ: Şifre Sıfırla (Token ile)
+   * Email'den gelen token ile yeni şifre oluşturur
+   */
+  const resetPassword = async (token, newPassword, confirmPassword) => {
+    try {
+      console.log("🔐 Şifre sıfırlanıyor...");
+
+      const result = await authAPI.resetPassword(
+        token,
+        newPassword,
+        confirmPassword,
+      );
+
+      if (result.success) {
+        console.log("✅ Şifre başarıyla sıfırlandı");
+        return { success: true };
+      } else {
+        console.error("❌ Şifre sıfırlama hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ resetPassword hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * ✅ YENİ: Kullanıcı Profil Bilgilerini Getir
+   * Backend'den güncel kullanıcı bilgilerini çeker
+   */
+  const fetchUserProfile = async () => {
+    try {
+      console.log("👤 Kullanıcı profili çekiliyor...");
+
+      const result = await usersAPI.getCurrentUser();
+
+      if (result.success) {
+        const userData = {
+          id: result.data.id,
+          name: result.data.userName,
+          email: result.data.email,
+          phone: result.data.phoneNumber || "",
+        };
+
+        await AsyncStorage.setItem("userData", JSON.stringify(userData));
+        dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });
+
+        console.log("✅ Kullanıcı profili güncellendi:", userData);
+        return { success: true, user: userData };
+      } else {
+        console.error("❌ Profil çekme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ fetchUserProfile hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * ✅ YENİ: Kullanıcı Profil Güncelle
+   * Ad soyad ve email güncellemesi yapar
+   */
+  const updateUserProfile = async (userData) => {
+    try {
+      console.log("✏️ Kullanıcı profili güncelleniyor:", userData);
+
+      const updateData = {};
+      if (userData.name) updateData.userName = userData.name;
+      if (userData.email) updateData.email = userData.email;
+
+      const result = await usersAPI.updateProfile(updateData);
+
+      if (result.success) {
+        const updatedUser = {
+          ...state.user,
+          name: result.data.userName,
+          email: result.data.email,
+        };
+
+        await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
+        dispatch({ type: AUTH_ACTIONS.SET_USER, payload: updatedUser });
+
+        console.log("✅ Profil başarıyla güncellendi:", updatedUser);
+        return { success: true, user: updatedUser };
+      } else {
+        console.error("❌ Profil güncelleme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ updateUserProfile hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
   // ============================================
   // BABY MANAGEMENT - BACKEND'E BAĞLI
   // ============================================
@@ -3495,6 +3622,10 @@ export const AuthProvider = ({ children }) => {
     register,
     updateUser,
     changePassword,
+    forgotPassword, // ✅ EKLE
+    resetPassword, // ✅ EKLE
+    fetchUserProfile, // ✅ EKLE
+    updateUserProfile,
     logout,
     clearError,
     dispatch,

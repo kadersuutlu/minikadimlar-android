@@ -1,4 +1,4 @@
-// screens/BabyModal.js - BEBEK EKLEME MODU - TAM KOD
+// screens/BabyModal.js - BEBEK EKLEME + GÜNCELLEME MODU - TAM KOD
 import React, { useState, useEffect } from "react";
 import {
   Modal,
@@ -48,7 +48,8 @@ import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
 
-const BabyModal = ({ visible, onClose, onSave }) => {
+const BabyModal = ({ visible, onClose, onSave, initialData }) => {
+  // ✅ initialData prop eklendi
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -85,12 +86,51 @@ const BabyModal = ({ visible, onClose, onSave }) => {
     };
   }, []);
 
-  // Modal açılınca formu TAMAMEN temizle
+  // ✅ YENİ: Modal açılınca initialData kontrolü
   useEffect(() => {
-    if (visible) {
+    if (!visible) return;
+
+    console.log("🔄 BabyModal useEffect tetiklendi");
+    console.log("📦 initialData:", JSON.stringify(initialData, null, 2));
+
+    if (initialData) {
+      // ✅ EDIT MODU: Form doldur
+      console.log("✏️ EDIT MODU: Form doluyor...");
+
+      setName(initialData.name || "");
+
+      // Doğum tarihini DD/MM/YYYY formatına çevir
+      if (initialData.birthDate) {
+        const [year, month, day] = initialData.birthDate.split("-");
+        setBirthDate(`${day}/${month}/${year}`);
+      } else {
+        setBirthDate("");
+      }
+
+      // Gender'ı küçük harfe çevir (female/male)
+      setGender(initialData.gender ? initialData.gender.toLowerCase() : null);
+
+      // Relationship'i küçük harfe çevir (mother/father/caregiver/other)
+      setRelationship(
+        initialData.relationship ? initialData.relationship.toLowerCase() : "",
+      );
+
+      // Fotoğraf
+      setPhoto(initialData.photo || null);
+
+      console.log("✅ Form dolduruldu:", {
+        name: initialData.name,
+        birthDate: initialData.birthDate,
+        gender: initialData.gender?.toLowerCase(),
+        relationship: initialData.relationship?.toLowerCase() || "BOŞ",
+        photo: initialData.photo ? "VAR" : "YOK",
+      });
+    } else {
+      // ✅ YENİ BEBEK MODU: Form temizle
+      console.log("🆕 YENİ BEBEK MODU: Form temizleniyor...");
       resetForm();
     }
-  }, [visible]);
+  }, [visible, initialData]);
 
   // Form reset fonksiyonu
   const resetForm = () => {
@@ -219,17 +259,23 @@ const BabyModal = ({ visible, onClose, onSave }) => {
     setLoading(true);
     try {
       const babyData = {
+        id: initialData?.id, // ✅ Edit modu için ID ekle
         name: name.trim(),
         birthDate: convertBirthDate(birthDate),
-        gender: gender,
-        relationship: relationship,
+        gender: gender.toUpperCase(), // ✅ Backend FEMALE/MALE bekliyor
+        relationship: relationship.toUpperCase(), // ✅ Backend MOTHER/FATHER bekliyor
         photo: photo,
       };
 
       console.log("💾 Bebek kaydediliyor:", babyData);
       await onSave(babyData);
 
-      setNotificationMessage("Bebek başarı ile eklendi");
+      // ✅ Başarı mesajı (Edit veya Yeni)
+      setNotificationMessage(
+        initialData
+          ? "Bebek başarı ile güncellendi"
+          : "Bebek başarı ile eklendi",
+      );
       setShowNotification(true);
 
       setTimeout(() => {
@@ -292,7 +338,10 @@ const BabyModal = ({ visible, onClose, onSave }) => {
               </View>
 
               <View style={styles.header}>
-                <Text style={styles.title}>Bebek Ekle</Text>
+                {/* ✅ Başlık dinamik */}
+                <Text style={styles.title}>
+                  {initialData ? "Bebek Güncelle" : "Bebek Ekle"}
+                </Text>
               </View>
 
               <ScrollView
@@ -403,7 +452,7 @@ const BabyModal = ({ visible, onClose, onSave }) => {
                   ]}
                 >
                   <CustomButton
-                    title="Kaydet"
+                    title={loading ? "Kaydediliyor..." : "Kaydet"}
                     variant={isFormValid() && !loading ? "active" : "disabled"}
                     onPress={handleSave}
                     disabled={!isFormValid() || loading}
@@ -421,6 +470,7 @@ const BabyModal = ({ visible, onClose, onSave }) => {
                         style={styles.innerButton}
                         activeOpacity={0.8}
                         onPress={handleCancel}
+                        disabled={loading}
                       >
                         <MaskedView
                           style={styles.maskedViewButton}

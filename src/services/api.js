@@ -32,45 +32,90 @@ const getToken = async () => {
  * @param {object} options - fetch options
  * @param {boolean} requiresAuth - Token gerekli mi?
  */
+// src/services/api.js
+
 const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
-  const url = `${BASE_URL}${endpoint}`;
-
-  // Headers oluştur
-  const headers = {
-    "Content-Type": "application/json",
-    ...options.headers,
-  };
-
-  // Eğer auth gerekiyorsa token ekle
-  if (requiresAuth) {
-    const token = await getToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-  }
-
-  // Request options
-  const requestOptions = {
-    ...options,
-    headers,
-  };
-
-  console.log("📡 API İsteği:", options.method || "GET", endpoint);
-
   try {
-    const response = await fetch(url, requestOptions);
-    const data = await response.json();
+    const url = `${BASE_URL}${endpoint}`;
+    const headers = {
+      "Content-Type": "application/json",
+      ...options.headers,
+    };
+
+    // Token ekle
+    if (requiresAuth) {
+      const accessToken = await tokenManager.getAccessToken();
+      if (accessToken) {
+        headers["Authorization"] = `Bearer ${accessToken}`;
+      }
+    }
+
+    console.log(`🌐 API İstek: ${options.method || "GET"} ${endpoint}`);
+
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
+
+    // ✅ 204 No Content kontrolü ekle
+    if (response.status === 204) {
+      console.log(`✅ API Başarılı (204 No Content): ${endpoint}`);
+      return { success: true, data: null };
+    }
+
+    // ✅ 200 OK ama body boş kontrolü ekle
+    const contentType = response.headers.get("content-type");
+    let data = null;
+
+    if (contentType && contentType.includes("application/json")) {
+      const text = await response.text();
+
+      // ✅ Boş body kontrolü
+      if (text && text.trim() !== "") {
+        try {
+          data = JSON.parse(text);
+        } catch (parseError) {
+          console.error("❌ JSON Parse hatası:", parseError);
+          console.log("📄 Response text:", text);
+          throw new Error("Sunucudan geçersiz yanıt alındı");
+        }
+      }
+    }
 
     if (response.ok) {
-      console.log("✅ API Başarılı:", endpoint);
+      console.log(`✅ API Başarılı: ${endpoint}`, data || "No body");
       return { success: true, data };
-    } else {
-      console.log("❌ API Hata:", endpoint, data);
-      return { success: false, error: data.detail || "Bir hata oluştu" };
     }
+
+    // Hata durumu
+    console.error(`❌ API Hatası: ${endpoint}`, data);
+
+    if (response.status === 401) {
+      console.log("🔄 401 Unauthorized - Token yenileniyor...");
+      const refreshResult = await tokenManager.handleUnauthorizedError();
+
+      if (refreshResult.success) {
+        console.log("✅ Token yenilendi, istek tekrarlanıyor");
+        return apiRequest(endpoint, options, requiresAuth);
+      } else {
+        console.error("❌ Token yenileme başarısız");
+        return {
+          success: false,
+          error: "Oturum süreniz doldu. Lütfen tekrar giriş yapın.",
+        };
+      }
+    }
+
+    return {
+      success: false,
+      error: data?.detail || data?.message || "Bir hata oluştu",
+    };
   } catch (error) {
-    console.error("❌ API İstek Hatası:", endpoint, error);
-    return { success: false, error: error.message };
+    console.error(`❌ API İstek Hatası: ${endpoint}`, error);
+    return {
+      success: false,
+      error: error.message || "Bağlantı hatası",
+    };
   }
 };
 
@@ -150,6 +195,8 @@ export const tokenManager = {
 // AUTH API - Kimlik Doğrulama
 // ============================================
 
+// src/services/api.js - authAPI kısmına EKLE
+
 export const authAPI = {
   /**
    * Kullanıcı kayıt
@@ -177,19 +224,27 @@ export const authAPI = {
    * Şifre değiştir
    * POST /api/auth/change-password
    */
+  /**
+   * Şifre değiştir
+   * POST /api/auth/change-password
+   */
   changePassword: async (currentPassword, newPassword, confirmPassword) => {
     return apiRequest(
       "/api/auth/change-password",
       {
         method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmPassword,
+        }),
       },
-      true,
+      true, // ✅ Auth gerekli
     );
   },
 
   /**
-   * Şifremi unuttum
+   * ✅ YENİ: Şifremi unuttum
    * POST /api/auth/forgot-password
    */
   forgotPassword: async (email) => {
@@ -200,7 +255,7 @@ export const authAPI = {
   },
 
   /**
-   * Şifre sıfırla
+   * ✅ YENİ: Şifre sıfırla (token ile)
    * POST /api/auth/reset-password
    */
   resetPassword: async (token, newPassword, confirmPassword) => {
@@ -208,6 +263,35 @@ export const authAPI = {
       method: "POST",
       body: JSON.stringify({ token, newPassword, confirmPassword }),
     });
+  },
+};
+
+// ============================================
+// USERS API - Kullanıcı Profil Yönetimi
+// ============================================
+
+export const usersAPI = {
+  /**
+   * Mevcut kullanıcı bilgileri
+   * GET /api/users/me
+   */
+  getCurrentUser: async () => {
+    return apiRequest("/api/users/me", {}, true);
+  },
+
+  /**
+   * Profil güncelle (kısmi)
+   * PATCH /api/users/me
+   */
+  updateProfile: async (userData) => {
+    return apiRequest(
+      "/api/users/me",
+      {
+        method: "PATCH",
+        body: JSON.stringify(userData),
+      },
+      true,
+    );
   },
 };
 
@@ -1404,6 +1488,7 @@ export const recapAPI = {
 export default {
   tokenManager,
   authAPI,
+  usersAPI,
   babyAPI,
   contentAPI,
   readingListAPI,
