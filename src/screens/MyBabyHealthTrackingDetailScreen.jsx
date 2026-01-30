@@ -168,21 +168,16 @@ const MyBabyHealthTrackingDetailScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // ✅ SAVE HEALTH RECORD
+  // MyBabyHealthTrackingDetailScreen.js
+
   const handleSave = async () => {
     if (!isFormValid()) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
       return;
     }
 
-    if (!babyId) {
-      Alert.alert("Hata", "Bebek seçilmedi");
-      return;
-    }
-
     setIsSaving(true);
 
-    // Tarihi ISO formatına çevir
     const dateObj = new Date(
       selectedDate.year,
       selectedDate.month,
@@ -191,13 +186,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
       isMedicineType ? selectedTime.minute : 0,
     );
     const trackingDate = dateObj.toISOString();
-
-    console.log("💾 Sağlık kaydı ekleniyor:", {
-      babyId,
-      category: type,
-      trackingDate,
-      notes: notes.trim(),
-    });
 
     const result = await addHealthRecord(
       babyId,
@@ -210,10 +198,15 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
     if (result.success) {
       console.log("✅ Sağlık kaydı eklendi");
+
+      // ✅ YENİ: 500ms bekle, sonra geri git
       Alert.alert("Başarılı", "Sağlık kaydı eklendi", [
         {
           text: "Tamam",
-          onPress: () => navigation.goBack(),
+          onPress: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 500)); // ← 500ms delay
+            navigation.goBack();
+          },
         },
       ]);
     } else {
@@ -221,12 +214,14 @@ const MyBabyHealthTrackingDetailScreen = () => {
       Alert.alert("Hata", result.error || "Kayıt eklenemedi");
     }
   };
-
   // ====================================
   // HELPERS
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
 
   const formatDate = (date) =>
     date
@@ -579,7 +574,10 @@ const MyBabyHealthTrackingDetailScreen = () => {
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
             <Text style={styles.headerMainTitle}>Sağlık Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={handleNotificationPress} // ← EKLE
+            >
               <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>

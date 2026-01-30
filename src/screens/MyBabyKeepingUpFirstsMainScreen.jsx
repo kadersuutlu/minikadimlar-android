@@ -90,9 +90,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const route = useRoute();
 
   // ✅ Backend fonksiyonları
-  const { babies, addFirstMoment, getFirstMoments, deleteFirstMoment } =
-    useAuth();
-
+  const {
+    babies,
+    addFirstMoment,
+    getFirstMoments,
+    deleteFirstMoment,
+    updateFirstMoment,
+  } = useAuth();
   const babyId = route.params?.babyId || babies?.[0]?.id;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
@@ -139,6 +143,27 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
   // BACKEND FONKSİYONLARI
   // ====================================
+  // ✅ EKLE - Route'tan editingMoment parametresini al
+  const editingMoment = route.params?.editingMoment;
+
+  // ✅ EKLE - Düzenleme modunda form'u doldur
+
+  useEffect(() => {
+    if (editingMoment) {
+      console.log("✏️ Düzenleme modu:", editingMoment);
+
+      setMomentTitle(editingMoment.title || "");
+      setNotes(editingMoment.notes || "");
+      setSelectedPhoto(editingMoment.photo || null);
+
+      // ✅ YENİ: date field'ını kullan
+      if (editingMoment.date) {
+        const date = new Date(editingMoment.date);
+        const formattedDate = `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+        setSelectedDate(formattedDate);
+      }
+    }
+  }, [editingMoment]);
 
   // ✅ 1. FETCH FIRST MOMENTS
   // ✅ 1. FETCH FIRST MOMENTS - DÜZELTİLMİŞ
@@ -176,7 +201,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         console.log(`  📋 Kayıt ${index + 1}:`, {
           id: record.id,
           title: record.title,
-          momentDate: record.momentDate,
+          date: record.date,
           photo: record.photo ? "VAR" : "YOK",
         });
       });
@@ -191,6 +216,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   // ✅ 2. SAVE FIRST MOMENT
+  // ✅ 2. SAVE FIRST MOMENT - UPDATE DESTEĞİYLE
   const handleSave = async () => {
     if (!momentTitle.trim() || !selectedDate || !babyId) {
       if (!babyId) {
@@ -204,44 +230,92 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     setIsSaving(true);
 
     // Tarihi ISO formatına çevir
-    const parts = selectedDate.split(" "); // "28 Ocak 2025"
+    const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
-    const momentDate = new Date(year, monthIndex, day).toISOString();
+    const date = new Date(year, monthIndex, day).toISOString();
 
-    console.log("💾 İlk an ekleniyor:", {
-      babyId,
-      title: momentTitle.trim(),
-      momentDate,
-      notes: notes.trim(),
-      photo: selectedPhoto,
-    });
+    // ✅ Düzenleme mi yoksa yeni kayıt mı?
+    const isEditing = editingMoment && editingMoment.id;
 
-    const result = await addFirstMoment(
-      babyId,
-      momentTitle.trim(),
-      momentDate,
-      notes.trim(),
-      selectedPhoto,
-    );
+    if (isEditing) {
+      // ✅ UPDATE
+      console.log("✏️ İlk an güncelleniyor:", {
+        id: editingMoment.id,
+        title: momentTitle.trim(),
+        date: date,
+        notes: notes.trim(),
+        photo: selectedPhoto,
+      });
 
-    setIsSaving(false);
+      const result = await updateFirstMoment(editingMoment.id, {
+        title: momentTitle.trim(),
+        date: date,
+        notes: notes.trim(),
+        photo: selectedPhoto,
+      });
 
-    if (result.success) {
-      console.log("✅ İlk an eklendi");
-      Alert.alert("Başarılı", "İlk an kaydedildi");
-      setMomentTitle("");
-      setSelectedDate("");
-      setNotes("");
-      setSelectedPhoto(null);
-      await fetchFirstMoments();
+      setIsSaving(false);
+
+      if (result.success) {
+        console.log("✅ İlk an güncellendi");
+        Alert.alert("Başarılı", "İlk an güncellendi", [
+          {
+            text: "Tamam",
+            onPress: () => {
+              // Form'u temizle
+              setMomentTitle("");
+              setSelectedDate("");
+              setNotes("");
+              setSelectedPhoto(null);
+
+              // Route params'ı temizle
+              navigation.setParams({ editingMoment: undefined });
+
+              // Liste'yi yenile
+              fetchFirstMoments();
+            },
+          },
+        ]);
+      } else {
+        console.error("❌ Güncelleme hatası:", result.error);
+        Alert.alert("Hata", result.error || "Güncelleme yapılamadı");
+      }
     } else {
-      console.error("❌ İlk an kayıt hatası:", result.error);
-      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+      // ✅ YENİ KAYIT (MEVCUT KOD)
+      console.log("💾 İlk an ekleniyor:", {
+        babyId,
+        title: momentTitle.trim(),
+        date,
+        notes: notes.trim(),
+        photo: selectedPhoto,
+      });
+
+      const result = await addFirstMoment(
+        babyId,
+        momentTitle.trim(),
+        date,
+        notes.trim(),
+        selectedPhoto,
+      );
+
+      setIsSaving(false);
+
+      if (result.success) {
+        console.log("✅ İlk an eklendi");
+        Alert.alert("Başarılı", "İlk an kaydedildi");
+        setMomentTitle("");
+        setSelectedDate("");
+        setNotes("");
+        setSelectedPhoto(null);
+        await fetchFirstMoments();
+      } else {
+        console.error("❌ İlk an kayıt hatası:", result.error);
+        Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+      }
     }
   };
-
   // ✅ 3. DELETE FIRST MOMENT
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
@@ -296,6 +370,9 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
 
   const handleDateModalOpen = () => {
     if (selectedDate) {
@@ -393,7 +470,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const date = new Date(dateString);
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
-
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
@@ -570,7 +646,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     : "İlklerin Takibi"}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress} // ← EKLE
+              >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
             </View>
@@ -690,9 +769,16 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 )}
               </View>
 
-              {/* Save Button */}
               <CustomButton
-                title={isSaving ? "Kaydediliyor..." : "Kaydet"}
+                title={
+                  isSaving
+                    ? editingMoment
+                      ? "Güncelleniyor..."
+                      : "Kaydediliyor..."
+                    : editingMoment
+                      ? "Güncelle"
+                      : "Kaydet"
+                }
                 onPress={handleSave}
                 variant={isFormValid ? "active" : "disabled"}
                 style={styles.saveButton}
@@ -750,7 +836,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                             {record.title}
                           </Text>
                           <Text style={styles.historyItemDate}>
-                            {formatDate(record.momentDate)}
+                            {formatDate(record.date)}
                           </Text>
                         </View>
                         <ArrowRight width={scale(24)} height={scale(24)} />

@@ -39,19 +39,21 @@ const MyBabyFirstMomentDetailScreen = () => {
   const { updateFirstMoment, deleteFirstMoment } = useAuth();
 
   const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
+  // MyBabyFirstMomentDetailScreen.js
 
   const handleEditPress = () => {
-    // ✅ Edit modal açmak yerine, inline edit yapabiliriz
-    // Ya da ana ekrana geri dön ve form'u doldur
     Alert.alert("Düzenle", "Bu anı düzenlemek istiyor musunuz?", [
       { text: "İptal", style: "cancel" },
       {
         text: "Düzenle",
         onPress: () => {
-          // Ana ekrana geri dön ve formu doldur
+          // ✅ Doğru route name (navigation stack'inde nasıl tanımlıysan o)
           navigation.navigate("FirstsTracking", {
             babyId: babyId,
-            editingMoment: record, // ✅ Düzenleme için record'u gönder
+            editingMoment: record,
           });
         },
       },
@@ -96,7 +98,10 @@ const MyBabyFirstMomentDetailScreen = () => {
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
             <Text style={styles.title}>İlklerin Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={handleNotificationPress}
+            >
               <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>
@@ -124,9 +129,7 @@ const MyBabyFirstMomentDetailScreen = () => {
             )}
 
             <Text style={styles.momentTitle}>{record.title}</Text>
-            <Text style={styles.momentDate}>
-              {formatDate(record.momentDate)}
-            </Text>
+            <Text style={styles.momentDate}>{formatDate(record.date)}</Text>
             {record.notes ? (
               <Text style={styles.momentNotes}>{record.notes}</Text>
             ) : null}

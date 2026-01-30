@@ -1240,6 +1240,63 @@ export const firstMomentsAPI = {
       true,
     );
   },
+  /**
+   * İlk anı güncelle
+   * PUT /api/first-moments/{id}
+   */
+  updateFirstMoment: async (momentId, updateData) => {
+    try {
+      console.log("✏️ API updateFirstMoment:", { momentId, updateData });
+
+      const formData = new FormData();
+
+      // Request JSON
+      const requestData = {
+        title: updateData.title,
+        notes: updateData.notes || "",
+        date: updateData.date, // ISO format
+      };
+
+      formData.append(
+        "request",
+        new Blob([JSON.stringify(requestData)], { type: "application/json" }),
+      );
+
+      // Photo (yeni upload veya mevcut URL)
+      if (updateData.photo) {
+        if (updateData.photo.startsWith("file://")) {
+          // Yeni fotoğraf
+          const uriParts = updateData.photo.split(".");
+          const fileType = uriParts[uriParts.length - 1];
+
+          formData.append("photo", {
+            uri: updateData.photo,
+            name: `photo.${fileType}`,
+            type: `image/${fileType}`,
+          });
+        }
+        // Eski URL ise backend'de değişmez, hiçbir şey ekleme
+      }
+
+      const result = await apiRequest(
+        `/api/first-moments/${momentId}`,
+        {
+          method: "PUT",
+          body: formData,
+          headers: {
+            // Content-Type: multipart/form-data otomatik
+          },
+        },
+        true,
+      );
+
+      console.log("✅ First moment updated:", result);
+      return result;
+    } catch (error) {
+      console.error("❌ updateFirstMoment API error:", error);
+      return { success: false, error: error.message };
+    }
+  },
 };
 
 // ============================================

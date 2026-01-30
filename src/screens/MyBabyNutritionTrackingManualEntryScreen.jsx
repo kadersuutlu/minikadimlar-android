@@ -135,7 +135,9 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   ];
 
   const handleBackPress = () => navigation.goBack();
-
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
   // Format functions
   const formatDate = (date) => {
     if (!date) return "";
@@ -590,7 +592,10 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Beslenme Takibi</Text>
-            <TouchableOpacity style={styles.notificationButton}>
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={handleNotificationPress} // ← EKLE
+            >
               <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
           </View>

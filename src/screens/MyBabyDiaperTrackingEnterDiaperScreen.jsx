@@ -297,6 +297,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
+  // ✅ EKLE - Header kısmının HEMEN ÖNÜNE (handleBackPress'ten sonra)
+
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -746,7 +751,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Bez Takibi</Text>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress} // ← EKLE
+              >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
             </View>

@@ -556,6 +556,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       : "";
 
   const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
 
   const openBottleDatePicker = () => {
     const c = bottleDate || {
@@ -1107,7 +1110,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Beslenme Takibi</Text>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress}
+              >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
             </View>

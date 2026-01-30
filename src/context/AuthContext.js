@@ -3262,8 +3262,46 @@ export const AuthProvider = ({ children }) => {
       };
     }
   };
+  /**
+   * ✅ YENİ: İlk an güncelle
+   */
+  // AuthContext.js - addFirstMoment'tan SONRA EKLE
 
   /**
+   * ✅ YENİ: İlk an güncelle
+   */
+  const updateFirstMoment = async (momentId, momentData) => {
+    try {
+      console.log("✏️ Updating first moment:", { momentId, momentData });
+
+      const result = await firstMomentsAPI.updateFirstMoment(momentId, {
+        title: momentData.title,
+        notes: momentData.notes || "",
+        date: momentData.date, // ISO format
+        photo: momentData.photo, // URI veya null
+      });
+
+      if (result.success) {
+        console.log("✅ First moment updated");
+        return { success: true };
+      }
+
+      return result;
+    } catch (error) {
+      console.error("❌ updateFirstMoment error:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * İlk anları getir
+   */
+  // AuthContext.js - getFirstMoments
+
+  // AuthContext.js - getFirstMoments fonksiyonunu BUL ve TAMAMEN DEĞİŞTİR
+
+  /**
+   * ✅ DÜZELTİLDİ: Backend format - { babyId, data: [...] }
    * İlk anları getir
    */
   const getFirstMoments = async (babyId) => {
@@ -3273,20 +3311,36 @@ export const AuthProvider = ({ children }) => {
       const result = await firstMomentsAPI.getFirstMoments(babyId);
 
       if (result.success) {
-        console.log("✅ First moments fetched:", result.data?.length || 0);
-        return { success: true, moments: result.data || [] };
+        console.log("✅ First moments RAW:", JSON.stringify(result, null, 2));
+
+        // ✅ Backend format: { babyId, data: [...] }
+        const rawData = result.data || {};
+        const records = rawData.data || [];
+
+        console.log("✅ First moments parsed:", records.length);
+
+        // ✅ Map to frontend format
+        const moments = records.map((moment) => ({
+          id: moment.id,
+          babyId: rawData.babyId || babyId,
+          title: moment.title,
+          notes: moment.notes || "",
+          date: moment.date, // ✅ Backend: "date", Frontend: "momentDate"
+          photo: moment.photo,
+          createdAt: moment.createdAt,
+        }));
+
+        console.log("✅ First moments mapped:", moments.length);
+
+        return { success: true, moments };
       }
 
       return result;
     } catch (error) {
-      console.error("❌ AuthContext - Get first moments error:", error);
-      return {
-        success: false,
-        error: error.message || "İlk anlar alınamadı",
-      };
+      console.error("❌ getFirstMoments hatası:", error);
+      return { success: false, error: error.message };
     }
   };
-
   /**
    * İlk an kaydı sil
    */
@@ -3513,6 +3567,7 @@ export const AuthProvider = ({ children }) => {
     addFirstMoment, // ⚠️ MULTIPART!
     getFirstMoments,
     deleteFirstMoment,
+    updateFirstMoment,
     // Recap
     getBabyRecap,
     // Calendar

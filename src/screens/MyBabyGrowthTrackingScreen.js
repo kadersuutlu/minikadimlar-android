@@ -235,6 +235,8 @@ const MyBabyGrowthTrackingScreen = () => {
   };
 
   // ✅ 2. FETCH RECORDS
+  // ✅ SON 200 satırda bu fonksiyonu BUL ve DEĞİŞTİR
+
   const fetchRecordsForActiveTab = async () => {
     if (!selectedBabyId) {
       console.log("⚠️ fetchRecordsForActiveTab: babyId yok");
@@ -281,11 +283,13 @@ const MyBabyGrowthTrackingScreen = () => {
           }
         }
 
-        // ⚠️ Backend'den GRAM gelir → KG'ye çevir
-        const recordsWithKg = records.map((record) => ({
-          ...record,
-          weightKg: (record.weight / 1000).toFixed(1), // gram → kg
-        }));
+        // ✅ YENİ: weight undefined ise skip et
+        const recordsWithKg = records
+          .filter((record) => record.weight != null) // ✅ null/undefined kontrolü
+          .map((record) => ({
+            ...record,
+            weightKg: (record.weight / 1000).toFixed(1), // gram → kg
+          }));
 
         console.log("✅ Kilo kayıtları alındı:", recordsWithKg.length);
         setWeightRecords(recordsWithKg);
@@ -432,7 +436,9 @@ const MyBabyGrowthTrackingScreen = () => {
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
-
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
   const handleDateModalOpen = () => {
     if (selectedDate) {
       const parts = selectedDate.split(" ");
@@ -777,7 +783,10 @@ const MyBabyGrowthTrackingScreen = () => {
                     : "Büyüme Takibi"}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress} // ← EKLE
+              >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
             </View>

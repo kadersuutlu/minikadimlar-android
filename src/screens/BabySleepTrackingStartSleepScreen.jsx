@@ -292,32 +292,32 @@ const BabySleepTrackingStartSleepScreen = () => {
 
   // Timer restore - Uygulama açıldığında
   // Timer restore - Uygulama açıldığında
-useEffect(() => {
-  const restoreTimer = async () => {
-    const savedSleepId = await AsyncStorage.getItem("currentSleepId");
-    const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+  useEffect(() => {
+    const restoreTimer = async () => {
+      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
+      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
 
-    // ✅ YENİ: Token kontrolü ekle
-    const token = await AsyncStorage.getItem("accessToken");
+      // ✅ YENİ: Token kontrolü ekle
+      const token = await AsyncStorage.getItem("accessToken");
 
-    if (savedSleepId && savedStartTime && token) {
-      console.log("⏰ Timer restore ediliyor:", {
-        savedSleepId,
-        savedStartTime,
-      });
-      setCurrentSleepId(savedSleepId);
-      setTimerStartTime(new Date(savedStartTime).getTime());
-      setIsTimerRunning(true);
-    } else if (savedSleepId && !token) {
-      // ✅ YENİ: Token yoksa timer state'ini temizle
-      console.log("⚠️ Token yok, eski timer state temizleniyor...");
-      await AsyncStorage.removeItem("currentSleepId");
-      await AsyncStorage.removeItem("timerStartTime");
-    }
-  };
+      if (savedSleepId && savedStartTime && token) {
+        console.log("⏰ Timer restore ediliyor:", {
+          savedSleepId,
+          savedStartTime,
+        });
+        setCurrentSleepId(savedSleepId);
+        setTimerStartTime(new Date(savedStartTime).getTime());
+        setIsTimerRunning(true);
+      } else if (savedSleepId && !token) {
+        // ✅ YENİ: Token yoksa timer state'ini temizle
+        console.log("⚠️ Token yok, eski timer state temizleniyor...");
+        await AsyncStorage.removeItem("currentSleepId");
+        await AsyncStorage.removeItem("timerStartTime");
+      }
+    };
 
-  restoreTimer();
-}, []);
+    restoreTimer();
+  }, []);
   // Timer interval - Her saniye güncelle
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
@@ -365,6 +365,9 @@ useEffect(() => {
 
   const handleBackPress = () => {
     navigation.goBack();
+  };
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
   };
 
   // ====================================
@@ -442,7 +445,12 @@ useEffect(() => {
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Uyku Takibi</Text>
-              <Notification width={scale(32)} height={scale(32)} />
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress} // ← EKLE
+              >
+                <Notification width={scale(32)} height={scale(32)} />
+              </TouchableOpacity>
             </View>
 
             <View style={styles.allContent}>

@@ -38,7 +38,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 
 // Components
-import BabyModalTwo from "./BabyModalTwo";
+import BabyModal from "./BabyModal";
 
 // Icons
 import Notification from "../../assets/icons/Notification.svg";
@@ -108,27 +108,87 @@ const MyBabyMainScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // ✅ Bebek growth verilerini fetch et
+  // MyBabyMainScreen.js - fetchBabyGrowthData fonksiyonu
+
+  // ✅ fetchBabyGrowthData fonksiyonunu BUL ve TAMAMEN DEĞİŞTİR
+
   const fetchBabyGrowthData = async (babyId) => {
     if (!babyId) return;
 
     console.log("📏 MyBabyMainScreen - Growth data çekiliyor:", babyId);
 
-    // Height
+    // ✅ Height
     const heightResult = await getHeightMeasurements(babyId);
-    let lastHeight = null;
+    let lastHeight = undefined;
+
     if (heightResult.success && heightResult.records?.length > 0) {
-      lastHeight = heightResult.records[0].height; // ✅ Son kayıt
-      console.log("✅ Last height:", lastHeight);
+      console.log(
+        "📦 Height RAW:",
+        JSON.stringify(heightResult.records, null, 2),
+      );
+
+      // ✅ YENİ: Backend format kontrolü
+      let heightRecords = [];
+
+      if (
+        heightResult.records[0]?.data &&
+        Array.isArray(heightResult.records[0].data)
+      ) {
+        // Format: [{ babyId, data: [...] }]
+        heightRecords = heightResult.records[0].data;
+      } else if (Array.isArray(heightResult.records)) {
+        // Format: [...]
+        heightRecords = heightResult.records;
+      }
+
+      if (heightRecords.length > 0) {
+        const lastRecord = heightRecords[heightRecords.length - 1];
+        if (lastRecord.height != null) {
+          lastHeight = lastRecord.height;
+          console.log("✅ Last height:", lastHeight, "cm");
+        }
+      }
     }
 
-    // Weight
+    // ✅ Weight
     const weightResult = await getWeightMeasurements(babyId);
-    let lastWeightKg = null;
+    let lastWeightKg = undefined;
+
     if (weightResult.success && weightResult.records?.length > 0) {
-      const lastWeightGram = weightResult.records[0].weight;
-      lastWeightKg = (lastWeightGram / 1000).toFixed(1); // ✅ GRAM → KG
-      console.log("✅ Last weight:", lastWeightKg, "kg");
+      console.log(
+        "📦 Weight RAW:",
+        JSON.stringify(weightResult.records, null, 2),
+      );
+
+      // ✅ YENİ: Backend format kontrolü
+      let weightRecords = [];
+
+      if (
+        weightResult.records[0]?.data &&
+        Array.isArray(weightResult.records[0].data)
+      ) {
+        // Format: [{ babyId, data: [...] }]
+        weightRecords = weightResult.records[0].data;
+      } else if (Array.isArray(weightResult.records)) {
+        // Format: [...]
+        weightRecords = weightResult.records;
+      }
+
+      if (weightRecords.length > 0) {
+        const lastRecord = weightRecords[weightRecords.length - 1];
+        const lastWeightGram = lastRecord.weight;
+
+        if (lastWeightGram != null) {
+          lastWeightKg = (lastWeightGram / 1000).toFixed(1);
+          console.log(
+            "✅ Last weight:",
+            lastWeightKg,
+            "kg (from",
+            lastWeightGram,
+            "grams)",
+          );
+        }
+      }
     }
 
     setGrowthData((prev) => ({
@@ -139,7 +199,6 @@ const MyBabyMainScreen = () => {
       },
     }));
   };
-
   // ====================================
   // EFFECTS
   // ====================================
@@ -349,6 +408,8 @@ const MyBabyMainScreen = () => {
   // RENDER BABY CARD
   // ====================================
 
+  // ✅ renderBabyCard fonksiyonunu BUL ve BABY STATS kısmını DEĞİŞTİR
+
   const renderBabyCard = useCallback(() => {
     if (babies.length === 0) {
       return (
@@ -479,10 +540,10 @@ const MyBabyMainScreen = () => {
                 {formatAge(calculateAge(currentBaby.birthDate))}
               </Text>
 
-              {/* ✅ Boy ve Kilo - Backend'den */}
-              {(heightValue || weightValueKg) && (
+              {/* ✅ YENİ: Boy ve Kilo - Koşullu Render */}
+              {(heightValue !== undefined || weightValueKg !== undefined) && (
                 <View style={styles.babyStats}>
-                  {heightValue && (
+                  {heightValue !== undefined && (
                     <Text style={styles.statContainer}>
                       <Text style={styles.statLabel}>Boy: </Text>
                       <Text style={styles.measurementNumber}>
@@ -491,7 +552,7 @@ const MyBabyMainScreen = () => {
                       <Text style={styles.measurementText}> cm</Text>
                     </Text>
                   )}
-                  {weightValueKg && (
+                  {weightValueKg !== undefined && (
                     <Text style={styles.statContainer}>
                       <Text style={styles.statLabel}>Kilo: </Text>
                       <Text style={styles.measurementNumber}>
@@ -641,12 +702,10 @@ const MyBabyMainScreen = () => {
         </View>
       </View>
 
-      {/* Baby Modal */}
-      <BabyModalTwo
+      <BabyModal
         visible={showBabyModal}
         onClose={handleModalClose}
         onSave={handleBabyModalSave}
-        initialData={selectedBaby}
       />
     </View>
   );
