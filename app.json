@@ -18,7 +18,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.juniors.minikadimlar",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "supportsTablet": true,
       "deploymentTarget": "13.4",
       "infoPlist": {
@@ -28,7 +28,7 @@
       "associatedDomains": ["applinks:app.minikadimlar.com"]
     },
     "android": {
-      "versionCode": 3,
+      "versionCode": 4,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
