@@ -13,6 +13,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
+  Alert, // ✅ EKLE
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -93,16 +94,17 @@ const AddEventModal = ({
   const [isEditMode, setIsEditMode] = useState(false);
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Keyboard listener
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setKeyboardVisible(true)
+      () => setKeyboardVisible(true),
     );
     const keyboardDidHideListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setKeyboardVisible(false)
+      () => setKeyboardVisible(false),
     );
 
     return () => {
@@ -128,7 +130,7 @@ const AddEventModal = ({
             const dateObj = new Date(
               parseInt(dateParts[0]),
               parseInt(dateParts[1]) - 1,
-              parseInt(dateParts[2])
+              parseInt(dateParts[2]),
             );
             setSelectedDate(dateObj);
             setDateSelected(true);
@@ -182,24 +184,55 @@ const AddEventModal = ({
     onClose();
   };
 
-  const handleSave = () => {
-    if (!isFormValid) return;
-    Keyboard.dismiss();
+  // ✅ YENİ: Date/Time Format Helper Functions
+  const formatDateForAPI = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
 
-    const hours = selectedTime.getHours().toString().padStart(2, "0");
-    const minutes = selectedTime.getMinutes().toString().padStart(2, "0");
+  const formatTimeForAPI = (date) => {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${hours}:${minutes}`;
+  };
 
-    const eventData = {
-      id: isEditMode && editData ? editData.id : undefined,
-      title: title.trim(),
-      note: note.trim(),
-      date: selectedDate.toISOString().split("T")[0],
-      time: `${hours}:${minutes}`,
-      isEdit: isEditMode,
-    };
+  // ✅ GÜNCELLENMİŞ: handleSave
+  const handleSave = async () => {
+    if (!title.trim()) {
+      Alert.alert("Uyarı", "Lütfen başlık giriniz");
+      return;
+    }
 
-    onSave(eventData);
-    handleClose();
+    try {
+      setIsSaving(true);
+
+      const eventData = {
+        title: title.trim(),
+        note: note.trim(),
+        date: formatDateForAPI(selectedDate), // ✅ "2026-01-31"
+        time: formatTimeForAPI(selectedTime), // ✅ "14:30"
+        isEdit: !!editData,
+        id: editData?.id,
+      };
+
+      console.log("═══════════════════════════════════════");
+      console.log("📝 Event kaydediliyor:");
+      console.log("  Type:", eventType);
+      console.log("  Title:", eventData.title);
+      console.log("  Date:", eventData.date);
+      console.log("  Time:", eventData.time);
+      console.log("═══════════════════════════════════════");
+
+      await onSave(eventData);
+      handleClose();
+    } catch (error) {
+      console.error("❌ Event kaydetme hatası:", error);
+      Alert.alert("Hata", "Event kaydedilemedi");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const formatDate = (date) => {
@@ -439,11 +472,11 @@ const AddEventModal = ({
                 ]}
               >
                 <CustomButton
-                  title="Kaydet"
+                  title={isSaving ? "Kaydediliyor..." : "Kaydet"}
                   textStyle={styles.buttonText}
                   onPress={handleSave}
                   variant={isFormValid ? "active" : "disabled"}
-                  disabled={!isFormValid}
+                  disabled={isSaving}
                 />
               </View>
             )}

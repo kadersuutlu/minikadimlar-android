@@ -15,6 +15,8 @@ import {
   healthAPI, // ✅ YENİ
   tokenManager,
   usersAPI,
+  eventsAPI, // ✅ EKLE
+  calendarAPI,
 } from "../services/api";
 // OneSignal servisleri
 import {
@@ -2149,315 +2151,309 @@ export const AuthProvider = ({ children }) => {
     return { success: true };
   };
 
+  // ============================================
+  // CALENDAR/EVENT FUNCTIONS - BACKEND ENTEGRASYONu
+  // ============================================
+
+  /**
+   * ✅ YENİ: Hatırlatma ekle (Backend)
+   */
   const addReminder = async (reminderData) => {
-    const newReminder = {
-      id: `reminder_${Date.now()}`,
-      type: "hatirlatma",
-      ...reminderData,
-      createdAt: new Date().toISOString(),
-    };
-    const storedData = await AsyncStorage.getItem("calendarEvents");
-    const current = storedData
-      ? JSON.parse(storedData)
-      : { reminders: [], appointments: [] };
-    current.reminders.push(newReminder);
-    await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
-    dispatch({
-      type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
-      payload: { eventType: "reminders", event: newReminder },
-    });
-    return { success: true, reminder: newReminder };
+    try {
+      // İlk bebeği al
+      const babyId = state.babies[0]?.id;
+      if (!babyId) {
+        return { success: false, error: "Bebek bulunamadı" };
+      }
+
+      // UTC formatına çevir
+      const dateTime = `${reminderData.date}T${reminderData.time}:00Z`;
+
+      const result = await eventsAPI.createReminder({
+        babyId: babyId,
+        title: reminderData.title,
+        notes: reminderData.note || "",
+        date: dateTime,
+      });
+
+      if (result.success) {
+        console.log("✅ Hatırlatma eklendi:", result.data);
+
+        // State'i güncelle (calendar refresh için)
+        dispatch({
+          type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
+          payload: {
+            eventType: "reminders",
+            event: {
+              id: result.data.id,
+              type: "hatirlatma",
+              title: result.data.title,
+              note: result.data.notes,
+              date: reminderData.date,
+              time: reminderData.time,
+              createdAt: new Date().toISOString(),
+            },
+          },
+        });
+
+        return { success: true, reminder: result.data };
+      } else {
+        console.error("❌ Hatırlatma ekleme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ addReminder hatası:", error);
+      return { success: false, error: error.message };
+    }
   };
+
+  /**
+   * ✅ YENİ: Randevu ekle (Backend)
+   */
+  // AuthContext.js - addAppointment
 
   const addAppointment = async (appointmentData) => {
-    const newAppointment = {
-      id: `appointment_${Date.now()}`,
-      type: "randevu",
-      ...appointmentData,
-      createdAt: new Date().toISOString(),
-    };
-    const storedData = await AsyncStorage.getItem("calendarEvents");
-    const current = storedData
-      ? JSON.parse(storedData)
-      : { reminders: [], appointments: [] };
-    current.appointments.push(newAppointment);
-    await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
-    dispatch({
-      type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
-      payload: { eventType: "appointments", event: newAppointment },
-    });
-    return { success: true, appointment: newAppointment };
-  };
+    try {
+      const babyId = state.babies[0]?.id;
+      if (!babyId) {
+        return { success: false, error: "Bebek bulunamadı" };
+      }
 
+      const localDateTime = new Date(
+        `${appointmentData.date}T${appointmentData.time}:00`,
+      );
+      const utcDateTime = localDateTime.toISOString();
+
+      console.log("═══════════════════════════════════════");
+      console.log("📅 APPOINTMENT OLUŞTURULUYOR:");
+      console.log("  Baby ID:", babyId);
+      console.log("  Title:", appointmentData.title);
+      console.log(
+        "  Date (Local):",
+        `${appointmentData.date}T${appointmentData.time}:00`,
+      );
+      console.log("  Date (UTC):", utcDateTime);
+      console.log("═══════════════════════════════════════");
+
+      const result = await eventsAPI.createAppointment({
+        babyId: babyId,
+        title: appointmentData.title,
+        notes: appointmentData.note || "",
+        date: utcDateTime,
+      });
+
+      if (result.success) {
+        console.log("═══════════════════════════════════════");
+        console.log("✅ BACKEND RESPONSE:");
+        console.log(JSON.stringify(result.data, null, 2));
+        console.log("═══════════════════════════════════════");
+
+        dispatch({
+          type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
+          payload: {
+            eventType: "appointments",
+            event: {
+              id: result.data.id,
+              type: "randevu",
+              title: result.data.title,
+              note: result.data.notes,
+              date: appointmentData.date,
+              time: appointmentData.time,
+              createdAt: new Date().toISOString(),
+            },
+          },
+        });
+
+        return { success: true, appointment: result.data };
+      } else {
+        console.error("❌ Randevu ekleme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ addAppointment hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+  /**
+   * ✅ YENİ: Event güncelle (Backend)
+   */
   const updateCalendarEvent = async (eventType, eventId, updatedData) => {
-    const storedData = await AsyncStorage.getItem("calendarEvents");
-    const current = storedData
-      ? JSON.parse(storedData)
-      : { reminders: [], appointments: [] };
-    current[eventType] = current[eventType].map((event) =>
-      event.id === eventId ? { ...event, ...updatedData } : event,
-    );
-    await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
-    dispatch({
-      type: AUTH_ACTIONS.UPDATE_CALENDAR_EVENT,
-      payload: { eventType, eventId, updatedData },
-    });
-    return { success: true };
+    try {
+      // UTC formatına çevir
+      const dateTime = `${updatedData.date}T${updatedData.time}:00Z`;
+
+      const result = await eventsAPI.updateEvent(eventId, {
+        title: updatedData.title,
+        notes: updatedData.note || "",
+        date: dateTime,
+      });
+
+      if (result.success) {
+        console.log("✅ Event güncellendi:", result.data);
+
+        // State'i güncelle
+        dispatch({
+          type: AUTH_ACTIONS.UPDATE_CALENDAR_EVENT,
+          payload: {
+            eventType,
+            eventId,
+            updatedData: {
+              title: result.data.title,
+              note: result.data.notes,
+              date: updatedData.date,
+              time: updatedData.time,
+            },
+          },
+        });
+
+        return { success: true };
+      } else {
+        console.error("❌ Event güncelleme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ updateCalendarEvent hatası:", error);
+      return { success: false, error: error.message };
+    }
   };
 
+  /**
+   * ✅ YENİ: Event sil (Backend)
+   */
   const deleteCalendarEvent = async (eventType, eventId) => {
-    const storedData = await AsyncStorage.getItem("calendarEvents");
-    const current = storedData
-      ? JSON.parse(storedData)
-      : { reminders: [], appointments: [] };
-    current[eventType] = current[eventType].filter((e) => e.id !== eventId);
-    await AsyncStorage.setItem("calendarEvents", JSON.stringify(current));
-    dispatch({
-      type: AUTH_ACTIONS.DELETE_CALENDAR_EVENT,
-      payload: { eventType, eventId },
-    });
-    return { success: true };
+    try {
+      const result = await eventsAPI.deleteEvent(eventId);
+
+      if (result.success) {
+        console.log("✅ Event silindi");
+
+        // State'i güncelle
+        dispatch({
+          type: AUTH_ACTIONS.DELETE_CALENDAR_EVENT,
+          payload: { eventType, eventId },
+        });
+
+        return { success: true };
+      } else {
+        console.error("❌ Event silme hatası:", result.error);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error("❌ deleteCalendarEvent hatası:", error);
+      return { success: false, error: error.message };
+    }
   };
 
-  const getEventsByDate = (date) => {
-    const dateString =
-      typeof date === "string" ? date : date.toISOString().split("T")[0];
+  /**
+   * ✅ YENİ: Tarihe göre event'leri getir (Backend - Calendar API)
+   */
+  const getEventsByDate = (dateString) => {
+    // Backend'den çekilecek, şimdilik local state kullan
+    // TODO: calendarAPI.getDailySummary() ile değiştir
+
     const allEvents = [];
+
     if (state.calendarEvents?.reminders) {
       state.calendarEvents.reminders.forEach((reminder) => {
         if (reminder.date === dateString)
           allEvents.push({ ...reminder, eventType: "reminders" });
       });
     }
+
     if (state.calendarEvents?.appointments) {
       state.calendarEvents.appointments.forEach((appointment) => {
         if (appointment.date === dateString)
           allEvents.push({ ...appointment, eventType: "appointments" });
       });
     }
+
     return allEvents;
   };
 
-  const clearCalendarEvents = async () => {
-    await AsyncStorage.removeItem("calendarEvents");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_CALENDAR_EVENTS });
-    return { success: true };
-  };
-
+  /**
+   * ✅ DÜZELTİLDİ: Backend scheduler bildirimleri otomatik gönderiyor
+   * Bu fonksiyon sadece backend'den çeker
+   */
   const generateCalendarNotifications = async () => {
     try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const todayStr = today.toISOString().split("T")[0];
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowStr = tomorrow.toISOString().split("T")[0];
-      const weekLater = new Date(today);
-      weekLater.setDate(weekLater.getDate() + 7);
-      const weekLaterStr = weekLater.toISOString().split("T")[0];
+      console.log("📬 Backend'den bildirimler çekiliyor...");
 
-      const newNotifications = [];
-      const storedData = await AsyncStorage.getItem("notifications");
-      const existingNotifications = storedData ? JSON.parse(storedData) : [];
-      const existingIds = new Set(existingNotifications.map((n) => n.sourceId));
+      const result = await fetchNotifications();
 
-      if (state.calendarEvents?.appointments) {
-        state.calendarEvents.appointments.forEach((appointment) => {
-          if (
-            appointment.date === todayStr &&
-            !existingIds.has(`appointment_today_${appointment.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `appointment_today_${appointment.id}`,
-              type: "appointment",
-              prefix: "Bugün gerçekleşecek randevunuz - ",
-              highlight: appointment.title,
-              isRead: false,
-              createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
-              relatedId: appointment.id,
-            });
-          }
-          if (
-            appointment.date === tomorrowStr &&
-            !existingIds.has(`appointment_tomorrow_${appointment.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `appointment_tomorrow_${appointment.id}`,
-              type: "appointment",
-              prefix: "Yarın gerçekleşecek randevunuz - ",
-              highlight: appointment.title,
-              isRead: false,
-              createdAt: new Date(
-                Date.now() - 3 * 60 * 60 * 1000,
-              ).toISOString(),
-              relatedId: appointment.id,
-            });
-          }
-          if (
-            appointment.date > tomorrowStr &&
-            appointment.date <= weekLaterStr &&
-            !existingIds.has(`appointment_week_${appointment.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `appointment_week_${appointment.id}`,
-              type: "appointment",
-              prefix: "7 gün içerisinde gerçekleşecek randevunuz - ",
-              highlight: appointment.title,
-              isRead: false,
-              createdAt: new Date(
-                Date.now() - 6 * 24 * 60 * 60 * 1000,
-              ).toISOString(),
-              relatedId: appointment.id,
-            });
-          }
-        });
-      }
-
-      if (state.calendarEvents?.reminders) {
-        state.calendarEvents.reminders.forEach((reminder) => {
-          if (
-            reminder.date === todayStr &&
-            !existingIds.has(`reminder_today_${reminder.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `reminder_today_${reminder.id}`,
-              type: "reminder",
-              prefix: "Bugün gerçekleşecek hatırlatmanız - ",
-              highlight: reminder.title,
-              isRead: false,
-              createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
-              relatedId: reminder.id,
-            });
-          }
-          if (
-            reminder.date === tomorrowStr &&
-            !existingIds.has(`reminder_tomorrow_${reminder.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `reminder_tomorrow_${reminder.id}`,
-              type: "reminder",
-              prefix: "Yarın gerçekleşecek hatırlatmanız - ",
-              highlight: reminder.title,
-              isRead: false,
-              createdAt: new Date(
-                Date.now() - 3 * 60 * 60 * 1000,
-              ).toISOString(),
-              relatedId: reminder.id,
-            });
-          }
-          if (
-            reminder.date > tomorrowStr &&
-            reminder.date <= weekLaterStr &&
-            !existingIds.has(`reminder_week_${reminder.id}`)
-          ) {
-            newNotifications.push({
-              id: `notif_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              sourceId: `reminder_week_${reminder.id}`,
-              type: "reminder",
-              prefix: "7 gün içerisinde gerçekleşecek hatırlatmanız - ",
-              highlight: reminder.title,
-              isRead: false,
-              createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
-              relatedId: reminder.id,
-            });
-          }
-        });
-      }
-
-      const encouragements = [
-        {
-          sourceId: "encourage_growth",
-          prefix:
-            "Bebeğin gelişimini kaydetmeyi unutma, kolayca ekleyebilirsin! 😊",
-        },
-        {
-          sourceId: "encourage_health",
-          prefix:
-            "Bebeğin sağlık verilerini girmeyi unutma, hep güncel kalsın! 🌿",
-        },
-        {
-          sourceId: "encourage_firsts",
-          prefix:
-            "Küçük anılar büyük hatıralara dönüşür. Bebeğin ilklerini kaydetmeyi unutma! 💛",
-        },
-        {
-          sourceId: "encourage_content",
-          prefix: "Sevebileceğini düşündüğümüz yeni içerikler ekledik!",
-        },
-      ];
-
-      encouragements.forEach((enc) => {
-        if (!existingIds.has(enc.sourceId)) {
-          newNotifications.push({
-            id: `notif_${Date.now()}_${Math.random()
-              .toString(36)
-              .substr(2, 9)}`,
-            sourceId: enc.sourceId,
-            type: "encouragement",
-            prefix: enc.prefix,
-            highlight: null,
-            isRead: false,
-            createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
-          });
-        }
-      });
-
-      if (newNotifications.length > 0) {
-        const allNotifications = [
-          ...newNotifications,
-          ...existingNotifications,
-        ];
-        await AsyncStorage.setItem(
-          "notifications",
-          JSON.stringify(allNotifications),
+      if (result.success) {
+        console.log(
+          "✅ Bildirimler güncellendi:",
+          result.notifications?.length || 0,
         );
-        dispatch({
-          type: AUTH_ACTIONS.SET_NOTIFICATIONS,
-          payload: allNotifications,
-        });
-      } else if (existingNotifications.length > 0) {
-        dispatch({
-          type: AUTH_ACTIONS.SET_NOTIFICATIONS,
-          payload: existingNotifications,
-        });
+        return { success: true };
+      } else {
+        console.error("❌ Bildirim çekme hatası:", result.error);
+        return { success: false, error: result.error };
       }
-      return { success: true };
     } catch (error) {
-      console.error("Error generating notifications:", error);
+      console.error("❌ generateCalendarNotifications hatası:", error);
       return { success: false, error: error.message };
     }
   };
 
+  /**
+   * ✅ DÜZELTİLDİ: Tüm bildirimleri backend'de okundu işaretle
+   * Backend'de toplu endpoint yok, tek tek işaretliyoruz
+   */
   const markAllNotificationsAsRead = async () => {
-    const storedData = await AsyncStorage.getItem("notifications");
-    const notifications = storedData ? JSON.parse(storedData) : [];
-    const updated = notifications.map((n) => ({ ...n, isRead: true }));
-    await AsyncStorage.setItem("notifications", JSON.stringify(updated));
-    dispatch({ type: AUTH_ACTIONS.MARK_ALL_NOTIFICATIONS_READ });
-    return { success: true };
+    try {
+      console.log("📬 Tüm bildirimler okundu işaretleniyor...");
+
+      const unreadNotifications = state.notifications.filter((n) => !n.read);
+
+      if (unreadNotifications.length === 0) {
+        console.log("ℹ️ Okunmamış bildirim yok");
+        return { success: true };
+      }
+
+      // ✅ Her birini backend'e gönder
+      const promises = unreadNotifications.map((notif) =>
+        notificationAPI.markAsRead(notif.id),
+      );
+
+      const results = await Promise.all(promises);
+
+      const failedCount = results.filter((r) => !r.success).length;
+
+      if (failedCount > 0) {
+        console.warn(`⚠️ ${failedCount} bildirim işaretlenemedi`);
+      }
+
+      // ✅ Local state güncelle
+      dispatch({ type: AUTH_ACTIONS.MARK_ALL_NOTIFICATIONS_READ });
+
+      console.log("✅ Tüm bildirimler okundu işaretlendi");
+      return { success: true };
+    } catch (error) {
+      console.error("❌ markAllNotificationsAsRead hatası:", error);
+      return { success: false, error: error.message };
+    }
   };
 
+  /**
+   * ✅ DÜZELTİLDİ: Local bildirimleri temizle
+   * Backend'deki bildirimler korunur, sadece local cache temizlenir
+   */
   const clearNotifications = async () => {
-    await AsyncStorage.removeItem("notifications");
-    dispatch({ type: AUTH_ACTIONS.CLEAR_NOTIFICATIONS });
-    return { success: true };
+    try {
+      console.log("🗑️ Local bildirimler temizleniyor...");
+
+      await AsyncStorage.removeItem("notifications");
+      dispatch({ type: AUTH_ACTIONS.CLEAR_NOTIFICATIONS });
+
+      console.log("✅ Local bildirimler temizlendi");
+      console.log("ℹ️ Backend'deki bildirimler korundu");
+
+      return { success: true };
+    } catch (error) {
+      console.error("❌ clearNotifications hatası:", error);
+      return { success: false, error: error.message };
+    }
   };
   // ============================================
   // 1️⃣ SLEEP TRACKING FUNCTIONS (5 adet)
@@ -3701,13 +3697,13 @@ export const AuthProvider = ({ children }) => {
     updateFirstMoment,
     // Recap
     getBabyRecap,
-    // Calendar
+
+    // ✅ Calendar/Event functions (güncellendi)
     addReminder,
     addAppointment,
     updateCalendarEvent,
     deleteCalendarEvent,
     getEventsByDate,
-    clearCalendarEvents,
     clearAllTrackingData,
 
     checkHasBabies,

@@ -1384,7 +1384,7 @@ export const firstMomentsAPI = {
 };
 
 // ============================================
-// EVENTS API - Etkinlikler
+// EVENTS API - Etkinlikler (GÜNCELLENMIŞ)
 // ============================================
 
 export const eventsAPI = {
@@ -1404,17 +1404,6 @@ export const eventsAPI = {
   },
 
   /**
-   * Randevuları getir
-   * GET /api/events/appointments/babies/{babyId}
-   */
-  getAppointments: async (babyId, date = null) => {
-    const url = date
-      ? `/api/events/appointments/babies/${babyId}/by-date?date=${date}`
-      : `/api/events/appointments/babies/${babyId}`;
-    return apiRequest(url, {}, true);
-  },
-
-  /**
    * Hatırlatma oluştur
    * POST /api/events/reminders
    */
@@ -1430,27 +1419,55 @@ export const eventsAPI = {
   },
 
   /**
-   * Hatırlatmaları getir
-   * GET /api/events/reminders/babies/{babyId}
+   * ✅ YENİ: Event güncelle
+   * PUT /api/events/{id}
    */
-  getReminders: async (babyId, date = null) => {
-    const url = date
-      ? `/api/events/reminders/babies/${babyId}/by-date?date=${date}`
-      : `/api/events/reminders/babies/${babyId}`;
-    return apiRequest(url, {}, true);
+  updateEvent: async (eventId, eventData) => {
+    return apiRequest(
+      `/api/events/${eventId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(eventData),
+      },
+      true,
+    );
   },
 
   /**
-   * Etkinlik sil
+   * Event sil
    * DELETE /api/events/{eventId}
    */
   deleteEvent: async (eventId) => {
     return apiRequest(`/api/events/${eventId}`, { method: "DELETE" }, true);
   },
+
+  /**
+   * Randevuları getir (belirli gün)
+   * GET /api/events/appointments/babies/{babyId}/by-date?date=2025-12-14
+   */
+  getAppointmentsByDate: async (babyId, date) => {
+    return apiRequest(
+      `/api/events/appointments/babies/${babyId}/by-date?date=${date}`,
+      {},
+      true,
+    );
+  },
+
+  /**
+   * Hatırlatmaları getir (belirli gün)
+   * GET /api/events/reminders/babies/{babyId}/by-date?date=2025-12-14
+   */
+  getRemindersByDate: async (babyId, date) => {
+    return apiRequest(
+      `/api/events/reminders/babies/${babyId}/by-date?date=${date}`,
+      {},
+      true,
+    );
+  },
 };
 
 // ============================================
-// CALENDAR API - Takvim
+// CALENDAR API - Takvim (YENİ!)
 // ============================================
 
 export const calendarAPI = {
@@ -1466,7 +1483,6 @@ export const calendarAPI = {
     );
   },
 };
-
 // ============================================
 // RECAP API - Özet
 // ============================================
