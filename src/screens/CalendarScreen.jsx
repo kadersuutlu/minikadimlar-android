@@ -1,5 +1,5 @@
 // screens/CalendarScreen.js - DÜZELTILMIŞ VERSİYON
-// ✅ calendarCache yerine backend API kullanıyor
+// ✅ Backend Calendar API format'ına göre düzenlendi
 
 import React, {
   useRef,
@@ -29,7 +29,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
-import { calendarAPI } from "../services/api"; // ✅ EKLE
+import { calendarAPI } from "../services/api";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -53,15 +53,18 @@ import EventDetailModal from "../components/EventDetailModal";
 import Notification from "../../assets/icons/Notification.svg";
 import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
 
+// ============================================
+// ✅ RENKLER - İSTEKLERE GÖRE
+// ============================================
 const CATEGORY_COLORS = {
-  REMINDER: "#9B87F5",
-  APPOINTMENT: "#60A5FA",
-  DIAPER: "#FCD34D",
-  NUTRITION: "#34D399",
-  SLEEP: "#A78BFA",
-  GROWTH: "#F472B6",
-  HEALTH: "#FB923C",
-  FIRST_MOMENT: "#FCA5A5",
+  REMINDER: "#9B87F5", // Mor
+  APPOINTMENT: "#60A5FA", // Mavi
+  DIAPER: "#FCD34D", // Sarı (gösterilmez ama renk var)
+  NUTRITION: "#34D399", // Yeşil (gösterilmez ama renk var)
+  SLEEP: "#A78BFA", // Lila (gösterilmez ama renk var)
+  GROWTH: "#F472B6", // Pembe
+  HEALTH: "#FB923C", // Turuncu
+  FIRST_MOMENT: "#FCA5A5", // Açık kırmızı
 };
 
 const CATEGORY_LABELS = {
@@ -196,16 +199,14 @@ const PROVIDER_THEME = {
   todayButtonTextColor: "#6366F1",
 };
 
-// ✅ YENİ: ISO string'den saat formatı - NULL SAFETY
+/**
+ * ✅ ISO string'den saat:dakika formatına çevir
+ */
 const formatTimeFromISO = (isoString) => {
   try {
     if (!isoString) return "";
-
     const date = new Date(isoString);
-
-    // Invalid date kontrolü
     if (isNaN(date.getTime())) return "";
-
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     return `${hours}:${minutes}`;
@@ -224,11 +225,8 @@ const CalendarScreen = ({ navigation }) => {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
-
-  // ✅ YENİ: Calendar cache state
   const [calendarCache, setCalendarCache] = useState({});
   const [isLoadingDate, setIsLoadingDate] = useState(false);
-
   const [showEventTypeModal, setShowEventTypeModal] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
   const [showEventDetailModal, setShowEventDetailModal] = useState(false);
@@ -237,7 +235,6 @@ const CalendarScreen = ({ navigation }) => {
   const [editEventData, setEditEventData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // ✅ YENİ: Tarih değiştiğinde backend'den veri çek
   const fetchDayData = useCallback(
     async (dateString) => {
       if (!babies || babies.length === 0) {
@@ -247,7 +244,6 @@ const CalendarScreen = ({ navigation }) => {
 
       const babyId = babies[0].id;
 
-      // Cache'de varsa tekrar çekme
       if (calendarCache[dateString]) {
         console.log(`📦 Cache'den alındı: ${dateString}`);
         return;
@@ -260,42 +256,12 @@ const CalendarScreen = ({ navigation }) => {
         const result = await calendarAPI.getDailySummary(babyId, dateString);
 
         if (result.success && result.data) {
-          console.log(
-            `✅ RAW DATA for ${dateString}:`,
-            JSON.stringify(result.data, null, 2),
-          );
-
-          // ✅ YENİ: Items validation
-          if (result.data.items && Array.isArray(result.data.items)) {
-            result.data.items.forEach((item, index) => {
-              console.log(`  📋 Item ${index}:`, {
-                category: item.category,
-                hasEvents: !!item.events,
-                eventsCount: item.events?.length || 0,
-                hasLines: !!item.lines,
-                linesCount: item.lines?.length || 0,
-              });
-
-              // Events detayları
-              if (item.events && Array.isArray(item.events)) {
-                item.events.forEach((event, eventIndex) => {
-                  console.log(`    🔹 Event ${eventIndex}:`, {
-                    id: event.id,
-                    title: event.title,
-                    date: event.date,
-                  });
-                });
-              }
-            });
-          }
-
           setCalendarCache((prev) => ({
             ...prev,
             [dateString]: result.data,
           }));
           console.log(`✅ Veri cache'e eklendi: ${dateString}`);
         } else {
-          console.log(`⚠️ Veri yok: ${dateString}`);
           setCalendarCache((prev) => ({
             ...prev,
             [dateString]: { items: [] },
@@ -314,14 +280,12 @@ const CalendarScreen = ({ navigation }) => {
     [babies, calendarCache],
   );
 
-  // ✅ YENİ: Seçili tarih değişince veri çek
   useEffect(() => {
     if (selectedDate) {
       fetchDayData(selectedDate);
     }
   }, [selectedDate, refreshKey]);
 
-  // ✅ YENİ: Görünür ayın tüm günlerini cache'e al
   const prefetchMonth = useCallback(
     async (monthDate) => {
       if (!babies || babies.length === 0) return;
@@ -343,7 +307,6 @@ const CalendarScreen = ({ navigation }) => {
       ) {
         const dateString = d.toISOString().split("T")[0];
 
-        // Cache'de yoksa çek
         if (!calendarCache[dateString]) {
           promises.push(
             calendarAPI
@@ -374,11 +337,10 @@ const CalendarScreen = ({ navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      // Ekran focus olduğunda mevcut tarihi yeniden yükle
       if (selectedDate) {
         setCalendarCache((prev) => {
           const newCache = { ...prev };
-          delete newCache[selectedDate]; // Cache'i temizle
+          delete newCache[selectedDate];
           return newCache;
         });
         fetchDayData(selectedDate);
@@ -386,7 +348,12 @@ const CalendarScreen = ({ navigation }) => {
     }, [selectedDate]),
   );
 
-  // ✅ DÜZELTILMIŞ: getCalendarPeriods - SADECE ÖNİZLEME YAPILACAK KATEGORİLER
+  /**
+   * ✅ TAKVİM ÖNİZLEME (Renkli Çubuklar)
+   * - SADECE: REMINDER, APPOINTMENT, GROWTH, HEALTH, FIRST_MOMENT
+   * - REMINDER ve APPOINTMENT her zaman önce
+   * - Maksimum 3 çubuk + "+X" gösterimi
+   */
   const getCalendarPeriods = useCallback(
     (dateString) => {
       const dayData = calendarCache[dateString];
@@ -400,7 +367,7 @@ const CalendarScreen = ({ navigation }) => {
         return [];
       }
 
-      // ✅ YENİ: Sadece önizleme yapılacak kategorileri filtrele
+      // ✅ Sadece gösterilecek kategoriler
       const PREVIEW_CATEGORIES = [
         "REMINDER",
         "APPOINTMENT",
@@ -415,7 +382,7 @@ const CalendarScreen = ({ navigation }) => {
             item && item.category && PREVIEW_CATEGORIES.includes(item.category),
         )
         .sort((a, b) => {
-          // ✅ Öncelik sırası: REMINDER ve APPOINTMENT en üstte
+          // ✅ REMINDER ve APPOINTMENT her zaman önce
           const order = [
             "REMINDER",
             "APPOINTMENT",
@@ -427,48 +394,37 @@ const CalendarScreen = ({ navigation }) => {
         });
 
       if (previewItems.length === 0) {
-        return []; // ✅ Önizlenecek kategori yoksa boş döndür
+        return [];
       }
 
+      // ✅ İlk 3 tanesi görünür çubuklar
       const visibleItems = previewItems.slice(0, 3);
       const extraCount = previewItems.length - 3;
 
-      // ✅ YENİ: react-native-calendars multi-period formatı
       const periods = visibleItems.map((item) => ({
         startingDay: true,
         endingDay: true,
         color: CATEGORY_COLORS[item.category] || "#9CA3AF",
       }));
 
+      // ✅ 3'ten fazla varsa "+X" için gri çubuk ekle
       if (extraCount > 0) {
         periods.push({
           startingDay: true,
           endingDay: true,
           color: "#E5E7EB",
-          // text özelliği kaldırıldı - react-native-calendars desteklemiyor
         });
       }
-
-      console.log(`🎨 Periods for ${dateString}:`, periods.length, "items");
-      periods.forEach((p, i) => {
-        console.log(`    Period ${i}:`, p);
-      });
 
       return periods;
     },
     [calendarCache],
   );
 
-  // ✅ DÜZELTILMIŞ: markedDates - TRY-CATCH ile koruma
   const markedDates = useMemo(() => {
     const marked = {};
 
     try {
-      console.log(
-        `🗓️ markedDates hesaplanıyor, cache size: ${Object.keys(calendarCache).length}`,
-      );
-
-      let markedCount = 0;
       Object.keys(calendarCache).forEach((dateString) => {
         try {
           const periods = getCalendarPeriods(dateString);
@@ -476,16 +432,14 @@ const CalendarScreen = ({ navigation }) => {
           if (periods && periods.length > 0) {
             marked[dateString] = {
               periods: periods,
-              marked: true, // ✅ EKLE
+              marked: true,
             };
-            markedCount++;
           }
         } catch (dateError) {
           console.error(`❌ markedDates hatası (${dateString}):`, dateError);
         }
       });
 
-      // Seçili tarihi işaretle
       if (selectedDate) {
         if (marked[selectedDate]) {
           marked[selectedDate] = {
@@ -501,18 +455,6 @@ const CalendarScreen = ({ navigation }) => {
         }
       }
 
-      console.log(
-        `✅ markedDates hesaplandı: ${markedCount} tarih işaretli (toplam ${Object.keys(marked).length} entry)`,
-      );
-
-      // ✅ İlk 3 işaretli tarihi DETAYLI logla
-      const sampleDates = Object.keys(marked)
-        .filter((d) => marked[d].periods)
-        .slice(0, 3);
-      sampleDates.forEach((date) => {
-        console.log(`  📅 ${date}:`, JSON.stringify(marked[date], null, 2));
-      });
-
       return marked;
     } catch (error) {
       console.error("❌ markedDates global hatası:", error);
@@ -520,7 +462,15 @@ const CalendarScreen = ({ navigation }) => {
     }
   }, [calendarCache, selectedDate, getCalendarPeriods]);
 
-  // ✅ DÜZELTILMIŞ: agendaItems - NULL SAFETY (önce tanımlanmalı)
+  /**
+   * ✅ AGENDA LİSTESİ (Günün Detayları)
+   * Backend format:
+   * {
+   *   category: "REMINDER" | "APPOINTMENT" | "GROWTH" | ...
+   *   lines: ["Başlık", "Detay 1", "Detay 2"]
+   *   events: [{ id, eventType, title, notes, date }] // REMINDER ve APPOINTMENT için
+   * }
+   */
   const agendaItems = useMemo(() => {
     const dayData = calendarCache[selectedDate];
 
@@ -538,6 +488,9 @@ const CalendarScreen = ({ navigation }) => {
       const lines = Array.isArray(item.lines) ? item.lines : [];
       const events = Array.isArray(item.events) ? item.events : [];
 
+      // ============================================
+      // 1️⃣ HATIRLATMA (REMINDER)
+      // ============================================
       if (category === "REMINDER" && events.length > 0) {
         events.forEach((event) => {
           if (!event || !event.id) return;
@@ -551,7 +504,12 @@ const CalendarScreen = ({ navigation }) => {
             eventData: event,
           });
         });
-      } else if (category === "APPOINTMENT" && events.length > 0) {
+      }
+
+      // ============================================
+      // 2️⃣ RANDEVU (APPOINTMENT)
+      // ============================================
+      else if (category === "APPOINTMENT" && events.length > 0) {
         events.forEach((event) => {
           if (!event || !event.id) return;
 
@@ -564,52 +522,88 @@ const CalendarScreen = ({ navigation }) => {
             eventData: event,
           });
         });
-      } else if (category === "GROWTH" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 3️⃣ BÜYÜME TAKİBİ (GROWTH)
+      // Backend: lines = ["Büyüme", "Kilo: 7.10 kg", "Boy: 62.5 cm"]
+      // ============================================
+      else if (category === "GROWTH" && lines.length > 1) {
         items.push({
           id: `growth_${selectedDate}`,
           category: "GROWTH",
           title: CATEGORY_LABELS.GROWTH,
-          subtitle: lines.join("\n"),
+          subtitle: lines.slice(1).join("\n"), // İlk satırı atla
           color: CATEGORY_COLORS.GROWTH,
         });
-      } else if (category === "DIAPER" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 4️⃣ BEZ TAKİBİ (DIAPER)
+      // Backend: lines = ["Bez Değişimi", "3 adet"]
+      // ============================================
+      else if (category === "DIAPER" && lines.length > 1) {
         items.push({
           id: `diaper_${selectedDate}`,
           category: "DIAPER",
           title: CATEGORY_LABELS.DIAPER,
-          subtitle: lines[0] || "",
+          subtitle: lines[1] || "", // "3 kere bez değiştirildi"
           color: CATEGORY_COLORS.DIAPER,
         });
-      } else if (category === "NUTRITION" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 5️⃣ BESLENME TAKİBİ (NUTRITION)
+      // Backend: lines = ["Beslenme", "Emzirme: 45 dk", "Biberon: 240 ml"]
+      // ============================================
+      else if (category === "NUTRITION" && lines.length > 1) {
         items.push({
           id: `nutrition_${selectedDate}`,
           category: "NUTRITION",
           title: CATEGORY_LABELS.NUTRITION,
-          subtitle: lines.join("\n"),
+          subtitle: lines.slice(1).join("\n"), // İlk satırı atla
           color: CATEGORY_COLORS.NUTRITION,
         });
-      } else if (category === "SLEEP" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 6️⃣ UYKU TAKİBİ (SLEEP)
+      // Backend: lines = ["Uyku", "Toplam: 2 saat 15 dk"]
+      // ============================================
+      else if (category === "SLEEP" && lines.length > 1) {
         items.push({
           id: `sleep_${selectedDate}`,
           category: "SLEEP",
           title: CATEGORY_LABELS.SLEEP,
-          subtitle: lines[0] || "",
+          subtitle: lines[1] || "", // "Toplam: 2 saat 15 dk uyudu"
           color: CATEGORY_COLORS.SLEEP,
         });
-      } else if (category === "HEALTH" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 7️⃣ SAĞLIK TAKİBİ (HEALTH)
+      // Backend: lines = ["Sağlık", "Aşı"]
+      // ============================================
+      else if (category === "HEALTH" && lines.length > 1) {
         items.push({
           id: `health_${selectedDate}`,
           category: "HEALTH",
           title: CATEGORY_LABELS.HEALTH,
-          subtitle: lines[0] || "",
+          subtitle: lines[1] || "", // "Bebeğim aşı oldu" vb.
           color: CATEGORY_COLORS.HEALTH,
         });
-      } else if (category === "FIRST_MOMENT" && lines.length > 0) {
+      }
+
+      // ============================================
+      // 8️⃣ İLKLERİN TAKİBİ (FIRST_MOMENT)
+      // Backend: lines = ["İlk Anlar", "İlk Gülüş"]
+      // ============================================
+      else if (category === "FIRST_MOMENT" && lines.length > 1) {
         items.push({
           id: `moment_${selectedDate}`,
           category: "FIRST_MOMENT",
           title: CATEGORY_LABELS.FIRST_MOMENT,
-          subtitle: lines[0] || "",
+          subtitle: lines[1] || "", // "İlk Gülüş"
           color: CATEGORY_COLORS.FIRST_MOMENT,
         });
       }
@@ -619,19 +613,11 @@ const CalendarScreen = ({ navigation }) => {
     return items;
   }, [calendarCache, selectedDate]);
 
-  // ✅ YENİ: AgendaList için sections formatı
   const agendaSections = useMemo(() => {
-    if (!agendaItems || agendaItems.length === 0) {
-      console.log("📋 Agenda sections: boş");
-      return [];
-    }
-
-    console.log(`📋 Agenda sections oluşturuluyor: ${agendaItems.length} item`);
-
     return [
       {
         title: selectedDate,
-        data: agendaItems,
+        data: agendaItems || [],
       },
     ];
   }, [agendaItems, selectedDate]);
@@ -657,7 +643,6 @@ const CalendarScreen = ({ navigation }) => {
         console.log(`📅 Tarih değişti: ${date}`);
         setSelectedDate(date);
 
-        // ✅ YENİ: Tarih değişince hemen veri çek
         if (babies && babies.length > 0) {
           fetchDayData(date);
         }
@@ -666,73 +651,97 @@ const CalendarScreen = ({ navigation }) => {
     [babies, fetchDayData],
   );
 
-  const renderSectionHeader = useCallback(({ section }) => {
-    try {
-      // ✅ Validation
-      if (!section || !section.title) {
-        console.warn("⚠️ renderSectionHeader: section veya title null");
-        return null;
-      }
+  const renderSectionHeader = useCallback(
+    ({ section }) => {
+      try {
+        const dateString = section?.title || selectedDate;
 
-      const dateString = section.title;
+        if (!dateString || typeof dateString !== "string") {
+          return (
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionDay}>-</Text>
+              <Text style={styles.sectionMonth}>-</Text>
+            </View>
+          );
+        }
 
-      if (typeof dateString !== "string") {
-        console.warn(
-          "⚠️ renderSectionHeader: title string değil:",
-          typeof dateString,
+        const parts = dateString.split("-");
+
+        if (parts.length !== 3) {
+          return (
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionDay}>?</Text>
+              <Text style={styles.sectionMonth}>?</Text>
+            </View>
+          );
+        }
+
+        const [year, month, day] = parts;
+        const monthNum = parseInt(month, 10);
+        const dayNum = parseInt(day, 10);
+
+        if (isNaN(monthNum) || isNaN(dayNum) || monthNum < 1 || monthNum > 12) {
+          return (
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionDay}>!</Text>
+              <Text style={styles.sectionMonth}>!</Text>
+            </View>
+          );
+        }
+
+        return (
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionDay}>{dayNum}</Text>
+            <Text style={styles.sectionMonth}>{MONTH_NAMES[monthNum - 1]}</Text>
+          </View>
         );
-        return <Text style={styles.section}>{String(dateString)}</Text>;
+      } catch (error) {
+        console.error("❌ renderSectionHeader hatası:", error);
+        return (
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionDay}>X</Text>
+            <Text style={styles.sectionMonth}>Hata</Text>
+          </View>
+        );
       }
+    },
+    [selectedDate],
+  );
 
-      const parts = dateString.split("-");
-
-      if (parts.length !== 3) {
-        console.warn("⚠️ renderSectionHeader: geçersiz format:", dateString);
-        return <Text style={styles.section}>{dateString}</Text>;
-      }
-
-      const [year, month, day] = parts;
-      const monthNum = parseInt(month, 10);
-      const dayNum = parseInt(day, 10);
-
-      if (isNaN(monthNum) || isNaN(dayNum) || monthNum < 1 || monthNum > 12) {
-        console.warn("⚠️ renderSectionHeader: geçersiz tarih:", {
-          monthNum,
-          dayNum,
-        });
-        return <Text style={styles.section}>{dateString}</Text>;
-      }
-
-      return (
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionDay}>{dayNum}</Text>
-          <Text style={styles.sectionMonth}>{MONTH_NAMES[monthNum - 1]}</Text>
-        </View>
-      );
-    } catch (error) {
-      console.error("❌ renderSectionHeader hatası:", error);
-      return <Text style={styles.section}>-</Text>;
-    }
-  }, []);
+  // CalendarScreen.js içinde renderItem fonksiyonunu BUL ve DEĞİŞTİR:
 
   const renderItem = ({ item }) => {
-    const isEditable =
-      item.category === "REMINDER" || item.category === "APPOINTMENT";
+    // ✅ TÜM kategoriler artık tıklanabilir
+    const isClickable = true; // Hepsi tıklanabilir
 
     return (
       <TouchableOpacity
         style={styles.agendaItem}
         onPress={() => {
-          if (isEditable && item.eventData) {
+          // ✅ REMINDER ve APPOINTMENT → EventDetailModal
+          if (item.category === "REMINDER" || item.category === "APPOINTMENT") {
             setSelectedEvent({
               ...item.eventData,
-              eventType:
-                item.category === "REMINDER" ? "reminders" : "appointments",
+              type: item.category === "REMINDER" ? "hatirlatma" : "randevu",
+              date: selectedDate, // ✅ Tarih ekle
+            });
+            setShowEventDetailModal(true);
+          }
+          // ✅ Diğer kategoriler → EventDetailModal (farklı UI)
+          else {
+            setSelectedEvent({
+              id: item.id,
+              category: item.category,
+              type: item.category.toLowerCase(), // growth, health, vb.
+              title: item.title,
+              subtitle: item.subtitle,
+              color: item.color,
+              date: selectedDate, // ✅ Tarih ekle
             });
             setShowEventDetailModal(true);
           }
         }}
-        activeOpacity={isEditable ? 0.7 : 1}
+        activeOpacity={0.7}
       >
         <View style={[styles.agendaItemBar, { backgroundColor: item.color }]} />
         <View style={styles.agendaItemContent}>
@@ -749,7 +758,6 @@ const CalendarScreen = ({ navigation }) => {
       </TouchableOpacity>
     );
   };
-
   const handleAddEvent = useCallback(() => {
     setEditEventData(null);
     setShowEventTypeModal(true);
@@ -791,7 +799,6 @@ const CalendarScreen = ({ navigation }) => {
           }
         }
 
-        // ✅ YENİ: Cache'i temizle ve yeniden yükle
         setCalendarCache((prev) => {
           const newCache = { ...prev };
           delete newCache[eventData.date];
@@ -884,7 +891,6 @@ const CalendarScreen = ({ navigation }) => {
           closeOnDayPress={false}
           theme={{
             ...calendarThemeWithWeekend,
-            // ✅ YENİ: Multi-period için gerekli theme ayarları
             stylesheet: {
               ...calendarThemeWithWeekend.stylesheet,
               day: {
@@ -908,7 +914,6 @@ const CalendarScreen = ({ navigation }) => {
           hideKnob={true}
           disablePan={true}
           onMonthChange={(month) => {
-            // ✅ YENİ: Ay değişince prefetch yap
             const monthDate = new Date(month.year, month.month - 1, 1);
             prefetchMonth(monthDate);
           }}
@@ -920,6 +925,7 @@ const CalendarScreen = ({ navigation }) => {
           scrollEnabled={true}
           nestedScrollEnabled={true}
           keyExtractor={(item, index) => item?.id || `item-${index}`}
+          contentContainerStyle={styles.agendaListContent}
         />
       </CalendarProvider>
 
@@ -1020,38 +1026,39 @@ const styles = StyleSheet.create({
   sectionContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingTop: VerticalSpacing.md,
-    paddingBottom: VerticalSpacing.xs,
-    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.sm,
     alignItems: "flex-start",
   },
   sectionDay: {
-    ...TextStyles.h6Medium,
-    color: palette.gray400,
-    lineHeight: moderateScale(24),
+    ...TextStyles.h4SemiBold,
+    color: palette.gray500,
+    lineHeight: moderateScale(32),
+    fontSize: moderateScale(24),
   },
   sectionMonth: {
-    ...TextStyles.bodyMediumRegular,
+    ...TextStyles.bodySmallRegular,
     color: palette.gray400,
-    lineHeight: moderateScale(20),
-    marginTop: VerticalSpacing["2xs"],
+    lineHeight: moderateScale(16),
+    marginTop: VerticalSpacing["3xs"] || 2,
+    fontSize: moderateScale(13),
   },
   agendaItem: {
     flexDirection: "row",
-    backgroundColor: palette.white,
-    borderRadius: scale(8),
-    marginHorizontal: HorizontalSpacing.md,
-    marginVertical: VerticalSpacing["2xs"],
-    padding: HorizontalSpacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    backgroundColor: "transparent",
+    borderRadius: 0,
+    marginHorizontal: HorizontalSpacing.sm,
+    marginVertical: 0,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
   },
   agendaItemBar: {
-    width: scale(4),
-    borderRadius: scale(2),
+    width: scale(3),
+    borderRadius: 0,
     marginRight: HorizontalSpacing.sm,
+    alignSelf: "stretch",
   },
   agendaItemContent: {
     flex: 1,
@@ -1062,20 +1069,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   agendaItemTitle: {
-    ...TextStyles.bodyMediumMedium,
+    ...TextStyles.bodyMediumSemiBold,
     color: palette.gray500,
     flex: 1,
+    fontSize: moderateScale(15),
   },
   agendaItemTime: {
-    ...TextStyles.bodySmallRegular,
+    ...TextStyles.bodySmallMedium,
     color: palette.gray400,
-    marginLeft: HorizontalSpacing.xs,
+    marginLeft: HorizontalSpacing.sm,
+    fontSize: moderateScale(13),
   },
   agendaItemSubtitle: {
     ...TextStyles.bodySmallRegular,
-    color: palette.gray400,
-    marginTop: VerticalSpacing["2xs"],
-    lineHeight: 18,
+    color: palette.gray300,
+    marginTop: VerticalSpacing["3xs"] || 2,
+    lineHeight: 16,
+    fontSize: moderateScale(12),
   },
   fab: {
     position: "absolute",
@@ -1090,5 +1100,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+  },
+  agendaListContent: {
+    paddingTop: VerticalSpacing.lg,
   },
 });

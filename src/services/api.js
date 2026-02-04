@@ -57,13 +57,13 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       headers,
     });
 
-    // ✅ 204 No Content kontrolü ekle
+    // ✅ 204 No Content kontrolü
     if (response.status === 204) {
       console.log(`✅ API Başarılı (204 No Content): ${endpoint}`);
       return { success: true, data: null };
     }
 
-    // ✅ 200 OK ama body boş kontrolü ekle
+    // ✅ 200 OK ama body boş kontrolü
     const contentType = response.headers.get("content-type");
     let data = null;
 
@@ -87,9 +87,33 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       return { success: true, data };
     }
 
-    // Hata durumu
-    console.error(`❌ API Hatası: ${endpoint}`, data);
+    // ✅ YENİ: 400 Business Rule Violation kontrolü
+    if (response.status === 400) {
+      console.log(`⚠️ 400 Bad Request: ${endpoint}`, data);
 
+      // Growth tracking "kayıt yok" hataları
+      if (
+        data?.detail?.includes("No") &&
+        data?.detail?.includes("records found")
+      ) {
+        console.log(`ℹ️ Kayıt bulunamadı (beklenen durum): ${data.detail}`);
+        // ✅ SORUN BURASI! apiRequest'te return etmiyoruz,
+        // çünkü getWeights/getHeights fonksiyonları zaten handle ediyor
+        // Onlar için error olarak döndür
+        return {
+          success: false,
+          error: data.detail,
+        };
+      }
+
+      // Diğer 400 hataları (gerçek hatalar)
+      return {
+        success: false,
+        error: data?.detail || data?.message || "Bad Request",
+      };
+    }
+
+    // ✅ 401 Unauthorized
     if (response.status === 401) {
       console.log("🔄 401 Unauthorized - Token yenileniyor...");
       const refreshResult = await tokenManager.handleUnauthorizedError();
@@ -106,6 +130,8 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       }
     }
 
+    // Diğer hatalar
+    console.error(`❌ API Hatası: ${endpoint}`, data);
     return {
       success: false,
       error: data?.detail || data?.message || "Bir hata oluştu",
@@ -118,7 +144,6 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     };
   }
 };
-
 // ============================================
 // TOKEN MANAGER
 // ============================================
@@ -1245,8 +1270,15 @@ export const firstMomentsAPI = {
    * İlk an güncelle
    * PUT /api/first-moments/{id}
    */
-  updateFirstMoment: async (momentId, momentData) => {
+  /**
+   * ✅ DÜZELTİLDİ: React Native uyumlu format
+   * İlk anı güncelle
+   * PUT /api/first-moments/{id}
+   */
+  updateFirstMoment: async (momentId, updateData) => {
     try {
+      console.log("✏️ API updateFirstMoment:", { momentId, updateData });
+
       const token = await getToken();
       if (!token) {
         return { success: false, error: "Token bulunamadı" };
@@ -1254,53 +1286,73 @@ export const firstMomentsAPI = {
 
       const formData = new FormData();
 
-      const request = {
-        title: momentData.title,
-        notes: momentData.notes || "",
-        date: momentData.date,
+      // Request JSON
+      const requestData = {
+        title: updateData.title,
+        notes: updateData.notes || "",
+        date: updateData.date, // ISO format
       };
 
-      // React Native format
+      // ✅ REACT NATIVE FORMAT - Blob YOK!
       formData.append("request", {
-        string: JSON.stringify(request),
+        string: JSON.stringify(requestData),
         type: "application/json",
       });
 
-      // Photo varsa ekle
-      if (momentData.photo && momentData.photo.startsWith("file://")) {
-        const photoUri = momentData.photo;
-        const filename = photoUri.split("/").pop();
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : `image/jpeg`;
+      // Photo (yeni upload veya mevcut URL)
+      if (updateData.photo) {
+        if (updateData.photo.startsWith("file://")) {
+          // ✅ Yeni fotoğraf seçilmiş
+          const filename = updateData.photo.split("/").pop();
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : `image/jpeg`;
 
-        formData.append("photo", {
-          uri: photoUri,
-          name: filename,
-          type: type,
-        });
+          formData.append("photo", {
+            uri: updateData.photo,
+            name: filename,
+            type: type,
+          });
+
+          console.log("✅ Yeni fotoğraf eklendi:", filename);
+        } else {
+          console.log("ℹ️ Mevcut fotoğraf URL'i korunuyor");
+          // Backend'de mevcut photo URL'i zaten var, değişmeyecek
+        }
       }
 
       const url = `${BASE_URL}/api/first-moments/${momentId}`;
+
+      console.log("📤 UPDATE Request gönderiliyor:", url);
 
       const response = await fetch(url, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
+          // ❌ Content-Type EKLEME! FormData otomatik halleder
         },
         body: formData,
       });
 
       const data = await response.json();
 
+      console.log("═══════════════════════════════════════");
+      console.log("📥 UPDATE Response:");
+      console.log("  Status:", response.status);
+      console.log("  Data:", JSON.stringify(data, null, 2));
+      console.log("═══════════════════════════════════════");
+
       if (response.ok) {
+        console.log("✅ First moment updated");
         return { success: true, data };
       } else {
+        console.error("❌ Update failed:", data);
         return {
           success: false,
           error: data.detail || "First moment güncellenemedi",
         };
       }
     } catch (error) {
+      console.error("❌ updateFirstMoment API error:", error);
       return { success: false, error: error.message };
     }
   },
@@ -1324,64 +1376,7 @@ export const firstMomentsAPI = {
       true,
     );
   },
-  /**
-   * İlk anı güncelle
-   * PUT /api/first-moments/{id}
-   */
-  updateFirstMoment: async (momentId, updateData) => {
-    try {
-      console.log("✏️ API updateFirstMoment:", { momentId, updateData });
-
-      const formData = new FormData();
-
-      // Request JSON
-      const requestData = {
-        title: updateData.title,
-        notes: updateData.notes || "",
-        date: updateData.date, // ISO format
-      };
-
-      formData.append(
-        "request",
-        new Blob([JSON.stringify(requestData)], { type: "application/json" }),
-      );
-
-      // Photo (yeni upload veya mevcut URL)
-      if (updateData.photo) {
-        if (updateData.photo.startsWith("file://")) {
-          // Yeni fotoğraf
-          const uriParts = updateData.photo.split(".");
-          const fileType = uriParts[uriParts.length - 1];
-
-          formData.append("photo", {
-            uri: updateData.photo,
-            name: `photo.${fileType}`,
-            type: `image/${fileType}`,
-          });
-        }
-        // Eski URL ise backend'de değişmez, hiçbir şey ekleme
-      }
-
-      const result = await apiRequest(
-        `/api/first-moments/${momentId}`,
-        {
-          method: "PUT",
-          body: formData,
-          headers: {
-            // Content-Type: multipart/form-data otomatik
-          },
-        },
-        true,
-      );
-
-      console.log("✅ First moment updated:", result);
-      return result;
-    } catch (error) {
-      console.error("❌ updateFirstMoment API error:", error);
-      return { success: false, error: error.message };
-    }
-  },
-};
+}
 
 // ============================================
 // EVENTS API - Etkinlikler (GÜNCELLENMIŞ)

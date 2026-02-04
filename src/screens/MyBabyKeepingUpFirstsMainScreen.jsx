@@ -452,6 +452,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleRecordPress = (record) => {
+    console.log("📋 Kaydın tüm verileri:", record); // ← BURAYI EKLE
     navigation.navigate("MyBabyFirstMomentDetail", { record, babyId });
   };
 

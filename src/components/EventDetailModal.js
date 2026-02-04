@@ -1,4 +1,4 @@
-// components/EventDetailModal.js
+// components/EventDetailModal.js - FINAL VERSİYON (Düzenle butonu kaldırıldı)
 import React from "react";
 import {
   View,
@@ -6,14 +6,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
-  Alert,
 } from "react-native";
 import Modal from "react-native-modal";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-
-// ✅ YENİ: useAuth import
-import { useAuth } from "../context/AuthContext";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -29,13 +25,11 @@ import {
 } from "../utils/responsive";
 
 const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
-  const { width, height } = useWindowDimensions();
-
-  // ✅ YENİ: deleteCalendarEvent fonksiyonu
-  const { deleteCalendarEvent } = useAuth();
+  const { width } = useWindowDimensions();
 
   if (!event) return null;
 
+  // ✅ Sadece REMINDER/APPOINTMENT'ta Düzenle butonu var
   const isReminderOrAppointment =
     event.type === "randevu" || event.type === "hatirlatma";
 
@@ -66,14 +60,14 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     const colors = {
       hatirlatma: "#DFE9FF",
       randevu: "#FADEE3",
-      bez: "#D3C9C5",
-      beslenme: "#D9B9DF",
-      uyku: "#A5BFF3",
-      buyume: "#CFD4FC",
-      saglik: "#BFD9D3",
-      ilkler: "#EEC093",
+      diaper: "#FCD34D",
+      nutrition: "#34D399",
+      sleep: "#A78BFA",
+      growth: "#F472B6",
+      health: "#FB923C",
+      first_moment: "#FCA5A5",
     };
-    return colors[event.type] || "#DFE9FF";
+    return colors[event.type] || event.color || "#DFE9FF";
   };
 
   const getEventTitle = () => {
@@ -118,8 +112,8 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   };
 
   const handleEdit = () => {
-    onClose();
-    if (onEdit) {
+    if (isReminderOrAppointment && onEdit) {
+      onClose();
       setTimeout(() => {
         onEdit({
           ...event,
@@ -129,53 +123,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     }
   };
 
-  // ✅ YENİ: Delete handler
-  const handleDelete = () => {
-    Alert.alert(
-      "Etkinliği Sil",
-      "Bu etkinliği silmek istediğinizden emin misiniz?",
-      [
-        {
-          text: "İptal",
-          style: "cancel",
-        },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              const eventType =
-                event.type === "randevu" ? "appointments" : "reminders";
-
-              const result = await deleteCalendarEvent(eventType, event.id);
-
-              if (result.success) {
-                console.log("✅ Event silindi");
-                onClose();
-
-                // ✅ Parent component'e bildir (CalendarScreen refresh için)
-                if (onEdit) {
-                  // onEdit fonksiyonunu refresh trigger olarak kullan
-                  setTimeout(() => {
-                    // CalendarScreen'de loadCurrentMonth tetiklenecek
-                  }, 100);
-                }
-              } else {
-                Alert.alert(
-                  "Hata",
-                  "Etkinlik silinemedi. Lütfen tekrar deneyin.",
-                );
-              }
-            } catch (error) {
-              console.error("❌ Delete hatası:", error);
-              Alert.alert("Hata", "Bir hata oluştu. Lütfen tekrar deneyin.");
-            }
-          },
-        },
-      ],
-    );
-  };
-
   const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
   const eventNote = getEventNote();
   const eventTime = getEventTime();
@@ -183,7 +130,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
 
   return (
     <>
-      {/* Expo StatusBar - modal açıkken light style */}
       {visible && <StatusBar style="light" />}
 
       <Modal
@@ -205,45 +151,38 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
             {/* Date Header */}
             <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
 
-            {isReminderOrAppointment && (
-              <View style={styles.eventContainer}>
-                <View
-                  style={[
-                    styles.colorBar,
-                    { backgroundColor: getEventColor() },
-                  ]}
-                />
-                <View style={styles.eventContent}>
-                  {/* Title */}
-                  <Text style={styles.titleText}>{eventTitle}</Text>
+            {/* Event Container (Sol bar + içerik) */}
+            <View style={styles.eventContainer}>
+              <View
+                style={[styles.colorBar, { backgroundColor: getEventColor() }]}
+              />
+              <View style={styles.eventContent}>
+                {/* Title */}
+                <Text style={styles.titleText}>{eventTitle}</Text>
 
-                  {/* Time */}
-                  {eventTime && (
-                    <Text style={styles.timeText}>{eventTime}</Text>
-                  )}
+                {/* REMINDER/APPOINTMENT: Time + Note */}
+                {isReminderOrAppointment && (
+                  <>
+                    {eventTime && (
+                      <Text style={styles.detailText}>{eventTime}</Text>
+                    )}
+                    {eventNote && (
+                      <Text style={styles.detailText}>{eventNote}</Text>
+                    )}
+                  </>
+                )}
 
-                  {/* Note */}
-                  {eventNote && (
-                    <Text style={styles.noteText}>{eventNote}</Text>
-                  )}
-                </View>
+                {/* Diğer kategoriler: Subtitle */}
+                {!isReminderOrAppointment && event.subtitle && (
+                  <Text style={styles.detailText}>{event.subtitle}</Text>
+                )}
               </View>
-            )}
+            </View>
 
-            {/* ✅ YENİ: Action Buttons Row */}
-            <View style={styles.actionButtonsRow}>
-              {/* Delete Button */}
+            {/* ✅ DÜZENLE BUTONU: Sadece REMINDER/APPOINTMENT'ta göster */}
+            {isReminderOrAppointment && (
               <TouchableOpacity
-                style={styles.deleteButton}
-                onPress={handleDelete}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.deleteButtonText}>Sil</Text>
-              </TouchableOpacity>
-
-              {/* Edit Button */}
-              <TouchableOpacity
-                style={styles.editButton}
+                style={styles.editButtonFull}
                 onPress={handleEdit}
                 activeOpacity={0.8}
               >
@@ -256,7 +195,7 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
                   <Text style={styles.editButtonText}>Düzenle</Text>
                 </LinearGradient>
               </TouchableOpacity>
-            </View>
+            )}
           </View>
         </View>
       </Modal>
@@ -299,7 +238,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(2),
     alignSelf: "stretch",
     marginRight: HorizontalSpacing.sm,
-    minHeight: verticalScale(50),
+    minHeight: verticalScale(60),
   },
   eventContent: {
     flex: 1,
@@ -313,55 +252,25 @@ const styles = StyleSheet.create({
     textAlign: "left",
     marginBottom: VerticalSpacing["2xs"],
   },
-  timeText: {
+  detailText: {
     ...TextStyles.bodyMediumRegular,
     fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
     lineHeight: moderateScale(20),
     color: palette.gray400,
     textAlign: "left",
-    marginBottom: VerticalSpacing.xs,
-  },
-  noteText: {
-    ...TextStyles.bodyMediumRegular,
-    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
-    lineHeight: moderateScale(20),
-    color: palette.gray400,
-    textAlign: "left",
+    marginTop: VerticalSpacing["3xs"],
   },
 
-  // ✅ YENİ: Action Buttons Row
-  actionButtonsRow: {
-    flexDirection: "row",
-    gap: HorizontalSpacing.sm,
-  },
-
-  // ✅ YENİ: Delete Button
-  deleteButton: {
-    flex: 1,
-    borderRadius: scale(100),
-    backgroundColor: "#FEE2E2", // Light red background
-    paddingVertical: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.md,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#FCA5A5", // Red border
-  },
-  deleteButtonText: {
-    ...TextStyles.h6Medium,
-    color: "#DC2626", // Red text
-    textAlign: "center",
-  },
-
-  // ✅ GÜNCELLEME: Edit Button (artık flex:1)
-  editButton: {
-    flex: 1,
+  // Düzenle Butonu (Sadece REMINDER/APPOINTMENT)
+  editButtonFull: {
+    width: "100%",
     borderRadius: scale(100),
     overflow: "hidden",
+    marginTop: VerticalSpacing.sm,
   },
   editButtonGradient: {
-    paddingVertical: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.xl,
     alignItems: "center",
     justifyContent: "center",
   },

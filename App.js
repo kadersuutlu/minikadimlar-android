@@ -68,19 +68,22 @@ const AppTheme = {
   },
 };
 // ✅ DEEP LINK CONFIG
-// const linking = {
-//   prefixes: ["minikadimlar://", "https://app.minikadimlar.com"],
-//   config: {
-//     screens: {
-//       CreateNewPasswordScreen: {
-//         path: "reset-password",
-//         parse: {
-//           token: (token) => token,
-//         },
-//       },
-//     },
-//   },
-// };
+const linking = {
+  prefixes: [
+    "minikadimlar://",
+    "https://minik-adimlar-backend-1096648943554.europe-west1.run.app",
+  ],
+  config: {
+    screens: {
+      CreateNewPasswordScreen: {
+        path: "api/auth/reset-password-link", // ✅ Backend'in path'i
+        parse: {
+          token: (token) => token,
+        },
+      },
+    },
+  },
+};
 // ============================================
 // NAVIGATION STACKS
 // ============================================
@@ -457,7 +460,7 @@ export default function App() {
         <NavigationContainer
           theme={AppTheme}
           ref={navigationRef}
-          // linking={linking}
+          linking={linking}
         >
           <InitialRouteChecker />
         </NavigationContainer>

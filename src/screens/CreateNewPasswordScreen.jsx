@@ -57,7 +57,11 @@ const CreateNewPasswordScreen = () => {
 
   // ✅ Token'ı route'dan al
   const token = route.params?.token || "";
-
+  useEffect(() => {
+    if (!token) {
+      setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
+    }
+  }, [token]);
   // Form states
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

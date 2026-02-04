@@ -174,19 +174,27 @@ const MyBabyMainScreen = () => {
         weightRecords = weightResult.records;
       }
 
+      // ✅ Weight kısmını şöyle güncelleyin:
       if (weightRecords.length > 0) {
-        const lastRecord = weightRecords[weightRecords.length - 1];
-        const lastWeightGram = lastRecord.weight;
+        // ✅ EKSTRA GÜVENLİK: Sadece weight değeri olan kayıtları al
+        const validRecords = weightRecords.filter(
+          (record) => record.weight != null,
+        );
 
-        if (lastWeightGram != null) {
-          lastWeightKg = (lastWeightGram / 1000).toFixed(1);
-          console.log(
-            "✅ Last weight:",
-            lastWeightKg,
-            "kg (from",
-            lastWeightGram,
-            "grams)",
-          );
+        if (validRecords.length > 0) {
+          const lastRecord = validRecords[validRecords.length - 1];
+          const lastWeightGram = lastRecord.weight;
+
+          if (lastWeightGram != null) {
+            lastWeightKg = (lastWeightGram / 1000).toFixed(1);
+            console.log(
+              "✅ Last weight:",
+              lastWeightKg,
+              "kg (from",
+              lastWeightGram,
+              "grams)",
+            );
+          }
         }
       }
     }

@@ -2985,6 +2985,18 @@ export const AuthProvider = ({ children }) => {
 
       const result = await trackingAPI.getHeights(babyId);
 
+      // ✅ YENİ: 400 hatası = kayıt yok, bu NORMAL bir durum
+      if (!result.success) {
+        if (
+          result.error?.includes("400") ||
+          result.error?.includes("No height records found")
+        ) {
+          console.log(`ℹ️ Bebek ${babyId} için henüz boy kaydı yok`);
+          return { success: true, records: [] };
+        }
+        return result;
+      }
+
       if (result.success) {
         console.log(
           "✅ Height measurements fetched:",
@@ -3002,7 +3014,6 @@ export const AuthProvider = ({ children }) => {
       };
     }
   };
-
   /**
    * ⚠️ KRİTİK: Kilo ölçümlerini getir - GRAM CİNSİNDEN DÖNER!
    * Frontend'de gösterirken: (weight / 1000).toFixed(1) + " kg"
@@ -3013,14 +3024,26 @@ export const AuthProvider = ({ children }) => {
 
       const result = await trackingAPI.getWeights(babyId);
 
+      // ✅ YENİ: 400 hatası = kayıt yok, bu NORMAL bir durum
+      if (!result.success) {
+        if (
+          result.error?.includes("400") ||
+          result.error?.includes("No weight records found")
+        ) {
+          console.log(`ℹ️ Bebek ${babyId} için henüz kilo kaydı yok`);
+          return { success: true, records: [] };
+        }
+        return result;
+      }
+
       if (result.success) {
         console.log(
           "✅ Weight measurements fetched (GRAM):",
           result.records?.length || 0,
         );
-        console.warn(
-          "⚠️ Weights are in GRAMS! Convert to kg: (weight / 1000).toFixed(1)",
-        );
+        // console.warn(
+        //   "⚠️ Weights are in GRAMS! Convert to kg: (weight / 1000).toFixed(1)",
+        // );
         return { success: true, records: result.records || [] };
       }
 
@@ -3045,6 +3068,18 @@ export const AuthProvider = ({ children }) => {
       );
 
       const result = await trackingAPI.getHeadCircumferences(babyId);
+
+      // ✅ YENİ: 400 hatası = kayıt yok, bu NORMAL bir durum
+      if (!result.success) {
+        if (
+          result.error?.includes("400") ||
+          result.error?.includes("No head circumference records found")
+        ) {
+          console.log(`ℹ️ Bebek ${babyId} için henüz baş çevresi kaydı yok`);
+          return { success: true, records: [] };
+        }
+        return result;
+      }
 
       if (result.success) {
         console.log(

@@ -35,6 +35,15 @@ const MyBabyFirstMomentDetailScreen = () => {
   const route = useRoute();
   const { record, babyId } = route.params;
 
+  // ✅ BURAYI EKLE
+  console.log("═══════════════════════════════════════");
+  console.log("📸 DETAIL SCREEN - RECORD DATA:");
+  console.log("  record.id:", record?.id);
+  console.log("  record.title:", record?.title);
+  console.log("  record.photo:", record?.photo);
+  console.log("  record.date:", record?.date);
+  console.log("═══════════════════════════════════════");
+
   // ✅ Backend fonksiyonları
   const { updateFirstMoment, deleteFirstMoment } = useAuth();
 
