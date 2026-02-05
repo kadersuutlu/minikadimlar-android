@@ -143,10 +143,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
   // BACKEND FONKSİYONLARI
   // ====================================
-  // ✅ EKLE - Route'tan editingMoment parametresini al
   const editingMoment = route.params?.editingMoment;
-
-  // ✅ EKLE - Düzenleme modunda form'u doldur
 
   useEffect(() => {
     if (editingMoment) {
@@ -156,7 +153,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setNotes(editingMoment.notes || "");
       setSelectedPhoto(editingMoment.photo || null);
 
-      // ✅ YENİ: date field'ını kullan
       if (editingMoment.date) {
         const date = new Date(editingMoment.date);
         const formattedDate = `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
@@ -166,7 +162,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   }, [editingMoment]);
 
   // ✅ 1. FETCH FIRST MOMENTS
-  // ✅ 1. FETCH FIRST MOMENTS - DÜZELTİLMİŞ
   const fetchFirstMoments = async () => {
     if (!babyId) {
       console.log("⚠️ fetchFirstMoments: babyId yok");
@@ -179,16 +174,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const result = await getFirstMoments(babyId);
 
     if (result.success) {
-      // ✅ YENİ: Backend nested format kontrolü
       let records = [];
 
       if (result.moments) {
-        // Eğer moments direkt array ise
         if (Array.isArray(result.moments)) {
           records = result.moments;
-        }
-        // Eğer moments.data varsa (nested format)
-        else if (result.moments.data && Array.isArray(result.moments.data)) {
+        } else if (result.moments.data && Array.isArray(result.moments.data)) {
           console.log("📦 Backend nested format: { babyId, data: [...] }");
           records = result.moments.data;
         }
@@ -196,7 +187,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
       console.log("✅ İlk anlar alındı:", records.length);
 
-      // ✅ YENİ: Her kaydı kontrol et
       records.forEach((record, index) => {
         console.log(`  📋 Kayıt ${index + 1}:`, {
           id: record.id,
@@ -216,7 +206,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   // ✅ 2. SAVE FIRST MOMENT
-  // ✅ 2. SAVE FIRST MOMENT - UPDATE DESTEĞİYLE
   const handleSave = async () => {
     if (!momentTitle.trim() || !selectedDate || !babyId) {
       if (!babyId) {
@@ -227,20 +216,34 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       return;
     }
 
+    const isEditing = editingMoment && editingMoment.id;
+
+    if (!isEditing && !selectedPhoto) {
+      Alert.alert("Uyarı", "Lütfen bir fotoğraf seçin");
+      return;
+    }
+
+    console.log("═══════════════════════════════════════");
+    console.log("💾 KAYIT BAŞLIYOR");
+    console.log("  momentTitle:", momentTitle);
+    console.log("  selectedDate:", selectedDate);
+    console.log("  notes:", notes);
+    console.log("  selectedPhoto:", selectedPhoto);
+    console.log("  babyId:", babyId);
+    console.log("  isEditing:", isEditing);
+    console.log("═══════════════════════════════════════");
+
     setIsSaving(true);
 
-    // Tarihi ISO formatına çevir
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
     const date = new Date(year, monthIndex, day).toISOString();
 
-    // ✅ Düzenleme mi yoksa yeni kayıt mı?
-    const isEditing = editingMoment && editingMoment.id;
+    console.log("📅 ISO Date:", date);
 
     if (isEditing) {
-      // ✅ UPDATE
       console.log("✏️ İlk an güncelleniyor:", {
         id: editingMoment.id,
         title: momentTitle.trim(),
@@ -264,16 +267,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           {
             text: "Tamam",
             onPress: () => {
-              // Form'u temizle
               setMomentTitle("");
               setSelectedDate("");
               setNotes("");
               setSelectedPhoto(null);
-
-              // Route params'ı temizle
               navigation.setParams({ editingMoment: undefined });
-
-              // Liste'yi yenile
               fetchFirstMoments();
             },
           },
@@ -283,7 +281,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         Alert.alert("Hata", result.error || "Güncelleme yapılamadı");
       }
     } else {
-      // ✅ YENİ KAYIT (MEVCUT KOD)
       console.log("💾 İlk an ekleniyor:", {
         babyId,
         title: momentTitle.trim(),
@@ -291,6 +288,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         notes: notes.trim(),
         photo: selectedPhoto,
       });
+
+      if (!selectedPhoto || !selectedPhoto.startsWith("file://")) {
+        console.error("❌ Photo URI hatalı:", selectedPhoto);
+        Alert.alert("Hata", "Geçersiz fotoğraf seçimi");
+        setIsSaving(false);
+        return;
+      }
 
       const result = await addFirstMoment(
         babyId,
@@ -302,8 +306,15 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
       setIsSaving(false);
 
+      console.log("═══════════════════════════════════════");
+      console.log("📥 ADD FIRST MOMENT RESULT:");
+      console.log(JSON.stringify(result, null, 2));
+      console.log("═══════════════════════════════════════");
+
       if (result.success) {
         console.log("✅ İlk an eklendi");
+        console.log("📸 Backend photo URL:", result.data?.photo);
+
         Alert.alert("Başarılı", "İlk an kaydedildi");
         setMomentTitle("");
         setSelectedDate("");
@@ -316,6 +327,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       }
     }
   };
+
   // ✅ 3. DELETE FIRST MOMENT
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
@@ -452,7 +464,17 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleRecordPress = (record) => {
-    console.log("📋 Kaydın tüm verileri:", record); // ← BURAYI EKLE
+    console.log("═══════════════════════════════════════");
+    console.log("📋 RECORD PRESS - Kaydın tüm verileri:");
+    console.log("  id:", record.id);
+    console.log("  title:", record.title);
+    console.log("  date:", record.date);
+    console.log("  photo:", record.photo);
+    console.log("  photo type:", typeof record.photo);
+    console.log("  photo null mu?:", record.photo === null);
+    console.log("  photo undefined mu?:", record.photo === undefined);
+    console.log("═══════════════════════════════════════");
+
     navigation.navigate("MyBabyFirstMomentDetail", { record, babyId });
   };
 
@@ -471,6 +493,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const date = new Date(dateString);
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
+
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
@@ -649,7 +672,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.notificationButton}
-                onPress={handleNotificationPress} // ← EKLE
+                onPress={handleNotificationPress}
               >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
@@ -820,17 +843,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                         activeOpacity={0.7}
                       >
                         <View style={styles.historyIconContainer}>
-                          {record.photo ? (
-                            <Image
-                              source={{ uri: record.photo }}
-                              style={styles.historyItemImage}
-                            />
-                          ) : (
-                            <BabyFirstsIcon
-                              width={scale(44)}
-                              height={scale(44)}
-                            />
-                          )}
+                          {/* ✅ HER ZAMAN VARSAYILAN İKON GÖSTER */}
+                          <BabyFirstsIcon
+                            width={scale(44)}
+                            height={scale(44)}
+                          />
                         </View>
                         <View style={styles.historyItemContent}>
                           <Text style={styles.historyItemTitle}>
@@ -968,8 +985,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -990,8 +1005,6 @@ const styles = StyleSheet.create({
     width: scale(40),
     alignItems: "flex-end",
   },
-
-  // Content
   scrollView: {
     flex: 1,
   },
@@ -1003,8 +1016,6 @@ const styles = StyleSheet.create({
     paddingTop: VerticalSpacing["2xl"],
     backgroundColor: palette.white,
   },
-
-  // Input Wrapper
   inputWrapper: {
     marginTop: VerticalSpacing.sm,
   },
@@ -1054,8 +1065,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Photo Section
   photoSection: {
     marginTop: VerticalSpacing.md,
     alignItems: "center",
@@ -1086,6 +1095,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   photoImage: {
+    width: "100%",
     height: verticalScale(200),
     borderRadius: scale(12),
   },
@@ -1104,8 +1114,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(18),
     color: palette.gray500,
   },
-
-  // Save Button
   saveButton: {
     marginTop: VerticalSpacing.xl,
   },
@@ -1113,8 +1121,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.white,
   },
-
-  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
@@ -1142,8 +1148,6 @@ const styles = StyleSheet.create({
     marginLeft: HorizontalSpacing.md,
     marginBottom: VerticalSpacing.md,
   },
-
-  // Empty State
   emptyState: {
     alignItems: "center",
     paddingVertical: ComponentSpacing.emptyState.paddingVertical,
@@ -1156,8 +1160,6 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
-
-  // History Item
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -1196,8 +1198,6 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray400,
   },
-
-  // Delete Action
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -1211,8 +1211,6 @@ const styles = StyleSheet.create({
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Modal
   modalOverlay: {
     justifyContent: "flex-end",
     margin: 0,
@@ -1247,8 +1245,6 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray50 || "#F0F0F0",
     paddingBottom: VerticalSpacing.sm,
   },
-
-  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
@@ -1270,8 +1266,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-
-  // Picker Columns
   pickerColumn: {
     flex: 1,
     height: "100%",
@@ -1285,15 +1279,11 @@ const styles = StyleSheet.create({
   yearColumn: {
     flex: 1,
   },
-
-  // Picker Item
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-
-  // Date Picker Text Styles
   dateDayTextUnselected: {
     ...TextStyles.h7Medium,
     color: palette.gray200,
@@ -1310,12 +1300,9 @@ const styles = StyleSheet.create({
     ...TextStyles.h5Medium,
     color: palette.gray500,
   },
-
   modalSaveButton: {
     marginTop: VerticalSpacing.xs,
   },
-
-  // Photo Modal
   photoModalWrapper: {
     backgroundColor: palette.white,
     paddingHorizontal: HorizontalSpacing.lg,
@@ -1337,8 +1324,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.gray500,
   },
-
-  // Delete Modal
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -1389,8 +1374,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h7Medium,
     color: palette.white,
   },
-
-  // Developer Mode
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),

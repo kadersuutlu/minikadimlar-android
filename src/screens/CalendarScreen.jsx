@@ -57,14 +57,14 @@ import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
 // ✅ RENKLER - İSTEKLERE GÖRE
 // ============================================
 const CATEGORY_COLORS = {
-  REMINDER: "#9B87F5", // Mor
-  APPOINTMENT: "#60A5FA", // Mavi
-  DIAPER: "#FCD34D", // Sarı (gösterilmez ama renk var)
-  NUTRITION: "#34D399", // Yeşil (gösterilmez ama renk var)
-  SLEEP: "#A78BFA", // Lila (gösterilmez ama renk var)
-  GROWTH: "#F472B6", // Pembe
-  HEALTH: "#FB923C", // Turuncu
-  FIRST_MOMENT: "#FCA5A5", // Açık kırmızı
+  REMINDER: "#DFE9FF", // Mor
+  APPOINTMENT: "#FADEE3", // Mavi
+  DIAPER: "#D3C9C5", // Sarı (gösterilmez ama renk var)
+  NUTRITION: "#D9B9DF", // Yeşil (gösterilmez ama renk var)
+  SLEEP: "#A5BFF3", // Lila (gösterilmez ama renk var)
+  GROWTH: "#9FA9F9", // Pembe
+  HEALTH: "#BFD9D3", // Turuncu
+  FIRST_MOMENT: "#EEC093", // Açık kırmızı
 };
 
 const CATEGORY_LABELS = {
@@ -711,32 +711,30 @@ const CalendarScreen = ({ navigation }) => {
   // CalendarScreen.js içinde renderItem fonksiyonunu BUL ve DEĞİŞTİR:
 
   const renderItem = ({ item }) => {
-    // ✅ TÜM kategoriler artık tıklanabilir
-    const isClickable = true; // Hepsi tıklanabilir
+    const isClickable = true;
 
     return (
       <TouchableOpacity
         style={styles.agendaItem}
         onPress={() => {
-          // ✅ REMINDER ve APPOINTMENT → EventDetailModal
           if (item.category === "REMINDER" || item.category === "APPOINTMENT") {
             setSelectedEvent({
               ...item.eventData,
               type: item.category === "REMINDER" ? "hatirlatma" : "randevu",
-              date: selectedDate, // ✅ Tarih ekle
+              date: selectedDate,
+              time: item.time, // ✅ Bu zaten formatlanmış saat bilgisi
+              note: item.eventData.notes || item.eventData.note, // ✅ Not bilgisi
             });
             setShowEventDetailModal(true);
-          }
-          // ✅ Diğer kategoriler → EventDetailModal (farklı UI)
-          else {
+          } else {
             setSelectedEvent({
               id: item.id,
               category: item.category,
-              type: item.category.toLowerCase(), // growth, health, vb.
+              type: item.category.toLowerCase(),
               title: item.title,
               subtitle: item.subtitle,
               color: item.color,
-              date: selectedDate, // ✅ Tarih ekle
+              date: selectedDate,
             });
             setShowEventDetailModal(true);
           }
@@ -745,12 +743,10 @@ const CalendarScreen = ({ navigation }) => {
       >
         <View style={[styles.agendaItemBar, { backgroundColor: item.color }]} />
         <View style={styles.agendaItemContent}>
-          <View style={styles.agendaItemTitleRow}>
-            <Text style={styles.agendaItemTitle}>{item.title}</Text>
-            {item.time && (
-              <Text style={styles.agendaItemTime}>{item.time}</Text>
-            )}
-          </View>
+          <Text style={styles.agendaItemTitle}>{item.title}</Text>
+
+          {item.time && <Text style={styles.agendaItemTime}>{item.time}</Text>}
+
           {item.subtitle && (
             <Text style={styles.agendaItemSubtitle}>{item.subtitle}</Text>
           )}
@@ -1027,21 +1023,18 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingTop: VerticalSpacing.md,
     paddingBottom: VerticalSpacing.sm,
-    paddingHorizontal: HorizontalSpacing.sm,
+    paddingLeft: HorizontalSpacing.sm + scale(3) + HorizontalSpacing.sm, // Çubuk genişliği + margin
     alignItems: "flex-start",
   },
   sectionDay: {
-    ...TextStyles.h4SemiBold,
-    color: palette.gray500,
-    lineHeight: moderateScale(32),
-    fontSize: moderateScale(24),
+    ...TextStyles.h6Medium,
+    color: palette.gray400,
   },
   sectionMonth: {
-    ...TextStyles.bodySmallRegular,
+    ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
-    lineHeight: moderateScale(16),
+
     marginTop: VerticalSpacing["3xs"] || 2,
-    fontSize: moderateScale(13),
   },
   agendaItem: {
     flexDirection: "row",
@@ -1069,20 +1062,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   agendaItemTitle: {
-    ...TextStyles.bodyMediumSemiBold,
+    ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
-    flex: 1,
-    fontSize: moderateScale(15),
   },
   agendaItemTime: {
-    ...TextStyles.bodySmallMedium,
-    color: palette.gray400,
-    marginLeft: HorizontalSpacing.sm,
-    fontSize: moderateScale(13),
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray200,
+    marginTop: VerticalSpacing["3xs"] || 2,
   },
   agendaItemSubtitle: {
     ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
+    color: palette.gray200,
     marginTop: VerticalSpacing["3xs"] || 2,
     lineHeight: 16,
     fontSize: moderateScale(12),

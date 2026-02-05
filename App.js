@@ -2,7 +2,7 @@
 
 import { DefaultTheme } from "@react-navigation/native";
 import React, { useState, useEffect } from "react";
-import { View, Text, ActivityIndicator } from "react-native";
+import { View, Text, ActivityIndicator, Linking } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Font from "expo-font";
@@ -68,6 +68,7 @@ const AppTheme = {
   },
 };
 // ✅ DEEP LINK CONFIG
+// ✅ DEEP LINK CONFIG - DÜZELTİLMİŞ
 const linking = {
   prefixes: [
     "minikadimlar://",
@@ -76,7 +77,7 @@ const linking = {
   config: {
     screens: {
       CreateNewPasswordScreen: {
-        path: "api/auth/reset-password-link", // ✅ Backend'in path'i
+        path: "reset-password", // ✅ Backend'in şu anki path'i
         parse: {
           token: (token) => token,
         },
@@ -253,6 +254,14 @@ function InitialRouteChecker() {
         contentStyle: { backgroundColor: "#F5F5F5" },
       }}
     >
+      <Stack.Screen
+        name="CreateNewPasswordScreen"
+        component={CreateNewPasswordScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+        }}
+      />
       {/* Quarterly Recap Modal */}
       <Stack.Screen
         name="QuarterlyRecap"
@@ -274,10 +283,6 @@ function InitialRouteChecker() {
       <Stack.Screen
         name="EmailSentSuccessMessage"
         component={EmailSentSuccessMessage}
-      />
-      <Stack.Screen
-        name="CreateNewPasswordScreen"
-        component={CreateNewPasswordScreen}
       />
 
       {/* ✅ AddYourFirstBaby - Resimde gördüğün ekran */}
@@ -371,10 +376,14 @@ function InitialRouteChecker() {
 // ============================================
 // MAIN APP COMPONENT
 // ============================================
+// ============================================
+// MAIN APP COMPONENT - GÜNCELLENMIŞ
+// ============================================
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const navigationRef = React.useRef(null);
+  const [isNavigationReady, setIsNavigationReady] = useState(false);
 
   // Font loading
   const loadFonts = async () => {
@@ -409,6 +418,44 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [fontsLoaded]);
+
+  // ✅ YENİ: Deep Link Handler
+  useEffect(() => {
+    if (!isNavigationReady) return;
+    const handleDeepLink = async (event) => {
+      const url = event.url;
+      console.log("🔗 Deep Link alındı:", url);
+
+      // ✅ reset-password içeren her URL'i yakala
+      if (url.includes("reset-password")) {
+        // Token'ı çıkar
+        const tokenMatch = url.match(/[?&]token=([^&]+)/);
+        const token = tokenMatch ? tokenMatch[1] : null;
+
+        console.log("🎫 Token:", token);
+
+        if (token && navigationRef.current) {
+          console.log("✅ CreateNewPasswordScreen'e navigate ediliyor");
+          navigationRef.current.navigate("CreateNewPasswordScreen", { token });
+        } else {
+          console.error("❌ Token bulunamadı!");
+        }
+      }
+    };
+
+    // Initial URL (uygulama kapalıyken açıldıysa)
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        console.log("📲 Initial URL:", url);
+        handleDeepLink({ url });
+      }
+    });
+
+    // URL değişikliklerini dinle (uygulama açıkken link gelirse)
+    const subscription = Linking.addEventListener("url", handleDeepLink);
+
+    return () => subscription.remove();
+  }, [isNavigationReady]);
 
   // OneSignal initialization
   useEffect(() => {
@@ -461,6 +508,10 @@ export default function App() {
           theme={AppTheme}
           ref={navigationRef}
           linking={linking}
+          onReady={() => {
+            console.log("✅ Navigation hazır");
+            setIsNavigationReady(true);
+          }}
         >
           <InitialRouteChecker />
         </NavigationContainer>

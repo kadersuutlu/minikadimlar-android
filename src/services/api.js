@@ -1207,6 +1207,15 @@ export const firstMomentsAPI = {
    */
   addFirstMoment: async (babyId, title, date, description, photoFile) => {
     try {
+      console.log("═══════════════════════════════════════");
+      console.log("📸 API: addFirstMoment BAŞLADI");
+      console.log("  babyId:", babyId);
+      console.log("  title:", title);
+      console.log("  date:", date);
+      console.log("  description:", description);
+      console.log("  photoFile:", photoFile);
+      console.log("═══════════════════════════════════════");
+
       const token = await getToken();
       if (!token) {
         return { success: false, error: "Token bulunamadı" };
@@ -1214,6 +1223,7 @@ export const firstMomentsAPI = {
 
       const formData = new FormData();
 
+      // ✅ Request JSON
       const request = {
         babyId,
         title,
@@ -1221,47 +1231,68 @@ export const firstMomentsAPI = {
         date,
       };
 
-      // React Native format
+      console.log("📦 Request JSON:", request);
+
+      // ✅ React Native format
       formData.append("request", {
         string: JSON.stringify(request),
         type: "application/json",
       });
 
-      // Photo ekle
+      // ✅ Photo ekle - MUTLAKA VAR MI KONTROL ET!
       if (photoFile && photoFile.uri) {
-        const filename =
-          photoFile.uri.split("/").pop() || `moment_${Date.now()}.jpg`;
-        const fileType = photoFile.type || "image/jpeg";
+        console.log("📸 Photo ekleniyor:", {
+          uri: photoFile.uri,
+          name: photoFile.name,
+          type: photoFile.type,
+        });
 
         formData.append("photo", {
           uri: photoFile.uri,
-          name: filename,
-          type: fileType,
+          name: photoFile.name,
+          type: photoFile.type,
         });
+      } else {
+        console.error("❌ PhotoFile geçersiz:", photoFile);
+        return { success: false, error: "Geçersiz fotoğraf" };
       }
 
       const url = `${BASE_URL}/api/first-moments`;
+
+      console.log("📤 FormData gönderiliyor:", url);
 
       const response = await fetch(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
+          // ❌ Content-Type EKLEME! FormData otomatik halleder
         },
         body: formData,
       });
 
+      console.log("═══════════════════════════════════════");
+      console.log("📥 RESPONSE:");
+      console.log("  Status:", response.status);
+      console.log("  OK:", response.ok);
+      console.log("═══════════════════════════════════════");
+
       const data = await response.json();
+
+      console.log("📦 Response Data:", JSON.stringify(data, null, 2));
 
       if (response.ok) {
         console.log("✅ First moment eklendi");
+        console.log("📸 Photo URL:", data.photo); // ← BURAYI KONTROL ET!
         return { success: true, data };
       } else {
+        console.error("❌ Backend hatası:", data);
         return {
           success: false,
           error: data.detail || "First moment eklenemedi",
         };
       }
     } catch (error) {
+      console.error("❌ addFirstMoment API error:", error);
       return { success: false, error: error.message };
     }
   },
@@ -1290,34 +1321,27 @@ export const firstMomentsAPI = {
       const requestData = {
         title: updateData.title,
         notes: updateData.notes || "",
-        date: updateData.date, // ISO format
+        date: updateData.date,
       };
 
-      // ✅ REACT NATIVE FORMAT - Blob YOK!
       formData.append("request", {
         string: JSON.stringify(requestData),
         type: "application/json",
       });
 
-      // Photo (yeni upload veya mevcut URL)
-      if (updateData.photo) {
-        if (updateData.photo.startsWith("file://")) {
-          // ✅ Yeni fotoğraf seçilmiş
-          const filename = updateData.photo.split("/").pop();
-          const match = /\.(\w+)$/.exec(filename);
-          const type = match ? `image/${match[1]}` : `image/jpeg`;
+      // ✅ SADECE YENİ FOTOĞRAF VARSA EKLE
+      if (updateData.photo && updateData.photo.uri) {
+        console.log("📸 Yeni fotoğraf ekleniyor:", updateData.photo);
 
-          formData.append("photo", {
-            uri: updateData.photo,
-            name: filename,
-            type: type,
-          });
-
-          console.log("✅ Yeni fotoğraf eklendi:", filename);
-        } else {
-          console.log("ℹ️ Mevcut fotoğraf URL'i korunuyor");
-          // Backend'de mevcut photo URL'i zaten var, değişmeyecek
-        }
+        formData.append("photo", {
+          uri: updateData.photo.uri,
+          name: updateData.photo.name,
+          type: updateData.photo.type,
+        });
+      } else {
+        console.log(
+          "ℹ️ Fotoğraf değişmedi, backend'deki mevcut foto korunacak",
+        );
       }
 
       const url = `${BASE_URL}/api/first-moments/${momentId}`;
@@ -1328,7 +1352,6 @@ export const firstMomentsAPI = {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
-          // ❌ Content-Type EKLEME! FormData otomatik halleder
         },
         body: formData,
       });
@@ -1343,6 +1366,7 @@ export const firstMomentsAPI = {
 
       if (response.ok) {
         console.log("✅ First moment updated");
+        console.log("📸 Photo URL:", data.photo); // ← KONTROL ET!
         return { success: true, data };
       } else {
         console.error("❌ Update failed:", data);
@@ -1356,7 +1380,6 @@ export const firstMomentsAPI = {
       return { success: false, error: error.message };
     }
   },
-
   /**
    * İlk anları getir
    * GET /api/first-moments/babies/{babyId}
@@ -1376,7 +1399,7 @@ export const firstMomentsAPI = {
       true,
     );
   },
-}
+};
 
 // ============================================
 // EVENTS API - Etkinlikler (GÜNCELLENMIŞ)

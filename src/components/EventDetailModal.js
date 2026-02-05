@@ -1,4 +1,4 @@
-// components/EventDetailModal.js - FINAL VERSİYON (Düzenle butonu kaldırıldı)
+// components/EventDetailModal.js - TAM KOD
 import React from "react";
 import {
   View,
@@ -29,7 +29,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
 
   if (!event) return null;
 
-  // ✅ Sadece REMINDER/APPOINTMENT'ta Düzenle butonu var
   const isReminderOrAppointment =
     event.type === "randevu" || event.type === "hatirlatma";
 
@@ -60,12 +59,12 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     const colors = {
       hatirlatma: "#DFE9FF",
       randevu: "#FADEE3",
-      diaper: "#FCD34D",
-      nutrition: "#34D399",
-      sleep: "#A78BFA",
-      growth: "#F472B6",
-      health: "#FB923C",
-      first_moment: "#FCA5A5",
+      diaper: "#D3C9C5",
+      nutrition: "#D9B9DF",
+      sleep: "#A5BFF3",
+      growth: "#9FA9F9",
+      health: "#BFD9D3",
+      first_moment: "#EEC093",
     };
     return colors[event.type] || event.color || "#DFE9FF";
   };
@@ -86,31 +85,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     return originalTitle;
   };
 
-  const getEventNote = () => {
-    if (
-      event.note &&
-      typeof event.note === "string" &&
-      event.note.trim().length > 0
-    ) {
-      return event.note.trim();
-    }
-    if (
-      event.notes &&
-      typeof event.notes === "string" &&
-      event.notes.trim().length > 0
-    ) {
-      return event.notes.trim();
-    }
-    return null;
-  };
-
-  const getEventTime = () => {
-    if (event.time && typeof event.time === "string") {
-      return event.time;
-    }
-    return null;
-  };
-
   const handleEdit = () => {
     if (isReminderOrAppointment && onEdit) {
       onClose();
@@ -123,10 +97,15 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     }
   };
 
-  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
-  const eventNote = getEventNote();
-  const eventTime = getEventTime();
+  // ✅ Basitleştirilmiş veri alma
+  const eventTime =
+    event.time && typeof event.time === "string" ? event.time : null;
+  const eventNote =
+    event.note && typeof event.note === "string" && event.note.trim().length > 0
+      ? event.note.trim()
+      : null;
   const eventTitle = getEventTitle();
+  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
 
   return (
     <>

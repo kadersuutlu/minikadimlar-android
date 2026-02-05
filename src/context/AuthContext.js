@@ -3384,40 +3384,71 @@ export const AuthProvider = ({ children }) => {
    * İlk an kaydı ekle (Fotoğraf yükleme ile - MULTIPART!)
    * @param {object} photoFile - { uri, name, type }
    */
-  const addFirstMoment = async (
-    babyId,
-    title,
-    date,
-    description,
-    photoFile,
-  ) => {
+  /**
+   * ✅ DÜZELTİLDİ: Photo upload kontrolü
+   * İlk an kaydı ekle (Fotoğraf yükleme ile - MULTIPART!)
+   */
+  /**
+   * ✅ İlk an kaydı ekle (Fotoğraf yükleme ile)
+   */
+  const addFirstMoment = async (babyId, title, date, description, photo) => {
     try {
-      console.log("📸 Adding first moment:", {
-        babyId,
-        title,
-        date,
-        description,
-      });
+      console.log("═══════════════════════════════════════");
+      console.log("📸 ADD FIRST MOMENT BAŞLADI");
+      console.log("  babyId:", babyId);
+      console.log("  title:", title);
+      console.log("  date:", date);
+      console.log("  description:", description);
+      console.log("  photo URI:", photo);
+      console.log("  photo type:", typeof photo);
+      console.log("═══════════════════════════════════════");
 
+      // ✅ Photo kontrolü
+      if (!photo) {
+        console.error("❌ Photo bulunamadı!");
+        return { success: false, error: "Fotoğraf seçilmedi" };
+      }
+
+      // ✅ Photo URI kontrolü
+      if (!photo.startsWith("file://")) {
+        console.error("❌ Photo URI hatalı:", photo);
+        return { success: false, error: "Geçersiz fotoğraf URI" };
+      }
+
+      // ✅ Photo file object oluştur
+      const filename = photo.split("/").pop() || `moment_${Date.now()}.jpg`;
+      const photoFile = {
+        uri: photo,
+        name: filename,
+        type: "image/jpeg",
+      };
+
+      console.log("📤 Photo file object:", JSON.stringify(photoFile, null, 2));
+
+      // ✅ API çağrısı
       const result = await firstMomentsAPI.addFirstMoment(
         babyId,
         title,
         date,
         description,
-        photoFile,
+        photoFile, // ← photoFile objesini gönder
       );
 
+      console.log("═══════════════════════════════════════");
+      console.log("📥 BACKEND RESPONSE:");
+      console.log(JSON.stringify(result, null, 2));
+      console.log("═══════════════════════════════════════");
+
       if (result.success) {
-        console.log("✅ First moment added with photo");
+        console.log("✅ First moment added");
+        console.log("📸 Photo URL:", result.data?.photo);
+        return result;
       }
 
       return result;
     } catch (error) {
-      console.error("❌ AuthContext - Add first moment error:", error);
-      return {
-        success: false,
-        error: error.message || "İlk an kaydı eklenemedi",
-      };
+      console.error("❌ addFirstMoment hatası:", error);
+      return { success: false, error: error.message };
     }
   };
   /**
@@ -3428,29 +3459,64 @@ export const AuthProvider = ({ children }) => {
   /**
    * ✅ YENİ: İlk an güncelle
    */
-  const updateFirstMoment = async (momentId, momentData) => {
+  /**
+   * ✅ İlk an güncelle - FOTOĞRAF KORUNMALI!
+   */
+  const updateFirstMoment = async (momentId, updateData) => {
     try {
-      console.log("✏️ Updating first moment:", { momentId, momentData });
+      console.log("═══════════════════════════════════════");
+      console.log("✏️ UPDATE FIRST MOMENT BAŞLADI");
+      console.log("  momentId:", momentId);
+      console.log("  updateData:", updateData);
+      console.log("═══════════════════════════════════════");
+
+      // ✅ Photo kontrolü
+      let photoToSend = null;
+
+      if (updateData.photo) {
+        // Yeni fotoğraf seçilmiş mi?
+        if (updateData.photo.startsWith("file://")) {
+          console.log("📸 Yeni fotoğraf seçildi");
+
+          const filename =
+            updateData.photo.split("/").pop() || `moment_${Date.now()}.jpg`;
+          photoToSend = {
+            uri: updateData.photo,
+            name: filename,
+            type: "image/jpeg",
+          };
+        } else if (updateData.photo.startsWith("http")) {
+          console.log("ℹ️ Mevcut fotoğraf korunuyor:", updateData.photo);
+          // Mevcut URL - backend'e göndermeye gerek yok, backend zaten biliyor
+          photoToSend = null;
+        }
+      }
+
+      console.log("📤 Photo to send:", photoToSend);
 
       const result = await firstMomentsAPI.updateFirstMoment(momentId, {
-        title: momentData.title,
-        notes: momentData.notes || "",
-        date: momentData.date, // ISO format
-        photo: momentData.photo, // URI veya null
+        title: updateData.title,
+        date: updateData.date,
+        notes: updateData.notes,
+        photo: photoToSend, // ← null veya yeni file object
       });
+
+      console.log("═══════════════════════════════════════");
+      console.log("📥 UPDATE RESPONSE:");
+      console.log(JSON.stringify(result, null, 2));
+      console.log("═══════════════════════════════════════");
 
       if (result.success) {
         console.log("✅ First moment updated");
-        return { success: true };
+        return result;
       }
 
       return result;
     } catch (error) {
-      console.error("❌ updateFirstMoment error:", error);
+      console.error("❌ updateFirstMoment hatası:", error);
       return { success: false, error: error.message };
     }
   };
-
   /**
    * İlk anları getir
    */
@@ -3477,14 +3543,24 @@ export const AuthProvider = ({ children }) => {
 
         console.log("✅ First moments parsed:", records.length);
 
+        // ✅ DETAYLI LOGLAMA
+        records.forEach((moment, index) => {
+          console.log(`📋 Moment ${index + 1}:`, {
+            id: moment.id,
+            title: moment.title,
+            date: moment.date,
+            photo: moment.photo, // ← BURAYI KONTROL ET!
+          });
+        });
+
         // ✅ Map to frontend format
         const moments = records.map((moment) => ({
           id: moment.id,
           babyId: rawData.babyId || babyId,
           title: moment.title,
           notes: moment.notes || "",
-          date: moment.date, // ✅ Backend: "date", Frontend: "momentDate"
-          photo: moment.photo,
+          date: moment.date,
+          photo: moment.photo, // ✅ Backend field'ı direkt kullan
           createdAt: moment.createdAt,
         }));
 
