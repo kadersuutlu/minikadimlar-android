@@ -136,12 +136,12 @@ const SignUpScreen = () => {
     if (cleanNumbers.length >= 10) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
-        6
+        6,
       )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8, 10)}`;
     } else if (cleanNumbers.length >= 6) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
-        6
+        6,
       )} ${cleanNumbers.slice(6)}`;
     } else if (cleanNumbers.length >= 3) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
@@ -299,6 +299,7 @@ const SignUpScreen = () => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
+              testID="signup_back_button"
               onPress={() => navigation.goBack()}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
@@ -326,8 +327,10 @@ const SignUpScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text style={styles.title}>Kayıt Ol</Text>
-                <Text style={styles.subTitle}>
+                <Text testID="signup_title" style={styles.title}>
+                  Kayıt Ol
+                </Text>
+                <Text testID="signup_subtitle" style={styles.subTitle}>
                   Hesabınızı oluşturun ve hemen başlayın!
                 </Text>
               </View>
@@ -336,6 +339,7 @@ const SignUpScreen = () => {
               <View style={styles.formContainer}>
                 {/* Ad Soyad */}
                 <CustomInput
+                  testID="signup_name_input"
                   variant="filled"
                   label="Ad Soyad*"
                   placeholder="Ad ve Soyadınızı Girin"
@@ -346,6 +350,7 @@ const SignUpScreen = () => {
 
                 {/* E-Mail */}
                 <CustomInput
+                  testID="signup_email_input"
                   variant="filled"
                   label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
@@ -359,6 +364,7 @@ const SignUpScreen = () => {
 
                 {/* Telefon Numarası */}
                 <CustomInput
+                  testID="signup_phone_input"
                   variant="filled"
                   label="Telefon Numarası"
                   placeholder="+90 (5__) ___ __ __"
@@ -370,6 +376,7 @@ const SignUpScreen = () => {
 
                 {/* Şifre */}
                 <CustomInput
+                  testID="signup_password_input"
                   variant="filled"
                   label="Şifre*"
                   placeholder="Şifrenizi Belirleyin"
@@ -387,11 +394,13 @@ const SignUpScreen = () => {
                 <View style={styles.checkboxContainer}>
                   {/* KVKK */}
                   <CustomCheckbox
+                    testID="signup_kvkk_checkbox"
                     checked={kvkkAccepted}
                     onPress={() => setKvkkAccepted(!kvkkAccepted)}
                     labelComponent={
                       <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
+                          testID="signup_kvkk_text"
                           style={styles.link}
                           onPress={() => openModal("kvkk")}
                         >
@@ -404,11 +413,13 @@ const SignUpScreen = () => {
 
                   {/* FIX #2: Kullanıcı Sözleşmesi - tek satırda kalacak şekilde düzenlendi */}
                   <CustomCheckbox
+                    testID="signup_user_agreement_checkbox"
                     checked={userAgreement}
                     onPress={() => setUserAgreement(!userAgreement)}
                     labelComponent={
                       <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
+                          testID="signup_user_agreement_text"
                           style={styles.link}
                           onPress={() => openModal("userAgreement")}
                         >
@@ -421,11 +432,13 @@ const SignUpScreen = () => {
 
                   {/* Gizlilik Sözleşmesi */}
                   <CustomCheckbox
+                    testID="signup_privacy_policy_checkbox"
                     checked={privacyPolicy}
                     onPress={() => setPrivacyPolicy(!privacyPolicy)}
                     labelComponent={
                       <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
+                          testID="signup_privacy_policy_text"
                           style={styles.link}
                           onPress={() => openModal("privacyPolicy")}
                         >
@@ -441,6 +454,7 @@ const SignUpScreen = () => {
               {/* Button & Footer */}
               <View style={styles.bottomButtonContainer}>
                 <CustomButton
+                  testID="signup_continue_button"
                   title="Devam Et"
                   variant={isFormValid() ? "active" : "disabled"}
                   onPress={handleSubmit}
@@ -455,6 +469,7 @@ const SignUpScreen = () => {
                   </Text>
 
                   <TouchableOpacity
+                    testID="signup_go_to_signin_button"
                     onPress={() => navigation.navigate("SignIn")}
                   >
                     <MaskedView

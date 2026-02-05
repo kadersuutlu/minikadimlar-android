@@ -185,6 +185,7 @@ const OnboardingScreen = ({ navigation }) => {
               ]}
             >
               <CustomButton
+                testID="welcome_continue_button"
                 title="Devam Et"
                 variant="active"
                 onPress={handleGetStarted}

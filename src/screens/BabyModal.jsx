@@ -1,4 +1,4 @@
-// screens/BabyModal.js - BEBEK EKLEME + GÜNCELLEME MODU - TAM KOD
+// screens/BabyModal.js - testID'ler eklenmiş TAM KOD
 import React, { useState, useEffect } from "react";
 import {
   Modal,
@@ -49,7 +49,6 @@ import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
 
 const BabyModal = ({ visible, onClose, onSave, initialData }) => {
-  // ✅ initialData prop eklendi
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -86,7 +85,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     };
   }, []);
 
-  // ✅ YENİ: Modal açılınca initialData kontrolü
+  // Modal açılınca initialData kontrolü
   useEffect(() => {
     if (!visible) return;
 
@@ -94,12 +93,10 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     console.log("📦 initialData:", JSON.stringify(initialData, null, 2));
 
     if (initialData) {
-      // ✅ EDIT MODU: Form doldur
       console.log("✏️ EDIT MODU: Form doluyor...");
 
       setName(initialData.name || "");
 
-      // Doğum tarihini DD/MM/YYYY formatına çevir
       if (initialData.birthDate) {
         const [year, month, day] = initialData.birthDate.split("-");
         setBirthDate(`${day}/${month}/${year}`);
@@ -107,26 +104,14 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
         setBirthDate("");
       }
 
-      // Gender'ı küçük harfe çevir (female/male)
       setGender(initialData.gender ? initialData.gender.toLowerCase() : null);
-
-      // Relationship'i küçük harfe çevir (mother/father/caregiver/other)
       setRelationship(
         initialData.relationship ? initialData.relationship.toLowerCase() : "",
       );
-
-      // Fotoğraf
       setPhoto(initialData.photo || null);
 
-      console.log("✅ Form dolduruldu:", {
-        name: initialData.name,
-        birthDate: initialData.birthDate,
-        gender: initialData.gender?.toLowerCase(),
-        relationship: initialData.relationship?.toLowerCase() || "BOŞ",
-        photo: initialData.photo ? "VAR" : "YOK",
-      });
+      console.log("✅ Form dolduruldu");
     } else {
-      // ✅ YENİ BEBEK MODU: Form temizle
       console.log("🆕 YENİ BEBEK MODU: Form temizleniyor...");
       resetForm();
     }
@@ -259,18 +244,17 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     setLoading(true);
     try {
       const babyData = {
-        id: initialData?.id, // ✅ Edit modu için ID ekle
+        id: initialData?.id,
         name: name.trim(),
         birthDate: convertBirthDate(birthDate),
-        gender: gender.toUpperCase(), // ✅ Backend FEMALE/MALE bekliyor
-        relationship: relationship.toUpperCase(), // ✅ Backend MOTHER/FATHER bekliyor
+        gender: gender.toUpperCase(),
+        relationship: relationship.toUpperCase(),
         photo: photo,
       };
 
       console.log("💾 Bebek kaydediliyor:", babyData);
       await onSave(babyData);
 
-      // ✅ Başarı mesajı (Edit veya Yeni)
       setNotificationMessage(
         initialData
           ? "Bebek başarı ile güncellendi"
@@ -338,8 +322,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
               </View>
 
               <View style={styles.header}>
-                {/* ✅ Başlık dinamik */}
-                <Text style={styles.title}>
+                <Text testID="baby_modal_title" style={styles.title}>
                   {initialData ? "Bebek Güncelle" : "Bebek Ekle"}
                 </Text>
               </View>
@@ -357,7 +340,10 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                 bounces={false}
               >
                 <View style={styles.avatarContainer}>
-                  <TouchableOpacity onPress={handlePhotoSelect}>
+                  <TouchableOpacity
+                    testID="baby_modal_photo"
+                    onPress={handlePhotoSelect}
+                  >
                     {photo ? (
                       <Image
                         source={{ uri: photo }}
@@ -368,7 +354,10 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
                         style={styles.avatarCircle}
                       >
-                        <AddBaby style={styles.babyIcon} />
+                        <AddBaby
+                          testID="baby_modal_photo_add_icon"
+                          style={styles.babyIcon}
+                        />
                       </LinearGradient>
                     )}
                   </TouchableOpacity>
@@ -376,6 +365,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
                 <View style={styles.form}>
                   <CustomInput
+                    testID="baby_modal_name_input"
                     variant="filled"
                     label="Bebeğinizin Adı*"
                     placeholder="Bebeğinizin İsmini Yazın"
@@ -384,6 +374,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                   />
 
                   <CustomInput
+                    testID="baby_modal_birthdate_input"
                     variant="filled"
                     label="Bebeğinizin Doğum Tarihi*"
                     placeholder="GG/AA/YYYY"
@@ -405,6 +396,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     </Text>
                     <View style={styles.genderButtonsRow}>
                       <CustomRadioButton
+                        testID="baby_modal_gender_girl"
                         label="Kız"
                         value="female"
                         isSelected={gender === "female"}
@@ -414,6 +406,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                       />
 
                       <CustomRadioButton
+                        testID="baby_modal_gender_boy"
                         label="Erkek"
                         value="male"
                         isSelected={gender === "male"}
@@ -425,6 +418,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                   </View>
 
                   <CustomDropdown
+                    testID="baby_modal_relationship_dropdown"
                     label="Bebekle İlişki Durumunuz*"
                     required={false}
                     placeholder="Seçiniz"
@@ -452,6 +446,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                   ]}
                 >
                   <CustomButton
+                    testID="baby_modal_save_button"
                     title={loading ? "Kaydediliyor..." : "Kaydet"}
                     variant={isFormValid() && !loading ? "active" : "disabled"}
                     onPress={handleSave}
@@ -467,6 +462,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                       style={styles.gradientBorder}
                     >
                       <TouchableOpacity
+                        testID="baby_modal_cancel_button"
                         style={styles.innerButton}
                         activeOpacity={0.8}
                         onPress={handleCancel}
@@ -510,11 +506,17 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
             />
             <View style={[styles.photoOptionsContainer, { top: height / 2.7 }]}>
               <TouchableOpacity
+                testID="baby_modal_photo_take_button"
                 style={styles.photoOption}
                 onPress={handleCameraSelect}
                 activeOpacity={0.7}
               >
-                <Text style={styles.photoOptionText}>Fotoğraf Çek</Text>
+                <Text
+                  testID="baby_modal_photo_take_text"
+                  style={styles.photoOptionText}
+                >
+                  Fotoğraf Çek
+                </Text>
                 <PhotoCamera
                   width={scale(22)}
                   height={scale(22)}
@@ -523,11 +525,17 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="baby_modal_photo_gallery_button"
                 style={[styles.photoOption, styles.lastPhotoOption]}
                 onPress={handleGallerySelect}
                 activeOpacity={0.7}
               >
-                <Text style={styles.photoOptionText}>Kütüphaneden Seç</Text>
+                <Text
+                  testID="baby_modal_photo_gallery_text"
+                  style={styles.photoOptionText}
+                >
+                  Kütüphaneden Seç
+                </Text>
                 <Media
                   width={scale(22)}
                   height={scale(22)}

@@ -499,6 +499,7 @@ const HomeScreen = () => {
           {/* ✅ DEĞİŞTİ: Yeni bebek ekleme butonu */}
           {/* ============================================ */}
           <TouchableOpacity
+            testID="home_baby_card_add_icon"
             style={styles.babyCardButton}
             onPress={handleAddBaby}
             activeOpacity={0.8}
@@ -523,6 +524,7 @@ const HomeScreen = () => {
       <View style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
+            testID="home_baby_card_page_dots"
             key={`dot-${index}`}
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => setCurrentBabyIndex(index)}
@@ -582,6 +584,7 @@ const HomeScreen = () => {
 
               <TouchableOpacity style={styles.notificationContainer}>
                 <TouchableOpacity
+                  testID="home_notification_icon"
                   onPress={handleNotificationPress}
                   activeOpacity={0.7}
                 >
@@ -610,7 +613,10 @@ const HomeScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.activityCardContainer}>
+        <View
+          testID="home_baby_feeling_card"
+          style={styles.activityCardContainer}
+        >
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
           {/* ============================================ */}
           {/* ✅ DEĞİŞTİ: MyBabyMainScreen'e git */}
@@ -644,7 +650,12 @@ const HomeScreen = () => {
                 })
               }
             >
-              <Text style={styles.seeAllText}>Hepsini Gör</Text>
+              <Text
+                testID="home_baby_content_see_all_text"
+                style={styles.seeAllText}
+              >
+                Hepsini Gör
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -721,7 +732,12 @@ const HomeScreen = () => {
                 })
               }
             >
-              <Text style={styles.seeAllText}>Hepsini Gör</Text>
+              <Text
+                testID="home_parent_content_see_all_text"
+                style={styles.seeAllText}
+              >
+                Hepsini Gör
+              </Text>
             </TouchableOpacity>
           </View>
 

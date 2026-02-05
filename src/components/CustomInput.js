@@ -24,6 +24,7 @@ const CustomInput = ({
   footerLinkText,
   onFooterLinkPress,
   secureTextEntry = false,
+  testID,
   style,
   containerStyle,
   inputStyle,
@@ -51,6 +52,7 @@ const CustomInput = ({
       {/* Label */}
       {label && (
         <Text
+          testID={testID ? `${testID}_label` : undefined}
           style={[
             CustomInputStyles.label,
             hasError && { color: "#5E656D" },
@@ -67,6 +69,7 @@ const CustomInput = ({
       >
         {/* Text Input */}
         <TextInput
+          testID={testID}
           style={[
             CustomInputStyles.input,
             isDisabled && CustomInputStyles.inputDisabled,
@@ -89,6 +92,7 @@ const CustomInput = ({
         {/* Şifre Göster/Gizle İkonu */}
         {secureTextEntry && (
           <TouchableOpacity
+            testID={testID ? `${testID}_visibility_icon` : undefined}
             onPress={togglePasswordVisibility}
             style={CustomInputStyles.passwordToggle}
             activeOpacity={0.7}
@@ -113,6 +117,7 @@ const CustomInput = ({
       {/* Helper Text (Error) */}
       {helperText ? (
         <Text
+          testID={testID ? `${testID}_error` : undefined}
           style={{
             ...TextStyles.labelSmallRegular,
             color: "#D03E3E",
@@ -125,7 +130,10 @@ const CustomInput = ({
 
       {/* Footer Link */}
       {variantStyle.showFooterLink && (
-        <TouchableOpacity onPress={onFooterLinkPress}>
+        <TouchableOpacity
+          onPress={onFooterLinkPress}
+          testID={testID ? `${testID}_footer_link` : undefined}
+        >
           <Text style={CustomInputStyles.footerLink}>
             {footerLinkText || variantStyle.footerLinkText}
           </Text>

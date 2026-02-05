@@ -17,6 +17,7 @@ const CustomRadioButton = ({
   style,
   textStyle,
   disabled = false,
+  testID,
   ...props
 }) => {
   // Gradient renkleri - variant'a göre
@@ -44,6 +45,7 @@ const CustomRadioButton = ({
   if (!isSelected) {
     return (
       <TouchableOpacity
+        testID={testID}
         onPress={onPress}
         disabled={disabled}
         activeOpacity={0.7}
@@ -77,6 +79,7 @@ const CustomRadioButton = ({
   // Seçili İSE - gradient background
   return (
     <TouchableOpacity
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}

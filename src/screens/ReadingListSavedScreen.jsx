@@ -1,4 +1,4 @@
-// screens/ReadingListSavedScreen.js - DÜZELTİLMİŞ - TAM KOD
+// screens/ReadingListSavedScreen.js - testID'ler eklenmiş TAM KOD
 import {
   StyleSheet,
   Text,
@@ -73,9 +73,6 @@ const ReadingListSavedScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
 
-  // ============================================
-  // ✅ YENİ: Ekran odaklandığında bookmarkları yenile
-  // ============================================
   useFocusEffect(
     React.useCallback(() => {
       loadBookmarkedContents();
@@ -145,9 +142,6 @@ const ReadingListSavedScreen = () => {
     return imageMap[imageUrl] || Story1;
   };
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Bookmark toggle - state yenileme
-  // ============================================
   const handleToggleBookmark = async (contentId) => {
     if (!contentId) {
       console.error("❌ contentId yok!");
@@ -160,7 +154,6 @@ const ReadingListSavedScreen = () => {
     const result = await toggleBookmark(contentId);
 
     if (result.success) {
-      // ✅ YENİ: Bookmark işlemi başarılı, listeyi yenile
       await loadBookmarkedContents();
     } else {
       console.error("❌ Bookmark hatası:", result.error);
@@ -185,6 +178,7 @@ const ReadingListSavedScreen = () => {
   const renderContentCard = (item, index) => (
     <TouchableOpacity
       key={item.id || `saved-${index}`}
+      testID={`reading_list_item_${index}`}
       style={[
         styles.contentCard,
         { backgroundColor: getBackgroundColor(index) },
@@ -210,6 +204,7 @@ const ReadingListSavedScreen = () => {
           </View>
 
           <TouchableOpacity
+            testID={`reading_list_item_reading_list_icon_${index}`}
             style={styles.bookmarkIcon}
             onPress={() => handleToggleBookmark(item.id)}
             activeOpacity={0.7}
@@ -266,6 +261,7 @@ const ReadingListSavedScreen = () => {
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
             <TouchableOpacity
+              testID="reading_list_back_button"
               style={styles.backButton}
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
@@ -273,9 +269,12 @@ const ReadingListSavedScreen = () => {
               <ArrowLeftEmpty width={24} height={24} style={styles.backIcon} />
             </TouchableOpacity>
 
-            <Text style={styles.headerTitle}>Okuma Listem</Text>
+            <Text testID="reading_list_title" style={styles.headerTitle}>
+              Okuma Listem
+            </Text>
 
             <TouchableOpacity
+              testID="reading_list_notification_icon"
               style={styles.notificationButton}
               onPress={() => navigation.navigate("Notifications")}
               activeOpacity={0.7}
@@ -293,6 +292,7 @@ const ReadingListSavedScreen = () => {
       {/* Tab Navigation */}
       <View style={styles.tabContainer}>
         <TouchableOpacity
+          testID="reading_list_tab_for_baby"
           style={styles.tab}
           onPress={() => setActiveTab("baby")}
           activeOpacity={0.7}
@@ -314,6 +314,7 @@ const ReadingListSavedScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="reading_list_tab_for_myself"
           style={styles.tab}
           onPress={() => setActiveTab("parent")}
           activeOpacity={0.7}

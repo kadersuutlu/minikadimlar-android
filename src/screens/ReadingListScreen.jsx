@@ -1,4 +1,4 @@
-// screens/ReadingListScreen.js - DÜZELTİLMİŞ - TAM KOD
+// screens/ReadingListScreen.js - testID'ler eklenmiş TAM KOD
 import {
   StyleSheet,
   Text,
@@ -60,9 +60,6 @@ const ReadingListScreen = () => {
   const { width, height } = useWindowDimensions();
   const { toggleBookmark, isBookmarked, fetchContentByCategory } = useAuth();
 
-  // ============================================
-  // ✅ YENİ: Route'dan gelen activeTab parametresini al
-  // ============================================
   const [activeTab, setActiveTab] = useState(route.params?.activeTab || "baby");
   const [searchText, setSearchText] = useState("");
 
@@ -74,9 +71,6 @@ const ReadingListScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
 
-  // ============================================
-  // ✅ YENİ: Route parametresi değişince tab'ı güncelle
-  // ============================================
   useEffect(() => {
     if (route.params?.activeTab) {
       setActiveTab(route.params.activeTab);
@@ -144,9 +138,6 @@ const ReadingListScreen = () => {
     return imageMap[imageUrl] || Story1;
   };
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Bookmark toggle - optimistic update
-  // ============================================
   const handleToggleBookmark = async (contentId) => {
     if (!contentId) {
       console.error("❌ contentId yok!");
@@ -164,9 +155,6 @@ const ReadingListScreen = () => {
     }
   };
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Search - sadece title ve description
-  // ============================================
   const getFilteredContent = () => {
     if (!searchText.trim()) return contents;
 
@@ -191,6 +179,7 @@ const ReadingListScreen = () => {
   const renderContentCard = (item, index) => (
     <TouchableOpacity
       key={item.id || `content-${index}`}
+      testID={`content_item_${index}`}
       style={[
         styles.contentCard,
         { backgroundColor: getBackgroundColor(index) },
@@ -215,6 +204,7 @@ const ReadingListScreen = () => {
           </View>
 
           <TouchableOpacity
+            testID={`content_item_reading_list_icon_${index}`}
             style={styles.bookmarkIcon}
             onPress={() => handleToggleBookmark(item.id)}
             activeOpacity={0.7}
@@ -247,10 +237,13 @@ const ReadingListScreen = () => {
       >
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>İçerikler</Text>
+            <Text testID="content_list_title" style={styles.headerTitle}>
+              İçerikler
+            </Text>
 
             <View style={styles.headerIcons}>
               <TouchableOpacity
+                testID="content_list_reading_list_icon"
                 style={styles.headerIconButton}
                 activeOpacity={0.7}
                 onPress={() => navigation.navigate("ReadingListSaved")}
@@ -259,6 +252,7 @@ const ReadingListScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="content_list_notification_icon"
                 style={styles.notificationButton}
                 onPress={() => navigation.navigate("Notifications")}
                 activeOpacity={0.7}
@@ -277,6 +271,7 @@ const ReadingListScreen = () => {
       {/* Tab Navigation */}
       <View style={styles.tabContainer}>
         <TouchableOpacity
+          testID="content_list_tab_for_baby"
           style={styles.tab}
           onPress={() => setActiveTab("baby")}
           activeOpacity={0.7}
@@ -292,6 +287,7 @@ const ReadingListScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="content_list_tab_for_parent"
           style={styles.tab}
           onPress={() => setActiveTab("parent")}
           activeOpacity={0.7}
@@ -314,6 +310,7 @@ const ReadingListScreen = () => {
             <SearchIcon width={24} height={24} />
           </View>
           <TextInput
+            testID="content_list_search_input"
             style={styles.searchInput}
             placeholder="Hangi Konu Hakkında Okumak İstersiniz?"
             placeholderTextColor={palette.gray300}

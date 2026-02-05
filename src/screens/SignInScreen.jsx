@@ -201,6 +201,7 @@ const SignInScreen = () => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
+              testID="signin_back_button"
               onPress={handleBackPress}
               style={styles.backButton}
               activeOpacity={0.7}
@@ -225,8 +226,10 @@ const SignInScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text style={styles.title}>Giriş Yap</Text>
-                <Text style={styles.subtitle}>
+                <Text testID="signin_title" style={styles.title}>
+                  Giriş Yap
+                </Text>
+                <Text testID="signin_subtitle" style={styles.subtitle}>
                   Lütfen Üyelik Bilgilerinizi Girin
                 </Text>
               </View>
@@ -235,6 +238,7 @@ const SignInScreen = () => {
               <View style={styles.formContainer}>
                 {/* Email Input */}
                 <CustomInput
+                  testID="signin_email_input"
                   variant="filled"
                   label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
@@ -249,6 +253,7 @@ const SignInScreen = () => {
                 {/* Password Input */}
                 <View>
                   <CustomInput
+                    testID="signin_password_input"
                     variant="filled"
                     label="Şifre*"
                     placeholder="Şifrenizi Girin"
@@ -269,7 +274,10 @@ const SignInScreen = () => {
                       onPress={() => navigation.navigate("ForgotPassword")}
                       style={styles.forgotPasswordButton}
                     >
-                      <Text style={styles.forgotPasswordText}>
+                      <Text
+                        testID="signin_forgot_password_text"
+                        style={styles.forgotPasswordText}
+                      >
                         Şifremi Unuttum
                       </Text>
                     </TouchableOpacity>
@@ -280,6 +288,7 @@ const SignInScreen = () => {
               {/* Button & Footer - ScrollView içinde, sabit değil */}
               <View style={styles.buttonWrapper}>
                 <CustomButton
+                  testID="signin_continue_button"
                   title="Devam Et"
                   variant={isFormValid() ? "active" : "disabled"}
                   onPress={handleSubmit}
@@ -292,11 +301,17 @@ const SignInScreen = () => {
                   <Text style={styles.noAccountText}>Hesabınız Yok Mu?</Text>
 
                   <TouchableOpacity
+                    testID="signin_go_to_signup_button"
                     onPress={() => navigation.navigate("SignUp")}
                   >
                     <MaskedView
                       maskElement={
-                        <Text style={styles.signUpLinkText}>Kayıt Ol</Text>
+                        <Text
+                          testID="signin_go_to_signup_text"
+                          style={styles.signUpLinkText}
+                        >
+                          Kayıt Ol
+                        </Text>
                       }
                     >
                       <LinearGradient

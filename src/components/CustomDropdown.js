@@ -28,6 +28,7 @@ const CustomDropdown = ({
   options = [],
   disabled = false,
   style,
+  testID,
   labelStyle,
   ...props
 }) => {
@@ -72,7 +73,7 @@ const CustomDropdown = ({
   const ITEM_HEIGHT = verticalScale(44);
   const maxMenuHeight = Math.min(
     options.length * ITEM_HEIGHT + (options.length - 1) * 0.5,
-    verticalScale(200)
+    verticalScale(200),
   );
 
   // Menü pozisyonunu hesapla
@@ -85,7 +86,10 @@ const CustomDropdown = ({
     <View style={[styles.wrapper, style]}>
       {/* Label */}
       {label && (
-        <Text style={[styles.label, labelStyle]}>
+        <Text
+          testID={testID ? `${testID}_label` : undefined}
+          style={[styles.label, labelStyle]}
+        >
           {label}
           {required && <Text style={styles.requiredAsterisk}> *</Text>}
         </Text>
@@ -93,6 +97,7 @@ const CustomDropdown = ({
 
       {/* Dropdown Container */}
       <TouchableOpacity
+        testID={testID}
         ref={dropdownRef}
         style={[
           styles.container,
@@ -160,7 +165,10 @@ const CustomDropdown = ({
                 style={{ maxHeight: maxMenuHeight }}
               >
                 {options.map((option, index) => (
-                  <React.Fragment key={option.value}>
+                  <React.Fragment
+                    key={option.value}
+                    testID={testID ? `${testID}_option_${index}` : undefined}
+                  >
                     <TouchableOpacity
                       style={[
                         styles.menuItem,

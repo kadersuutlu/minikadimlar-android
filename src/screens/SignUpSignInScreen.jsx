@@ -121,6 +121,7 @@ const SignUpSignInScreen = ({ navigation }) => {
             >
               {/* Kayıt Ol Button */}
               <CustomButton
+                testID="auth_choice_signup_button"
                 title="Kayıt Ol"
                 variant="active"
                 onPress={handleSignUp}
@@ -132,6 +133,7 @@ const SignUpSignInScreen = ({ navigation }) => {
 
               {/* Giriş Yap Button - Gradient Border */}
               <CustomButton
+                testID="auth_choice_signin_button"
                 title="Giriş Yap"
                 variant="variant4"
                 onPress={handleSignIn}

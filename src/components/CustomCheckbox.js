@@ -22,6 +22,7 @@ const CustomCheckbox = ({
   disabled = false,
   size = "medium",
   useGradient = true,
+  testID,
   style,
   labelStyle,
   checkboxStyle,
@@ -31,7 +32,7 @@ const CustomCheckbox = ({
   const variantStyle = CheckboxHelpers.getVariantStyle(
     checked,
     disabled,
-    useGradient
+    useGradient,
   );
   const sizeValue = sizeConfig.size;
 

@@ -236,6 +236,7 @@ const CreateNewPasswordScreen = () => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
+              testID="create_new_password_back_button"
               onPress={() => navigation.navigate("SignIn")}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
@@ -261,8 +262,13 @@ const CreateNewPasswordScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text style={styles.title}>Yeni Şifre Oluştur</Text>
-                <Text style={styles.subtitle}>
+                <Text testID="create_new_password_title" style={styles.title}>
+                  Yeni Şifre Oluştur
+                </Text>
+                <Text
+                  testID="create_new_password_subtitle"
+                  style={styles.subtitle}
+                >
                   Yeni şifrenizi belirleyebilirsiniz.
                 </Text>
               </View>
@@ -286,6 +292,7 @@ const CreateNewPasswordScreen = () => {
               {/* Form */}
               <View style={styles.formContainer}>
                 <CustomInput
+                  testID="create_new_password_input"
                   variant="filled"
                   label="Yeni Şifreniz*"
                   placeholder="Yeni Şifrenizi Girin (Min. 6 karakter)"
@@ -297,6 +304,7 @@ const CreateNewPasswordScreen = () => {
                 />
 
                 <CustomInput
+                  testID="create_new_password_confirm_input"
                   variant="filled"
                   label="Şifrenizin Tekrarı*"
                   placeholder="Lütfen Şifrenizi Tekrar Girin"
@@ -305,15 +313,22 @@ const CreateNewPasswordScreen = () => {
                   onBlur={handleConfirmPasswordBlur}
                   secureTextEntry={true}
                   helperText={
-                    touched.confirmPassword && confirmPasswordError
-                      ? confirmPasswordError
-                      : ""
+                    touched.confirmPassword &&
+                    confirmPasswordError && (
+                      <Text
+                        testID="create_new_password_error_mismatch"
+                        style={styles.errorText}
+                      >
+                        {confirmPasswordError}
+                      </Text>
+                    )
                   }
                   editable={!loading && !!token}
                 />
 
                 <View style={styles.buttonWrapper}>
                   <CustomButton
+                    testID="create_new_password_continue_button"
                     title={loading ? "Kaydediliyor..." : "Şifreyi Değiştir"}
                     variant={getButtonVariant()}
                     onPress={handleSubmit}

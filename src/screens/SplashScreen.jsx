@@ -73,6 +73,7 @@ const SplashScreen = () => {
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <View style={styles.contentContainer}>
           <Logo
+            testID="splash_logo"
             width={logoSize.width}
             height={logoSize.height}
             style={styles.logo}

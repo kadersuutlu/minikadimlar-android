@@ -250,11 +250,14 @@ const AddYourFirstBabyScreen = () => {
           >
             <View style={styles.content}>
               {/* Title */}
-              <Text style={styles.pageTitle}>Bebek Bilgileri</Text>
+              <Text testID="add_baby_title" style={styles.pageTitle}>
+                Bebek Bilgileri
+              </Text>
 
               {/* Avatar - GÜNCELLEME: Fotoğraf gösterimi */}
               <View style={styles.avatarContainer}>
                 <TouchableOpacity
+                  testID="add_baby_photo"
                   onPress={handlePhotoSelect}
                   activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
                 >
@@ -265,7 +268,10 @@ const AddYourFirstBabyScreen = () => {
                       colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
                       style={styles.avatarCircle}
                     >
-                      <AddBaby style={styles.babyImage} />
+                      <AddBaby
+                        testID="add_baby_photo_add_icon"
+                        style={styles.babyImage}
+                      />
                     </LinearGradient>
                   )}
                 </TouchableOpacity>
@@ -275,6 +281,7 @@ const AddYourFirstBabyScreen = () => {
               <View style={styles.form}>
                 {/* Baby Name Input */}
                 <CustomInput
+                  testID="add_baby_name_input"
                   variant="filled"
                   label="Bebeğinizin Adı*"
                   placeholder="Bebeğinizin İsmini Yazın"
@@ -284,6 +291,7 @@ const AddYourFirstBabyScreen = () => {
 
                 {/* Birth Date Input */}
                 <CustomInput
+                  testID="add_baby_birthdate_input"
                   variant="filled"
                   label="Bebeğinizin Doğum Tarihi*"
                   placeholder="GG/AA/YYYY"
@@ -299,11 +307,25 @@ const AddYourFirstBabyScreen = () => {
                   }
                 />
 
+                {/* ✅ Genel form hatası (opsiyonel) */}
+                {Object.keys(touched).length > 0 &&
+                  Object.keys(errors).some((key) => errors[key]) && (
+                    <View style={styles.errorContainer}>
+                      <Text
+                        testID="add_baby_error_required_field"
+                        style={styles.errorText}
+                      >
+                        Lütfen tüm zorunlu alanları doldurun
+                      </Text>
+                    </View>
+                  )}
+
                 {/* Gender Selection */}
                 <View style={styles.genderSection}>
                   <Text style={styles.labelStyle}>Bebeğinizin Cinsiyeti*</Text>
                   <View style={styles.genderButtonsRow}>
                     <CustomRadioButton
+                      testID="add_baby_gender_girl"
                       label="Kız"
                       value="female"
                       isSelected={gender === "female"}
@@ -313,6 +335,7 @@ const AddYourFirstBabyScreen = () => {
                     />
 
                     <CustomRadioButton
+                      testID="add_baby_gender_boy"
                       label="Erkek"
                       value="male"
                       isSelected={gender === "male"}
@@ -325,6 +348,7 @@ const AddYourFirstBabyScreen = () => {
 
                 {/* Relationship Dropdown */}
                 <CustomDropdown
+                  testID="add_baby_relationship_dropdown"
                   label="Bebekle İlişki Durumunuz*"
                   required={false}
                   placeholder="Seçiniz"
@@ -337,6 +361,7 @@ const AddYourFirstBabyScreen = () => {
               {/* Button - ScrollView içinde, en altta */}
               <View style={styles.buttonContainer}>
                 <CustomButton
+                  testID="add_baby_submit_button"
                   title="Bebeğimi Ekle"
                   variant={isFormValid() && !loading ? "active" : "disabled"}
                   onPress={handleSubmit}
@@ -363,7 +388,12 @@ const AddYourFirstBabyScreen = () => {
               onPress={handleCameraSelect}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
-              <Text style={styles.photoOptionText}>Fotoğraf Çek</Text>
+              <Text
+                testID="add_baby_photo_take_photo_text"
+                style={styles.photoOptionText}
+              >
+                Fotoğraf Çek
+              </Text>
               <PhotoCamera
                 width={scale(22)}
                 height={scale(22)}
@@ -376,7 +406,12 @@ const AddYourFirstBabyScreen = () => {
               onPress={handleGallerySelect}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
             >
-              <Text style={styles.photoOptionText}>Kütüphaneden Seç</Text>
+              <Text
+                testID="add_baby_photo_choose_gallery_text"
+                style={styles.photoOptionText}
+              >
+                Kütüphaneden Seç
+              </Text>
               <Media
                 width={scale(22)}
                 height={scale(22)}

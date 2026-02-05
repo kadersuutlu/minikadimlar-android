@@ -23,6 +23,7 @@ const CustomButton = ({
   fullWidth = false,
   style,
   textStyle,
+  testID,
   ...props
 }) => {
   const variantStyle = ButtonHelpers.getVariantStyle(variant, disabled);
@@ -100,6 +101,7 @@ const CustomButton = ({
 
     return (
       <TouchableOpacity
+        testID={testID}
         onPress={onPress}
         disabled={disabled || loading}
         activeOpacity={0.7}
@@ -143,6 +145,7 @@ const CustomButton = ({
   if (variant === "off") {
     return (
       <TouchableOpacity
+        testID={testID}
         style={[
           containerStyle,
           {
@@ -165,6 +168,7 @@ const CustomButton = ({
   // Gradient background buttons (active, disabled, variant5)
   return (
     <TouchableOpacity
+      testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.7}
