@@ -35,3 +35,11 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# iOS keys
+*.p8
+AuthKey_*.p8
+
+# Android keys
+*.keystore
+*.jks
