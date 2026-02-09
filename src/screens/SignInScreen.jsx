@@ -228,7 +228,7 @@ const SignInScreen = () => {
               <View style={styles.textContainer}>
                 <Text
                   testID="signin_title"
-                  accessibilityLabel={testID}
+                  accessibilityLabel="signin_title"
                   style={styles.title}
                 >
                   Giriş Yap

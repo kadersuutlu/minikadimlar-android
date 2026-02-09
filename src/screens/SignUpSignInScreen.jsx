@@ -123,7 +123,7 @@ const SignUpSignInScreen = ({ navigation }) => {
               <CustomButton
                 testID="auth_choice_signup_button"
                 title="Kayıt Ol"
-                accessibilityLabel={testID}
+                accessibilityLabel="auth_choice_signup_button"
                 variant="active"
                 onPress={handleSignUp}
                 fullWidth={true}
@@ -136,7 +136,7 @@ const SignUpSignInScreen = ({ navigation }) => {
               <CustomButton
                 testID="auth_choice_signin_button"
                 title="Giriş Yap"
-                accessibilityLabel={testID}
+                accessibilityLabel="auth_choice_signin_button"
                 variant="variant4"
                 onPress={handleSignIn}
                 fullWidth={true}
