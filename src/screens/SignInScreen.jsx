@@ -226,7 +226,11 @@ const SignInScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text testID="signin_title" style={styles.title}>
+                <Text
+                  testID="signin_title"
+                  accessibilityLabel={testID}
+                  style={styles.title}
+                >
                   Giriş Yap
                 </Text>
                 <Text testID="signin_subtitle" style={styles.subtitle}>
