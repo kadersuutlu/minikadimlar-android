@@ -140,7 +140,7 @@ const EmailSentSuccessMessage = () => {
                 <CustomButton
                   testID="reset_link_sent_continue_button"
                   accessibilityLabel="reset_link_sent_continue_button"
-                  title="Giriş Yap"
+                  title="Devam Et"
                   variant="active"
                   onPress={handleBackPress}
                   style={styles.submitButton}

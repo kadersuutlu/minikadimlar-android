@@ -27,6 +27,7 @@ import SignUpScreen from "./src/screens/SignUpScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
+import MagicLinkScreen from "./src/screens/MagicLinkScreen";
 import CreateNewPasswordScreen from "./src/screens/CreateNewPasswordScreen";
 import AddYourFirstBabyScreen from "./src/screens/AddYourFirstBabyScreen";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -67,8 +68,6 @@ const AppTheme = {
     background: "#F5F5F5",
   },
 };
-// ✅ DEEP LINK CONFIG
-// ✅ DEEP LINK CONFIG - DÜZELTİLMİŞ
 const linking = {
   prefixes: [
     "minikadimlar://",
@@ -76,12 +75,15 @@ const linking = {
   ],
   config: {
     screens: {
-      CreateNewPasswordScreen: {
-        path: "reset-password", // ✅ Backend'in şu anki path'i
+      // reset-password deep link'i artık MagicLinkScreen'e yönleniyor
+      MagicLinkScreen: {
+        path: "reset-password",
         parse: {
           token: (token) => token,
         },
       },
+      // CreateNewPasswordScreen artık MagicLinkScreen'den navigate ile açılıyor
+      CreateNewPasswordScreen: "create-new-password",
     },
   },
 };
@@ -262,6 +264,17 @@ function InitialRouteChecker() {
           headerShown: false,
         }}
       />
+      {/* ↓ YENİ EKLE ↓ */}
+      <Stack.Screen
+        name="MagicLinkScreen"
+        component={MagicLinkScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: false, // geri swipe kapatılıyor (token flow bozulmasın)
+          animation: "fade",
+        }}
+      />
       {/* Quarterly Recap Modal */}
       <Stack.Screen
         name="QuarterlyRecap"
@@ -273,7 +286,6 @@ function InitialRouteChecker() {
           animation: "fade",
         }}
       />
-
       {/* Auth Screens */}
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
@@ -284,7 +296,6 @@ function InitialRouteChecker() {
         name="EmailSentSuccessMessage"
         component={EmailSentSuccessMessage}
       />
-
       {/* ✅ AddYourFirstBaby - Resimde gördüğün ekran */}
       <Stack.Screen
         name="AddYourFirstBaby"
@@ -295,10 +306,8 @@ function InitialRouteChecker() {
           gestureEnabled: true,
         }}
       />
-
       {/* Main Tab Navigator */}
       <Stack.Screen name="Main" component={TabNavigator} />
-
       {/* Add Baby Modal */}
       <Stack.Screen
         name="AddYourFirstBabyModal"
@@ -309,10 +318,8 @@ function InitialRouteChecker() {
           gestureEnabled: true,
         }}
       />
-
       {/* Notifications */}
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
-
       {/* Modal/Full Screen Pages */}
       <Stack.Screen
         name="Profile"
@@ -329,7 +336,6 @@ function InitialRouteChecker() {
         component={ReadingListSavedScreen}
       />
       <Stack.Screen name="Restore" component={RestoreComponent} />
-
       {/* Baby Tracking Screens */}
       <Stack.Screen
         name="MyBabySleepTrackingLoginSleep"
@@ -355,7 +361,6 @@ function InitialRouteChecker() {
         name="HealthTracking"
         component={MyBabyHealthTrackingMainPageScreen}
       />
-
       {/* ✅ YENİ: Health Tracking Detail ekranı */}
       <Stack.Screen
         name="MyBabyHealthTrackingDetail"
@@ -435,10 +440,7 @@ export default function App() {
         console.log("🎫 Token:", token);
 
         if (token && navigationRef.current) {
-          console.log("✅ CreateNewPasswordScreen'e navigate ediliyor");
-          navigationRef.current.navigate("CreateNewPasswordScreen", { token });
-        } else {
-          console.error("❌ Token bulunamadı!");
+          navigationRef.current.navigate("MagicLinkScreen", { token });
         }
       }
     };
