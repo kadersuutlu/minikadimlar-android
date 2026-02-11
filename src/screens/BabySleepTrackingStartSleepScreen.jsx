@@ -1,4 +1,5 @@
 // screens/BabySleepTrackingStartSleepScreen.js
+// ✅ FIX: deleteSleepTracking useAuth()'dan destructure edildi
 import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -26,7 +27,6 @@ import {
 import Svg, { Path, Circle } from "react-native-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
@@ -36,14 +36,8 @@ import {
   Gap,
   VerticalGap,
 } from "../constants/Spacing";
-
-// Utils
 import { scale, verticalScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
-
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
@@ -51,7 +45,6 @@ import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
 import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
 
-// Delete Icon Component
 const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -64,7 +57,6 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
-// Warning Icon Component
 const WarningIcon = ({ size = 48 }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <Circle cx="24" cy="24" r="24" fill="#6781F520" />
@@ -84,7 +76,7 @@ const BabySleepTrackingStartSleepScreen = () => {
   const route = useRoute();
   const { width, height } = useWindowDimensions();
 
-  // ✅ Backend fonksiyonları
+  // ✅ FIX: deleteSleepTracking burada destructure edilmeli
   const {
     babies,
     startSleepTracking,
@@ -93,22 +85,16 @@ const BabySleepTrackingStartSleepScreen = () => {
     deleteSleepTracking,
   } = useAuth();
 
-  // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
-  // ✅ Backend state'leri
   const [sleepRecords, setSleepRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
-
-  // ✅ Timer state'leri
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [currentSleepId, setCurrentSleepId] = useState(null);
   const [timerStartTime, setTimerStartTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
-
-  // ✅ UI state'leri
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -120,133 +106,96 @@ const BabySleepTrackingStartSleepScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // ✅ 1. TIMER START
   const handleStartSleep = async () => {
     if (!babyId) {
       Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
       return;
     }
-
     const startTime = new Date().toISOString();
-    console.log("🛌 Uyku başlatılıyor:", { babyId, startTime });
-
     const result = await startSleepTracking(babyId, startTime);
-
     if (result.success) {
-      console.log("✅ Uyku başladı, ID:", result.data.id);
-
       setCurrentSleepId(result.data.id);
       setIsTimerRunning(true);
       setTimerStartTime(new Date(startTime).getTime());
-
-      // Timer state'i sakla
       await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
       await AsyncStorage.setItem("timerStartTime", startTime);
     } else {
-      console.error("❌ Uyku başlatma hatası:", result.error);
       Alert.alert("Hata", result.error || "Uyku takibi başlatılamadı");
     }
   };
 
-  // ✅ 2. TIMER STOP
   const handleStopSleep = async () => {
     const endTime = new Date().toISOString();
-
-    if (!currentSleepId) {
-      Alert.alert("Hata", "Aktif uyku kaydı bulunamadı");
-      return;
-    }
-
-    console.log("🛌 Uyku sonlandırılıyor:", { currentSleepId, endTime });
-
     const result = await endSleepTracking(currentSleepId, endTime);
-
     if (result.success) {
-      console.log("✅ Uyku bitti");
-
       setIsTimerRunning(false);
       setCurrentSleepId(null);
-      setTimerStartTime(null);
       setElapsedTime(0);
-
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
-
-      await fetchSleepRecords();
+      setTimeout(async () => {
+        await fetchSleepRecords();
+      }, 1500);
     } else {
-      console.error("❌ Uyku sonlandırma hatası:", result.error);
       Alert.alert("Hata", result.error || "Uyku takibi sonlandırılamadı");
     }
   };
 
-  // ✅ 3. KAYITLARI ÇEK
-  // ✅ 3. KAYITLARI ÇEK - DÜZELTİLMİŞ
   const fetchSleepRecords = async () => {
-    if (!babyId) {
-      console.log("⚠️ fetchSleepRecords: babyId yok");
-      return;
-    }
-
+    if (!babyId) return;
     setLoading(true);
-    const dateStr = selectedDate.toISOString().split("T")[0]; // "2026-01-29"
-    console.log("📞 fetchSleepRecords:", { babyId, dateStr });
-
+    const dateStr = selectedDate.toISOString().split("T")[0];
     const result = await getSleepTrackingByDate(babyId, dateStr);
-
     if (result.success) {
-      // ✅ YENİ: Backend nested format kontrolü
       let records = [];
-
       if (Array.isArray(result.records) && result.records.length > 0) {
-        // Backend format: [{ babyId, data: [...] }]
         if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
-          console.log("📦 Backend nested format: [{ babyId, data: [...] }]");
           records = result.records[0].data;
         } else {
-          // Direct array
-          console.log("📦 Backend direct array format");
           records = result.records;
         }
       }
-
-      console.log("✅ Uyku kayıtları alındı:", records.length);
-      setSleepRecords(records); // ✅ DOĞRU: setSleepRecords
+      setSleepRecords(records);
     } else {
-      console.error("❌ Uyku kayıtları alınamadı:", result.error);
-      setSleepRecords([]); // ✅ DOĞRU: setSleepRecords
+      setSleepRecords([]);
     }
-
     setLoading(false);
   };
 
-  // ✅ 4. KAYIT SİL
   const handleDeletePress = (record) => {
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
     setRecordToDelete(record);
     setDeleteModalVisible(true);
-    // Close all swipeables
-    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
+
+  // ✅ DÜZELTME — beslenme ile aynı pattern
+  // BabySleepTrackingStartSleepScreen.js içindeki confirmDelete fonksiyonunu
+  // aşağıdaki ile değiştir:
 
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
-    console.log("🗑️ Uyku kaydı siliniyor:", recordToDelete.id);
+    const recordId = recordToDelete.id;
+    console.log("🗑️ Uyku kaydı siliniyor:", recordId);
 
-    const result = await deleteSleepTracking(recordToDelete.id);
+    // ✅ Optimistic: önce UI'dan kaldır
+    setSleepRecords((prev) => prev.filter((r) => r.id !== recordId));
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+
+    const result = await deleteSleepTracking(recordId);
 
     if (result.success) {
       console.log("✅ Uyku kaydı silindi");
+      // Arka planda gerçek veriyi yenile
       await fetchSleepRecords();
-      setRefreshKey((prev) => prev + 1);
     } else {
       console.error("❌ Silme hatası:", result.error);
+      // Backend hata verdi — kaydı geri koy ve hata göster
+      await fetchSleepRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
-
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
   };
-
   const cancelDelete = () => {
     setDeleteModalVisible(false);
     setRecordToDelete(null);
@@ -256,25 +205,17 @@ const BabySleepTrackingStartSleepScreen = () => {
   // HESAPLAMALAR
   // ====================================
 
-  // ✅ Total sleep hesapla (frontend'de)
   const calculateTotalSleep = () => {
     const totalMs = sleepRecords.reduce((acc, record) => {
       if (!record.startedAt || !record.endedAt) return acc;
-
-      const start = new Date(record.startedAt);
-      const end = new Date(record.endedAt);
-      const durationMs = end - start;
-      return acc + durationMs;
+      return acc + (new Date(record.endedAt) - new Date(record.startedAt));
     }, 0);
-
-    // Eğer timer çalışıyorsa onu da ekle
     const activeMs = isTimerRunning ? elapsedTime : 0;
     const total = totalMs + activeMs;
-
-    const hours = Math.floor(total / (1000 * 60 * 60));
-    const minutes = Math.floor((total % (1000 * 60 * 60)) / (1000 * 60));
-
-    return { hours, minutes };
+    return {
+      hours: Math.floor(total / 3600000),
+      minutes: Math.floor((total % 3600000) / 60000),
+    };
   };
 
   const totalSleep = calculateTotalSleep();
@@ -283,66 +224,44 @@ const BabySleepTrackingStartSleepScreen = () => {
   // EFFECTS
   // ====================================
 
-  // Component mount - İlk yükleme
   useEffect(() => {
-    if (babyId) {
-      fetchSleepRecords();
-    }
+    if (babyId) fetchSleepRecords();
   }, [babyId, selectedDate]);
 
-  // Timer restore - Uygulama açıldığında
-  // Timer restore - Uygulama açıldığında
   useEffect(() => {
     const restoreTimer = async () => {
       const savedSleepId = await AsyncStorage.getItem("currentSleepId");
       const savedStartTime = await AsyncStorage.getItem("timerStartTime");
-
-      // ✅ YENİ: Token kontrolü ekle
       const token = await AsyncStorage.getItem("accessToken");
-
       if (savedSleepId && savedStartTime && token) {
-        console.log("⏰ Timer restore ediliyor:", {
-          savedSleepId,
-          savedStartTime,
-        });
         setCurrentSleepId(savedSleepId);
         setTimerStartTime(new Date(savedStartTime).getTime());
         setIsTimerRunning(true);
       } else if (savedSleepId && !token) {
-        // ✅ YENİ: Token yoksa timer state'ini temizle
-        console.log("⚠️ Token yok, eski timer state temizleniyor...");
         await AsyncStorage.removeItem("currentSleepId");
         await AsyncStorage.removeItem("timerStartTime");
       }
     };
-
     restoreTimer();
   }, []);
-  // Timer interval - Her saniye güncelle
+
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
-      intervalRef.current = setInterval(() => {
-        setElapsedTime(Date.now() - timerStartTime);
-      }, 1000);
+      intervalRef.current = setInterval(
+        () => setElapsedTime(Date.now() - timerStartTime),
+        1000,
+      );
     } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
     }
-
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [isTimerRunning, timerStartTime]);
 
-  // Focus effect - Ekrana dönüldüğünde yenile
   useFocusEffect(
     React.useCallback(() => {
-      if (babyId) {
-        fetchSleepRecords();
-      }
+      if (babyId) fetchSleepRecords();
       setRefreshKey((prev) => prev + 1);
     }, [babyId]),
   );
@@ -353,25 +272,17 @@ const BabySleepTrackingStartSleepScreen = () => {
 
   const formatTime = (ms) => {
     const totalSeconds = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-      2,
-      "0",
-    )}:${String(seconds).padStart(2, "0")}`;
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
-  const handleNotificationPress = () => {
-    navigation.navigate("Notifications");
-  };
+  const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   // ====================================
-  // RENDER FUNCTIONS
+  // RENDER
   // ====================================
 
   const renderRightActions = (record) => (
@@ -447,7 +358,7 @@ const BabySleepTrackingStartSleepScreen = () => {
               <Text style={styles.headerTitle}>Uyku Takibi</Text>
               <TouchableOpacity
                 style={styles.notificationButton}
-                onPress={handleNotificationPress} // ← EKLE
+                onPress={handleNotificationPress}
               >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
@@ -529,13 +440,11 @@ const BabySleepTrackingStartSleepScreen = () => {
               showsVerticalScrollIndicator={false}
             >
               {[...sleepRecords].reverse().map((record) => {
-                // ✅ Backend'den gelen field'lar: startedAt, endedAt
                 const start = new Date(record.startedAt);
                 const end = new Date(record.endedAt);
                 const duration = Math.floor((end - start) / (1000 * 60));
                 const hours = Math.floor(duration / 60);
                 const mins = duration % 60;
-
                 return (
                   <Swipeable
                     key={record.id}
@@ -570,7 +479,6 @@ const BabySleepTrackingStartSleepScreen = () => {
         </View>
 
         <DeleteConfirmationModal />
-
         <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
         <StatusBar
           backgroundColor="transparent"
@@ -582,62 +490,31 @@ const BabySleepTrackingStartSleepScreen = () => {
   );
 };
 
+// HomeScreen dots fix is in HomeScreen.js
 export default BabySleepTrackingStartSleepScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
-  },
-  gradientContainer: {
-    width: "100%",
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: HorizontalSpacing.md,
-  },
-  bottomSafeArea: {
-    backgroundColor: palette.white,
-  },
-
-  // Header
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  gradientContainer: { width: "100%" },
+  safeArea: { flex: 1, paddingHorizontal: HorizontalSpacing.md },
+  bottomSafeArea: { backgroundColor: palette.white },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: VerticalSpacing.xs,
   },
-  headerTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-  },
-
-  // All Content
+  headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  notificationButton: { alignItems: "flex-end" },
   allContent: {
     flex: 1,
     paddingTop: VerticalSpacing.xl,
     paddingHorizontal: HorizontalSpacing.md,
   },
-
-  // Top Section
-  topSection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Gap.xl,
-  },
-  sleepTitle: {
-    gap: VerticalGap.xs,
-  },
-  totalSleepTime: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-  },
-  totalsleeptimeValue: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
-
-  // Timer Section
+  topSection: { flexDirection: "row", alignItems: "center", gap: Gap.xl },
+  sleepTitle: { gap: VerticalGap.xs },
+  totalSleepTime: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+  totalsleeptimeValue: { ...TextStyles.h6Medium, color: palette.gray500 },
   timerSection: {
     flex: 1,
     alignItems: "center",
@@ -669,21 +546,11 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.5,
         shadowRadius: 32,
       },
-      android: {
-        elevation: 8,
-      },
+      android: { elevation: 8 },
     }),
   },
-  timerLabel: {
-    ...TextStyles.h7Medium,
-    color: palette.white,
-  },
-  timerValue: {
-    ...TextStyles.h3Medium,
-    color: palette.white,
-  },
-
-  // Button
+  timerLabel: { ...TextStyles.h7Medium, color: palette.white },
+  timerValue: { ...TextStyles.h3Medium, color: palette.white },
   buttonGradient: {
     borderRadius: scale(32),
     paddingHorizontal: HorizontalSpacing.xl,
@@ -699,12 +566,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Gap.sm,
   },
-  buttonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
-
-  // Sleep History Card
+  buttonText: { ...TextStyles.h6Medium, color: palette.white },
   sleephistoryCard: {
     flex: 1,
     backgroundColor: palette.white,
@@ -720,9 +582,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 4,
-      },
+      android: { elevation: 4 },
     }),
   },
   sleephistoryTitle: {
@@ -742,11 +602,7 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     textAlign: "center",
   },
-
-  // Records List
-  recordsList: {
-    flex: 1,
-  },
+  recordsList: { flex: 1 },
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -763,16 +619,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  recordDuration: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
-  recordTime: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
-  },
-
-  // Delete Action (Swipe)
+  recordDuration: { ...TextStyles.h6Medium, color: palette.gray500 },
+  recordTime: { ...TextStyles.bodySmallRegular, color: palette.gray300 },
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -785,8 +633,6 @@ const styles = StyleSheet.create({
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Delete Modal
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
@@ -825,10 +671,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: {
-    ...TextStyles.h7Medium,
-    color: "#6781F5",
-  },
+  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
   deleteModalButtonFilled: {
     flex: 1,
     borderRadius: scale(100),
@@ -838,8 +681,5 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: {
-    ...TextStyles.h7Medium,
-    color: palette.white,
-  },
+  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
 });

@@ -53,14 +53,12 @@ const BabiesScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedBaby, setSelectedBaby] = useState(null);
 
-  // ✅ İlk yüklemede çağır
   useEffect(() => {
     console.log("📍 BabiesScreen - İlk yükleme fetchBabies");
     fetchBabies();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ✅ Ekran focus olduğunda çağır - fetchBabies dependency olarak eklenmedi
   useFocusEffect(
     React.useCallback(() => {
       console.log("📍 BabiesScreen - Focus fetchBabies");
@@ -142,8 +140,8 @@ const BabiesScreen = () => {
       }
 
       if (result.success) {
-        await fetchBabies(); // ✅ Direkt fetchBabies kullan
-        handleCloseModal(); // ✅ Modal'ı kapat
+        await fetchBabies();
+        handleCloseModal();
       } else {
         alert(result.error || "Bebek kaydedilirken bir hata oluştu");
       }
@@ -181,6 +179,8 @@ const BabiesScreen = () => {
         </View>
       </View>
       <TouchableOpacity
+        testID={`my_babies_edit_icon_${index}`}
+        accessibilityLabel={`my_babies_edit_icon_${index}`}
         style={styles.editButton}
         onPress={() => handleEditBaby(item)}
         activeOpacity={0.7}
@@ -228,7 +228,13 @@ const BabiesScreen = () => {
                 />
               </TouchableOpacity>
               <View>
-                <Text style={styles.title}>Bebeklerim</Text>
+                <Text
+                  testID="my_babies_title"
+                  accessibilityLabel="my_babies_title"
+                  style={styles.title}
+                >
+                  Bebeklerim
+                </Text>
               </View>
               <TouchableOpacity
                 onPress={handleNotificationPress}
@@ -252,7 +258,7 @@ const BabiesScreen = () => {
         <FlatList
           data={babies}
           renderItem={renderBabyItem}
-          keyExtractor={(item) => item.id.toString()} // ✅ toString ekle
+          keyExtractor={(item) => item.id.toString()}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={renderEmptyState}
@@ -262,6 +268,8 @@ const BabiesScreen = () => {
 
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <CustomButton
+          testID="my_babies_add_button"
+          accessibilityLabel="my_babies_add_button"
           title="Bebek Ekle"
           variant="active"
           onPress={handleAddBaby}

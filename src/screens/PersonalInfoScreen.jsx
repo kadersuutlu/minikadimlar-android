@@ -1,4 +1,5 @@
 // screens/PersonalInfoScreen.js
+// ✅ FIX: Telefon numarası tek başına güncellenebilir + backend'e gönderilir
 
 import React, { useState, useEffect } from "react";
 import {
@@ -49,31 +50,30 @@ const PersonalInfoScreen = () => {
   // Form states
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState(""); // ✅ BOŞ BAŞLASIN
+  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+
+  const [originalName, setOriginalName] = useState("");
+  const [originalEmail, setOriginalEmail] = useState("");
+  const [originalPhone, setOriginalPhone] = useState("");
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  // ✅ Telefon formatla
   const formatPhoneNumber = (value) => {
-    // Sadece rakamları al
     const numbers = value.replace(/\D/g, "");
 
-    // Boşsa boş dön
     if (numbers.length === 0) {
       return "";
     }
 
-    // +90 ile başlamazsa ekle
     if (!value.startsWith("+90")) {
       return `+90${numbers}`;
     }
 
-    // Maksimum 13 karakter (+90 + 10 rakam)
     if (numbers.length > 12) {
-      return `+90${numbers.slice(0, 10)}`;
+      return `+90${numbers.slice(2, 12)}`;
     }
 
     return value;
@@ -91,25 +91,50 @@ const PersonalInfoScreen = () => {
       const result = await fetchUserProfile();
 
       if (result.success && result.user) {
-        setName(result.user.name || "");
-        setEmail(result.user.email || "");
-        // ✅ Telefon her zaman BOŞ
-        setPhone("");
+        const fetchedName = result.user.name || "";
+        const fetchedEmail = result.user.email || "";
+        const fetchedPhone = result.user.phone || "";
+
+        setName(fetchedName);
+        setEmail(fetchedEmail);
+        setPhone(fetchedPhone);
+
+        setOriginalName(fetchedName);
+        setOriginalEmail(fetchedEmail);
+        setOriginalPhone(fetchedPhone);
+
         console.log("✅ Kullanıcı bilgileri yüklendi:", result.user);
       } else {
         if (user) {
-          setName(user.name || "");
-          setEmail(user.email || "");
-          setPhone(""); // ✅ BOŞ
+          const fallbackName = user.name || "";
+          const fallbackEmail = user.email || "";
+          const fallbackPhone = user.phone || "";
+
+          setName(fallbackName);
+          setEmail(fallbackEmail);
+          setPhone(fallbackPhone);
+
+          setOriginalName(fallbackName);
+          setOriginalEmail(fallbackEmail);
+          setOriginalPhone(fallbackPhone);
+
           console.log("⚠️ Backend'den çekilemedi, context'ten alındı");
         }
       }
     } catch (error) {
       console.error("❌ Kullanıcı bilgileri yükleme hatası:", error);
       if (user) {
-        setName(user.name || "");
-        setEmail(user.email || "");
-        setPhone(""); // ✅ BOŞ
+        const fallbackName = user.name || "";
+        const fallbackEmail = user.email || "";
+        const fallbackPhone = user.phone || "";
+
+        setName(fallbackName);
+        setEmail(fallbackEmail);
+        setPhone(fallbackPhone);
+
+        setOriginalName(fallbackName);
+        setOriginalEmail(fallbackEmail);
+        setOriginalPhone(fallbackPhone);
       }
     } finally {
       setInitialLoading(false);
@@ -120,18 +145,21 @@ const PersonalInfoScreen = () => {
     if (field === "name") setName(value);
     if (field === "email") setEmail(value);
     if (field === "phone") {
-      // Telefonu formatla
       setPhone(formatPhoneNumber(value));
     }
   };
 
   const isFormValid = () => {
-    return (
-      name.trim() !== "" &&
-      email.trim() !== "" &&
-      emailRegex.test(email) &&
-      (name !== user?.name || email !== user?.email) // ✅ Telefon kontrolü YOK (backend'e gönderilmeyecek)
-    );
+    const nameValid = name.trim() !== "";
+    const emailValid = email.trim() !== "" && emailRegex.test(email);
+
+    const nameChanged = name !== originalName;
+    const emailChanged = email !== originalEmail;
+    const phoneChanged = phone !== originalPhone;
+
+    const anyFieldChanged = nameChanged || emailChanged || phoneChanged;
+
+    return nameValid && emailValid && anyFieldChanged;
   };
 
   const handleSubmit = async () => {
@@ -145,11 +173,16 @@ const PersonalInfoScreen = () => {
     try {
       console.log("💾 Profil güncelleniyor...");
 
-      // ✅ Sadece name ve email gönder (telefon GÖNDERİLMEZ)
-      const result = await updateUserProfile({
+      const updateData = {
         name: name.trim(),
         email: email.trim(),
-      });
+      };
+
+      if (phone !== originalPhone) {
+        updateData.phone = phone.trim();
+      }
+
+      const result = await updateUserProfile(updateData);
 
       if (result.success) {
         console.log("✅ Profil başarıyla güncellendi:", result.user);
@@ -201,7 +234,13 @@ const PersonalInfoScreen = () => {
               <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={styles.title}>Kişisel Bilgilerim</Text>
+              <Text
+                testID="personal_info_title"
+                accessibilityLabel="personal_info_title"
+                style={styles.title}
+              >
+                Kişisel Bilgilerim
+              </Text>
             </View>
             <View>
               <Notification
@@ -222,6 +261,7 @@ const PersonalInfoScreen = () => {
       >
         <View style={styles.formContainer}>
           <CustomInput
+            testID="personal_info_name_input"
             variant="clicked"
             label="Ad Soyad*"
             value={name}
@@ -231,6 +271,7 @@ const PersonalInfoScreen = () => {
           />
 
           <CustomInput
+            testID="personal_info_email_input"
             variant="clicked"
             label="E-Mail*"
             value={email}
@@ -245,15 +286,15 @@ const PersonalInfoScreen = () => {
             editable={!loading}
           />
 
-          {/* ✅ Telefon Input - Düzenlenebilir, Boş */}
           <CustomInput
+            testID="personal_info_phone_input"
             variant="clicked"
             label="Telefon Numarası"
             placeholder="+90"
             value={phone}
             onChangeText={(t) => handleChange("phone", t)}
             keyboardType="phone-pad"
-            editable={!loading} // ✅ DÜZENLENEBİLİR
+            editable={!loading}
             style={styles.inputSpacing}
           />
         </View>
@@ -262,6 +303,8 @@ const PersonalInfoScreen = () => {
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
+            testID="personal_info_save_button"
+            accessibilityLabel="personal_info_save_button"
             title={loading ? "Kaydediliyor..." : "Kaydet"}
             variant={isFormValid() && !loading ? "active" : "disabled"}
             onPress={handleSubmit}
@@ -278,6 +321,8 @@ const PersonalInfoScreen = () => {
               style={styles.gradientBorder}
             >
               <CustomButton
+                testID="personal_info_cancel_button"
+                accessibilityLabel="personal_info_cancel_button"
                 title="Vazgeç"
                 variant="off"
                 onPress={handleBackPress}

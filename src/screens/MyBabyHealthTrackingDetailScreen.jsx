@@ -19,18 +19,19 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import Modal from "react-native-modal";
 import Svg, { Path } from "react-native-svg";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
-
-// Utils
 import { scale, verticalScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
 
-// Icons
+// ✅ FIX: dateValidation import
+import {
+  validateTrackingDate,
+  toLocalISOString,
+  getLocalDateString,
+} from "../utils/dateValidation";
+
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import ToothIcon from "../../assets/icons/ToothIconBackground.svg";
@@ -78,9 +79,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const route = useRoute();
   const { type, babyId: routeBabyId } = route.params;
 
-  // ✅ Backend fonksiyonu
   const { addHealthRecord, babies } = useAuth();
-
   const babyId = routeBabyId || babies?.[0]?.id;
 
   const [selectedDate, setSelectedDate] = useState(null);
@@ -113,10 +112,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
     "Kasım",
     "Aralık",
   ];
-
-  // ====================================
-  // CONFIG
-  // ====================================
 
   const getConfig = () => {
     switch (type) {
@@ -168,11 +163,20 @@ const MyBabyHealthTrackingDetailScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // MyBabyHealthTrackingDetailScreen.js
-
   const handleSave = async () => {
     if (!isFormValid()) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
+      return;
+    }
+
+    // ✅ FIX: Tarih validasyonu
+    const baby = babies.find((b) => b.id === babyId) ?? babies[0];
+    const dateStr = getLocalDateString(
+      new Date(selectedDate.year, selectedDate.month, selectedDate.day),
+    );
+    const dateError = validateTrackingDate(dateStr, baby?.birthDate);
+    if (dateError) {
+      Alert.alert("Geçersiz Tarih", dateError);
       return;
     }
 
@@ -185,7 +189,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
       isMedicineType ? selectedTime.hour : 0,
       isMedicineType ? selectedTime.minute : 0,
     );
-    const trackingDate = dateObj.toISOString();
+
+    // ✅ FIX: toLocalISOString kullan (timezone kayması olmaz)
+    const trackingDate = toLocalISOString(dateObj);
 
     const result = await addHealthRecord(
       babyId,
@@ -193,48 +199,32 @@ const MyBabyHealthTrackingDetailScreen = () => {
       trackingDate,
       notes.trim(),
     );
-
     setIsSaving(false);
 
     if (result.success) {
-      console.log("✅ Sağlık kaydı eklendi");
-
-      // ✅ YENİ: 500ms bekle, sonra geri git
       Alert.alert("Başarılı", "Sağlık kaydı eklendi", [
-        {
-          text: "Tamam",
-          onPress: async () => {
-            await new Promise((resolve) => setTimeout(resolve, 500)); // ← 500ms delay
-            navigation.goBack();
-          },
-        },
+        { text: "Tamam", onPress: () => navigation.goBack() },
       ]);
     } else {
-      console.error("❌ Sağlık kayıt hatası:", result.error);
       Alert.alert("Hata", result.error || "Kayıt eklenemedi");
     }
   };
+
   // ====================================
   // HELPERS
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
-  const handleNotificationPress = () => {
-    navigation.navigate("Notifications");
-  };
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   const formatDate = (date) =>
     date
-      ? `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${
-          date.year
-        }`
+      ? `${date.day.toString().padStart(2, "0")} ${months[date.month]} ${date.year}`
       : "";
 
   const formatTime = (time) =>
     time
-      ? `${time.hour.toString().padStart(2, "0")}:${time.minute
-          .toString()
-          .padStart(2, "0")}`
+      ? `${time.hour.toString().padStart(2, "0")}:${time.minute.toString().padStart(2, "0")}`
       : "";
 
   const openDatePicker = () => {
@@ -290,7 +280,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
-
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
   const years = generateArray(
     new Date().getFullYear() - 2,
@@ -311,7 +300,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
     colType,
   }) => {
     const scrollRef = useRef(null);
-
     useEffect(() => {
       const idx = data.findIndex((i) => i === selectedValue);
       if (idx !== -1 && scrollRef.current)
@@ -324,13 +312,11 @@ const MyBabyHealthTrackingDetailScreen = () => {
           100,
         );
     }, [data, selectedValue]);
-
     const onScroll = (e) => {
       const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
       if (data[idx] !== undefined && data[idx] !== selectedValue)
         onValueChange(data[idx]);
     };
-
     const getTextStyle = (isSelected) => {
       if (colType === "day")
         return isSelected
@@ -340,7 +326,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
         ? styles.dateMonthYearTextSelected
         : styles.dateMonthYearTextUnselected;
     };
-
     return (
       <View
         style={[
@@ -382,7 +367,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
     const scrollRef = useRef(null);
-
     useEffect(() => {
       const idx = data.findIndex((i) => i === selectedValue);
       if (idx !== -1 && scrollRef.current)
@@ -395,13 +379,11 @@ const MyBabyHealthTrackingDetailScreen = () => {
           100,
         );
     }, [data, selectedValue]);
-
     const onScroll = (e) => {
       const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
       if (data[idx] !== undefined && data[idx] !== selectedValue)
         onValueChange(data[idx]);
     };
-
     return (
       <View style={[styles.pickerColumn, styles.timeColumn]}>
         <ScrollView
@@ -576,7 +558,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
             <Text style={styles.headerMainTitle}>Sağlık Takibi</Text>
             <TouchableOpacity
               style={styles.notificationButton}
-              onPress={handleNotificationPress} // ← EKLE
+              onPress={handleNotificationPress}
             >
               <Notification width={scale(32)} height={scale(32)} />
             </TouchableOpacity>
@@ -665,10 +647,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
                 textAlignVertical="top"
                 autoCorrect={false}
                 autoCapitalize="none"
-                spellCheck={false}
-                autoComplete="off"
-                importantForAutofill="no"
-                textContentType="none"
               />
               <Text style={styles.charCount}>{notes.length}/200</Text>
             </TouchableOpacity>
@@ -716,20 +694,14 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
 export default MyBabyHealthTrackingDetailScreen;
 
-// Styles aynı kalıyor (önceki style'lar)
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.white,
-  },
+  container: { flex: 1, backgroundColor: palette.white },
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -737,51 +709,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.sm,
   },
-  backButton: {
-    width: scale(40),
-  },
+  backButton: { width: scale(40) },
   headerMainTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    width: scale(40),
-    alignItems: "flex-end",
-  },
-
-  // Title Section
+  notificationButton: { width: scale(40), alignItems: "flex-end" },
   titleSection: {
     paddingTop: VerticalSpacing["2xl"],
     paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
     alignItems: "center",
   },
-  pageTitle: {
-    ...TextStyles.h5SemiBold,
-    color: palette.gray500,
-  },
-
-  // ScrollView
-  scrollView: {
-    flex: 1,
-  },
-  scrollViewContent: {
-    paddingBottom: VerticalSpacing["3xl"],
-  },
-
-  // Content
+  pageTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  scrollView: { flex: 1 },
+  scrollViewContent: { paddingBottom: VerticalSpacing["3xl"] },
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
   },
-
-  // Top Section
-  topSection: {
-    alignItems: "center",
-    marginBottom: VerticalSpacing["2xl"],
-  },
+  topSection: { alignItems: "center", marginBottom: VerticalSpacing["2xl"] },
   iconContainer: {
     width: scale(120),
     height: scale(120),
@@ -790,20 +739,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-
-  // Input Section
-  inputSection: {
-    marginTop: VerticalSpacing.md,
-  },
+  inputSection: { marginTop: VerticalSpacing.md },
   inputLabel: {
     marginBottom: VerticalSpacing.xs,
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
-  selectorRow: {
-    flexDirection: "row",
-    gap: Gap.md,
-  },
+  selectorRow: { flexDirection: "row", gap: Gap.md },
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -815,20 +757,14 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     backgroundColor: palette.white,
   },
-  halfSelector: {
-    flex: 1,
-  },
-  fullSelector: {
-    width: "100%",
-  },
+  halfSelector: { flex: 1 },
+  fullSelector: { width: "100%" },
   selectorText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: {
-    color: palette.gray500,
-  },
+  selectorTextFilled: { color: palette.gray500 },
   textAreaInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -840,36 +776,21 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumRegular,
     color: palette.gray500,
   },
-  textAreaInputFocused: {
-    borderColor: palette.blue500,
-    borderWidth: 1,
-  },
+  textAreaInputFocused: { borderColor: palette.blue500, borderWidth: 1 },
   charCount: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
     marginTop: VerticalSpacing.xs,
   },
-
-  // Add Button
-  addButton: {
-    marginTop: VerticalSpacing["2xl"],
-  },
+  addButton: { marginTop: VerticalSpacing["2xl"] },
   mainButtonGradient: {
     paddingVertical: VerticalSpacing.md,
     borderRadius: scale(100),
     alignItems: "center",
   },
-  mainButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
-
-  // Modal
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  mainButtonText: { ...TextStyles.h6Medium, color: palette.white },
+  modal: { justifyContent: "flex-end", margin: 0 },
   modalContent: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
@@ -896,8 +817,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
-
-  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
@@ -925,77 +844,35 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-
-  // Picker Columns
-  pickerColumn: {
-    flex: 1,
-    height: "100%",
-  },
-  dayColumn: {
-    flex: 0.8,
-  },
-  monthColumn: {
-    flex: 1.2,
-  },
-  yearColumn: {
-    flex: 1,
-  },
-  timeColumn: {
-    flex: 1,
-    maxWidth: scale(80),
-  },
-
-  // Picker Item
+  pickerColumn: { flex: 1, height: "100%" },
+  dayColumn: { flex: 0.8 },
+  monthColumn: { flex: 1.2 },
+  yearColumn: { flex: 1 },
+  timeColumn: { flex: 1, maxWidth: scale(80) },
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-
-  // Date Picker Text Styles
-  dateDayTextUnselected: {
-    ...TextStyles.h7Medium,
-    color: palette.gray200,
-  },
-  dateDayTextSelected: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
+  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: {
-    ...TextStyles.h5Medium,
-    color: palette.gray500,
-  },
-
-  // Time Picker Text Styles
-  timeTextUnselected: {
-    ...TextStyles.h4Regular,
-    color: palette.gray300,
-  },
-  timeTextSelected: {
-    ...TextStyles.h2Medium,
-    color: palette.gray500,
-  },
+  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
+  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
+  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
   timeSeparator: {
     ...TextStyles.h2Medium,
     color: palette.gray500,
     marginHorizontal: HorizontalSpacing.xs,
   },
-
-  // Save Button
-  saveButton: {
-    marginTop: VerticalSpacing.xs,
-  },
+  saveButton: { marginTop: VerticalSpacing.xs },
   saveButtonGradient: {
     paddingVertical: VerticalSpacing.md,
     borderRadius: scale(100),
     alignItems: "center",
   },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
 });

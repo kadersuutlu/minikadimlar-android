@@ -202,6 +202,7 @@ const SignInScreen = () => {
           <View style={styles.header}>
             <TouchableOpacity
               testID="signin_back_button"
+              accessibilityLabel="signin_back_button"
               onPress={handleBackPress}
               style={styles.backButton}
               activeOpacity={0.7}
@@ -233,7 +234,11 @@ const SignInScreen = () => {
                 >
                   Giriş Yap
                 </Text>
-                <Text testID="signin_subtitle" style={styles.subtitle}>
+                <Text
+                  testID="signin_subtitle"
+                  accessibilityLabel="signin_subtitle"
+                  style={styles.subtitle}
+                >
                   Lütfen Üyelik Bilgilerinizi Girin
                 </Text>
               </View>
@@ -243,6 +248,7 @@ const SignInScreen = () => {
                 {/* Email Input */}
                 <CustomInput
                   testID="signin_email_input"
+                  accessibilityLabel="signin_email_input"
                   variant="filled"
                   label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
@@ -258,6 +264,7 @@ const SignInScreen = () => {
                 <View>
                   <CustomInput
                     testID="signin_password_input"
+                    accessibilityLabel="signin_password_input"
                     variant="filled"
                     label="Şifre*"
                     placeholder="Şifrenizi Girin"
@@ -280,6 +287,7 @@ const SignInScreen = () => {
                     >
                       <Text
                         testID="signin_forgot_password_text"
+                        accessibilityLabel="signin_forgot_password_text"
                         style={styles.forgotPasswordText}
                       >
                         Şifremi Unuttum
@@ -293,6 +301,7 @@ const SignInScreen = () => {
               <View style={styles.buttonWrapper}>
                 <CustomButton
                   testID="signin_continue_button"
+                  accessibilityLabel="signin_continue_button"
                   title="Devam Et"
                   variant={isFormValid() ? "active" : "disabled"}
                   onPress={handleSubmit}
@@ -306,12 +315,14 @@ const SignInScreen = () => {
 
                   <TouchableOpacity
                     testID="signin_go_to_signup_button"
+                    accessibilityLabel="signin_go_to_signup_button"
                     onPress={() => navigation.navigate("SignUp")}
                   >
                     <MaskedView
                       maskElement={
                         <Text
                           testID="signin_go_to_signup_text"
+                          accessibilityLabel="signin_go_to_signup_text"
                           style={styles.signUpLinkText}
                         >
                           Kayıt Ol

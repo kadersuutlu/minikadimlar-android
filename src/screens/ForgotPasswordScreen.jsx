@@ -137,6 +137,7 @@ const ForgotPasswordScreen = () => {
           <View style={styles.header}>
             <TouchableOpacity
               testID="forgot_password_back_button"
+              accessibilityLabel="forgot_password_back_button"
               onPress={() => navigation.goBack()}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
@@ -161,10 +162,18 @@ const ForgotPasswordScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text testID="forgot_password_title" style={styles.title}>
+                <Text
+                  testID="forgot_password_title"
+                  accessibilityLabel="forgot_password_title"
+                  style={styles.title}
+                >
                   Şifremi Unuttum
                 </Text>
-                <Text testID="forgot_password_subtitle" style={styles.subtitle}>
+                <Text
+                  testID="forgot_password_subtitle"
+                  accessibilityLabel="forgot_password_subtitle"
+                  style={styles.subtitle}
+                >
                   Şifre yenileme linkini gönderebilmemez için e-mail adresinize
                   ihtiyacımız var.
                 </Text>
@@ -174,6 +183,7 @@ const ForgotPasswordScreen = () => {
               <View style={styles.formContainer}>
                 <CustomInput
                   testID="forgot_password_email_input"
+                  accessibilityLabel="forgot_password_email_input"
                   variant="filled"
                   label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
@@ -189,6 +199,7 @@ const ForgotPasswordScreen = () => {
               <View style={styles.bottomButtonContainer}>
                 <CustomButton
                   testID="forgot_password_send_link_button"
+                  accessibilityLabel="forgot_password_send_link_button"
                   title={loading ? "Gönderiliyor..." : "Link Gönder"}
                   variant={isFormValid() && !loading ? "active" : "disabled"}
                   onPress={handleSubmit}

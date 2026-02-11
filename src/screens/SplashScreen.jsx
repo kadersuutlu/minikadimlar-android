@@ -74,6 +74,7 @@ const SplashScreen = () => {
         <View style={styles.contentContainer}>
           <Logo
             testID="splash_logo"
+            accessibilityLabel="splash_logo"
             width={logoSize.width}
             height={logoSize.height}
             style={styles.logo}

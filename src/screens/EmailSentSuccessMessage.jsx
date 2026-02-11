@@ -84,6 +84,7 @@ const EmailSentSuccessMessage = () => {
           <View style={styles.header}>
             <TouchableOpacity
               testID="reset_link_sent_back_button"
+              accessibilityLabel="reset_link_sent_back_button"
               onPress={handleBackPress}
               style={styles.backButton}
               activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
@@ -109,15 +110,24 @@ const EmailSentSuccessMessage = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.textContainer}>
-                <Text testID="reset_link_sent_title" style={styles.title}>
+                <Text
+                  testID="reset_link_sent_title"
+                  accessibilityLabel="reset_link_sent_title"
+                  style={styles.title}
+                >
                   Şifre Yenileme Bağlantınızı{"\n"}Gönderdik
                 </Text>
-                <Text testID="reset_link_sent_subtitle" style={styles.subtitle}>
+                <Text
+                  testID="reset_link_sent_subtitle"
+                  accessibilityLabel="reset_link_sent_subtitle"
+                  style={styles.subtitle}
+                >
                   {email} mail adresinize şifre yenileme{"\n"}bağlantınızı
                   gönderdik.
                 </Text>
                 <Text
                   testID="reset_link_sent_info_text"
+                  accessibilityLabel="reset_link_sent_info_text"
                   style={styles.infoText}
                 >
                   Lütfen email kutunuzu kontrol edin ve linke tıklayarak
@@ -129,6 +139,7 @@ const EmailSentSuccessMessage = () => {
               <View style={styles.buttonWrapper}>
                 <CustomButton
                   testID="reset_link_sent_continue_button"
+                  accessibilityLabel="reset_link_sent_continue_button"
                   title="Giriş Yap"
                   variant="active"
                   onPress={handleBackPress}

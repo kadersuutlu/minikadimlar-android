@@ -51,7 +51,7 @@ const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false); // ✅ EKLE
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -66,8 +66,6 @@ const ProfileScreen = () => {
     setShowLogoutModal(true);
   }, []);
 
-  // screens/ProfileScreen.js - handleConfirmLogout
-
   const handleConfirmLogout = useCallback(async () => {
     console.log("Confirm logout triggered");
     setIsLoggingOut(true);
@@ -75,7 +73,6 @@ const ProfileScreen = () => {
     try {
       setShowLogoutModal(false);
 
-      // Küçük bir delay (modal animasyonunun tamamlanması için)
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       const result = await logout();
@@ -83,7 +80,6 @@ const ProfileScreen = () => {
       if (result.success) {
         console.log("✅ Logout başarılı");
 
-        // ✅ YENİ: Navigation reset ekle
         navigation.reset({
           index: 0,
           routes: [{ name: "SignUpSignIn" }],
@@ -100,6 +96,7 @@ const ProfileScreen = () => {
       setIsLoggingOut(false);
     }
   }, [logout, navigation]);
+
   const handleCancelLogout = useCallback(() => {
     console.log("Cancel logout triggered");
     setShowLogoutModal(false);
@@ -114,8 +111,10 @@ const ProfileScreen = () => {
   const handlePrivacyPolicy = () => navigation.navigate("PrivacyPolicy");
 
   // Menu item component
-  const MenuItem = ({ title, onPress, isLast = false }) => (
+  const MenuItem = ({ title, onPress, isLast = false, testID }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.menuItem, isLast && styles.lastMenuItem]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -142,7 +141,13 @@ const ProfileScreen = () => {
               <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={styles.title}>Profil</Text>
+              <Text
+                testID="profile_title"
+                accessibilityLabel="profile_title"
+                style={styles.title}
+              >
+                Profil
+              </Text>
             </View>
             <View>
               <TouchableOpacity
@@ -174,9 +179,18 @@ const ProfileScreen = () => {
           </View>
 
           <View style={styles.menuContainer}>
-            <MenuItem title="Kişisel Bilgilerim" onPress={handlePersonalInfo} />
-            <MenuItem title="Bebeklerim" onPress={handleBabies} />
             <MenuItem
+              testID="profile_personal_info_button"
+              title="Kişisel Bilgilerim"
+              onPress={handlePersonalInfo}
+            />
+            <MenuItem
+              testID="profile_my_babies_button"
+              title="Bebeklerim"
+              onPress={handleBabies}
+            />
+            <MenuItem
+              testID="profile_reading_list_button"
               title="Okuma Listem"
               onPress={handleReadingList}
               isLast={true}
@@ -188,11 +202,14 @@ const ProfileScreen = () => {
             <Text style={styles.sectionTitle}>Hesabım</Text>
             <View style={styles.menuContainer}>
               <MenuItem
+                testID="profile_change_password_button"
                 title="Şifremi Değiştir"
                 onPress={handleChangePassword}
                 isLast={true}
               />
               <TouchableOpacity
+                testID="profile_logout_button"
+                accessibilityLabel="profile_logout_button"
                 style={styles.logoutItem}
                 onPress={handleLogoutPress}
                 activeOpacity={0.7}
@@ -210,10 +227,22 @@ const ProfileScreen = () => {
         {/* Footer Links */}
         <View style={styles.subContent}>
           <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
-            <Text style={styles.linkText}>Kullanıcı Sözleşmesi</Text>
+            <Text
+              testID="profile_user_agreement_text"
+              accessibilityLabel="profile_user_agreement_text"
+              style={styles.linkText}
+            >
+              Kullanıcı Sözleşmesi
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
-            <Text style={styles.linkText}>Gizlilik Sözleşmesi</Text>
+            <Text
+              testID="profile_privacy_policy_text"
+              accessibilityLabel="profile_privacy_policy_text"
+              style={styles.linkText}
+            >
+              Gizlilik Sözleşmesi
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -243,11 +272,19 @@ const ProfileScreen = () => {
               },
             ]}
           >
-            <Text style={styles.modalTitle}>Çıkış Yapmak İstediğinize</Text>
+            <Text
+              testID="logout_confirm_title"
+              accessibilityLabel="logout_confirm_title"
+              style={styles.modalTitle}
+            >
+              Çıkış Yapmak İstediğinize
+            </Text>
             <Text style={styles.modalTitle}>Emin Misiniz?</Text>
 
             <View style={styles.modalButtons}>
               <CustomButton
+                testID="logout_confirm_logout_button"
+                accessibilityLabel="logout_confirm_logout_button"
                 title={isLoggingOut ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
                 variant="active"
                 onPress={handleConfirmLogout}
@@ -264,6 +301,8 @@ const ProfileScreen = () => {
                   style={styles.gradientBorder}
                 >
                   <CustomButton
+                    testID="logout_confirm_cancel_button"
+                    accessibilityLabel="logout_confirm_cancel_button"
                     title="Vazgeç"
                     variant="off"
                     onPress={handleCancelLogout}

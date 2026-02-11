@@ -250,7 +250,11 @@ const AddYourFirstBabyScreen = () => {
           >
             <View style={styles.content}>
               {/* Title */}
-              <Text testID="add_baby_title" style={styles.pageTitle}>
+              <Text
+                testID="add_baby_title"
+                accessibilityLabel="add_baby_title"
+                style={styles.pageTitle}
+              >
                 Bebek Bilgileri
               </Text>
 
@@ -258,6 +262,7 @@ const AddYourFirstBabyScreen = () => {
               <View style={styles.avatarContainer}>
                 <TouchableOpacity
                   testID="add_baby_photo"
+                  accessibilityLabel="add_baby_photo"
                   onPress={handlePhotoSelect}
                   activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
                 >
@@ -270,6 +275,7 @@ const AddYourFirstBabyScreen = () => {
                     >
                       <AddBaby
                         testID="add_baby_photo_add_icon"
+                        accessibilityLabel="add_baby_photo_add_icon"
                         style={styles.babyImage}
                       />
                     </LinearGradient>
@@ -282,6 +288,7 @@ const AddYourFirstBabyScreen = () => {
                 {/* Baby Name Input */}
                 <CustomInput
                   testID="add_baby_name_input"
+                  accessibilityLabel="add_baby_name_input"
                   variant="filled"
                   label="Bebeğinizin Adı*"
                   placeholder="Bebeğinizin İsmini Yazın"
@@ -292,6 +299,7 @@ const AddYourFirstBabyScreen = () => {
                 {/* Birth Date Input */}
                 <CustomInput
                   testID="add_baby_birthdate_input"
+                  accessibilityLabel="add_baby_birthdate_input"
                   variant="filled"
                   label="Bebeğinizin Doğum Tarihi*"
                   placeholder="GG/AA/YYYY"
@@ -313,6 +321,7 @@ const AddYourFirstBabyScreen = () => {
                     <View style={styles.errorContainer}>
                       <Text
                         testID="add_baby_error_required_field"
+                        accessibilityLabel="add_baby_error_required_field"
                         style={styles.errorText}
                       >
                         Lütfen tüm zorunlu alanları doldurun
@@ -326,6 +335,7 @@ const AddYourFirstBabyScreen = () => {
                   <View style={styles.genderButtonsRow}>
                     <CustomRadioButton
                       testID="add_baby_gender_girl"
+                      accessibilityLabel="add_baby_gender_girl"
                       label="Kız"
                       value="female"
                       isSelected={gender === "female"}
@@ -336,6 +346,7 @@ const AddYourFirstBabyScreen = () => {
 
                     <CustomRadioButton
                       testID="add_baby_gender_boy"
+                      accessibilityLabel="add_baby_gender_boy"
                       label="Erkek"
                       value="male"
                       isSelected={gender === "male"}
@@ -349,6 +360,7 @@ const AddYourFirstBabyScreen = () => {
                 {/* Relationship Dropdown */}
                 <CustomDropdown
                   testID="add_baby_relationship_dropdown"
+                  accessibilityLabel="add_baby_relationship_dropdown"
                   label="Bebekle İlişki Durumunuz*"
                   required={false}
                   placeholder="Seçiniz"
@@ -362,6 +374,7 @@ const AddYourFirstBabyScreen = () => {
               <View style={styles.buttonContainer}>
                 <CustomButton
                   testID="add_baby_submit_button"
+                  accessibilityLabel="add_baby_submit_button"
                   title="Bebeğimi Ekle"
                   variant={isFormValid() && !loading ? "active" : "disabled"}
                   onPress={handleSubmit}
@@ -390,6 +403,7 @@ const AddYourFirstBabyScreen = () => {
             >
               <Text
                 testID="add_baby_photo_take_photo_text"
+                accessibilityLabel="add_baby_photo_take_photo_text"
                 style={styles.photoOptionText}
               >
                 Fotoğraf Çek
@@ -408,6 +422,7 @@ const AddYourFirstBabyScreen = () => {
             >
               <Text
                 testID="add_baby_photo_choose_gallery_text"
+                accessibilityLabel="add_baby_photo_choose_gallery_text"
                 style={styles.photoOptionText}
               >
                 Kütüphaneden Seç

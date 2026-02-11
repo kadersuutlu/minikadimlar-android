@@ -53,7 +53,13 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
             <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
-            <Text style={styles.title}>Gizlilik Sözleşmesi</Text>
+            <Text
+              testID="privacy_policy_title"
+              accessibilityLabel="privacy_policy_title"
+              style={styles.title}
+            >
+              Gizlilik Sözleşmesi
+            </Text>
           </View>
           <View>
             <Notification

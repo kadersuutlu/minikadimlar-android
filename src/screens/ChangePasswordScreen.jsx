@@ -55,17 +55,14 @@ const ChangePasswordScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [currentPasswordError, setCurrentPasswordError] = useState("");
-  const [loading, setLoading] = useState(false); // ✅ EKLE
+  const [loading, setLoading] = useState(false);
 
-  // Update button variant based on form state
   const getButtonVariant = () => {
     if (currentPassword && newPassword && confirmPassword && !loading) {
       return "active";
     }
     return "disabled";
   };
-
-  // screens/ChangePasswordScreen.js - handleSubmit
 
   const handleSubmit = async () => {
     setErrorMessage("");
@@ -108,7 +105,6 @@ const ChangePasswordScreen = () => {
           },
         ]);
       } else {
-        // ✅ Backend'den gelen hataya göre mesaj göster
         if (
           result.error?.includes("currentpassword") ||
           result.error?.includes("invalid")
@@ -154,7 +150,13 @@ const ChangePasswordScreen = () => {
               <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={styles.title}>Şifremi Değiştir</Text>
+              <Text
+                testID="change_password_title"
+                accessibilityLabel="change_password_title"
+                style={styles.title}
+              >
+                Şifremi Değiştir
+              </Text>
             </View>
             <View>
               <Notification
@@ -178,6 +180,7 @@ const ChangePasswordScreen = () => {
           {/* Current Password */}
           <View style={styles.inputContainer}>
             <CustomInput
+              testID="change_password_current_input"
               variant="clicked"
               label="Mevcut Şifre*"
               value={currentPassword}
@@ -191,9 +194,22 @@ const ChangePasswordScreen = () => {
               editable={!loading}
             />
 
+            {/* Mevcut şifre hata mesajı */}
+            {currentPasswordError ? (
+              <Text
+                testID="change_password_error_wrong_current"
+                accessibilityLabel="change_password_error_wrong_current"
+                style={styles.errorText}
+              >
+                {currentPasswordError}
+              </Text>
+            ) : null}
+
             <View style={styles.passwordFooter}>
               <View style={{ flex: 1 }} />
               <TouchableOpacity
+                testID="change_password_forgot_password_text"
+                accessibilityLabel="change_password_forgot_password_text"
                 onPress={() => navigation.navigate("ForgotPassword")}
                 style={styles.forgotPasswordButton}
                 disabled={loading}
@@ -205,6 +221,7 @@ const ChangePasswordScreen = () => {
 
           {/* New Password */}
           <CustomInput
+            testID="change_password_new_input"
             variant="clicked"
             label="Yeni Şifre*"
             placeholder="En az 6 karakter"
@@ -225,6 +242,7 @@ const ChangePasswordScreen = () => {
 
           {/* Confirm New Password */}
           <CustomInput
+            testID="change_password_confirm_input"
             variant="clicked"
             label="Yeni Şifre (Tekrar)*"
             value={confirmPassword}
@@ -240,6 +258,28 @@ const ChangePasswordScreen = () => {
             }
             editable={!loading}
           />
+
+          {/* Şifreler eşleşmiyor hata mesajı */}
+          {errorMessage && newPassword !== confirmPassword ? (
+            <Text
+              testID="change_password_error_mismatch"
+              accessibilityLabel="change_password_error_mismatch"
+              style={styles.errorText}
+            >
+              Girdiğiniz şifreler eşleşmiyor.
+            </Text>
+          ) : null}
+
+          {/* Genel hata mesajı (şifre çok kısa vb.) */}
+          {errorMessage && newPassword === confirmPassword ? (
+            <Text
+              testID="change_password_error_too_short"
+              accessibilityLabel="change_password_error_too_short"
+              style={styles.errorText}
+            >
+              {errorMessage}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -247,6 +287,8 @@ const ChangePasswordScreen = () => {
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
+            testID="change_password_save_button"
+            accessibilityLabel="change_password_save_button"
             title={loading ? "Kaydediliyor..." : "Kaydet"}
             textStyle={styles.saveButtonText}
             variant={getButtonVariant()}
@@ -265,6 +307,8 @@ const ChangePasswordScreen = () => {
               style={styles.gradientBorder}
             >
               <CustomButton
+                testID="change_password_cancel_button"
+                accessibilityLabel="change_password_cancel_button"
                 title="Vazgeç"
                 variant="off"
                 onPress={handleBackPress}
@@ -334,6 +378,11 @@ const styles = StyleSheet.create({
   },
   inputSpacing: {
     marginBottom: VerticalSpacing["2xs"],
+  },
+  errorText: {
+    ...TextStyles.labelSmallRegular,
+    color: "#D03E3E",
+    marginTop: 4,
   },
 
   // Password Footer

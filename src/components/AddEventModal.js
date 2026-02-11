@@ -1,4 +1,10 @@
 // components/AddEventModal.js
+// ✅ FIX 1: note state boşaltılınca backend'e boş string gönderilir
+// ✅ FIX 2: Timezone kayması — formatDateForAPI local tarih kullanır
+// ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
+// ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
+//           (modal açılır açılmaz useEffect beklemeden doğru saat gösterilir)
+
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -13,32 +19,26 @@ import {
   TextInput,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
-  Alert, // ✅ EKLE
+  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import Svg, { Path } from "react-native-svg";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
-
-// Utils
 import {
   scale,
   verticalScale,
   moderateScale,
   isSmallDevice,
 } from "../utils/responsive";
-
-// Components
 import CustomInput from "./CustomInput";
 import CustomButton from "./CustomButton";
 import CustomDatePicker from "./CustomDatePicker";
 import CustomTimePicker from "./CustomTimePicker";
 
-// Calendar Icon
 const CalendarIcon = ({ size = 20, color = "#6B7280" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -52,7 +52,6 @@ const CalendarIcon = ({ size = 20, color = "#6B7280" }) => (
   </Svg>
 );
 
-// Clock Icon
 const ClockIcon = ({ size = 20, color = "#6B7280" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -72,6 +71,41 @@ const ClockIcon = ({ size = 20, color = "#6B7280" }) => (
   </Svg>
 );
 
+// ✅ FIX 4: editData'dan saat parse et — modal açılırken doğru saati göster
+const parseTimeFromEditData = (data) => {
+  if (!data?.time) return new Date();
+  try {
+    const parts = data.time.split(":");
+    if (parts.length >= 2) {
+      const t = new Date();
+      t.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+      return t;
+    }
+  } catch {
+    /* ignored */
+  }
+  return new Date();
+};
+
+// ✅ FIX 4: editData'dan tarih parse et — modal açılırken doğru tarihi göster
+const parseDateFromEditData = (data) => {
+  if (!data?.date) return new Date();
+  try {
+    const parts = data.date.split("-");
+    if (parts.length === 3) {
+      const d = new Date(
+        parseInt(parts[0], 10),
+        parseInt(parts[1], 10) - 1,
+        parseInt(parts[2], 10),
+      );
+      if (!isNaN(d.getTime())) return d;
+    }
+  } catch {
+    /* ignored */
+  }
+  return new Date();
+};
+
 const AddEventModal = ({
   visible,
   onClose,
@@ -85,18 +119,24 @@ const AddEventModal = ({
 
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedTime, setSelectedTime] = useState(new Date());
+
+  // ✅ FIX 4: initial değerleri editData'dan al — useEffect race condition yok
+  const [selectedDate, setSelectedDate] = useState(() =>
+    parseDateFromEditData(editData),
+  );
+  const [selectedTime, setSelectedTime] = useState(() =>
+    parseTimeFromEditData(editData),
+  );
+
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [dateSelected, setDateSelected] = useState(false);
-  const [timeSelected, setTimeSelected] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [dateDisplayed, setDateDisplayed] = useState(false);
+  const [timeDisplayed, setTimeDisplayed] = useState(false);
 
-  // Keyboard listener
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
@@ -106,7 +146,6 @@ const AddEventModal = ({
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
       () => setKeyboardVisible(false),
     );
-
     return () => {
       keyboardDidShowListener.remove();
       keyboardDidHideListener.remove();
@@ -117,36 +156,33 @@ const AddEventModal = ({
     if (visible) {
       if (editData) {
         setIsEditMode(true);
+
         let cleanTitle = editData.title || "";
         if (cleanTitle.startsWith("Hatırlatma - ")) {
           cleanTitle = cleanTitle.replace("Hatırlatma - ", "");
         }
         setTitle(cleanTitle);
-        setNote(editData.note || editData.notes || "");
 
-        if (editData.date) {
-          const dateParts = editData.date.split("-");
-          if (dateParts.length === 3) {
-            const dateObj = new Date(
-              parseInt(dateParts[0]),
-              parseInt(dateParts[1]) - 1,
-              parseInt(dateParts[2]),
-            );
-            setSelectedDate(dateObj);
-            setDateSelected(true);
-          }
-        }
+        // note: undefined/null → boş string
+        setNote(editData.note ?? editData.notes ?? "");
 
-        if (editData.time) {
-          const timeParts = editData.time.split(":");
-          if (timeParts.length >= 2) {
-            const timeObj = new Date();
-            timeObj.setHours(parseInt(timeParts[0]));
-            timeObj.setMinutes(parseInt(timeParts[1]));
-            setSelectedTime(timeObj);
-            setTimeSelected(true);
-          }
-        }
+        // ✅ FIX 4: tarih/saat parse — local time, timezone kayması yok
+        const parsedDate = parseDateFromEditData(editData);
+        setSelectedDate(parsedDate);
+        setDateDisplayed(true);
+
+        const parsedTime = parseTimeFromEditData(editData);
+        setSelectedTime(parsedTime);
+        setTimeDisplayed(true);
+
+        console.log(
+          "✏️ Edit modu — tarih:",
+          editData.date,
+          "saat:",
+          editData.time,
+          "→ parse:",
+          `${parsedTime.getHours()}:${parsedTime.getMinutes()}`,
+        );
       } else {
         resetForm();
       }
@@ -160,20 +196,20 @@ const AddEventModal = ({
     setSelectedTime(new Date());
     setShowDatePicker(false);
     setShowTimePicker(false);
-    setDateSelected(false);
-    setTimeSelected(false);
+    setDateDisplayed(false);
+    setTimeDisplayed(false);
     setIsEditMode(false);
     setIsNotesFocused(false);
   };
 
   const handleDateChange = (date) => {
     setSelectedDate(date);
-    setDateSelected(true);
+    setDateDisplayed(true);
   };
 
   const handleTimeChange = (time) => {
     setSelectedTime(time);
-    setTimeSelected(true);
+    setTimeDisplayed(true);
   };
 
   const handleClose = () => {
@@ -184,7 +220,7 @@ const AddEventModal = ({
     onClose();
   };
 
-  // ✅ YENİ: Date/Time Format Helper Functions
+  // ✅ FIX 2: local time — UTC offset kayması yok
   const formatDateForAPI = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -192,13 +228,13 @@ const AddEventModal = ({
     return `${year}-${month}-${day}`;
   };
 
+  // ✅ FIX 2: local time — getHours/getMinutes
   const formatTimeForAPI = (date) => {
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     return `${hours}:${minutes}`;
   };
 
-  // ✅ GÜNCELLENMİŞ: handleSave
   const handleSave = async () => {
     if (!title.trim()) {
       Alert.alert("Uyarı", "Lütfen başlık giriniz");
@@ -208,27 +244,23 @@ const AddEventModal = ({
     try {
       setIsSaving(true);
 
+      const dateStr = formatDateForAPI(selectedDate);
+      const timeStr = formatTimeForAPI(selectedTime);
+
+      console.log("💾 Kaydet — tarih:", dateStr, "saat:", timeStr);
+
       const eventData = {
         title: title.trim(),
         note: note.trim(),
-        date: formatDateForAPI(selectedDate), // ✅ "2026-01-31"
-        time: formatTimeForAPI(selectedTime), // ✅ "14:30"
+        date: dateStr,
+        time: timeStr,
         isEdit: !!editData,
         id: editData?.id,
       };
 
-      console.log("═══════════════════════════════════════");
-      console.log("📝 Event kaydediliyor:");
-      console.log("  Type:", eventType);
-      console.log("  Title:", eventData.title);
-      console.log("  Date:", eventData.date);
-      console.log("  Time:", eventData.time);
-      console.log("═══════════════════════════════════════");
-
       await onSave(eventData);
       handleClose();
     } catch (error) {
-      console.error("❌ Event kaydetme hatası:", error);
       Alert.alert("Hata", "Event kaydedilemedi");
     } finally {
       setIsSaving(false);
@@ -259,7 +291,7 @@ const AddEventModal = ({
     return `${hours}:${minutes}`;
   };
 
-  const isFormValid = title.trim().length > 0 && dateSelected && timeSelected;
+  const isFormValid = title.trim().length > 0;
   const getTitleVariant = () => (title.length > 0 ? "filled" : "empty");
 
   const handleDateTimePress = (type) => {
@@ -296,7 +328,6 @@ const AddEventModal = ({
       {visible && <StatusBar style="light" />}
 
       <View style={styles.overlay}>
-        {/* Backdrop - Modal dışına tıklayınca kapat */}
         <TouchableWithoutFeedback onPress={handleClose}>
           <View style={styles.backdrop} />
         </TouchableWithoutFeedback>
@@ -307,15 +338,12 @@ const AddEventModal = ({
           keyboardVerticalOffset={0}
         >
           <View style={[styles.container, { height: "96%" }]}>
-            {/* Modal Handle */}
             <View style={styles.handleContainer}>
               <View style={styles.handle} />
             </View>
 
-            {/* Title */}
             <Text style={styles.modalTitle}>{getModalTitle()}</Text>
 
-            {/* Scrollable Content */}
             <ScrollView
               ref={scrollViewRef}
               style={styles.scrollView}
@@ -329,7 +357,7 @@ const AddEventModal = ({
               nestedScrollEnabled={true}
               bounces={false}
             >
-              {/* Title Input */}
+              {/* Başlık */}
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
                   {eventType === "randevu"
@@ -351,9 +379,12 @@ const AddEventModal = ({
                 <Text style={styles.charCount}>{title.length}/30</Text>
               </View>
 
-              {/* Notes Input */}
+              {/* Not */}
               <View style={styles.inputSection}>
-                <Text style={styles.label}>Notlarınız</Text>
+                <Text style={styles.label}>
+                  Notlarınız{" "}
+                  <Text style={styles.labelOptional}>(opsiyonel)</Text>
+                </Text>
                 <TextInput
                   style={[
                     styles.textAreaInput,
@@ -382,7 +413,7 @@ const AddEventModal = ({
                 <Text style={styles.charCount}>{note.length}/120</Text>
               </View>
 
-              {/* Date and Time */}
+              {/* Tarih ve Saat */}
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
                   {eventType === "randevu"
@@ -405,13 +436,14 @@ const AddEventModal = ({
                     <Text
                       style={[
                         styles.dateTimeText,
-                        (dateSelected || showDatePicker) &&
+                        (dateDisplayed || showDatePicker) &&
                           styles.dateTimeTextFilled,
                       ]}
                     >
-                      {dateSelected ? formatDate(selectedDate) : "Tarih Seçin"}
+                      {dateDisplayed ? formatDate(selectedDate) : "Tarih Seçin"}
                     </Text>
                   </TouchableOpacity>
+
                   <TouchableOpacity
                     style={[
                       styles.dateTimeDisplay,
@@ -427,17 +459,16 @@ const AddEventModal = ({
                     <Text
                       style={[
                         styles.dateTimeText,
-                        (timeSelected || showTimePicker) &&
+                        (timeDisplayed || showTimePicker) &&
                           styles.dateTimeTextFilled,
                       ]}
                     >
-                      {timeSelected ? formatTime(selectedTime) : "Saat Seçin"}
+                      {timeDisplayed ? formatTime(selectedTime) : "Saat Seçin"}
                     </Text>
                   </TouchableOpacity>
                 </View>
               </View>
 
-              {/* Date Picker */}
               {showDatePicker && (
                 <View style={styles.pickerContainer}>
                   <CustomDatePicker
@@ -447,7 +478,6 @@ const AddEventModal = ({
                 </View>
               )}
 
-              {/* Time Picker */}
               {showTimePicker && (
                 <View style={styles.pickerContainer}>
                   <CustomTimePicker
@@ -457,11 +487,9 @@ const AddEventModal = ({
                 </View>
               )}
 
-              {/* Spacer */}
               <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
             </ScrollView>
 
-            {/* Button - Klavye açıkken gizle */}
             {!keyboardVisible && (
               <View
                 style={[
@@ -476,7 +504,7 @@ const AddEventModal = ({
                   textStyle={styles.buttonText}
                   onPress={handleSave}
                   variant={isFormValid ? "active" : "disabled"}
-                  disabled={isSaving}
+                  disabled={!isFormValid || isSaving}
                 />
               </View>
             )}
@@ -493,12 +521,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "flex-end",
   },
-  backdrop: {
-    flex: 1,
-  },
-  keyboardAvoidingView: {
-    justifyContent: "flex-end",
-  },
+  backdrop: { flex: 1 },
+  keyboardAvoidingView: { justifyContent: "flex-end" },
   container: {
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(24),
@@ -522,9 +546,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.md,
     paddingHorizontal: HorizontalSpacing.lg,
   },
-  scrollView: {
-    flex: 1,
-  },
+  scrollView: { flex: 1 },
   scrollContent: {
     paddingHorizontal: HorizontalSpacing.lg,
     paddingBottom: VerticalSpacing.md,
@@ -538,13 +560,17 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     marginBottom: VerticalSpacing.xs,
   },
+  labelOptional: {
+    ...TextStyles.h7Medium,
+    color: palette.gray300,
+    fontWeight: "400",
+  },
   charCount: {
     ...TextStyles.labelSmallRegular,
     color: palette.gray300,
     textAlign: "right",
     marginTop: VerticalSpacing["2xs"],
   },
-  // Notes TextArea Input
   textAreaInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -588,9 +614,7 @@ const styles = StyleSheet.create({
     fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
     flex: 1,
   },
-  dateTimeTextFilled: {
-    color: palette.gray500,
-  },
+  dateTimeTextFilled: { color: palette.gray500 },
   pickerContainer: {
     marginTop: VerticalSpacing.sm,
     marginBottom: VerticalSpacing.md,

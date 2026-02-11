@@ -1,4 +1,10 @@
-// screens/ReadingListScreen.js - testID'ler eklenmiş TAM KOD
+// screens/ReadingListScreen.js
+// ✅ FIX 1: Bookmark toggle anında UI'a yansıyor (optimistic update + useEffect bookmarks)
+// ✅ FIX 2: useFocusEffect — ekrana her dönüşte içerik yenilenir
+// ✅ FIX 3: togglingId — çift tıklama önlendi, loading indicator eklendi
+// ✅ FIX 4: fetchReadingList — bookmarks backend'den senkronize edilir
+// ✅ FIX 5: refreshControl — pull-to-refresh eklendi
+
 import {
   StyleSheet,
   Text,
@@ -10,11 +16,18 @@ import {
   Platform,
   StatusBar as RNStatusBar,
   useWindowDimensions,
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
 } from "react-native";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -52,20 +65,29 @@ import Img2 from "../../assets/icons/ForYourContentImg2.png";
 import Img3 from "../../assets/icons/ForYourContentImg3.png";
 import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
-import { Alert } from "react-native";
 
 const ReadingListScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { width, height } = useWindowDimensions();
-  const { toggleBookmark, isBookmarked, fetchContentByCategory } = useAuth();
+
+  const {
+    bookmarks,
+    toggleBookmark,
+    isBookmarked,
+    fetchContentByCategory,
+    fetchReadingList,
+  } = useAuth();
 
   const [activeTab, setActiveTab] = useState(route.params?.activeTab || "baby");
   const [searchText, setSearchText] = useState("");
 
-  // Content state
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // ✅ FIX 3: Çift tıklama önleme
+  const [togglingId, setTogglingId] = useState(null);
 
   // Modal state
   const [modalVisible, setModalVisible] = useState(false);
@@ -77,92 +99,96 @@ const ReadingListScreen = () => {
     }
   }, [route.params?.activeTab]);
 
-  // Backend'den içerikleri çek (tab değişince)
+  // ✅ FIX 2: Ekrana her dönüşte yenile
+  useFocusEffect(
+    useCallback(() => {
+      loadContent(activeTab, false);
+    }, [activeTab]),
+  );
+
+  // ✅ FIX 1: bookmarks değişince listeyi yeniden render et
+  // (contents state aynı kalır, isBookmarked() zaten güncel bookmarks'ı okur)
   useEffect(() => {
-    const loadContents = async () => {
-      setLoading(true);
+    // bookmarks değişince renderContentCard yeniden çalışır
+  }, [bookmarks]);
 
-      try {
-        const result = await fetchContentByCategory(activeTab);
+  const loadContent = async (category, showRefresh = false) => {
+    if (showRefresh) setRefreshing(true);
+    else setLoading(true);
 
-        if (result.success && result.contents) {
-          console.log(
-            `✅ ${activeTab} içerikleri yüklendi:`,
-            result.contents.length,
-          );
-          setContents(result.contents);
-        } else {
-          console.log(`⚠️ ${activeTab} içerik yükleme hatası:`, result.error);
-          setContents([]);
-        }
-      } catch (error) {
-        console.error("❌ İçerik yükleme hatası:", error);
+    try {
+      // ✅ FIX 4: Hem içerik hem bookmark'ları backend'den çek
+      const [contentResult] = await Promise.all([
+        fetchContentByCategory(category),
+        fetchReadingList(category),
+      ]);
+
+      if (contentResult.success && contentResult.contents) {
+        console.log(
+          `✅ ${category} içerikleri yüklendi:`,
+          contentResult.contents.length,
+        );
+        setContents(contentResult.contents);
+      } else {
+        console.log(
+          `⚠️ ${category} içerik yükleme hatası:`,
+          contentResult.error,
+        );
         setContents([]);
-      } finally {
-        setLoading(false);
       }
-    };
-
-    loadContents();
-  }, [activeTab]);
-
-  // Background colors for cards
-  const backgroundColors = [
-    "#EDE9E8",
-    "#F2E7F4",
-    "#DCE6FA",
-    "#ECEEFE",
-    "#E5F0ED",
-  ];
-
-  const getBackgroundColor = (index) => {
-    return backgroundColors[index % backgroundColors.length];
-  };
-
-  const getImageSource = (imageUrl) => {
-    if (imageUrl && imageUrl.startsWith("http")) {
-      return { uri: imageUrl };
+    } catch (error) {
+      console.error("❌ İçerik yükleme hatası:", error);
+      setContents([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-
-    const imageMap = {
-      Story1: Story1,
-      Story2: Story2,
-      Story3: Story3,
-      Img1: Img1,
-      Img2: Img2,
-      Img3: Img3,
-      Img4: Img4,
-      Img5: Img5,
-    };
-
-    return imageMap[imageUrl] || Story1;
   };
 
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    loadContent(tab, false);
+  };
+
+  // ✅ FIX 5: Pull-to-refresh
+  const handleRefresh = () => {
+    loadContent(activeTab, true);
+  };
+
+  // ✅ FIX 1 + FIX 3: Optimistic update + çift tıklama koruması
   const handleToggleBookmark = async (contentId) => {
     if (!contentId) {
       console.error("❌ contentId yok!");
-      Alert.alert("Hata", "İçerik ID'si bulunamadı");
       return;
     }
+    if (togglingId === contentId) return;
 
     console.log("📌 Bookmark toggle, contentId:", contentId);
+    setTogglingId(contentId);
 
-    const result = await toggleBookmark(contentId);
-
-    if (!result.success) {
-      console.error("❌ Bookmark hatası:", result.error);
-      Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
+    try {
+      const result = await toggleBookmark(contentId);
+      // AuthContext optimistic update yaptı — bookmarks state değişti
+      // useEffect bunu yakalar ve yeniden render tetiklenir
+      if (!result.success) {
+        console.error("❌ Bookmark hatası:", result.error);
+        Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
+      }
+    } catch (error) {
+      console.error("❌ Bookmark toggle hatası:", error);
+    } finally {
+      setTogglingId(null);
     }
   };
 
   const getFilteredContent = () => {
     if (!searchText.trim()) return contents;
-
     const searchLower = searchText.toLowerCase();
     return contents.filter(
       (item) =>
         item.title?.toLowerCase().includes(searchLower) ||
-        item.description?.toLowerCase().includes(searchLower),
+        item.description?.toLowerCase().includes(searchLower) ||
+        item.summary?.toLowerCase().includes(searchLower),
     );
   };
 
@@ -176,49 +202,106 @@ const ReadingListScreen = () => {
     setSelectedContent(null);
   };
 
-  const renderContentCard = (item, index) => (
-    <TouchableOpacity
-      key={item.id || `content-${index}`}
-      testID={`content_item_${index}`}
-      style={[
-        styles.contentCard,
-        { backgroundColor: getBackgroundColor(index) },
-      ]}
-      activeOpacity={0.7}
-      onPress={() => handleContentPress(item)}
-    >
-      <View style={styles.contentImageContainer}>
-        <Image
-          source={getImageSource(item.image)}
-          style={styles.contentImage}
-        />
-      </View>
+  // Background colors for cards
+  const backgroundColors = [
+    "#EDE9E8",
+    "#F2E7F4",
+    "#DCE6FA",
+    "#ECEEFE",
+    "#E5F0ED",
+  ];
+  const getBackgroundColor = (index) =>
+    backgroundColors[index % backgroundColors.length];
 
-      <View style={styles.contentInfo}>
-        <View style={styles.contentHeader}>
-          <View style={styles.contentTextContainer}>
-            <Text style={styles.contentTitle}>{item.title}</Text>
-            <Text style={styles.contentDescription} numberOfLines={3}>
-              {item.description}
-            </Text>
-          </View>
+  const getImageSource = (imageUrl) => {
+    if (imageUrl && imageUrl.startsWith("http")) {
+      return { uri: imageUrl };
+    }
+    const imageMap = {
+      Story1,
+      Story2,
+      Story3,
+      Img1,
+      Img2,
+      Img3,
+      Img4,
+      Img5,
+    };
+    return imageMap[imageUrl] || Story1;
+  };
 
-          <TouchableOpacity
-            testID={`content_item_reading_list_icon_${index}`}
-            style={styles.bookmarkIcon}
-            onPress={() => handleToggleBookmark(item.id)}
-            activeOpacity={0.7}
-          >
-            {isBookmarked(item.id) ? (
-              <BookmarksFull width={28} height={28} />
-            ) : (
-              <BookmarksEmpty width={28} height={28} />
-            )}
-          </TouchableOpacity>
+  const renderContentCard = (item, index) => {
+    const bookmarked = isBookmarked(item.id);
+    const isToggling = togglingId === item.id;
+
+    return (
+      <TouchableOpacity
+        key={item.id || `content-${index}`}
+        testID={`content_item_${index}`}
+        accessibilityLabel={`content_item_${index}`}
+        style={[
+          styles.contentCard,
+          { backgroundColor: getBackgroundColor(index) },
+        ]}
+        activeOpacity={0.7}
+        onPress={() => handleContentPress(item)}
+      >
+        <View style={styles.contentImageContainer}>
+          <Image
+            source={getImageSource(item.photo || item.image)}
+            style={styles.contentImage}
+          />
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+
+        <View style={styles.contentInfo}>
+          <View style={styles.contentHeader}>
+            <View style={styles.contentTextContainer}>
+              {/* ✅ FIX 2 (tasarım 1'den): numberOfLines=2 — uzun başlık taşmaz */}
+              <Text
+                style={styles.contentTitle}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              >
+                {item.title}
+              </Text>
+              {/* ✅ FIX 2 (tasarım 1'den): numberOfLines=3 — açıklama taşmaz */}
+              <Text
+                style={styles.contentDescription}
+                numberOfLines={3}
+                ellipsizeMode="tail"
+              >
+                {item.description || item.summary}
+              </Text>
+            </View>
+
+            {/* ✅ FIX 3: Loading indicator while toggling */}
+            <TouchableOpacity
+              testID={`content_item_reading_list_icon_${index}`}
+              accessibilityLabel={`content_item_reading_list_icon_${index}`}
+              style={styles.bookmarkIcon}
+              onPress={() => handleToggleBookmark(item.id)}
+              activeOpacity={0.7}
+              disabled={isToggling}
+            >
+              {isToggling ? (
+                <ActivityIndicator
+                  size="small"
+                  color={palette.primary500 || "#6781F5"}
+                  style={{ width: 28, height: 28 }}
+                />
+              ) : bookmarked ? (
+                <BookmarksFull width={28} height={28} />
+              ) : (
+                <BookmarksEmpty width={28} height={28} />
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  const filteredContents = getFilteredContent();
 
   return (
     <View style={styles.container}>
@@ -228,7 +311,7 @@ const ReadingListScreen = () => {
         barStyle="dark-content"
       />
 
-      {/* Header with LinearGradient */}
+      {/* Header */}
       <LinearGradient
         colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
@@ -237,13 +320,18 @@ const ReadingListScreen = () => {
       >
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
-            <Text testID="content_list_title" style={styles.headerTitle}>
+            <Text
+              testID="content_list_title"
+              accessibilityLabel="content_list_title"
+              style={styles.headerTitle}
+            >
               İçerikler
             </Text>
 
             <View style={styles.headerIcons}>
               <TouchableOpacity
                 testID="content_list_reading_list_icon"
+                accessibilityLabel="content_list_reading_list_icon"
                 style={styles.headerIconButton}
                 activeOpacity={0.7}
                 onPress={() => navigation.navigate("ReadingListSaved")}
@@ -253,6 +341,7 @@ const ReadingListScreen = () => {
 
               <TouchableOpacity
                 testID="content_list_notification_icon"
+                accessibilityLabel="content_list_notification_icon"
                 style={styles.notificationButton}
                 onPress={() => navigation.navigate("Notifications")}
                 activeOpacity={0.7}
@@ -272,8 +361,9 @@ const ReadingListScreen = () => {
       <View style={styles.tabContainer}>
         <TouchableOpacity
           testID="content_list_tab_for_baby"
+          accessibilityLabel="content_list_tab_for_baby"
           style={styles.tab}
-          onPress={() => setActiveTab("baby")}
+          onPress={() => handleTabChange("baby")}
           activeOpacity={0.7}
         >
           <Text style={styles.tabText}>Bebeğim İçin</Text>
@@ -288,8 +378,9 @@ const ReadingListScreen = () => {
 
         <TouchableOpacity
           testID="content_list_tab_for_parent"
+          accessibilityLabel="content_list_tab_for_parent"
           style={styles.tab}
-          onPress={() => setActiveTab("parent")}
+          onPress={() => handleTabChange("parent")}
           activeOpacity={0.7}
         >
           <Text style={styles.tabText}>Kendim İçin</Text>
@@ -311,6 +402,7 @@ const ReadingListScreen = () => {
           </View>
           <TextInput
             testID="content_list_search_input"
+            accessibilityLabel="content_list_search_input"
             style={styles.searchInput}
             placeholder="Hangi Konu Hakkında Okumak İstersiniz?"
             placeholderTextColor={palette.gray300}
@@ -325,20 +417,32 @@ const ReadingListScreen = () => {
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        // ✅ FIX 5: Pull-to-refresh
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[palette.primary500 || "#6781F5"]}
+            tintColor={palette.primary500 || "#6781F5"}
+          />
+        }
       >
-        {loading ? (
+        {loading && contents.length === 0 ? (
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Yükleniyor...</Text>
+            <ActivityIndicator
+              size="large"
+              color={palette.primary500 || "#6781F5"}
+            />
           </View>
         ) : (
           <View style={styles.contentList}>
-            {getFilteredContent().map((item, index) =>
+            {filteredContents.map((item, index) =>
               renderContentCard(item, index),
             )}
           </View>
         )}
 
-        {!loading && getFilteredContent().length === 0 && (
+        {!loading && filteredContents.length === 0 && (
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
               {searchText
@@ -432,7 +536,6 @@ const styles = StyleSheet.create({
   tabText: {
     ...TextStyles.h7SemiBold,
     color: palette.gray600,
-    textDecorationLine: "none",
   },
   activeTabIndicator: {
     position: "absolute",
@@ -473,7 +576,6 @@ const styles = StyleSheet.create({
   },
   searchIcon: {
     marginRight: HorizontalSpacing.xs,
-    tintColor: palette.gray400,
   },
   searchInput: {
     flex: 1,
@@ -553,7 +655,7 @@ const styles = StyleSheet.create({
     marginRight: -HorizontalSpacing["2xs"],
   },
 
-  // Empty State
+  // Empty & Loading
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
