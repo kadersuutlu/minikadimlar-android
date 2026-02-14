@@ -1,4 +1,6 @@
 // components/EventDetailModal.js
+// ✅ FIX: subtitleLines array desteği — GROWTH, SLEEP, NUTRITION, DIAPER, HEALTH, FIRST_MOMENT
+
 import React from "react";
 import {
   View,
@@ -10,13 +12,9 @@ import {
 import Modal from "react-native-modal";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
-
-// Utils
 import {
   scale,
   verticalScale,
@@ -26,7 +24,6 @@ import {
 
 const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   const { width } = useWindowDimensions();
-
   if (!event) return null;
 
   const isReminderOrAppointment =
@@ -34,7 +31,7 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
 
   const formatDate = (dateString) => {
     try {
-      const [year, month, day] = dateString.split("-");
+      const [, month, day] = dateString.split("-");
       const months = [
         "Ocak",
         "Şubat",
@@ -70,19 +67,11 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   };
 
   const getEventTitle = () => {
-    const originalTitle = event.title || "";
-
+    const t = event.title || "";
     if (event.type === "hatirlatma") {
-      if (
-        originalTitle.startsWith("Hatırlatma -") ||
-        originalTitle.startsWith("Hatırlatma - ")
-      ) {
-        return originalTitle;
-      }
-      return `Hatırlatma - ${originalTitle}`;
+      return t.startsWith("Hatırlatma") ? t : `Hatırlatma - ${t}`;
     }
-
-    return originalTitle;
+    return t;
   };
 
   const handleEdit = () => {
@@ -99,21 +88,15 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
 
   const eventTime =
     event.time && typeof event.time === "string" ? event.time : null;
-  const eventNote =
-    event.note && typeof event.note === "string" && event.note.trim().length > 0
-      ? event.note.trim()
-      : null;
-  const eventTitle = getEventTitle();
-  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
-
-  // testID prefix based on event type
+  const eventNote = event.note?.trim() || null;
+  const subtitleLines = event.subtitleLines || [];
   const detailPrefix =
     event.type === "hatirlatma" ? "reminder_detail" : "event_detail";
+  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
 
   return (
     <>
       {visible && <StatusBar style="light" />}
-
       <Modal
         isVisible={visible}
         onBackdropPress={onClose}
@@ -130,7 +113,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
       >
         <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
           <View style={styles.contentWrapper}>
-            {/* Date Header */}
             <Text
               testID={`${detailPrefix}_date`}
               accessibilityLabel={`${detailPrefix}_date`}
@@ -139,22 +121,20 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
               {formatDate(event.date)}
             </Text>
 
-            {/* Event Container (Sol bar + içerik) */}
             <View style={styles.eventContainer}>
               <View
                 style={[styles.colorBar, { backgroundColor: getEventColor() }]}
               />
               <View style={styles.eventContent}>
-                {/* Title */}
                 <Text
                   testID={`${detailPrefix}_title`}
                   accessibilityLabel={`${detailPrefix}_title`}
                   style={styles.titleText}
                 >
-                  {eventTitle}
+                  {getEventTitle()}
                 </Text>
 
-                {/* REMINDER/APPOINTMENT: Time + Note */}
+                {/* REMINDER / APPOINTMENT: saat + not */}
                 {isReminderOrAppointment && (
                   <>
                     {eventTime && (
@@ -178,20 +158,29 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
                   </>
                 )}
 
-                {/* Diğer kategoriler: Subtitle */}
-                {!isReminderOrAppointment && event.subtitle && (
-                  <Text
-                    testID={`${detailPrefix}_subtitle`}
-                    accessibilityLabel={`${detailPrefix}_subtitle`}
-                    style={styles.detailText}
-                  >
-                    {event.subtitle}
-                  </Text>
-                )}
+                {/* Tracking kategorileri: subtitleLines (her satır ayrı <Text>) */}
+                {!isReminderOrAppointment &&
+                  subtitleLines.map((line, idx) => (
+                    <Text
+                      key={idx}
+                      testID={`${detailPrefix}_subtitle_${idx}`}
+                      accessibilityLabel={`${detailPrefix}_subtitle_${idx}`}
+                      style={styles.detailText}
+                    >
+                      {line}
+                    </Text>
+                  ))}
+
+                {/* Geriye dönük uyumluluk: eski subtitle string */}
+                {!isReminderOrAppointment &&
+                  !subtitleLines.length &&
+                  event.subtitle && (
+                    <Text style={styles.detailText}>{event.subtitle}</Text>
+                  )}
               </View>
             </View>
 
-            {/* Düzenle Butonu: Sadece REMINDER/APPOINTMENT'ta */}
+            {/* Düzenle butonu — sadece REMINDER/APPOINTMENT */}
             {isReminderOrAppointment && (
               <TouchableOpacity
                 testID={`${detailPrefix}_edit_button`}
@@ -240,7 +229,6 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     lineHeight: moderateScale(24),
     marginBottom: VerticalSpacing.md,
-    textAlign: "left",
   },
   eventContainer: {
     flexDirection: "row",
@@ -254,16 +242,12 @@ const styles = StyleSheet.create({
     marginRight: HorizontalSpacing.sm,
     minHeight: verticalScale(60),
   },
-  eventContent: {
-    flex: 1,
-    alignItems: "flex-start",
-  },
+  eventContent: { flex: 1 },
   titleText: {
     ...TextStyles.bodyLargeMedium,
     fontSize: isSmallDevice ? moderateScale(15) : moderateScale(16),
     lineHeight: moderateScale(24),
     color: palette.gray500,
-    textAlign: "left",
     marginBottom: VerticalSpacing["2xs"],
   },
   detailText: {
@@ -271,7 +255,6 @@ const styles = StyleSheet.create({
     fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
     lineHeight: moderateScale(20),
     color: palette.gray400,
-    textAlign: "left",
     marginTop: VerticalSpacing["3xs"],
   },
   editButtonFull: {

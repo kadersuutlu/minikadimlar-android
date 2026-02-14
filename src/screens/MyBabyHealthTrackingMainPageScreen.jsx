@@ -1,4 +1,11 @@
 // screens/MyBabyHealthTrackingMainPageScreen.js
+// FIX 1: formatDate → parseLocalDate kullanıyor (UTC kaymasından kaynaklanan 1 gün kayması düzeltildi)
+// FIX 2: confirmDelete → optimistic delete eklendi
+// Örnek: "2026-02-16" backend'den gelir → new Date("2026-02-16") UTC parse eder
+//        → Türkiye'de (UTC+3) bu "2026-02-15T21:00:00" anlamına gelir
+//        → getDate() → 15 değil 16'yı döndürür — YANLIŞ
+//        parseLocalDate: split ile parse eder → new Date(2026, 1, 16) → LOCAL → DOĞRU
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -23,7 +30,6 @@ import {
 } from "react-native-gesture-handler";
 import Svg, { Path, Circle } from "react-native-svg";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
@@ -32,14 +38,9 @@ import {
   ComponentSpacing,
   Gap,
 } from "../constants/Spacing";
-
-// Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
 
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import HealthTrackingHeart from "../../assets/icons/HealthTrackingHeart.svg";
@@ -82,16 +83,26 @@ const WarningIcon = ({ size = 48 }) => (
 
 const DEVELOPER_MODE = false;
 
+// FIX 1: UTC kaymasından kaynaklanan 1 gün kaymasını önler
+// "2026-02-16" veya "2026-02-16T00:00:00" string'ini lokal zaman olarak parse eder.
+// new Date("2026-02-16") → UTC gece yarısı → TR'de (UTC+3) getDate() → 15 döner (YANLIŞ)
+// new Date(2026, 1, 16) → lokal constructor → getDate() → 16 döner (DOĞRU)
+const parseLocalDate = (dateString) => {
+  if (!dateString) return new Date();
+  const [datePart] = dateString.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
 const MyBabyHealthTrackingMainPageScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
 
-  // ✅ Backend fonksiyonları
   const {
     babies,
-    getHealthRecordsByCategory, // ✅ Kategoriye göre
-    getHealthRecordsByBaby, // ✅ Bebeğe göre (tüm kategoriler)
-    deleteHealthRecord, // ✅ Silme
+    getHealthRecordsByCategory,
+    getHealthRecordsByBaby,
+    deleteHealthRecord,
   } = useAuth();
 
   const babyId = route.params?.babyId || babies?.[0]?.id;
@@ -102,7 +113,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   const [recordToDelete, setRecordToDelete] = useState(null);
   const swipeableRefs = useRef({});
 
-  // ✅ Backend state'leri
   const [healthRecords, setHealthRecords] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -110,77 +120,66 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // ✅ 1. FETCH ALL HEALTH RECORDS
-  // ✅ 1. FETCH ALL HEALTH RECORDS - TAM DÜZELTİLMİŞ
   const fetchHealthRecords = async () => {
     if (!babyId) {
-      console.log("⚠️ fetchHealthRecords: babyId yok");
       setHealthRecords([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    console.log("📞 fetchHealthRecords:", babyId);
 
     try {
       const result = await getHealthRecordsByBaby(babyId);
 
       if (result.success) {
         let records = [];
-
         if (Array.isArray(result.records) && result.records.length > 0) {
           if (
             result.records[0]?.data &&
             Array.isArray(result.records[0].data)
           ) {
-            console.log("📦 Backend nested format: [{ babyId, data: [...] }]");
             records = result.records[0].data;
           } else {
-            console.log("📦 Backend direct array format");
             records = result.records;
           }
         }
-
-        console.log("✅ Sağlık kayıtları alındı:", records.length);
         setHealthRecords(records);
       } else {
-        console.error("❌ Sağlık kayıtları alınamadı:", result.error);
         setHealthRecords([]);
       }
     } catch (error) {
-      console.error("❌ fetchHealthRecords exception:", error);
       setHealthRecords([]);
     } finally {
-      // ✅ MUTLAKA finally'de kapat!
       setLoading(false);
     }
   };
 
-  // ✅ 2. DELETE HEALTH RECORD
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
     setDeleteModalVisible(true);
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
 
+  // FIX 2: optimistic delete — modal anında kapanır, kayıt UI'dan çıkar
   const confirmDelete = async () => {
     if (!recordToDelete) return;
+    const recordId = recordToDelete.id;
 
-    console.log("🗑️ Sağlık kaydı siliniyor:", recordToDelete.id);
-
-    const result = await deleteHealthRecord(recordToDelete.id);
-
-    if (result.success) {
-      console.log("✅ Sağlık kaydı silindi");
-      await fetchHealthRecords();
-    } else {
-      console.error("❌ Silme hatası:", result.error);
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
-    }
-
+    // Önce modal'ı kapat ve UI'dan kaldır
     setDeleteModalVisible(false);
     setRecordToDelete(null);
+    setHealthRecords((prev) => prev.filter((r) => r.id !== recordId));
+
+    const result = await deleteHealthRecord(recordId);
+    if (result.success) {
+      // Arka planda listeyi yenile (tutarlılık)
+      fetchHealthRecords();
+    } else {
+      // Backend hata — kaydı geri getir
+      fetchHealthRecords();
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
   };
 
   const cancelDelete = () => {
@@ -193,16 +192,12 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   // ====================================
 
   useEffect(() => {
-    if (babyId) {
-      fetchHealthRecords();
-    }
+    if (babyId) fetchHealthRecords();
   }, [babyId]);
 
   useFocusEffect(
     React.useCallback(() => {
-      if (babyId) {
-        fetchHealthRecords();
-      }
+      if (babyId) fetchHealthRecords();
     }, [babyId]),
   );
 
@@ -211,9 +206,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
-  const handleNotificationPress = () => {
-    navigation.navigate("Notifications");
-  };
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   const menuItems = [
     {
@@ -288,9 +281,12 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
+  // FIX 1: parseLocalDate kullanıyor — UTC yorumlamasından kaynaklanan 1 gün kayması giderildi
+  // Eski: new Date(dateString).getDate() → UTC parse → TR'de 1 gün geri kayabilir
+  // Yeni: parseLocalDate(dateString) → lokal constructor → doğru gün
   const formatDate = (dateString) => {
     if (!dateString) return "";
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
     const months = [
       "Ocak",
       "Şubat",
@@ -465,7 +461,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
             </View>
           </View>
 
-          {/* History Section */}
           <View style={styles.historySection}>
             <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
             {loading ? (
@@ -535,20 +530,14 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 
 export default MyBabyHealthTrackingMainPageScreen;
 
-// Styles aynı kalıyor...
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -556,42 +545,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.sm,
   },
-  backButton: {
-    width: scale(40),
-    alignItems: "flex-start",
-  },
+  backButton: { width: scale(40), alignItems: "flex-start" },
   title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    alignItems: "flex-end",
-  },
-
-  // ScrollView
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: VerticalSpacing.xl,
-  },
-
-  // Content
+  notificationButton: { alignItems: "flex-end" },
+  scrollView: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing.xl },
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
   },
-
-  // Top Section
-  topSection: {
-    alignItems: "center",
-    marginBottom: VerticalSpacing.xl,
-  },
-
-  // Menu Container
+  topSection: { alignItems: "center", marginBottom: VerticalSpacing.xl },
   menuContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -624,8 +592,6 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyLargeMedium,
     color: palette.gray500,
   },
-
-  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
@@ -641,9 +607,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 4,
-      },
+      android: { elevation: 4 },
     }),
   },
   historyTitle: {
@@ -653,8 +617,6 @@ const styles = StyleSheet.create({
     marginTop: HorizontalSpacing.lg,
     marginBottom: VerticalSpacing["3xs"],
   },
-
-  // Empty State
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
@@ -668,8 +630,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: VerticalSpacing.md,
   },
-
-  // History Item
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -686,9 +646,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: HorizontalSpacing.sm,
   },
-  historyItemContent: {
-    flex: 1,
-  },
+  historyItemContent: { flex: 1 },
   historyItemTitle: {
     ...TextStyles.bodyLargeMedium,
     color: palette.gray500,
@@ -703,8 +661,6 @@ const styles = StyleSheet.create({
     color: palette.gray300,
     fontSize: moderateScale(12),
   },
-
-  // Delete Action
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -718,8 +674,6 @@ const styles = StyleSheet.create({
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Delete Modal
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
@@ -758,10 +712,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: {
-    ...TextStyles.h7Medium,
-    color: "#6781F5",
-  },
+  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
   deleteModalButtonFilled: {
     flex: 1,
     borderRadius: scale(100),
@@ -771,12 +722,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: {
-    ...TextStyles.h7Medium,
-    color: palette.white,
-  },
-
-  // Developer Mode
+  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),

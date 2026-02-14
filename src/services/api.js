@@ -4,6 +4,7 @@
 // FIX: healthAPI.addHealthRecord — category lowercase, trackingDate UTC Z formatı
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { readAsStringAsync } from "expo-file-system/legacy";
 
 const BASE_URL =
   "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
@@ -294,7 +295,6 @@ export const babyAPI = {
         return { success: false, error: "Unauthorized: Token bulunamadi" };
       }
 
-      const formData = new FormData();
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
@@ -302,30 +302,100 @@ export const babyAPI = {
         relationship: babyData.relationship.toUpperCase(),
       };
 
-      formData.append("request", {
-        string: JSON.stringify(request),
-        type: "application/json",
-        name: "request",
-      });
+      // Fotoğrafsız: raw multipart → JSON part Content-Type: application/json doğru set
+      // FormData ile Authorization header Android'de 401'e düşebiliyor,
+      // raw multipart + manuel header her zaman güvenilir.
+      if (!babyData.photo || !babyData.photo.startsWith("file://")) {
+        const boundary = "----ReactNativeBoundary" + Date.now();
+        let body = "";
+        body += `--${boundary}\r\n`;
+        body += `Content-Disposition: form-data; name="request"\r\n`;
+        body += `Content-Type: application/json\r\n\r\n`;
+        body += `${JSON.stringify(request)}\r\n`;
+        body += `--${boundary}--\r\n`;
 
-      if (babyData.photo && babyData.photo.startsWith("file://")) {
-        const filename = babyData.photo.split("/").pop();
-        const match = /\.(\w+)$/.exec(filename);
-        formData.append("photo", {
-          uri: babyData.photo,
-          name: filename,
-          type: match ? `image/${match[1]}` : "image/jpeg",
+        console.log("addBaby (fotoğrafsız) REQUEST:", JSON.stringify(request));
+        const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            Accept: "application/json",
+          },
+          body,
         });
+        const data = await response.json();
+        if (response.ok) return { success: true, data };
+        console.error("addBaby HATA:", response.status, JSON.stringify(data));
+        return { success: false, error: data.detail || "Baby eklenemedi" };
       }
 
+      // Fotoğraflı: base64 okuyup raw multipart body'ye göm → Authorization header güvenilir
+      const filename = babyData.photo.split("/").pop();
+      const match = /\.(\w+)$/.exec(filename);
+      const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+
+      let base64Data;
+      try {
+        base64Data = await readAsStringAsync(babyData.photo, {
+          encoding: "base64",
+        });
+      } catch (fsError) {
+        console.error("Fotoğraf okunamadı:", fsError);
+        return { success: false, error: "Fotoğraf okunamadı" };
+      }
+
+      const boundary = "----ReactNativeBoundary" + Date.now();
+
+      const encode = (str) => {
+        const arr = [];
+        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
+        return new Uint8Array(arr);
+      };
+      const b64ToUint8 = (b64) => {
+        const binary = atob(b64);
+        const arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+        return arr;
+      };
+
+      const jsonBytes = encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n`,
+      );
+      const photoHeaderBytes = encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+      );
+      const photoBytes = b64ToUint8(base64Data);
+      const closingBytes = encode(`\r\n--${boundary}--\r\n`);
+
+      const bodyBuffer = new Uint8Array(
+        jsonBytes.length +
+          photoHeaderBytes.length +
+          photoBytes.length +
+          closingBytes.length,
+      );
+      let offset = 0;
+      bodyBuffer.set(jsonBytes, offset);
+      offset += jsonBytes.length;
+      bodyBuffer.set(photoHeaderBytes, offset);
+      offset += photoHeaderBytes.length;
+      bodyBuffer.set(photoBytes, offset);
+      offset += photoBytes.length;
+      bodyBuffer.set(closingBytes, offset);
+
+      console.log("addBaby (fotoğraflı) REQUEST:", JSON.stringify(request));
       const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          Accept: "application/json",
+        },
+        body: bodyBuffer,
       });
-
       const data = await response.json();
       if (response.ok) return { success: true, data };
+      console.error("addBaby HATA:", response.status, JSON.stringify(data));
       return { success: false, error: data.detail || "Baby eklenemedi" };
     } catch (error) {
       return { success: false, error: error.message };
@@ -338,41 +408,134 @@ export const babyAPI = {
       if (!token)
         return { success: false, error: "Unauthorized: Token bulunamadi" };
 
-      const formData = new FormData();
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
         gender: babyData.gender.toUpperCase(),
+        relationship: babyData.relationship
+          ? babyData.relationship.toUpperCase()
+          : "OTHER",
       };
 
-      if (babyData.relationship) {
-        request.relationship = babyData.relationship.toUpperCase();
-      }
-
-      formData.append("request", {
-        string: JSON.stringify(request),
-        type: "application/json",
-        name: "request",
-      });
-
       if (babyData.photo && babyData.photo.startsWith("file://")) {
+        // Fotoğraflı: FormData Android'de Authorization header'ını düşürüyor → 401
+        // Çözüm: fotoğrafı base64'e çevirip raw multipart body'ye göm
+        // Böylece tek fetch, tek Authorization header → güvenilir
         const filename = babyData.photo.split("/").pop();
         const match = /\.(\w+)$/.exec(filename);
-        formData.append("photo", {
-          uri: babyData.photo,
-          name: filename,
-          type: match ? `image/${match[1]}` : "image/jpeg",
+        const mimeType = match
+          ? `image/${match[1].toLowerCase()}`
+          : "image/jpeg";
+
+        let base64Data;
+        try {
+          base64Data = await readAsStringAsync(babyData.photo, {
+            encoding: "base64",
+          });
+        } catch (fsError) {
+          console.error("Fotoğraf okunamadı:", fsError);
+          return { success: false, error: "Fotoğraf okunamadı" };
+        }
+
+        const boundary = "----ReactNativeBoundary" + Date.now();
+
+        // multipart body: JSON part + binary (base64 decoded) photo part
+        // fetch string body base64 inline desteklemiyor, Uint8Array kullanıyoruz
+        const jsonPart =
+          `--${boundary}\r\n` +
+          `Content-Disposition: form-data; name="request"\r\n` +
+          `Content-Type: application/json\r\n\r\n` +
+          `${JSON.stringify(request)}\r\n`;
+
+        const photoPart =
+          `--${boundary}\r\n` +
+          `Content-Disposition: form-data; name="photo"; filename="${filename}"\r\n` +
+          `Content-Type: ${mimeType}\r\n\r\n`;
+
+        const closingPart = `\r\n--${boundary}--\r\n`;
+
+        // String → Uint8Array
+        const encode = (str) => {
+          const arr = [];
+          for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
+          return new Uint8Array(arr);
+        };
+
+        // base64 → Uint8Array
+        const b64ToUint8 = (b64) => {
+          const binary = atob(b64);
+          const arr = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+          return arr;
+        };
+
+        const jsonBytes = encode(jsonPart);
+        const photoHeaderBytes = encode(photoPart);
+        const photoBytes = b64ToUint8(base64Data);
+        const closingBytes = encode(closingPart);
+
+        const totalLength =
+          jsonBytes.length +
+          photoHeaderBytes.length +
+          photoBytes.length +
+          closingBytes.length;
+
+        const bodyBuffer = new Uint8Array(totalLength);
+        let offset = 0;
+        bodyBuffer.set(jsonBytes, offset);
+        offset += jsonBytes.length;
+        bodyBuffer.set(photoHeaderBytes, offset);
+        offset += photoHeaderBytes.length;
+        bodyBuffer.set(photoBytes, offset);
+        offset += photoBytes.length;
+        bodyBuffer.set(closingBytes, offset);
+
+        console.log(
+          "updateBaby (fotoğraflı) REQUEST:",
+          JSON.stringify(request),
+        );
+        const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            Accept: "application/json",
+          },
+          body: bodyBuffer,
         });
+        const data = await response.json();
+        if (response.ok) return { success: true, data };
+        console.error(
+          "updateBaby HATA:",
+          response.status,
+          JSON.stringify(data),
+        );
+        return { success: false, error: data.detail || "Baby guncellenemedi" };
       }
 
+      // Fotoğrafsız: raw multipart → JSON part Content-Type: application/json doğru set
+      const boundary = "----ReactNativeBoundary" + Date.now();
+      let body = "";
+      body += `--${boundary}\r\n`;
+      body += `Content-Disposition: form-data; name="request"\r\n`;
+      body += `Content-Type: application/json\r\n\r\n`;
+      body += `${JSON.stringify(request)}\r\n`;
+      body += `--${boundary}--\r\n`;
+
+      console.log("updateBaby (fotoğrafsız) REQUEST:", JSON.stringify(request));
       const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          Accept: "application/json",
+        },
+        body,
       });
 
       const data = await response.json();
       if (response.ok) return { success: true, data };
+      console.error("updateBaby HATA:", response.status, JSON.stringify(data));
       return { success: false, error: data.detail || "Baby guncellenemedi" };
     } catch (error) {
       return { success: false, error: error.message };
@@ -616,9 +779,24 @@ export const trackingAPI = {
   },
 
   addDiaperTracking: async (babyId, date) => {
+    // FIX: Backend ISO-8601 Instant istiyor ("Z" suffix zorunlu)
+    // toLocalISOString() → "2026-02-14T15:30:00" (Z yok) → 400 Validation hatası
+    // new Date(date).toISOString() → "2026-02-14T12:30:00.000Z" (UTC, Z var) → geçerli
+    let dateFixed = date;
+    try {
+      const d = new Date(date);
+      if (!isNaN(d.getTime())) {
+        dateFixed = d.toISOString();
+      }
+    } catch (e) {
+      // parse edilemezse olduğu gibi gönder
+    }
+
+    console.log("addDiaperTracking PAYLOAD:", { babyId, date: dateFixed });
+
     return apiRequest(
       "/api/diaper-tracking/add-diaper-tracking",
-      { method: "POST", body: JSON.stringify({ babyId, date }) },
+      { method: "POST", body: JSON.stringify({ babyId, date: dateFixed }) },
       true,
     );
   },
@@ -843,26 +1021,24 @@ export const firstMomentsAPI = {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
 
-      const formData = new FormData();
-      formData.append("request", {
-        string: JSON.stringify({
-          babyId,
-          title,
-          notes: description || "",
-          date,
-        }),
-        type: "application/json",
-      });
-
-      if (photoFile?.uri) {
-        formData.append("photo", {
-          uri: photoFile.uri,
-          name: photoFile.name,
-          type: photoFile.type,
-        });
-      } else {
+      if (!photoFile?.uri) {
         return { success: false, error: "Gecersiz fotograf" };
       }
+
+      // Fotoğraf her zaman zorunlu olduğundan FormData + string append kullanıyoruz.
+      // Spring Boot bazı kurulumlarında JSON string'i @RequestPart ile parse edebiliyor.
+      // Eğer backend hata verirse raw multipart yöntemi gerekir ama binary data
+      // string body ile gönderilemez — fotoğraflı isteklerde tek seçenek FormData.
+      const formData = new FormData();
+      formData.append(
+        "request",
+        JSON.stringify({ babyId, title, notes: description || "", date }),
+      );
+      formData.append("photo", {
+        uri: photoFile.uri,
+        name: photoFile.name,
+        type: photoFile.type,
+      });
 
       const response = await fetch(`${BASE_URL}/api/first-moments`, {
         method: "POST",
@@ -886,30 +1062,56 @@ export const firstMomentsAPI = {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
 
-      const formData = new FormData();
-      formData.append("request", {
-        string: JSON.stringify({
-          title: updateData.title,
-          notes: updateData.notes || "",
-          date: updateData.date,
-        }),
-        type: "application/json",
+      const requestJson = JSON.stringify({
+        title: updateData.title,
+        notes: updateData.notes || "",
+        date: updateData.date,
       });
 
       if (updateData.photo?.uri) {
+        // Fotoğraflı güncelleme: FormData + string append
+        const formData = new FormData();
+        formData.append("request", requestJson);
         formData.append("photo", {
           uri: updateData.photo.uri,
           name: updateData.photo.name,
           type: updateData.photo.type,
         });
+
+        const response = await fetch(
+          `${BASE_URL}/api/first-moments/${momentId}`,
+          {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          },
+        );
+        const data = await response.json();
+        if (response.ok) return { success: true, data };
+        return {
+          success: false,
+          error: data.detail || "First moment guncellenemedi",
+        };
       }
+
+      // Fotoğrafsız güncelleme: raw multipart → JSON part Content-Type doğru set
+      const boundary = "----ReactNativeBoundary" + Date.now();
+      let body = "";
+      body += `--${boundary}\r\n`;
+      body += `Content-Disposition: form-data; name="request"\r\n`;
+      body += `Content-Type: application/json\r\n\r\n`;
+      body += `${requestJson}\r\n`;
+      body += `--${boundary}--\r\n`;
 
       const response = await fetch(
         `${BASE_URL}/api/first-moments/${momentId}`,
         {
           method: "PUT",
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          },
+          body,
         },
       );
 

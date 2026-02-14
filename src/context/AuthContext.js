@@ -919,13 +919,20 @@ export const AuthProvider = ({ children }) => {
       // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) {
-        const babies = result.data.map((baby) => ({
-          id: baby.id,
-          name: baby.name,
-          gender: baby.gender.toLowerCase(),
-          birthDate: baby.birthDate,
-          photo: baby.photo,
-        }));
+        const currentBabies = state.babies || [];
+        const babies = result.data.map((baby) => {
+          const existing = currentBabies.find((b) => b.id === baby.id);
+          return {
+            id: baby.id,
+            name: baby.name,
+            gender: baby.gender.toLowerCase(),
+            birthDate: baby.birthDate,
+            photo: baby.photo || existing?.photo || null,
+            relationship: baby.relationship
+              ? baby.relationship.toLowerCase()
+              : "",
+          };
+        });
         await AsyncStorage.setItem("babies", JSON.stringify(babies));
         dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
         return { success: true, babies };
@@ -998,12 +1005,16 @@ export const AuthProvider = ({ children }) => {
       const babyId = babyData.id;
       if (!babyId) return { success: false, error: "Bebek ID gerekli" };
 
+      const currentBaby = state.babies.find((b) => b.id === babyData.id);
+      const relationship =
+        babyData.relationship || currentBaby?.relationship || "other";
+
       const updateData = {
         name: babyData.name,
         birthDate: babyData.birthDate,
         gender: babyData.gender.toUpperCase(),
         photo: babyData.photo,
-        relationship: babyData.relationship || "",
+        relationship,
       };
 
       const result = await babyAPI.updateBaby(babyId, updateData);
@@ -1401,10 +1412,11 @@ export const AuthProvider = ({ children }) => {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
+      const notesValue = reminderData.note?.trim();
       const result = await eventsAPI.createReminder({
         babyId,
         title: reminderData.title,
-        notes: reminderData.note || "",
+        ...(notesValue ? { notes: notesValue } : {}), // ← boşsa field gönderilmez
         date: `${reminderData.date}T${reminderData.time}:00`,
       });
 
@@ -1437,13 +1449,13 @@ export const AuthProvider = ({ children }) => {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
+      const notesValue = appointmentData.note?.trim();
       const result = await eventsAPI.createAppointment({
         babyId,
         title: appointmentData.title,
-        notes: appointmentData.note || "",
+        ...(notesValue ? { notes: notesValue } : {}), // ← boşsa field gönderilmez
         date: `${appointmentData.date}T${appointmentData.time}:00`,
       });
-
       if (result.success) {
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,

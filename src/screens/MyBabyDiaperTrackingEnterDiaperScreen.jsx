@@ -1,4 +1,8 @@
 // screens/MyBabyDiaperTrackingEnterDiaperScreen.js
+// FIX 1: handleAddDiaper → optimistic update (setTimeout kaldırıldı, kayıt anında eklendi)
+// FIX 2: renderHistory → "YYYY-MM-DDTHH:mm:ss" string'i lokal parse edildi (1 gün kayma düzeltildi)
+// FIX 3: confirmDelete → optimistic delete (uyku/beslenme ekranlarıyla tutarlı)
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -35,10 +39,7 @@ import {
 } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
-
-// ✅ FIX: toLocalISOString import
 import { toLocalISOString } from "../utils/dateValidation";
-
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -107,6 +108,23 @@ const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
 
+// FIX 2: "YYYY-MM-DDTHH:mm:ss" veya "YYYY-MM-DD" string'ini
+// UTC yorumlamadan lokal saat olarak parse eder.
+// Sorun: new Date("2024-01-05") → UTC gece yarısı → Türkiye'de 03:00 olan gün
+//        → getDate() → 5 değil 6 döner (1 gün kayması)
+// Çözüm: split ile parçala, new Date(y, m, d, h, min) lokal constructor kullan
+const parseLocalDate = (dateString) => {
+  if (!dateString) return new Date();
+  // "2024-01-05T14:30:00" veya "2024-01-05" formatlarını destekle
+  const [datePart, timePart] = dateString.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  if (timePart) {
+    const [hour, minute] = timePart.split(":").map(Number);
+    return new Date(year, month - 1, day, hour, minute);
+  }
+  return new Date(year, month - 1, day, 0, 0);
+};
+
 const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
@@ -163,7 +181,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
     setIsSaving(true);
 
-    // ✅ FIX: Seçilen tarih/saat ile DateTime oluştur, toLocalISOString kullan
     const dateTime = new Date(
       selectedDate.year,
       selectedDate.month,
@@ -177,23 +194,33 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     setIsSaving(false);
 
     if (result.success) {
-      Alert.alert("Başarılı", "Bez değişimi kaydedildi");
       setSelectedDate(null);
       setSelectedTime(null);
-      // ✅ FIX: Backend için 1sn bekle
-      setTimeout(async () => {
-        await fetchDiaperRecords();
-      }, 1000);
+
+      // FIX 1: optimistic update — backend'den dönen kaydı anında listeye ekle
+      // setTimeout(1000) kaldırıldı
+      if (result.data) {
+        setDiaperRecords((prev) => {
+          const exists = prev.some((r) => r.id === result.data.id);
+          if (exists) return prev;
+          return [...prev, result.data];
+        });
+      }
+      // Arka planda gerçek veriyi çek (tutarlılık için)
+      fetchDiaperRecords();
+
+      Alert.alert("Başarılı", "Bez değişimi kaydedildi");
     } else {
       Alert.alert("Hata", result.error || "Bez kaydı eklenemedi");
     }
   };
 
+  // FIX: hata durumunda mevcut listeyi sıfırlama
   const fetchDiaperRecords = async () => {
     if (!babyId) return;
     setLoading(true);
     const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
+    const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const result = await getDiaperTrackingByDate(babyId, dateStr);
     if (result.success) {
       let records = [];
@@ -206,6 +233,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       }
       setDiaperRecords(records);
     }
+    // hata durumunda mevcut listeye dokunma
     setLoading(false);
   };
 
@@ -215,24 +243,25 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
 
+  // FIX 3: optimistic delete — uyku/beslenme ekranlarıyla tutarlı
   const confirmDelete = async () => {
     if (!recordToDelete) return;
     const recordId = recordToDelete.id;
 
-    // ✅ FIX: Ref'i kapat ve temizle
-    if (swipeableRefs.current[recordId]) {
-      swipeableRefs.current[recordId].close();
-    }
+    // Önce modal'ı kapat ve UI'dan kaldır
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+    setDiaperRecords((prev) => prev.filter((r) => r.id !== recordId));
 
     const result = await deleteDiaperTracking(recordId);
     if (result.success) {
-      delete swipeableRefs.current[recordId];
-      await fetchDiaperRecords();
+      // Arka planda listeyi yenile (tutarlılık)
+      fetchDiaperRecords();
     } else {
+      // Backend hata — kaydı geri getir
+      fetchDiaperRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
-    setDeleteModalVisible(false);
-    setRecordToDelete(null);
   };
 
   const cancelDelete = () => {
@@ -666,7 +695,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       .slice()
       .reverse()
       .map((record, index) => {
-        const date = new Date(record.date);
+        // FIX 2: parseLocalDate → UTC yorumlamadan lokal saat kullan
+        // Eski: new Date(record.date).getHours() → UTC parse → 1 gün kayması
+        // Yeni: parseLocalDate(record.date) → lokal parse → doğru saat
+        const date = parseLocalDate(record.date);
         const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
         return (
           <Swipeable

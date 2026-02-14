@@ -1,23 +1,7 @@
 // screens/MyBabyHealthTrackingDetailScreen.js
-//
-// DEĞİŞİKLİK: validateTrackingDate frontend kontrolü KALDIRILDI
-//
-// Neden:
-//   Emülatör UTC saatinde çalışıyor (09:31 UTC = 12:31 TR).
-//   getLocalDateString() emülatörde UTC tarihi veriyor.
-//   Bu yüzden bazı durumlarda "gelecek tarih" veya "doğum öncesi"
-//   hataları yanlış tetikleniyordu.
-//   Backend zaten kendi validation'ını yapıyor ve "Validation Rule Problems"
-//   döndürüyor — çifte kontrol gerekmiyor.
-//
-//   Kaldırılanlar:
-//     import { validateTrackingDate, ... } from "../utils/dateValidation"
-//     handleSave içindeki validateTrackingDate(dateStr, baby?.birthDate) bloğu
-//
-//   Korunanlar:
-//     toLocalISOString — hâlâ kullanılıyor (timezone fix için)
-//     getLocalDateString — kaldırıldı (artık kullanılmıyor)
-//     Tüm diğer mantık aynı
+// FIX 1: handleSave → doğum tarihinden önceki tarih seçimi engellendi (frontend validasyon)
+// FIX 2: parseLocalDate helper eklendi — tarih gösteriminde UTC kayması düzeltildi
+// NOT: toLocalISOString korundu (timezone fix için hâlâ gerekli)
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -45,8 +29,12 @@ import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 
-// toLocalISOString hâlâ gerekli (timezone fix)
-import { toLocalISOString } from "../utils/dateValidation";
+// toLocalISOString: timezone fix için gerekli
+// validateTrackingDate: doğum tarihinden önce kayıt engeller
+import {
+  toLocalISOString,
+  validateTrackingDate,
+} from "../utils/dateValidation";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -97,6 +85,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const { addHealthRecord, babies } = useAuth();
   const babyId = routeBabyId || babies?.[0]?.id;
+
+  // FIX 1: bebeğin doğum tarihini al — validasyon için
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
@@ -183,6 +174,20 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const handleSave = async () => {
     if (!isFormValid()) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
+      return;
+    }
+
+    // FIX 1: Doğum tarihinden önceki kayıt engeli
+    // dateStr: "YYYY-MM-DD" formatında seçilen tarih
+    const dateStr = `${selectedDate.year}-${String(selectedDate.month + 1).padStart(2, "0")}-${String(selectedDate.day).padStart(2, "0")}`;
+
+    const validationError = validateTrackingDate(
+      dateStr,
+      currentBaby?.birthDate, // "2026-01-03T00:00:00" veya "2026-01-03" formatında gelebilir
+    );
+
+    if (validationError) {
+      Alert.alert("Geçersiz Tarih", validationError);
       return;
     }
 
