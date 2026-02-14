@@ -2,6 +2,7 @@
 // FIX: 401 sonsuz dongu onlendi
 // FIX: refreshAccessToken direkt fetch kullanir
 // FIX: healthAPI.addHealthRecord — category lowercase, trackingDate UTC Z formatı
+// ✅ FIX: 400 "No records found" → console.error susturuldu (beklenen durum, hata değil)
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readAsStringAsync } from "expo-file-system/legacy";
@@ -19,9 +20,7 @@ const getToken = async () => {
 };
 
 export const tokenManager = {
-  getAccessToken: async () => {
-    return await getToken();
-  },
+  getAccessToken: async () => await getToken(),
 
   saveTokens: async (accessToken, refreshToken) => {
     try {
@@ -50,25 +49,20 @@ export const tokenManager = {
   refreshAccessToken: async () => {
     try {
       const refreshToken = await AsyncStorage.getItem("refreshToken");
-      if (!refreshToken) {
+      if (!refreshToken)
         return { success: false, error: "Refresh token bulunamadi" };
-      }
-
       console.log("Refresh token ile yeni access token aliniyor...");
-
       const response = await fetch(`${BASE_URL}/api/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
-
       if (response.status === 401) {
         console.error("Refresh token gecersiz (401)");
         await AsyncStorage.removeItem("accessToken");
         await AsyncStorage.removeItem("refreshToken");
         return { success: false, error: "Refresh token gecersiz" };
       }
-
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error("Refresh basarisiz:", response.status, errorData);
@@ -77,9 +71,7 @@ export const tokenManager = {
           error: errorData?.detail || `Refresh basarisiz: ${response.status}`,
         };
       }
-
       const data = await response.json();
-
       if (data.accessToken) {
         await tokenManager.saveTokens(
           data.accessToken,
@@ -88,7 +80,6 @@ export const tokenManager = {
         console.log("Access token yenilendi");
         return { success: true, accessToken: data.accessToken };
       }
-
       return { success: false, error: "Token yaniti gecersiz" };
     } catch (error) {
       console.error("refreshAccessToken hatasi:", error);
@@ -100,23 +91,32 @@ export const tokenManager = {
 let isRefreshing = false;
 let refreshPromise = null;
 
+// ✅ FIX: Backend kayıt yoksa 400 dönüyor (tasarım hatası ama değiştirilemiyor)
+// Bu pattern'ler beklenen "boş veri" durumu — ERROR log basılmaz
+const EXPECTED_EMPTY_PATTERNS = [
+  "No weight records found",
+  "No height records found",
+  "No head circumference records found",
+  "No records found",
+  "records found for this baby",
+];
+
+const isExpectedEmpty = (detail) => {
+  if (!detail) return false;
+  return EXPECTED_EMPTY_PATTERNS.some((p) => detail.includes(p));
+};
+
 const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
   try {
     const url = `${BASE_URL}${endpoint}`;
-    const headers = {
-      "Content-Type": "application/json",
-      ...options.headers,
-    };
+    const headers = { "Content-Type": "application/json", ...options.headers };
 
     if (requiresAuth) {
       const accessToken = await tokenManager.getAccessToken();
-      if (accessToken) {
-        headers["Authorization"] = `Bearer ${accessToken}`;
-      }
+      if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
     }
 
     console.log(`API Istek: ${options.method || "GET"} ${endpoint}`);
-
     const response = await fetch(url, { ...options, headers });
 
     if (response.status === 204) {
@@ -126,7 +126,6 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
 
     const contentType = response.headers.get("content-type");
     let data = null;
-
     if (contentType && contentType.includes("application/json")) {
       const text = await response.text();
       if (text && text.trim() !== "") {
@@ -145,16 +144,16 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     }
 
     if (response.status === 400) {
-      console.error("400 HATA DETAYI:", JSON.stringify(data));
-      if (
-        data?.detail?.includes("No") &&
-        data?.detail?.includes("records found")
-      ) {
-        return { success: false, error: data.detail };
+      const detail = data?.detail || "";
+      // ✅ FIX: "No records found" — beklenen boş durum, sessiz geç
+      if (isExpectedEmpty(detail)) {
+        return { success: false, error: detail };
       }
+      // Gerçek 400 hatası
+      console.error("400 HATA DETAYI:", JSON.stringify(data));
       return {
         success: false,
-        error: data?.detail || data?.message || "Bad Request",
+        error: detail || data?.message || "Bad Request",
       };
     }
 
@@ -163,18 +162,14 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         console.error("Refresh endpoint 401 dondu");
         return { success: false, error: "Unauthorized" };
       }
-
       console.log("401 Unauthorized - Token yenileniyor...");
-
       if (!isRefreshing || !refreshPromise) {
         isRefreshing = true;
         refreshPromise = tokenManager.refreshAccessToken().finally(() => {
           isRefreshing = false;
         });
       }
-
       const refreshResult = await refreshPromise;
-
       if (refreshResult && refreshResult.success) {
         console.log("Token yenilendi, istek tekrarlaniyor");
         const newToken =
@@ -187,22 +182,14 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
           ...options,
           headers: retryHeaders,
         });
-
-        if (retryResponse.status === 204) {
-          return { success: true, data: null };
-        }
-
+        if (retryResponse.status === 204) return { success: true, data: null };
         let retryData = null;
         try {
           const retryText = await retryResponse.text();
-          if (retryText && retryText.trim() !== "") {
+          if (retryText && retryText.trim() !== "")
             retryData = JSON.parse(retryText);
-          }
         } catch (parseErr) {}
-
-        if (retryResponse.ok) {
-          return { success: true, data: retryData };
-        }
+        if (retryResponse.ok) return { success: true, data: retryData };
         return {
           success: false,
           error:
@@ -229,92 +216,62 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
 };
 
 export const authAPI = {
-  register: async (userData) => {
-    return apiRequest("/api/auth/register", {
+  register: async (userData) =>
+    apiRequest("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(userData),
-    });
-  },
-
-  login: async (email, password) => {
-    return apiRequest("/api/auth/login", {
+    }),
+  login: async (email, password) =>
+    apiRequest("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
-    });
-  },
-
-  changePassword: async (currentPassword, newPassword, confirmPassword) => {
-    return apiRequest(
+    }),
+  changePassword: async (currentPassword, newPassword, confirmPassword) =>
+    apiRequest(
       "/api/auth/change-password",
       {
         method: "POST",
         body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       },
       true,
-    );
-  },
-
-  forgotPassword: async (email) => {
-    return apiRequest("/api/auth/forgot-password", {
+    ),
+  forgotPassword: async (email) =>
+    apiRequest("/api/auth/forgot-password", {
       method: "POST",
       body: JSON.stringify({ email }),
-    });
-  },
-
-  resetPassword: async (token, newPassword, confirmPassword) => {
-    return apiRequest("/api/auth/reset-password", {
+    }),
+  resetPassword: async (token, newPassword, confirmPassword) =>
+    apiRequest("/api/auth/reset-password", {
       method: "POST",
       body: JSON.stringify({ token, newPassword, confirmPassword }),
-    });
-  },
+    }),
 };
 
 export const usersAPI = {
-  getCurrentUser: async () => {
-    return apiRequest("/api/users/me", {}, true);
-  },
-
-  updateProfile: async (userData) => {
-    return apiRequest(
+  getCurrentUser: async () => apiRequest("/api/users/me", {}, true),
+  updateProfile: async (userData) =>
+    apiRequest(
       "/api/users/me",
-      {
-        method: "PATCH",
-        body: JSON.stringify(userData),
-      },
+      { method: "PATCH", body: JSON.stringify(userData) },
       true,
-    );
-  },
+    ),
 };
 
 export const babyAPI = {
   addBaby: async (babyData) => {
     try {
       const token = await getToken();
-      if (!token) {
-        console.error("addBaby: Token bulunamadi");
+      if (!token)
         return { success: false, error: "Unauthorized: Token bulunamadi" };
-      }
-
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
         gender: babyData.gender.toUpperCase(),
         relationship: babyData.relationship.toUpperCase(),
       };
-
-      // Fotoğrafsız: raw multipart → JSON part Content-Type: application/json doğru set
-      // FormData ile Authorization header Android'de 401'e düşebiliyor,
-      // raw multipart + manuel header her zaman güvenilir.
       if (!babyData.photo || !babyData.photo.startsWith("file://")) {
         const boundary = "----ReactNativeBoundary" + Date.now();
-        let body = "";
-        body += `--${boundary}\r\n`;
-        body += `Content-Disposition: form-data; name="request"\r\n`;
-        body += `Content-Type: application/json\r\n\r\n`;
-        body += `${JSON.stringify(request)}\r\n`;
-        body += `--${boundary}--\r\n`;
-
-        console.log("addBaby (fotoğrafsız) REQUEST:", JSON.stringify(request));
+        let body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n--${boundary}--\r\n`;
         const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
           method: "POST",
           headers: {
@@ -329,24 +286,18 @@ export const babyAPI = {
         console.error("addBaby HATA:", response.status, JSON.stringify(data));
         return { success: false, error: data.detail || "Baby eklenemedi" };
       }
-
-      // Fotoğraflı: base64 okuyup raw multipart body'ye göm → Authorization header güvenilir
       const filename = babyData.photo.split("/").pop();
       const match = /\.(\w+)$/.exec(filename);
       const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
-
       let base64Data;
       try {
         base64Data = await readAsStringAsync(babyData.photo, {
           encoding: "base64",
         });
       } catch (fsError) {
-        console.error("Fotoğraf okunamadı:", fsError);
         return { success: false, error: "Fotoğraf okunamadı" };
       }
-
       const boundary = "----ReactNativeBoundary" + Date.now();
-
       const encode = (str) => {
         const arr = [];
         for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
@@ -358,7 +309,6 @@ export const babyAPI = {
         for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
         return arr;
       };
-
       const jsonBytes = encode(
         `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n`,
       );
@@ -367,7 +317,6 @@ export const babyAPI = {
       );
       const photoBytes = b64ToUint8(base64Data);
       const closingBytes = encode(`\r\n--${boundary}--\r\n`);
-
       const bodyBuffer = new Uint8Array(
         jsonBytes.length +
           photoHeaderBytes.length +
@@ -382,8 +331,6 @@ export const babyAPI = {
       bodyBuffer.set(photoBytes, offset);
       offset += photoBytes.length;
       bodyBuffer.set(closingBytes, offset);
-
-      console.log("addBaby (fotoğraflı) REQUEST:", JSON.stringify(request));
       const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
         method: "POST",
         headers: {
@@ -407,7 +354,6 @@ export const babyAPI = {
       const token = await getToken();
       if (!token)
         return { success: false, error: "Unauthorized: Token bulunamadi" };
-
       const request = {
         name: babyData.name,
         birthDate: babyData.birthDate,
@@ -416,71 +362,46 @@ export const babyAPI = {
           ? babyData.relationship.toUpperCase()
           : "OTHER",
       };
-
       if (babyData.photo && babyData.photo.startsWith("file://")) {
-        // Fotoğraflı: FormData Android'de Authorization header'ını düşürüyor → 401
-        // Çözüm: fotoğrafı base64'e çevirip raw multipart body'ye göm
-        // Böylece tek fetch, tek Authorization header → güvenilir
         const filename = babyData.photo.split("/").pop();
         const match = /\.(\w+)$/.exec(filename);
         const mimeType = match
           ? `image/${match[1].toLowerCase()}`
           : "image/jpeg";
-
         let base64Data;
         try {
           base64Data = await readAsStringAsync(babyData.photo, {
             encoding: "base64",
           });
         } catch (fsError) {
-          console.error("Fotoğraf okunamadı:", fsError);
           return { success: false, error: "Fotoğraf okunamadı" };
         }
-
         const boundary = "----ReactNativeBoundary" + Date.now();
-
-        // multipart body: JSON part + binary (base64 decoded) photo part
-        // fetch string body base64 inline desteklemiyor, Uint8Array kullanıyoruz
-        const jsonPart =
-          `--${boundary}\r\n` +
-          `Content-Disposition: form-data; name="request"\r\n` +
-          `Content-Type: application/json\r\n\r\n` +
-          `${JSON.stringify(request)}\r\n`;
-
-        const photoPart =
-          `--${boundary}\r\n` +
-          `Content-Disposition: form-data; name="photo"; filename="${filename}"\r\n` +
-          `Content-Type: ${mimeType}\r\n\r\n`;
-
-        const closingPart = `\r\n--${boundary}--\r\n`;
-
-        // String → Uint8Array
         const encode = (str) => {
           const arr = [];
           for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
           return new Uint8Array(arr);
         };
-
-        // base64 → Uint8Array
         const b64ToUint8 = (b64) => {
           const binary = atob(b64);
           const arr = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
           return arr;
         };
-
-        const jsonBytes = encode(jsonPart);
-        const photoHeaderBytes = encode(photoPart);
+        const jsonBytes = encode(
+          `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n`,
+        );
+        const photoHeaderBytes = encode(
+          `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+        );
         const photoBytes = b64ToUint8(base64Data);
-        const closingBytes = encode(closingPart);
-
-        const totalLength =
+        const closingBytes = encode(`\r\n--${boundary}--\r\n`);
+        const bodyBuffer = new Uint8Array(
           jsonBytes.length +
-          photoHeaderBytes.length +
-          photoBytes.length +
-          closingBytes.length;
-
-        const bodyBuffer = new Uint8Array(totalLength);
+            photoHeaderBytes.length +
+            photoBytes.length +
+            closingBytes.length,
+        );
         let offset = 0;
         bodyBuffer.set(jsonBytes, offset);
         offset += jsonBytes.length;
@@ -489,11 +410,6 @@ export const babyAPI = {
         bodyBuffer.set(photoBytes, offset);
         offset += photoBytes.length;
         bodyBuffer.set(closingBytes, offset);
-
-        console.log(
-          "updateBaby (fotoğraflı) REQUEST:",
-          JSON.stringify(request),
-        );
         const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
           method: "PUT",
           headers: {
@@ -512,17 +428,8 @@ export const babyAPI = {
         );
         return { success: false, error: data.detail || "Baby guncellenemedi" };
       }
-
-      // Fotoğrafsız: raw multipart → JSON part Content-Type: application/json doğru set
       const boundary = "----ReactNativeBoundary" + Date.now();
-      let body = "";
-      body += `--${boundary}\r\n`;
-      body += `Content-Disposition: form-data; name="request"\r\n`;
-      body += `Content-Type: application/json\r\n\r\n`;
-      body += `${JSON.stringify(request)}\r\n`;
-      body += `--${boundary}--\r\n`;
-
-      console.log("updateBaby (fotoğrafsız) REQUEST:", JSON.stringify(request));
+      const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n--${boundary}--\r\n`;
       const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
         method: "PUT",
         headers: {
@@ -532,7 +439,6 @@ export const babyAPI = {
         },
         body,
       });
-
       const data = await response.json();
       if (response.ok) return { success: true, data };
       console.error("updateBaby HATA:", response.status, JSON.stringify(data));
@@ -542,39 +448,26 @@ export const babyAPI = {
     }
   },
 
-  getBabiesByUser: async (userId) => {
-    return apiRequest(`/api/baby/user/${userId}`, {}, true);
-  },
-
-  getBabyById: async (babyId) => {
-    return apiRequest(`/api/baby/getById/${babyId}`, {}, true);
-  },
-
-  deleteBaby: async (babyId) => {
-    return apiRequest(`/api/baby/${babyId}`, { method: "DELETE" }, true);
-  },
+  getBabiesByUser: async (userId) =>
+    apiRequest(`/api/baby/user/${userId}`, {}, true),
+  getBabyById: async (babyId) =>
+    apiRequest(`/api/baby/getById/${babyId}`, {}, true),
+  deleteBaby: async (babyId) =>
+    apiRequest(`/api/baby/${babyId}`, { method: "DELETE" }, true),
 };
 
 export const contentAPI = {
-  getAllContent: async () => {
-    return apiRequest("/api/content", {}, true);
-  },
-
-  getContentById: async (contentId) => {
-    return apiRequest(`/api/content/${contentId}`, {}, true);
-  },
-
-  getContentByAudience: async (audience) => {
-    return apiRequest(
+  getAllContent: async () => apiRequest("/api/content", {}, true),
+  getContentById: async (contentId) =>
+    apiRequest(`/api/content/${contentId}`, {}, true),
+  getContentByAudience: async (audience) =>
+    apiRequest(
       `/api/content/by-audience?audience=${audience.toUpperCase()}`,
       {},
       true,
-    );
-  },
-
-  searchContent: async (keyword) => {
-    return apiRequest(`/api/content/search?keyword=${keyword}`, {}, true);
-  },
+    ),
+  searchContent: async (keyword) =>
+    apiRequest(`/api/content/search?keyword=${keyword}`, {}, true),
 };
 
 export const readingListAPI = {
@@ -584,12 +477,10 @@ export const readingListAPI = {
       : "/api/reading-list";
     return apiRequest(url, {}, true);
   },
-
   addToReadingList: async (contentId) => {
     try {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
-
       const response = await fetch(`${BASE_URL}/api/reading-list`, {
         method: "POST",
         headers: {
@@ -598,7 +489,6 @@ export const readingListAPI = {
         },
         body: JSON.stringify({ contentId }),
       });
-
       if (response.ok) {
         try {
           return { success: true, data: await response.json() };
@@ -606,7 +496,6 @@ export const readingListAPI = {
           return { success: true };
         }
       }
-
       const errorData = await response.json().catch(() => ({}));
       return {
         success: false,
@@ -616,12 +505,10 @@ export const readingListAPI = {
       return { success: false, error: error.message };
     }
   },
-
   removeFromReadingList: async (contentId) => {
     try {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
-
       const response = await fetch(`${BASE_URL}/api/reading-list`, {
         method: "DELETE",
         headers: {
@@ -630,7 +517,6 @@ export const readingListAPI = {
         },
         body: JSON.stringify({ contentId }),
       });
-
       if (response.status === 204) return { success: true };
       if (response.ok) {
         try {
@@ -639,7 +525,6 @@ export const readingListAPI = {
           return { success: true };
         }
       }
-
       const errorData = await response.json().catch(() => ({}));
       return {
         success: false,
@@ -652,59 +537,45 @@ export const readingListAPI = {
 };
 
 export const notificationAPI = {
-  getNotifications: async (unreadOnly = false) => {
-    return apiRequest(
+  getNotifications: async (unreadOnly = false) =>
+    apiRequest(
       unreadOnly ? "/api/notifications?unreadOnly=true" : "/api/notifications",
       {},
       true,
-    );
-  },
-
-  markAsRead: async (notificationId) => {
-    return apiRequest(
+    ),
+  markAsRead: async (notificationId) =>
+    apiRequest(
       `/api/notifications/${notificationId}/read`,
       { method: "PATCH" },
       true,
-    );
-  },
-
-  registerDeviceToken: async (token, platform = "android") => {
-    return apiRequest(
+    ),
+  registerDeviceToken: async (token, platform = "android") =>
+    apiRequest(
       "/api/device-tokens/register",
-      {
-        method: "POST",
-        body: JSON.stringify({ token, platform }),
-      },
+      { method: "POST", body: JSON.stringify({ token, platform }) },
       true,
-    );
-  },
+    ),
 };
 
 export const trackingAPI = {
-  startSleep: async (babyId, startedAt) => {
-    return apiRequest(
+  startSleep: async (babyId, startedAt) =>
+    apiRequest(
       "/api/sleep-tracking/start",
       { method: "POST", body: JSON.stringify({ babyId, startedAt }) },
       true,
-    );
-  },
-
-  endSleep: async (id, endedAt) => {
-    return apiRequest(
+    ),
+  endSleep: async (id, endedAt) =>
+    apiRequest(
       "/api/sleep-tracking/end",
       { method: "PATCH", body: JSON.stringify({ id, endedAt }) },
       true,
-    );
-  },
-
-  addSleepManual: async (babyId, startedAt, endedAt) => {
-    return apiRequest(
+    ),
+  addSleepManual: async (babyId, startedAt, endedAt) =>
+    apiRequest(
       "/api/sleep-tracking/manual",
       { method: "POST", body: JSON.stringify({ babyId, startedAt, endedAt }) },
       true,
-    );
-  },
-
+    ),
   getSleepTracking: async (babyId, date = null) => {
     const url = date
       ? `/api/sleep-tracking/babies/${babyId}/by-date?date=${date}`
@@ -713,32 +584,25 @@ export const trackingAPI = {
     if (result.success) return { success: true, records: result.data || [] };
     return result;
   },
-
-  deleteSleepTracking: async (id) => {
-    return apiRequest(`/api/sleep-tracking/${id}`, { method: "DELETE" }, true);
-  },
-
-  startBreastFeeding: async (babyId, startedAt, side) => {
-    return apiRequest(
+  deleteSleepTracking: async (id) =>
+    apiRequest(`/api/sleep-tracking/${id}`, { method: "DELETE" }, true),
+  startBreastFeeding: async (babyId, startedAt, side) =>
+    apiRequest(
       "/api/nutrition-tracking/breast/start",
       {
         method: "POST",
         body: JSON.stringify({ babyId, startedAt, side: side.toUpperCase() }),
       },
       true,
-    );
-  },
-
-  endBreastFeeding: async (id, endedAt) => {
-    return apiRequest(
+    ),
+  endBreastFeeding: async (id, endedAt) =>
+    apiRequest(
       "/api/nutrition-tracking/breast/end",
       { method: "PATCH", body: JSON.stringify({ id, endedAt }) },
       true,
-    );
-  },
-
-  addBreastFeedingManual: async (babyId, startedAt, endedAt, side) => {
-    return apiRequest(
+    ),
+  addBreastFeedingManual: async (babyId, startedAt, endedAt, side) =>
+    apiRequest(
       "/api/nutrition-tracking/breast/manual",
       {
         method: "POST",
@@ -750,17 +614,13 @@ export const trackingAPI = {
         }),
       },
       true,
-    );
-  },
-
-  addBottleFeeding: async (babyId, startedAt, amountMl) => {
-    return apiRequest(
+    ),
+  addBottleFeeding: async (babyId, startedAt, amountMl) =>
+    apiRequest(
       "/api/nutrition-tracking/bottle/manual",
       { method: "POST", body: JSON.stringify({ babyId, startedAt, amountMl }) },
       true,
-    );
-  },
-
+    ),
   getNutritionTracking: async (babyId, date = null) => {
     const url = date
       ? `/api/nutrition-tracking/babies/${babyId}/by-date?date=${date}`
@@ -769,38 +629,21 @@ export const trackingAPI = {
     if (result.success) return { success: true, records: result.data || [] };
     return result;
   },
-
-  deleteNutritionTracking: async (id) => {
-    return apiRequest(
-      `/api/nutrition-tracking/${id}`,
-      { method: "DELETE" },
-      true,
-    );
-  },
-
+  deleteNutritionTracking: async (id) =>
+    apiRequest(`/api/nutrition-tracking/${id}`, { method: "DELETE" }, true),
   addDiaperTracking: async (babyId, date) => {
-    // FIX: Backend ISO-8601 Instant istiyor ("Z" suffix zorunlu)
-    // toLocalISOString() → "2026-02-14T15:30:00" (Z yok) → 400 Validation hatası
-    // new Date(date).toISOString() → "2026-02-14T12:30:00.000Z" (UTC, Z var) → geçerli
     let dateFixed = date;
     try {
       const d = new Date(date);
-      if (!isNaN(d.getTime())) {
-        dateFixed = d.toISOString();
-      }
-    } catch (e) {
-      // parse edilemezse olduğu gibi gönder
-    }
-
+      if (!isNaN(d.getTime())) dateFixed = d.toISOString();
+    } catch (e) {}
     console.log("addDiaperTracking PAYLOAD:", { babyId, date: dateFixed });
-
     return apiRequest(
       "/api/diaper-tracking/add-diaper-tracking",
       { method: "POST", body: JSON.stringify({ babyId, date: dateFixed }) },
       true,
     );
   },
-
   getDiaperTracking: async (babyId, date = null) => {
     const url = date
       ? `/api/diaper-tracking/babies/${babyId}/by-date?date=${date}`
@@ -809,33 +652,26 @@ export const trackingAPI = {
     if (result.success) return { success: true, records: result.data || [] };
     return result;
   },
-
-  deleteDiaperTracking: async (id) => {
-    return apiRequest(`/api/diaper-tracking/${id}`, { method: "DELETE" }, true);
-  },
-
-  addHeight: async (babyId, height, heightDate) => {
-    return apiRequest(
+  deleteDiaperTracking: async (id) =>
+    apiRequest(`/api/diaper-tracking/${id}`, { method: "DELETE" }, true),
+  addHeight: async (babyId, height, heightDate) =>
+    apiRequest(
       "/api/growth-tracking/height",
       { method: "POST", body: JSON.stringify({ babyId, height, heightDate }) },
       true,
-    );
-  },
-
-  addWeight: async (babyId, weight, weightDate) => {
-    return apiRequest(
+    ),
+  addWeight: async (babyId, weight, weightDate) =>
+    apiRequest(
       "/api/growth-tracking/weight",
       { method: "POST", body: JSON.stringify({ babyId, weight, weightDate }) },
       true,
-    );
-  },
-
+    ),
   addHeadCircumference: async (
     babyId,
     headCircumference,
     headCircumferenceDate,
-  ) => {
-    return apiRequest(
+  ) =>
+    apiRequest(
       "/api/growth-tracking/head-circumference",
       {
         method: "POST",
@@ -846,9 +682,10 @@ export const trackingAPI = {
         }),
       },
       true,
-    );
-  },
+    ),
 
+  // ✅ getHeights/getWeights/getHeadCircumferences:
+  // isExpectedEmpty → sessiz boş döndür, ERROR log yok
   getHeights: async (babyId) => {
     try {
       const result = await apiRequest(
@@ -857,10 +694,7 @@ export const trackingAPI = {
         true,
       );
       if (!result.success) {
-        if (
-          result.error?.includes("No height records") ||
-          result.error?.includes("Business Rule")
-        )
+        if (isExpectedEmpty(result.error))
           return { success: true, records: [] };
         return result;
       }
@@ -878,10 +712,7 @@ export const trackingAPI = {
         true,
       );
       if (!result.success) {
-        if (
-          result.error?.includes("No weight records") ||
-          result.error?.includes("Business Rule")
-        )
+        if (isExpectedEmpty(result.error))
           return { success: true, records: [] };
         return result;
       }
@@ -899,10 +730,7 @@ export const trackingAPI = {
         true,
       );
       if (!result.success) {
-        if (
-          result.error?.includes("No head") ||
-          result.error?.includes("Business Rule")
-        )
+        if (isExpectedEmpty(result.error))
           return { success: true, records: [] };
         return result;
       }
@@ -912,69 +740,32 @@ export const trackingAPI = {
     }
   },
 
-  deleteHeight: async (id) => {
-    return apiRequest(
-      `/api/growth-tracking/height/${id}`,
-      { method: "DELETE" },
-      true,
-    );
-  },
-
-  deleteWeight: async (id) => {
-    return apiRequest(
-      `/api/growth-tracking/weight/${id}`,
-      { method: "DELETE" },
-      true,
-    );
-  },
-
-  deleteHeadCircumference: async (id) => {
-    return apiRequest(
+  deleteHeight: async (id) =>
+    apiRequest(`/api/growth-tracking/height/${id}`, { method: "DELETE" }, true),
+  deleteWeight: async (id) =>
+    apiRequest(`/api/growth-tracking/weight/${id}`, { method: "DELETE" }, true),
+  deleteHeadCircumference: async (id) =>
+    apiRequest(
       `/api/growth-tracking/head-circumference/${id}`,
       { method: "DELETE" },
       true,
-    );
-  },
+    ),
 };
-
-// ============================================
-// HEALTH API
-// ============================================
-// DEĞİŞİKLİK SADECE addHealthRecord'da:
-//
-// FIX 1: category → toLowerCase()
-//   API docs: category: tooth, fever, vaccine, medicine (küçük harf)
-//
-// FIX 2: trackingDate → new Date(trackingDate).toISOString()
-//   DetailScreen'den "2026-02-14T00:00:00" geliyor (Z yok)
-//   Backend ISO-8601 Instant istiyor: "2026-02-14T00:00:00Z"
-//   new Date(...).toISOString() → "2026-02-13T21:00:00.000Z" (UTC'ye çevirir)
-//   Backend UTC gün sınırıyla grupladığı için bu format kabul edilir
 
 export const healthAPI = {
   addHealthRecord: async (babyId, category, trackingDate, notes = "") => {
-    // FIX 1: lowercase
     const categoryFixed = category ? category.toLowerCase() : category;
-
-    // FIX 2: Z suffix ekle — backend ISO-8601 Instant istiyor
-    // "2026-02-14T00:00:00" → new Date() → .toISOString() → "2026-02-13T21:00:00.000Z"
     let trackingDateFixed = trackingDate;
     try {
       const d = new Date(trackingDate);
-      if (!isNaN(d.getTime())) {
-        trackingDateFixed = d.toISOString();
-      }
-    } catch (e) {
-      // parse edilemezse olduğu gibi gönder
-    }
-
+      if (!isNaN(d.getTime())) trackingDateFixed = d.toISOString();
+    } catch (e) {}
     console.log("healthAPI.addHealthRecord PAYLOAD:", {
       babyId,
       category: categoryFixed,
       trackingDate: trackingDateFixed,
       notes,
     });
-
     return apiRequest(
       "/api/health-tracking",
       {
@@ -989,65 +780,100 @@ export const healthAPI = {
       true,
     );
   },
-
-  getHealthRecordsByBaby: async (babyId) => {
-    return apiRequest(`/api/health-tracking/babies/${babyId}`, {}, true);
-  },
-
-  getHealthRecordsByCategory: async (babyId, category) => {
-    return apiRequest(
+  getHealthRecordsByBaby: async (babyId) =>
+    apiRequest(`/api/health-tracking/babies/${babyId}`, {}, true),
+  getHealthRecordsByCategory: async (babyId, category) =>
+    apiRequest(
       `/api/health-tracking/babies/${babyId}/by-category?category=${category}`,
       {},
       true,
-    );
-  },
-
-  deleteHealthRecord: async (recordId) => {
-    return apiRequest(
-      `/api/health-tracking/${recordId}`,
-      { method: "DELETE" },
-      true,
-    );
-  },
+    ),
+  deleteHealthRecord: async (recordId) =>
+    apiRequest(`/api/health-tracking/${recordId}`, { method: "DELETE" }, true),
 };
 
-// ============================================
-// FIRST MOMENTS API
-// ============================================
-
 export const firstMomentsAPI = {
-  addFirstMoment: async (babyId, title, date, description, photoFile) => {
+  addFirstMoment: async (babyId, title, date, description, photoUri) => {
     try {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
 
-      if (!photoFile?.uri) {
+      // photoUri: "file://..." string olarak geliyor (addFirstMoment çağrısından)
+      const uri = photoUri?.uri || photoUri;
+      if (!uri || !uri.startsWith("file://"))
         return { success: false, error: "Gecersiz fotograf" };
+
+      const filename = uri.split("/").pop();
+      const match = /\.(\w+)$/.exec(filename);
+      const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+
+      let base64Data;
+      try {
+        base64Data = await readAsStringAsync(uri, { encoding: "base64" });
+      } catch (fsError) {
+        return { success: false, error: "Fotoğraf okunamadı" };
       }
 
-      // Fotoğraf her zaman zorunlu olduğundan FormData + string append kullanıyoruz.
-      // Spring Boot bazı kurulumlarında JSON string'i @RequestPart ile parse edebiliyor.
-      // Eğer backend hata verirse raw multipart yöntemi gerekir ama binary data
-      // string body ile gönderilemez — fotoğraflı isteklerde tek seçenek FormData.
-      const formData = new FormData();
-      formData.append(
-        "request",
-        JSON.stringify({ babyId, title, notes: description || "", date }),
-      );
-      formData.append("photo", {
-        uri: photoFile.uri,
-        name: photoFile.name,
-        type: photoFile.type,
+      const boundary = "----ReactNativeBoundary" + Date.now();
+      const requestBody = JSON.stringify({
+        babyId,
+        title,
+        notes: description || "",
+        date,
       });
+
+      const encode = (str) => {
+        const arr = [];
+        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
+        return new Uint8Array(arr);
+      };
+      const b64ToUint8 = (b64) => {
+        const binary = atob(b64);
+        const arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+        return arr;
+      };
+
+      const jsonBytes = encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestBody}\r\n`,
+      );
+      const photoHeaderBytes = encode(
+        `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+      );
+      const photoBytes = b64ToUint8(base64Data);
+      const closingBytes = encode(`\r\n--${boundary}--\r\n`);
+
+      const bodyBuffer = new Uint8Array(
+        jsonBytes.length +
+          photoHeaderBytes.length +
+          photoBytes.length +
+          closingBytes.length,
+      );
+      let offset = 0;
+      bodyBuffer.set(jsonBytes, offset);
+      offset += jsonBytes.length;
+      bodyBuffer.set(photoHeaderBytes, offset);
+      offset += photoHeaderBytes.length;
+      bodyBuffer.set(photoBytes, offset);
+      offset += photoBytes.length;
+      bodyBuffer.set(closingBytes, offset);
 
       const response = await fetch(`${BASE_URL}/api/first-moments`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          Accept: "application/json",
+        },
+        body: bodyBuffer,
       });
-
       const data = await response.json();
       if (response.ok) return { success: true, data };
+      console.error(
+        "addFirstMoment HATA:",
+        response.status,
+        JSON.stringify(data),
+      );
       return {
         success: false,
         error: data.detail || "First moment eklenemedi",
@@ -1056,53 +882,98 @@ export const firstMomentsAPI = {
       return { success: false, error: error.message };
     }
   },
-
   updateFirstMoment: async (momentId, updateData) => {
     try {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
-
       const requestJson = JSON.stringify({
         title: updateData.title,
         notes: updateData.notes || "",
         date: updateData.date,
       });
+      const boundary = "----ReactNativeBoundary" + Date.now();
+      const encode = (str) => {
+        const arr = [];
+        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
+        return new Uint8Array(arr);
+      };
+      const b64ToUint8 = (b64) => {
+        const binary = atob(b64);
+        const arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+        return arr;
+      };
 
-      if (updateData.photo?.uri) {
-        // Fotoğraflı güncelleme: FormData + string append
-        const formData = new FormData();
-        formData.append("request", requestJson);
-        formData.append("photo", {
-          uri: updateData.photo.uri,
-          name: updateData.photo.name,
-          type: updateData.photo.type,
-        });
+      // photo: string (file:// uri) veya { uri } object — ikisini de handle et
+      const photoUri =
+        typeof updateData.photo === "string" &&
+        updateData.photo.startsWith("file://")
+          ? updateData.photo
+          : updateData.photo?.uri || null;
 
+      if (photoUri) {
+        // Fotoğraflı: FormData yerine raw multipart — Android'de Authorization header korunur
+        const filename = photoUri.split("/").pop();
+        const ext = filename.split(".").pop().toLowerCase();
+        const mimeType = `image/${ext === "jpg" ? "jpeg" : ext}`;
+        let base64Data;
+        try {
+          base64Data = await readAsStringAsync(photoUri, {
+            encoding: "base64",
+          });
+        } catch {
+          return { success: false, error: "Fotoğraf okunamadı" };
+        }
+
+        const jsonBytes = encode(
+          `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestJson}\r\n`,
+        );
+        const photoHeaderBytes = encode(
+          `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+        );
+        const photoBytes = b64ToUint8(base64Data);
+        const closingBytes = encode(`\r\n--${boundary}--\r\n`);
+        const bodyBuffer = new Uint8Array(
+          jsonBytes.length +
+            photoHeaderBytes.length +
+            photoBytes.length +
+            closingBytes.length,
+        );
+        let offset = 0;
+        bodyBuffer.set(jsonBytes, offset);
+        offset += jsonBytes.length;
+        bodyBuffer.set(photoHeaderBytes, offset);
+        offset += photoHeaderBytes.length;
+        bodyBuffer.set(photoBytes, offset);
+        offset += photoBytes.length;
+        bodyBuffer.set(closingBytes, offset);
         const response = await fetch(
           `${BASE_URL}/api/first-moments/${momentId}`,
           {
             method: "PUT",
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": `multipart/form-data; boundary=${boundary}`,
+              Accept: "application/json",
+            },
+            body: bodyBuffer,
           },
         );
         const data = await response.json();
         if (response.ok) return { success: true, data };
+        console.error(
+          "updateFirstMoment (photo) HATA:",
+          response.status,
+          JSON.stringify(data),
+        );
         return {
           success: false,
           error: data.detail || "First moment guncellenemedi",
         };
       }
 
-      // Fotoğrafsız güncelleme: raw multipart → JSON part Content-Type doğru set
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      let body = "";
-      body += `--${boundary}\r\n`;
-      body += `Content-Disposition: form-data; name="request"\r\n`;
-      body += `Content-Type: application/json\r\n\r\n`;
-      body += `${requestJson}\r\n`;
-      body += `--${boundary}--\r\n`;
-
+      // Fotoğrafsız: string body yeterli
+      const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestJson}\r\n--${boundary}--\r\n`;
       const response = await fetch(
         `${BASE_URL}/api/first-moments/${momentId}`,
         {
@@ -1110,13 +981,18 @@ export const firstMomentsAPI = {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            Accept: "application/json",
           },
           body,
         },
       );
-
       const data = await response.json();
       if (response.ok) return { success: true, data };
+      console.error(
+        "updateFirstMoment HATA:",
+        response.status,
+        JSON.stringify(data),
+      );
       return {
         success: false,
         error: data.detail || "First moment guncellenemedi",
@@ -1125,92 +1001,55 @@ export const firstMomentsAPI = {
       return { success: false, error: error.message };
     }
   },
-
-  getFirstMoments: async (babyId) => {
-    return apiRequest(`/api/first-moments/babies/${babyId}`, {}, true);
-  },
-
-  deleteFirstMoment: async (momentId) => {
-    return apiRequest(
-      `/api/first-moments/${momentId}`,
-      { method: "DELETE" },
-      true,
-    );
-  },
+  getFirstMoments: async (babyId) =>
+    apiRequest(`/api/first-moments/babies/${babyId}`, {}, true),
+  deleteFirstMoment: async (momentId) =>
+    apiRequest(`/api/first-moments/${momentId}`, { method: "DELETE" }, true),
 };
 
-// ============================================
-// EVENTS API
-// ============================================
-
 export const eventsAPI = {
-  createAppointment: async (appointmentData) => {
-    return apiRequest(
+  createAppointment: async (appointmentData) =>
+    apiRequest(
       "/api/events/appointments",
       { method: "POST", body: JSON.stringify(appointmentData) },
       true,
-    );
-  },
-
-  createReminder: async (reminderData) => {
-    return apiRequest(
+    ),
+  createReminder: async (reminderData) =>
+    apiRequest(
       "/api/events/reminders",
       { method: "POST", body: JSON.stringify(reminderData) },
       true,
-    );
-  },
-
-  updateEvent: async (eventId, eventData) => {
-    return apiRequest(
+    ),
+  updateEvent: async (eventId, eventData) =>
+    apiRequest(
       `/api/events/${eventId}`,
       { method: "PUT", body: JSON.stringify(eventData) },
       true,
-    );
-  },
-
-  deleteEvent: async (eventId) => {
-    return apiRequest(`/api/events/${eventId}`, { method: "DELETE" }, true);
-  },
-
-  getAppointmentsByDate: async (babyId, date) => {
-    return apiRequest(
+    ),
+  deleteEvent: async (eventId) =>
+    apiRequest(`/api/events/${eventId}`, { method: "DELETE" }, true),
+  getAppointmentsByDate: async (babyId, date) =>
+    apiRequest(
       `/api/events/appointments/babies/${babyId}/by-date?date=${date}`,
       {},
       true,
-    );
-  },
-
-  getRemindersByDate: async (babyId, date) => {
-    return apiRequest(
+    ),
+  getRemindersByDate: async (babyId, date) =>
+    apiRequest(
       `/api/events/reminders/babies/${babyId}/by-date?date=${date}`,
       {},
       true,
-    );
-  },
+    ),
 };
-
-// ============================================
-// CALENDAR API
-// ============================================
 
 export const calendarAPI = {
-  getDailySummary: async (babyId, date) => {
-    return apiRequest(
-      `/api/calendar/babies/${babyId}/by-date?date=${date}`,
-      {},
-      true,
-    );
-  },
+  getDailySummary: async (babyId, date) =>
+    apiRequest(`/api/calendar/babies/${babyId}/by-date?date=${date}`, {}, true),
 };
 
-// ============================================
-// RECAP API
-// ============================================
-
 export const recapAPI = {
-  getQuarterlyRecap: async (babyId, months = 3) => {
-    return apiRequest(`/api/recap/babies/${babyId}?months=${months}`, {}, true);
-  },
+  getQuarterlyRecap: async (babyId, months = 3) =>
+    apiRequest(`/api/recap/babies/${babyId}?months=${months}`, {}, true),
 };
 
 export default {

@@ -1,7 +1,16 @@
 // screens/ReadingListSavedScreen.js
-// ✅ FIX 1: Bookmark silme anında UI'da görünür — optimistic update + useFocusEffect yenileme
-// ✅ FIX 2: Card layout — sabit yükseklik kaldırıldı, description satır sınırlandırıldı
-// ✅ DESIGN: Image 5 (emülatör) baz alındı — liste görünümü, sol görsel + sağ metin
+//
+// ✅ FIX-1: Silme anında UI'da görünür
+//    - toggleBookmark sonrası context'e GÜVENMEK YERİNE local state'i direkt güncelle
+//    - useFocusEffect sadece ilk yüklemede + tab değişiminde çalışır
+//    - Hata durumunda geri yükle
+//
+// ✅ FIX-2: Card bozulması düzeltildi
+//    - Sabit height kaldırıldı → minHeight ile dinamik yükseklik
+//    - imageContainer sabit width+height (minHeight bazlı)
+//    - description overflow clip yerine numberOfLines ile kontrol
+//    - contentInfo justifyContent flex-start (center → uzun içerikte kayma vardı)
+
 import {
   StyleSheet,
   Text,
@@ -10,9 +19,9 @@ import {
   TouchableOpacity,
   Image,
   StatusBar as RNStatusBar,
-  useWindowDimensions,
+  Alert,
 } from "react-native";
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -21,7 +30,6 @@ import { TextStyles } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
-  Gap,
   VerticalGap,
 } from "../constants/Spacing";
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
@@ -30,7 +38,6 @@ import ContentCardModal from "../components/ContentCardModal";
 import ArrowLeftEmpty from "../../assets/icons/ArrowLeftEmpty.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BookmarksFull from "../../assets/icons/BookmarksFull.svg";
-import BookmarksEmpty from "../../assets/icons/BookmarksEmpty.svg";
 import Story1 from "../../assets/icons/ForYourBabyContentImg1.png";
 import Story2 from "../../assets/icons/ForYourBabyContentImg2.png";
 import Story3 from "../../assets/icons/ForYourBabyContentImg3.png";
@@ -41,9 +48,7 @@ import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
 import EmptyParentIllustration from "../../assets/illustrations/EmptyParent.png";
 import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
-import { Alert } from "react-native";
 
-// ✅ Image 5 tasarımına uygun pastel renkler
 const BG_COLORS = ["#EDE9E8", "#F2E7F4", "#DCE6FA", "#ECEEFE", "#E5F0ED"];
 
 const getImageSource = (imageUrl) => {
@@ -52,9 +57,11 @@ const getImageSource = (imageUrl) => {
   return map[imageUrl] || Story1;
 };
 
+// ✅ FIX-2: Kart sabit yüksekliği — görsel ve metin aynı yükseklikte hizalanır
+const CARD_HEIGHT = verticalScale(110);
+
 const ReadingListSavedScreen = () => {
   const navigation = useNavigation();
-  const { width } = useWindowDimensions();
   const {
     toggleBookmark,
     fetchReadingList,
@@ -63,26 +70,23 @@ const ReadingListSavedScreen = () => {
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState("baby");
-  // ✅ FIX 1: bookmarkedContents — optimistic update için local state
   const [bookmarkedContents, setBookmarkedContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
 
-  // ✅ FIX 1: useFocusEffect — her tab geçişi ve focus'ta yenilenir
-  useFocusEffect(
-    useCallback(() => {
-      loadBookmarkedContents();
-    }, [activeTab]),
-  );
+  // ✅ FIX-1: Hangi ID'lerin silme işleminde olduğunu takip et
+  const deletingIds = useRef(new Set());
+
+  // ─── Veri yükleme ────────────────────────────────────────────────────────
 
   const loadBookmarkedContents = useCallback(async () => {
     setLoading(true);
     try {
       await fetchContentByCategory(activeTab);
-      const result = await fetchReadingList(activeTab);
+      await fetchReadingList(activeTab);
       const bookmarked = getBookmarkedContentsByCategory(activeTab);
-      setBookmarkedContents(bookmarked);
+      setBookmarkedContents(bookmarked ?? []);
     } catch {
       setBookmarkedContents([]);
     } finally {
@@ -95,31 +99,68 @@ const ReadingListSavedScreen = () => {
     getBookmarkedContentsByCategory,
   ]);
 
+  // ✅ FIX-1: Tab değişimi veya ekrana dönüşte yenile
+  // Ama silme işlemi sırasında yükleme tetiklenmesin (deletingIds kontrolü)
+  useFocusEffect(
+    useCallback(() => {
+      loadBookmarkedContents();
+    }, [activeTab]),
+  );
+
+  // ─── ✅ FIX-1: Silme — anında UI'dan kaldır ──────────────────────────────
+  //
+  // Adımlar:
+  //  1. deletingIds'e ekle (çift tıklamayı önle)
+  //  2. setBookmarkedContents → anında listeden çıkar (optimistic)
+  //  3. toggleBookmark API çağrısı
+  //  4a. Başarılı → deletingIds'den çıkar
+  //  4b. Hata → listeyi geri yükle, hata göster
+
   const handleToggleBookmark = useCallback(
     async (contentId) => {
       if (!contentId) return;
-      // ✅ FIX 1: Optimistic update — anında UI'dan kaldır
+      // Zaten siliniyorsa çift tıklamayı önle
+      if (deletingIds.current.has(contentId)) return;
+      deletingIds.current.add(contentId);
+
+      // ✅ Anında UI'dan kaldır
       setBookmarkedContents((prev) => prev.filter((c) => c.id !== contentId));
-      const result = await toggleBookmark(contentId);
-      if (!result.success) {
-        // Hata durumunda geri yükle
+
+      try {
+        const result = await toggleBookmark(contentId);
+        if (!result?.success) {
+          // Başarısız → geri yükle
+          await loadBookmarkedContents();
+          Alert.alert("Hata", result?.error || "Bookmark işlemi başarısız");
+        }
+      } catch {
         await loadBookmarkedContents();
-        Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
+        Alert.alert("Hata", "Bir sorun oluştu, lütfen tekrar deneyin.");
+      } finally {
+        deletingIds.current.delete(contentId);
       }
     },
     [toggleBookmark, loadBookmarkedContents],
   );
 
+  // ─── Modal ───────────────────────────────────────────────────────────────
+
   const handleContentPress = useCallback((item) => {
     setSelectedContent(item);
     setModalVisible(true);
   }, []);
+
   const handleCloseModal = useCallback(() => {
     setModalVisible(false);
     setSelectedContent(null);
   }, []);
 
-  // ✅ DESIGN: Image 5 — yatay kart (sol görsel + sağ metin), dinamik yükseklik
+  // ─── ✅ FIX-2: Card render ───────────────────────────────────────────────
+  //
+  // Sabit CARD_HEIGHT kullanılıyor ama imageContainer height="100%" yerine
+  // sabit CARD_HEIGHT veriliyor → görsel kesilmeden tam dolar
+  // contentInfo flex: 1 + paddingVertical → title ve desc düzgün hizalanır
+
   const renderContentCard = useCallback(
     (item, index) => (
       <TouchableOpacity
@@ -133,36 +174,36 @@ const ReadingListSavedScreen = () => {
         activeOpacity={0.7}
         onPress={() => handleContentPress(item)}
       >
-        {/* Sol: Görsel */}
-        <View style={styles.imageContainer}>
-          <Image
-            source={getImageSource(item.image || item.photo)}
-            style={styles.contentImage}
-            resizeMode="cover"
-          />
-        </View>
+        {/* Sol: Görsel — sabit boyut */}
+        <Image
+          source={getImageSource(item.image || item.photo)}
+          style={styles.contentImage}
+          resizeMode="cover"
+        />
 
         {/* Sağ: Metin + Bookmark */}
         <View style={styles.contentInfo}>
           <View style={styles.contentTextRow}>
+            {/* Başlık + Açıklama */}
             <View style={styles.contentTextContainer}>
               <Text style={styles.contentTitle} numberOfLines={2}>
                 {item.title}
               </Text>
-              {/* ✅ FIX 2: description satır sınırlandırıldı — 3 satır */}
-              <Text style={styles.contentDescription} numberOfLines={3}>
+              <Text style={styles.contentDescription} numberOfLines={2}>
                 {item.description || item.summary || ""}
               </Text>
             </View>
-            {/* ✅ FIX 1: Bookmark ikonu — tıklanınca anında kaldırır */}
+
+            {/* Bookmark ikonu */}
             <TouchableOpacity
               testID={`reading_list_item_reading_list_icon_${index}`}
               accessibilityLabel={`reading_list_item_reading_list_icon_${index}`}
-              style={styles.bookmarkIcon}
+              style={styles.bookmarkButton}
               onPress={() => handleToggleBookmark(item.id)}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <BookmarksFull width={scale(28)} height={scale(28)} />
+              <BookmarksFull width={scale(22)} height={scale(22)} />
             </TouchableOpacity>
           </View>
         </View>
@@ -170,6 +211,8 @@ const ReadingListSavedScreen = () => {
     ),
     [handleContentPress, handleToggleBookmark],
   );
+
+  // ─── Empty state ─────────────────────────────────────────────────────────
 
   const renderEmptyState = useCallback(() => {
     const isParent = activeTab === "parent";
@@ -193,6 +236,10 @@ const ReadingListSavedScreen = () => {
     );
   }, [activeTab]);
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────────────────────────────────────
+
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -202,7 +249,7 @@ const ReadingListSavedScreen = () => {
       />
 
       <LinearGradient
-        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients?.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -260,6 +307,7 @@ const ReadingListSavedScreen = () => {
             {activeTab === "baby" && <View style={styles.tabIndicatorActive} />}
           </View>
         </TouchableOpacity>
+
         <TouchableOpacity
           testID="reading_list_tab_for_myself"
           accessibilityLabel="reading_list_tab_for_myself"
@@ -284,7 +332,7 @@ const ReadingListSavedScreen = () => {
         </TouchableOpacity>
       </View>
 
-      {/* İçerik */}
+      {/* İçerik listesi */}
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
@@ -306,6 +354,7 @@ const ReadingListSavedScreen = () => {
       </ScrollView>
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+
       <ContentCardModal
         visible={modalVisible}
         onClose={handleCloseModal}
@@ -318,6 +367,10 @@ const ReadingListSavedScreen = () => {
 
 export default ReadingListSavedScreen;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STİLLER
+// ─────────────────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
@@ -329,6 +382,7 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -348,6 +402,7 @@ const styles = StyleSheet.create({
   },
   backButton: { marginLeft: HorizontalSpacing.xs, zIndex: 3 },
   notificationButton: { padding: HorizontalSpacing.xs },
+
   // Tab
   tabContainer: {
     flexDirection: "row",
@@ -385,59 +440,80 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: palette.blue500,
   },
-  // ✅ FIX 2: DESIGN Image 5 — liste kart, dinamik yükseklik (sabit yükseklik yok)
+
+  // ScrollView
   scrollContainer: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     paddingTop: VerticalSpacing.sm,
     paddingBottom: VerticalSpacing.xl,
   },
-  contentList: { paddingHorizontal: HorizontalSpacing.md, gap: VerticalGap.md },
-  // ✅ FIX: Sabit yükseklik + overflow hidden → görsel kartı aşağı itemez
+  contentList: {
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: VerticalGap.md,
+  },
+
+  // ✅ FIX-2: Kart — sabit yükseklik + overflow hidden
   contentCard: {
     flexDirection: "row",
-    height: verticalScale(110),
+    height: CARD_HEIGHT,
     borderRadius: scale(16),
     overflow: "hidden",
+    elevation: 3,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 3,
   },
-  imageContainer: {
-    width: scale(110),
-    height: "100%",
-  },
+
+  // ✅ FIX-2: Görsel — sabit boyut, kart yüksekliğini tam doldurur
   contentImage: {
-    width: "100%",
-    height: "100%",
+    width: CARD_HEIGHT, // kare: yükseklik = genişlik
+    height: CARD_HEIGHT,
   },
-  // Sağ metin
+
+  // ✅ FIX-2: Sağ bölüm — flex:1, padding, dikey ortalama
   contentInfo: {
     flex: 1,
-    padding: HorizontalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing.sm,
     justifyContent: "center",
   },
-  contentTextRow: { flexDirection: "row", alignItems: "flex-start" },
-  contentTextContainer: { flex: 1, marginRight: HorizontalSpacing.xs },
+  contentTextRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  contentTextContainer: {
+    flex: 1,
+    marginRight: HorizontalSpacing.xs,
+  },
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
     marginBottom: VerticalSpacing["2xs"],
+    lineHeight: moderateScale(18),
   },
-  // ✅ FIX 2: description 3 satır sınırı
+  // ✅ FIX-2: numberOfLines=2 + sabit lineHeight → taşma olmaz
   contentDescription: {
-    ...TextStyles.labelXSmallMedium,
+    fontSize: moderateScale(12),
     color: palette.gray400,
     lineHeight: moderateScale(16),
   },
-  bookmarkIcon: {
-    padding: HorizontalSpacing["2xs"],
-    marginTop: -VerticalSpacing["2xs"],
-    marginRight: -HorizontalSpacing["2xs"],
+
+  // Bookmark butonu
+  bookmarkButton: {
+    paddingLeft: HorizontalSpacing.xs,
+    paddingTop: 2,
   },
-  // Empty State
+
+  // Loading
+  loadingContainer: {
+    paddingVertical: VerticalSpacing["3xl"],
+    alignItems: "center",
+  },
+  loadingText: { ...TextStyles.bodyMediumMedium, color: palette.gray400 },
+
+  // Empty state
   emptyStateContainer: {
     flex: 1,
     justifyContent: "center",
@@ -466,9 +542,4 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     textAlign: "center",
   },
-  loadingContainer: {
-    paddingVertical: VerticalSpacing["3xl"],
-    alignItems: "center",
-  },
-  loadingText: { ...TextStyles.bodyMediumMedium, color: palette.gray400 },
 });

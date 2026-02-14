@@ -1,7 +1,7 @@
 // screens/HomeScreen.js
 // ✅ FIX: pagingEnabled KALDIRILDI — snapToInterval ile çakışıyordu
-//    Emülatörde pagingEnabled scroll'u bozuyordu, telefonda çalışıyordu
-//    snapToInterval={cardWidth} + decelerationRate="fast" yeterli
+// ✅ FIX-GROWTH: getGrowthRecordsByBaby (sync/boş) → getHeightMeasurements+getWeightMeasurements (async API)
+//    MyBabyMain ile aynı yöntem → boy/kilo artık HomeScreen kartında da görünür
 import {
   StyleSheet,
   Text,
@@ -66,7 +66,6 @@ const HomeScreen = () => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  // ✅ FIX: ScrollView ref
   const babyScrollRef = React.useRef(null);
 
   const clearStorage = async () => {
@@ -90,7 +89,9 @@ const HomeScreen = () => {
     addBaby,
     isBookmarked,
     toggleBookmark: authToggleBookmark,
-    getGrowthRecordsByBaby,
+    // ✅ FIX-GROWTH: getGrowthRecordsByBaby kaldırıldı, async API fonksiyonları eklendi
+    getHeightMeasurements,
+    getWeightMeasurements,
     fetchContentByCategory,
   } = useAuth();
 
@@ -103,6 +104,59 @@ const HomeScreen = () => {
   const [babyContents, setBabyContents] = React.useState([]);
   const [parentContents, setParentContents] = React.useState([]);
   const [contentsLoading, setContentsLoading] = React.useState(true);
+
+  // ✅ FIX-GROWTH: growthData state — her bebek için { height, weight }
+  const [growthData, setGrowthData] = React.useState({});
+
+  // ✅ FIX-GROWTH: çift çağrıyı önlemek için fetchingIds ref
+  const fetchingIds = React.useRef(new Set());
+
+  const fetchBabyGrowthData = React.useCallback(
+    async (babyId) => {
+      if (!babyId) return;
+      // Aynı baby için paralel istek gitmesin
+      if (fetchingIds.current.has(babyId)) return;
+      fetchingIds.current.add(babyId);
+      try {
+        // Boy
+        const heightResult = await getHeightMeasurements(babyId);
+        let lastHeight;
+        if (heightResult.success && heightResult.records?.length > 0) {
+          // data: [{babyId, data: [{height, ...}]}] yapısını handle et
+          const rec0 = heightResult.records[0];
+          const records =
+            rec0?.data && Array.isArray(rec0.data)
+              ? rec0.data
+              : heightResult.records;
+          const lastRec = records[records.length - 1];
+          if (lastRec?.height != null) lastHeight = lastRec.height;
+        }
+        // Kilo
+        const weightResult = await getWeightMeasurements(babyId);
+        let lastWeightKg;
+        if (weightResult.success && weightResult.records?.length > 0) {
+          const rec0 = weightResult.records[0];
+          const records =
+            rec0?.data && Array.isArray(rec0.data)
+              ? rec0.data
+              : weightResult.records;
+          const valid = records.filter((r) => r.weight != null);
+          if (valid.length > 0)
+            lastWeightKg = (valid[valid.length - 1].weight / 1000).toFixed(1);
+        }
+        setGrowthData((prev) => ({
+          ...prev,
+          [babyId]: { height: lastHeight, weight: lastWeightKg },
+        }));
+      } catch (e) {
+        // 400 "No records found" → bu bebek için kayıt yok, normal durum, sessiz geç
+        // Diğer hatalarda da UI bozulmasın, growthData bu baby için boş kalır
+      } finally {
+        fetchingIds.current.delete(babyId);
+      }
+    },
+    [getHeightMeasurements, getWeightMeasurements],
+  );
 
   React.useEffect(() => {
     const loadContents = async () => {
@@ -127,6 +181,18 @@ const HomeScreen = () => {
     };
     loadContents();
   }, []);
+
+  // ✅ FIX-GROWTH: babies yüklenince growth data çek
+  // growthData'da olmayan baby'ler için fetch yap (tekrar istek gönderme)
+  React.useEffect(() => {
+    if (babies.length > 0) {
+      babies.forEach((b) => {
+        if (!growthData[b.id]) {
+          fetchBabyGrowthData(b.id);
+        }
+      });
+    }
+  }, [babies]); // fetchBabyGrowthData intentionally omitted — stable via ref
 
   const getImageSource = (imageUrl) => {
     if (imageUrl && imageUrl.startsWith("http")) return { uri: imageUrl };
@@ -234,13 +300,11 @@ const HomeScreen = () => {
   const renderSingleBabyCard = React.useCallback(
     (baby) => {
       if (!baby) return null;
-      const babyGrowthRecords = getGrowthRecordsByBaby(baby.id);
-      const lastHeight = babyGrowthRecords?.boy?.[0]?.value;
-      const lastWeightGram = babyGrowthRecords?.kilo?.[0]?.value;
-      const heightValue = lastHeight || baby.height;
-      const weightValueKg = lastWeightGram
-        ? (lastWeightGram / 1000).toFixed(1)
-        : baby.weight;
+
+      // ✅ FIX-GROWTH: growthData'dan al (async API ile dolduruldu)
+      const { height: heightValue, weight: weightValueKg } =
+        growthData[baby.id] || {};
+
       const hasValidPhoto = baby.photo && baby.photo.startsWith("http");
       const cardWidth = width - HorizontalSpacing.md * 2;
       return (
@@ -284,9 +348,10 @@ const HomeScreen = () => {
                 <Text style={styles.babyAge}>
                   {formatAge(calculateAge(baby.birthDate))}
                 </Text>
-                {(heightValue || weightValueKg) && (
+                {/* ✅ FIX-GROWTH: heightValue / weightValueKg artık async API'den geliyor */}
+                {(heightValue != null || weightValueKg != null) && (
                   <View style={styles.babyStats}>
-                    {heightValue && (
+                    {heightValue != null && (
                       <Text style={styles.statContainer}>
                         <Text style={styles.statLabel}>Boy: </Text>
                         <Text style={styles.measurementNumber}>
@@ -295,7 +360,7 @@ const HomeScreen = () => {
                         <Text style={styles.measurementText}> cm</Text>
                       </Text>
                     )}
-                    {weightValueKg && (
+                    {weightValueKg != null && (
                       <Text style={styles.statContainer}>
                         <Text style={styles.statLabel}>Kilo: </Text>
                         <Text style={styles.measurementNumber}>
@@ -326,12 +391,11 @@ const HomeScreen = () => {
       calculateAge,
       formatAge,
       handleAddBaby,
-      getGrowthRecordsByBaby,
+      growthData, // ✅ FIX-GROWTH: getGrowthRecordsByBaby → growthData
       width,
     ],
   );
 
-  // ✅ FIX: pagingEnabled KALDIRILDI
   const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
       return (
@@ -355,7 +419,6 @@ const HomeScreen = () => {
       <ScrollView
         ref={babyScrollRef}
         horizontal
-        // ✅ FIX: pagingEnabled KALDIRILDI — snapToInterval ile çakışıyordu
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
         decelerationRate="fast"
@@ -373,7 +436,6 @@ const HomeScreen = () => {
     );
   }, [babies, handleAddBaby, renderSingleBabyCard, width]);
 
-  // ✅ FIX: Dots tıklayınca scroll
   const renderDots = React.useCallback(() => {
     if (babies.length <= 1) return null;
     const cardWidth = width - HorizontalSpacing.md * 2;
@@ -717,7 +779,6 @@ const styles = StyleSheet.create({
     borderRadius: scale(6),
     elevation: 4,
   },
-  // ✅ FIX
   babyCardScrollView: { marginBottom: VerticalSpacing.md },
   babyCard: {
     borderRadius: scale(12),

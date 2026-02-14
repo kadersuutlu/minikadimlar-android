@@ -1,24 +1,15 @@
 // screens/CalendarScreen.js
 //
-// TEMEL: Document 2 (dayComponent YOK → takvim tüm ay görünür)
-// +
-// EKLEMELER: Document 1'den alınan tüm iyileştirmeler
-//
-// ✅ FIX-1  dayComponent KALDIRILDI — 15 sonrası gözüküyor
-// ✅ FIX-2  PREVIEW_CATEGORIES: sadece REMINDER,APPOINTMENT,GROWTH,HEALTH,FIRST_MOMENT
-// ✅ FIX-3  +N overflow: 4+ etkinlikte gri dot yerine gri dot (dayComponent olmadan max 3 color + 1 gray)
-// ✅ FIX-4  Tarih başlığı: selectedDate state'inden (AgendaList'ten bağımsız)
-// ✅ FIX-5  Etkinlik listeleme: tüm kategoriler subtitleLines ile
-// ✅ FIX-6  Metin formatları: parseHealthLine, parseNutritionLine, parseSleepLine
-// ✅ FIX-7  PUT payload: date+time birleşik ISO format (saat kayması yok)
-// ✅ FIX-8  notes boş → field gönderilmez (400 hatası yok)
-// ✅ FIX-9  Sıralama: REMINDER/APPOINTMENT her zaman üstte
+// LAYOUT: ScrollView (tüm sayfa) > CalendarProvider > ExpandableCalendar + liste
+// ExpandableCalendar kendi yüksekliğini dinamik hesaplar → kesilme olmaz
+// Tüm sayfa ScrollView ile kaydırılır → liste de takvim de tam görünür
 
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
+  ScrollView,
   TouchableOpacity,
   StatusBar as RNStatusBar,
   LogBox,
@@ -76,7 +67,6 @@ const CATEGORY_LABELS = {
   FIRST_MOMENT: "İlklerin Takibi",
 };
 
-// ✅ FIX-2: SLEEP, NUTRITION, DIAPER → takvim hücrelerinde çubuk gösterilmez
 const PREVIEW_CATEGORIES = [
   "REMINDER",
   "APPOINTMENT",
@@ -85,7 +75,6 @@ const PREVIEW_CATEGORIES = [
   "FIRST_MOMENT",
 ];
 
-// ✅ FIX-9: REMINDER ve APPOINTMENT en üstte sabit
 const AGENDA_ORDER = [
   "REMINDER",
   "APPOINTMENT",
@@ -97,7 +86,6 @@ const AGENDA_ORDER = [
   "DIAPER",
 ];
 
-// ✅ FIX-6: Backend health lines[] → Türkçe metinler (keyword-based)
 const HEALTH_TEXT_MAP = {
   tooth: "Bebeğimin dişi çıktı",
   fever: "Bebeğimin ateşi çıktı",
@@ -176,7 +164,6 @@ const formatTimeFromISO = (isoString) => {
   }
 };
 
-// ✅ FIX-6: NUTRITION satır parse
 const parseNutritionLine = (line) => {
   const breastMatch = line.match(/Emzirme:\s*(\d+)\s*(dk|dak|min)/i);
   if (breastMatch) return `Toplam ${breastMatch[1]} dakika emzirildi`;
@@ -185,13 +172,11 @@ const parseNutritionLine = (line) => {
   return line;
 };
 
-// ✅ FIX-6: SLEEP satır parse
 const parseSleepLine = (line) => {
   const cleaned = line.replace(/^Toplam:\s*/i, "").trim();
   return cleaned ? `Toplam ${cleaned} uyudu` : line;
 };
 
-// ✅ FIX-6: HEALTH satır parse — tam eşleşme + keyword bazlı
 const parseHealthLine = (line) => {
   const lower = line.toLowerCase().trim();
   if (HEALTH_TEXT_MAP[lower]) return HEALTH_TEXT_MAP[lower];
@@ -344,40 +329,26 @@ const CalendarScreen = ({ navigation }) => {
     [babies, calendarCache],
   );
 
-  // ── ✅ FIX-2 & FIX-3: Takvim hücresi önizleme ────────────────────────────
-  //
-  //  dayComponent KULLANILMIYOR (ExpandableCalendar bug'ını tetikler)
-  //  Bunun yerine react-native-calendars native multi-period kullanılır:
-  //  • total ≤ 3 → kendi renginde çubuklar
-  //  • total  > 3 → ilk 3 çubuk + 1 gri çubuk (overflow göstergesi)
+  // ── Takvim hücresi önizleme ───────────────────────────────────────────────
 
   const getCalendarPeriods = useCallback(
     (ds) => {
       const d = calendarCache[ds];
       if (!d?.items?.length) return [];
-
-      // ✅ FIX-2: Sadece PREVIEW_CATEGORIES filtrelenir
       const items = d.items
         .filter((i) => i?.category && PREVIEW_CATEGORIES.includes(i.category))
         .sort(
           (a, b) =>
             AGENDA_ORDER.indexOf(a.category) - AGENDA_ORDER.indexOf(b.category),
         );
-
       if (!items.length) return [];
-
-      const visible = items.slice(0, 3);
-      const periods = visible.map((i) => ({
+      const periods = items.slice(0, 3).map((i) => ({
         startingDay: true,
         endingDay: true,
         color: CATEGORY_COLORS[i.category] || "#9CA3AF",
       }));
-
-      // ✅ FIX-3: 4+ etkinlikte gri dot overflow göstergesi ekle
-      if (items.length > 3) {
+      if (items.length > 3)
         periods.push({ startingDay: true, endingDay: true, color: "#D1D5DB" });
-      }
-
       return periods;
     },
     [calendarCache],
@@ -399,13 +370,12 @@ const CalendarScreen = ({ navigation }) => {
     return m;
   }, [calendarCache, selectedDate, getCalendarPeriods]);
 
-  // ── ✅ FIX-5 & FIX-9: Agenda liste öğeleri ───────────────────────────────
+  // ── Agenda liste öğeleri ──────────────────────────────────────────────────
 
   const agendaItems = useMemo(() => {
     const dayData = calendarCache[selectedDate];
     if (!dayData?.items?.length) return [];
 
-    // ✅ FIX-9: REMINDER/APPOINTMENT her zaman üstte
     const sorted = [...dayData.items].sort((a, b) => {
       const ai = AGENDA_ORDER.indexOf(a.category ?? "");
       const bi = AGENDA_ORDER.indexOf(b.category ?? "");
@@ -413,7 +383,6 @@ const CalendarScreen = ({ navigation }) => {
     });
 
     const items = [];
-
     sorted.forEach((item) => {
       if (!item?.category) return;
       const { category, lines = [], events = [] } = item;
@@ -439,7 +408,6 @@ const CalendarScreen = ({ navigation }) => {
           });
         });
       } else if (category === "GROWTH") {
-        // Backend: ["Büyüme", "Kilo: 7.10 kg", "Boy: 62.5 cm", ...]
         items.push({
           id: `GROWTH_${selectedDate}`,
           category,
@@ -448,18 +416,15 @@ const CalendarScreen = ({ navigation }) => {
           color: CATEGORY_COLORS.GROWTH,
         });
       } else if (category === "DIAPER") {
-        // Backend: ["Bez Değişimi", "3 adet"]
         const match = (lines[1] || "").match(/(\d+)/);
-        const count = match ? match[1] : null;
         items.push({
           id: `DIAPER_${selectedDate}`,
           category,
           title: CATEGORY_LABELS.DIAPER,
-          subtitleLines: count ? [`${count} kere bez değiştirildi`] : [],
+          subtitleLines: match ? [`${match[1]} kere bez değiştirildi`] : [],
           color: CATEGORY_COLORS.DIAPER,
         });
       } else if (category === "NUTRITION") {
-        // Backend: ["Beslenme", "Emzirme: 45 dk", "Biberon: 240 ml"]
         items.push({
           id: `NUTRITION_${selectedDate}`,
           category,
@@ -468,17 +433,15 @@ const CalendarScreen = ({ navigation }) => {
           color: CATEGORY_COLORS.NUTRITION,
         });
       } else if (category === "SLEEP") {
-        // Backend: ["Uyku", "Toplam: 2 saat 15 dk"]
-        const durationLine = lines[1] ? parseSleepLine(lines[1]) : null;
+        const d = lines[1] ? parseSleepLine(lines[1]) : null;
         items.push({
           id: `SLEEP_${selectedDate}`,
           category,
           title: CATEGORY_LABELS.SLEEP,
-          subtitleLines: durationLine ? [durationLine] : [],
+          subtitleLines: d ? [d] : [],
           color: CATEGORY_COLORS.SLEEP,
         });
       } else if (category === "HEALTH") {
-        // Backend: ["Sağlık", "medicine"] veya ["Sağlık", "My baby started medicine"]
         items.push({
           id: `HEALTH_${selectedDate}`,
           category,
@@ -487,7 +450,6 @@ const CalendarScreen = ({ navigation }) => {
           color: CATEGORY_COLORS.HEALTH,
         });
       } else if (category === "FIRST_MOMENT") {
-        // Backend: ["İlk Anlar", "İlk Gülüş", "İlk Adım"]
         items.push({
           id: `FIRST_MOMENT_${selectedDate}`,
           category,
@@ -497,10 +459,10 @@ const CalendarScreen = ({ navigation }) => {
         });
       }
     });
-
     return items;
   }, [calendarCache, selectedDate]);
 
+  // AgendaList sections (scrollEnabled=false — scroll dışarıdaki ScrollView'da)
   const agendaSections = useMemo(
     () => [
       {
@@ -513,7 +475,7 @@ const CalendarScreen = ({ navigation }) => {
     [agendaItems, selectedDate],
   );
 
-  // ── Takvim ay/yıl başlığı ────────────────────────────────────────────────
+  // ── Handlers ─────────────────────────────────────────────────────────────
 
   const renderCalendarHeader = useCallback(
     (date) => (
@@ -525,8 +487,6 @@ const CalendarScreen = ({ navigation }) => {
     ),
     [],
   );
-
-  // ── Gün seçim handlers ───────────────────────────────────────────────────
 
   const handleDayPress = useCallback(
     (day) => {
@@ -543,8 +503,6 @@ const CalendarScreen = ({ navigation }) => {
     [selectedDate],
   );
 
-  // ── Agenda öğe render ────────────────────────────────────────────────────
-
   const renderItem = useCallback(
     ({ item }) => {
       if (item.isEmpty) {
@@ -558,10 +516,8 @@ const CalendarScreen = ({ navigation }) => {
           </View>
         );
       }
-
       const isEditable =
         item.category === "REMINDER" || item.category === "APPOINTMENT";
-
       return (
         <TouchableOpacity
           testID={`calendar_event_item_${item.id}`}
@@ -603,7 +559,6 @@ const CalendarScreen = ({ navigation }) => {
             {item.time ? (
               <Text style={styles.agendaItemTime}>{item.time}</Text>
             ) : null}
-            {/* ✅ FIX-5: subtitleLines — her satır ayrı <Text> */}
             {item.subtitleLines?.map((line, idx) => (
               <Text key={idx} style={styles.agendaItemSubtitle}>
                 {line}
@@ -619,11 +574,6 @@ const CalendarScreen = ({ navigation }) => {
     [selectedDate],
   );
 
-  // ── ✅ FIX-7 & FIX-8: Event kaydet/güncelle ──────────────────────────────
-  //
-  //  PUT: date = `${date}T${HH}:${MM}:00` → saat kayması yok (FIX-7)
-  //  POST: notes boşsa field gönderilmez → 400 hatası yok (FIX-8)
-
   const handleSaveEvent = useCallback(
     async (eventData) => {
       try {
@@ -631,20 +581,16 @@ const CalendarScreen = ({ navigation }) => {
           const [hh = "00", mm = "00"] = (eventData.time || "00:00").split(":");
           const timeFormatted = `${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:00`;
           const noteValue = eventData.note?.trim() || "";
-
           const payload = {
             title: eventData.title || "",
             date: `${eventData.date}T${timeFormatted}`,
-            // ✅ FIX-8: notes boşsa gönderilmez
             ...(noteValue ? { notes: noteValue } : {}),
           };
-          console.log("📤 PUT payload:", JSON.stringify(payload));
           const result = await eventsAPI.updateEvent(eventData.id, payload);
           if (!result.success)
             console.error("❌ Güncelleme hatası:", result.error);
         } else {
           const babyId = babies?.[0]?.id;
-          // AuthContext'e not'u doğrudan geçir — orada da boşsa field atlanmalı
           const payload = {
             title: eventData.title,
             note: eventData.note || "",
@@ -695,6 +641,7 @@ const CalendarScreen = ({ navigation }) => {
         barStyle="dark-content"
       />
 
+      {/* Header gradient */}
       <LinearGradient
         colors={palette.gradients?.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
@@ -722,49 +669,65 @@ const CalendarScreen = ({ navigation }) => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* ✅ FIX-1: dayComponent YOK — takvim tüm ay görünür */}
-      <CalendarProvider date={selectedDate} onDateChanged={handleDateChanged}>
-        <ExpandableCalendar
-          renderHeader={renderCalendarHeader}
-          renderArrow={(dir) =>
-            dir === "left" ? <LeftArrow /> : <RightArrow />
-          }
-          firstDay={1}
-          markedDates={markedDates}
-          markingType="multi-period"
-          initialPosition={ExpandableCalendar.positions.OPEN}
-          closeOnDayPress={false}
-          theme={CALENDAR_THEME}
-          calendarStyle={styles.calendar}
-          hideKnob={true}
-          disablePan={true}
-          onDayPress={handleDayPress}
-          onMonthChange={(month) =>
-            prefetchMonth(new Date(month.year, month.month - 1, 1))
-          }
-        />
+      {/*
+        LAYOUT ÇÖZÜMÜ:
+        CalendarProvider > ExpandableCalendar + AgendaList (scrollEnabled=false)
+        Dış ScrollView tüm sayfayı kaydırır.
+        Bu sayede ExpandableCalendar kendi yüksekliğini dinamik belirler → kesilme yok.
+        scrollEnabled={false} → AgendaList iç scroll'u kapatır, dış ScrollView devralır.
+      */}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled={true}
+      >
+        <CalendarProvider date={selectedDate} onDateChanged={handleDateChanged}>
+          <ExpandableCalendar
+            renderHeader={renderCalendarHeader}
+            renderArrow={(dir) =>
+              dir === "left" ? <LeftArrow /> : <RightArrow />
+            }
+            firstDay={1}
+            markedDates={markedDates}
+            markingType="multi-period"
+            initialPosition={ExpandableCalendar.positions.OPEN}
+            closeOnDayPress={false}
+            theme={CALENDAR_THEME}
+            calendarStyle={styles.calendar}
+            hideKnob={true}
+            disablePan={true}
+            onDayPress={handleDayPress}
+            onMonthChange={(month) =>
+              prefetchMonth(new Date(month.year, month.month - 1, 1))
+            }
+          />
 
-        {/* ✅ FIX-4: Tarih başlığı — selectedDate state'inden, AgendaList'ten bağımsız */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionDay}>
-            {parseInt(selectedDate.split("-")[2], 10)}
-          </Text>
-          <Text style={styles.sectionMonth}>
-            {MONTH_NAMES[parseInt(selectedDate.split("-")[1], 10) - 1]}
-          </Text>
-        </View>
+          {/* Tarih başlığı */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionDay}>
+              {parseInt(selectedDate.split("-")[2], 10)}
+            </Text>
+            <Text style={styles.sectionMonth}>
+              {MONTH_NAMES[parseInt(selectedDate.split("-")[1], 10) - 1]}
+            </Text>
+          </View>
 
-        <AgendaList
-          sections={agendaSections}
-          renderItem={renderItem}
-          extraData={selectedDate}
-          scrollEnabled={true}
-          keyExtractor={(item, i) => item?.id || `item-${i}`}
-          contentContainerStyle={styles.agendaListContent}
-          renderSectionHeader={() => null}
-        />
-      </CalendarProvider>
+          {/* scrollEnabled=false → dış ScrollView'a devir */}
+          <AgendaList
+            sections={agendaSections}
+            renderItem={renderItem}
+            extraData={selectedDate}
+            scrollEnabled={false}
+            keyExtractor={(item, i) => item?.id || `item-${i}`}
+            contentContainerStyle={styles.agendaListContent}
+            renderSectionHeader={() => null}
+          />
+        </CalendarProvider>
+      </ScrollView>
 
+      {/* FAB */}
       <TouchableOpacity
         testID="calendar_add_event_button"
         accessibilityLabel="calendar_add_event_button"
@@ -845,6 +808,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: HorizontalSpacing.md,
   },
+
+  // ScrollView tüm kalan alanı kaplar
+  scrollView: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: 100 },
+
   calendar: {
     paddingHorizontal: isSmallDevice
       ? HorizontalSpacing.xs
@@ -859,7 +827,6 @@ const styles = StyleSheet.create({
   },
   calendarHeaderTitle: { ...TextStyles.h6Medium, color: palette.gray500 },
 
-  // ✅ FIX-4: Tarih başlığı stili
   sectionContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingTop: VerticalSpacing.md,
