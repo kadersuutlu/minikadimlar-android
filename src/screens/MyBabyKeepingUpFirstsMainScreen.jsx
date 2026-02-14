@@ -204,7 +204,9 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
-    const date = new Date(year, monthIndex, day).toISOString();
+    const mm = String(monthIndex + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    const date = `${year}-${mm}-${dd}T00:00:00.000Z`;
 
     if (isEditing) {
       const result = await updateFirstMoment(editingMoment.id, {

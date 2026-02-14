@@ -331,7 +331,10 @@ const CalendarScreen = ({ navigation }) => {
 
   // ── Takvim hücresi önizleme ───────────────────────────────────────────────
 
-  const getCalendarPeriods = useCallback(
+  // ✅ FIX: multi-period → multi-dot
+  // multi-period çubukları ExpandableCalendar son satırını kesiyor
+  // multi-dot noktalar çok daha az yer kaplıyor → kesilme olmaz
+  const getCalendarDots = useCallback(
     (ds) => {
       const d = calendarCache[ds];
       if (!d?.items?.length) return [];
@@ -342,14 +345,11 @@ const CalendarScreen = ({ navigation }) => {
             AGENDA_ORDER.indexOf(a.category) - AGENDA_ORDER.indexOf(b.category),
         );
       if (!items.length) return [];
-      const periods = items.slice(0, 3).map((i) => ({
-        startingDay: true,
-        endingDay: true,
+      // max 3 nokta (multi-dot limiti)
+      return items.slice(0, 3).map((i, idx) => ({
+        key: `${i.category}_${idx}`,
         color: CATEGORY_COLORS[i.category] || "#9CA3AF",
       }));
-      if (items.length > 3)
-        periods.push({ startingDay: true, endingDay: true, color: "#D1D5DB" });
-      return periods;
     },
     [calendarCache],
   );
@@ -358,17 +358,18 @@ const CalendarScreen = ({ navigation }) => {
     const m = {};
     Object.keys(calendarCache).forEach((k) => {
       if (k.endsWith("_loaded")) return;
-      const p = getCalendarPeriods(k);
-      if (p.length) m[k] = { periods: p };
+      const dots = getCalendarDots(k);
+      if (dots.length) m[k] = { dots };
     });
+    // Seçili gün: dots korunur, selected eklenir
     m[selectedDate] = {
       ...(m[selectedDate] || {}),
       selected: true,
       selectedColor: "#DFE9FF",
-      periods: m[selectedDate]?.periods || [],
+      dots: m[selectedDate]?.dots || [],
     };
     return m;
-  }, [calendarCache, selectedDate, getCalendarPeriods]);
+  }, [calendarCache, selectedDate, getCalendarDots]);
 
   // ── Agenda liste öğeleri ──────────────────────────────────────────────────
 
@@ -691,7 +692,7 @@ const CalendarScreen = ({ navigation }) => {
             }
             firstDay={1}
             markedDates={markedDates}
-            markingType="multi-period"
+            markingType="multi-dot"
             initialPosition={ExpandableCalendar.positions.OPEN}
             closeOnDayPress={false}
             theme={CALENDAR_THEME}

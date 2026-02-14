@@ -634,8 +634,15 @@ export const trackingAPI = {
   addDiaperTracking: async (babyId, date) => {
     let dateFixed = date;
     try {
-      const d = new Date(date);
-      if (!isNaN(d.getTime())) dateFixed = d.toISOString();
+      // ✅ FIX UTC: toISOString() UTC'ye çevirir → UTC+3'te 1 gün geri gider
+      // YYYY-MM-DD → YYYY-MM-DDT00:00:00.000Z (UTC midnight, gün kayması yok)
+      const dateOnly = String(date).split("T")[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+        dateFixed = `${dateOnly}T00:00:00.000Z`;
+      } else {
+        const d = new Date(date);
+        if (!isNaN(d.getTime())) dateFixed = d.toISOString();
+      }
     } catch (e) {}
     console.log("addDiaperTracking PAYLOAD:", { babyId, date: dateFixed });
     return apiRequest(
@@ -757,8 +764,14 @@ export const healthAPI = {
     const categoryFixed = category ? category.toLowerCase() : category;
     let trackingDateFixed = trackingDate;
     try {
-      const d = new Date(trackingDate);
-      if (!isNaN(d.getTime())) trackingDateFixed = d.toISOString();
+      // ✅ FIX UTC: toISOString() UTC'ye çevirir → UTC+3'te 1 gün geri gider
+      const dateOnly = String(trackingDate).split("T")[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+        trackingDateFixed = `${dateOnly}T00:00:00.000Z`;
+      } else {
+        const d = new Date(trackingDate);
+        if (!isNaN(d.getTime())) trackingDateFixed = d.toISOString();
+      }
     } catch (e) {}
     console.log("healthAPI.addHealthRecord PAYLOAD:", {
       babyId,
