@@ -222,6 +222,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       icon: <ToothIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Dişi",
       screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_tooth_button",
     },
     {
       id: 2,
@@ -229,6 +230,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       icon: <ThermometerIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Ateşi",
       screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_fever_button",
     },
     {
       id: 3,
@@ -236,6 +238,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       icon: <SyringeIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Aşıları",
       screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_vaccine_button",
     },
     {
       id: 4,
@@ -243,6 +246,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       icon: <PillIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin İlaçları",
       screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_medicine_button",
     },
   ];
 
@@ -318,8 +322,10 @@ const MyBabyHealthTrackingMainPageScreen = () => {
   // RENDER FUNCTIONS
   // ====================================
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`health_tracking_delete_button_${index}`}
+      accessibilityLabel={`health_tracking_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -343,18 +349,26 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="health_tracking_delete_confirm_title"
+          accessibilityLabel="health_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="health_tracking_delete_confirm_button"
+            accessibilityLabel="health_tracking_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="health_tracking_delete_cancel_button"
+            accessibilityLabel="health_tracking_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -389,10 +403,16 @@ const MyBabyHealthTrackingMainPageScreen = () => {
               >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-              <Text style={styles.title}>Sağlık Takibi</Text>
+              <Text
+                testID="health_tracking_title"
+                accessibilityLabel="health_tracking_title"
+                style={styles.title}
+              >
+                Sağlık Takibi
+              </Text>
               <TouchableOpacity
                 style={styles.notificationButton}
-                onPress={handleNotificationPress} // ← EKLE
+                onPress={handleNotificationPress}
               >
                 <Notification width={scale(32)} height={scale(32)} />
               </TouchableOpacity>
@@ -424,6 +444,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
               {menuItems.map((item, index) => (
                 <TouchableOpacity
                   key={item.id}
+                  testID={item.testID}
+                  accessibilityLabel={item.testID}
                   style={[
                     styles.menuButton,
                     index !== menuItems.length - 1 && styles.menuButtonBorder,
@@ -456,7 +478,12 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                   width={ComponentSpacing.emptyState.iconSize}
                   height={ComponentSpacing.emptyState.iconSize}
                 />
-                <Text style={styles.emptyStateText} numberOfLines={2}>
+                <Text
+                  testID="health_tracking_empty_text"
+                  accessibilityLabel="health_tracking_empty_text"
+                  style={styles.emptyStateText}
+                  numberOfLines={2}
+                >
                   {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
                 </Text>
               </View>
@@ -468,7 +495,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                   <Swipeable
                     key={record.id || index}
                     ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                    renderRightActions={() => renderRightActions(record)}
+                    renderRightActions={() => renderRightActions(record, index)}
                     rightThreshold={40}
                     overshootRight={false}
                   >

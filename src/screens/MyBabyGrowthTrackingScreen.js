@@ -487,8 +487,10 @@ const MyBabyGrowthTrackingScreen = () => {
     );
   };
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`growth_tracking_delete_button_${index}`}
+      accessibilityLabel={`growth_tracking_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -498,7 +500,7 @@ const MyBabyGrowthTrackingScreen = () => {
     </TouchableOpacity>
   );
 
-  const renderRecordItem = ({ item }) => {
+  const renderRecordItem = ({ item, index }) => {
     if (!item || typeof item !== "object") return null;
     let value, date;
     if (activeTab === "boy") {
@@ -515,7 +517,7 @@ const MyBabyGrowthTrackingScreen = () => {
     return (
       <Swipeable
         ref={(ref) => (swipeableRefs.current[item.id] = ref)}
-        renderRightActions={() => renderRightActions(item)}
+        renderRightActions={() => renderRightActions(item, index)}
         rightThreshold={40}
         overshootRight={false}
       >
@@ -547,11 +549,13 @@ const MyBabyGrowthTrackingScreen = () => {
     );
   };
 
-  const renderTabButton = (key, label) => {
+  const renderTabButton = (key, label, tabTestID) => {
     const isActive = activeTab === key;
     return (
       <TouchableOpacity
         key={key}
+        testID={tabTestID}
+        accessibilityLabel={tabTestID}
         style={styles.tabWrapper}
         onPress={() => setActiveTab(key)}
         activeOpacity={0.8}
@@ -587,7 +591,13 @@ const MyBabyGrowthTrackingScreen = () => {
     >
       <View style={styles.dateModalWrapper}>
         <View style={styles.modalHandle} />
-        <Text style={styles.datePickerTitle}>Tarih Seç</Text>
+        <Text
+          testID="growth_tracking_date_picker_title"
+          accessibilityLabel="growth_tracking_date_picker_title"
+          style={styles.datePickerTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -614,7 +624,12 @@ const MyBabyGrowthTrackingScreen = () => {
             />
           </View>
         </View>
-        <TouchableOpacity style={styles.saveButton} onPress={handleDateSave}>
+        <TouchableOpacity
+          testID="growth_tracking_date_picker_save_button"
+          accessibilityLabel="growth_tracking_date_picker_save_button"
+          style={styles.saveButton}
+          onPress={handleDateSave}
+        >
           <LinearGradient
             colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
             style={styles.saveButtonGradient}
@@ -640,18 +655,26 @@ const MyBabyGrowthTrackingScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="growth_tracking_delete_confirm_title"
+          accessibilityLabel="growth_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="growth_tracking_delete_confirm_button"
+            accessibilityLabel="growth_tracking_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="growth_tracking_delete_cancel_button"
+            accessibilityLabel="growth_tracking_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -698,7 +721,11 @@ const MyBabyGrowthTrackingScreen = () => {
                 activeOpacity={1}
                 style={{ flex: 1 }}
               >
-                <Text style={styles.title}>
+                <Text
+                  testID="growth_tracking_title"
+                  accessibilityLabel="growth_tracking_title"
+                  style={styles.title}
+                >
                   {selectedBaby
                     ? `${selectedBaby.name} - Büyüme Takibi`
                     : "Büyüme Takibi"}
@@ -715,9 +742,9 @@ const MyBabyGrowthTrackingScreen = () => {
         </LinearGradient>
 
         <View style={styles.tabContainer}>
-          {renderTabButton("boy", "Boy")}
-          {renderTabButton("kilo", "Kilo")}
-          {renderTabButton("bas", "Baş Çevresi")}
+          {renderTabButton("boy", "Boy", "growth_tracking_tab_height")}
+          {renderTabButton("kilo", "Kilo", "growth_tracking_tab_weight")}
+          {renderTabButton("bas", "Baş Çevresi", "growth_tracking_tab_head")}
         </View>
 
         <KeyboardAvoidingView
@@ -751,6 +778,8 @@ const MyBabyGrowthTrackingScreen = () => {
               </View>
 
               <TouchableOpacity
+                testID="growth_tracking_date_input"
+                accessibilityLabel="growth_tracking_date_input"
                 style={styles.inputWrapper}
                 onPress={handleDateModalOpen}
               >
@@ -786,6 +815,8 @@ const MyBabyGrowthTrackingScreen = () => {
                       : "Bebeğinizin Baş Çevresi (cm)"}
                 </Text>
                 <TextInput
+                  testID="growth_tracking_value_input"
+                  accessibilityLabel="growth_tracking_value_input"
                   ref={valueInputRef}
                   style={[styles.inputField, styles.inputText]}
                   value={valueInput}
@@ -809,6 +840,8 @@ const MyBabyGrowthTrackingScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="growth_tracking_save_button"
+                accessibilityLabel="growth_tracking_save_button"
                 style={styles.addButton}
                 onPress={handleSave}
                 disabled={!isFormValid}
@@ -853,6 +886,8 @@ const MyBabyGrowthTrackingScreen = () => {
                       <BabyHeadEmpty width={scale(62)} height={scale(48)} />
                     )}
                     <Text
+                      testID={`growth_tracking_empty_text_${activeTab}`}
+                      accessibilityLabel={`growth_tracking_empty_text_${activeTab}`}
                       style={styles.emptyStateText}
                       numberOfLines={2}
                     >{`Henüz bebeğinizin ${activeTab === "boy" ? "boyunu" : activeTab === "kilo" ? "kilosunu" : "baş çevresini"}\nkaydetmediniz`}</Text>

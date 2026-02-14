@@ -459,7 +459,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <Text
+          testID="diaper_tracking_date_picker_title"
+          accessibilityLabel="diaper_tracking_date_picker_title"
+          style={styles.modalTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -487,6 +493,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="diaper_tracking_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -512,7 +519,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <Text
+          testID="diaper_tracking_time_picker_title"
+          accessibilityLabel="diaper_tracking_time_picker_title"
+          style={styles.modalTitle}
+        >
+          Saat Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -532,6 +545,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="diaper_tracking_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -556,18 +570,26 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="diaper_tracking_delete_confirm_title"
+          accessibilityLabel="diaper_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="diaper_tracking_delete_confirm_button"
+            accessibilityLabel="diaper_tracking_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="diaper_tracking_delete_cancel_button"
+            accessibilityLabel="diaper_tracking_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -585,8 +607,17 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -598,8 +629,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </TouchableOpacity>
   );
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`diaper_tracking_delete_button_${index}`}
+      accessibilityLabel={`diaper_tracking_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -620,7 +653,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       return (
         <View style={styles.emptyState}>
           <DiaperIconEmpty width={scale(44)} height={scale(44)} />
-          <Text style={styles.emptyStateText}>
+          <Text
+            testID="diaper_tracking_empty_text"
+            accessibilityLabel="diaper_tracking_empty_text"
+            style={styles.emptyStateText}
+          >
             Bugün bebeğinizin bez{"\n"}değişimini kaydetmediniz
           </Text>
         </View>
@@ -635,7 +672,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           <Swipeable
             key={record.id || index}
             ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-            renderRightActions={() => renderRightActions(record)}
+            renderRightActions={() => renderRightActions(record, index)}
             rightThreshold={40}
             overshootRight={false}
           >
@@ -668,7 +705,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle}>Bez Takibi</Text>
+              <Text
+                testID="diaper_tracking_title"
+                accessibilityLabel="diaper_tracking_title"
+                style={styles.headerTitle}
+              >
+                Bez Takibi
+              </Text>
               <TouchableOpacity
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
@@ -691,6 +734,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               <Text style={styles.inputLabel}>Bez Değişim Zamanı</Text>
               <View style={styles.selectorRow}>
                 <SelectorButton
+                  testID="diaper_tracking_date_button"
                   icon={
                     <CalendarIcon size={scale(20)} color={palette.gray300} />
                   }
@@ -700,6 +744,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                   style={styles.halfSelector}
                 />
                 <SelectorButton
+                  testID="diaper_tracking_time_button"
                   icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                   placeholder="Saat Seçin"
                   value={formatTime(selectedTime)}
@@ -709,6 +754,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               </View>
             </View>
             <CustomButton
+              testID="diaper_tracking_save_button"
               title={isSaving ? "Kaydediliyor..." : "Bez Değişimi Kaydet"}
               onPress={handleAddDiaper}
               variant={isFormValid && !isSaving ? "active" : "disabled"}

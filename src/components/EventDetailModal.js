@@ -1,4 +1,4 @@
-// components/EventDetailModal.js - TAM KOD
+// components/EventDetailModal.js
 import React from "react";
 import {
   View,
@@ -97,7 +97,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     }
   };
 
-  // ✅ Basitleştirilmiş veri alma
   const eventTime =
     event.time && typeof event.time === "string" ? event.time : null;
   const eventNote =
@@ -106,6 +105,10 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
       : null;
   const eventTitle = getEventTitle();
   const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
+
+  // testID prefix based on event type
+  const detailPrefix =
+    event.type === "hatirlatma" ? "reminder_detail" : "event_detail";
 
   return (
     <>
@@ -128,7 +131,13 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
         <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
           <View style={styles.contentWrapper}>
             {/* Date Header */}
-            <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
+            <Text
+              testID={`${detailPrefix}_date`}
+              accessibilityLabel={`${detailPrefix}_date`}
+              style={styles.dateHeader}
+            >
+              {formatDate(event.date)}
+            </Text>
 
             {/* Event Container (Sol bar + içerik) */}
             <View style={styles.eventContainer}>
@@ -137,30 +146,56 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
               />
               <View style={styles.eventContent}>
                 {/* Title */}
-                <Text style={styles.titleText}>{eventTitle}</Text>
+                <Text
+                  testID={`${detailPrefix}_title`}
+                  accessibilityLabel={`${detailPrefix}_title`}
+                  style={styles.titleText}
+                >
+                  {eventTitle}
+                </Text>
 
                 {/* REMINDER/APPOINTMENT: Time + Note */}
                 {isReminderOrAppointment && (
                   <>
                     {eventTime && (
-                      <Text style={styles.detailText}>{eventTime}</Text>
+                      <Text
+                        testID={`${detailPrefix}_time`}
+                        accessibilityLabel={`${detailPrefix}_time`}
+                        style={styles.detailText}
+                      >
+                        {eventTime}
+                      </Text>
                     )}
                     {eventNote && (
-                      <Text style={styles.detailText}>{eventNote}</Text>
+                      <Text
+                        testID={`${detailPrefix}_note`}
+                        accessibilityLabel={`${detailPrefix}_note`}
+                        style={styles.detailText}
+                      >
+                        {eventNote}
+                      </Text>
                     )}
                   </>
                 )}
 
                 {/* Diğer kategoriler: Subtitle */}
                 {!isReminderOrAppointment && event.subtitle && (
-                  <Text style={styles.detailText}>{event.subtitle}</Text>
+                  <Text
+                    testID={`${detailPrefix}_subtitle`}
+                    accessibilityLabel={`${detailPrefix}_subtitle`}
+                    style={styles.detailText}
+                  >
+                    {event.subtitle}
+                  </Text>
                 )}
               </View>
             </View>
 
-            {/* ✅ DÜZENLE BUTONU: Sadece REMINDER/APPOINTMENT'ta göster */}
+            {/* Düzenle Butonu: Sadece REMINDER/APPOINTMENT'ta */}
             {isReminderOrAppointment && (
               <TouchableOpacity
+                testID={`${detailPrefix}_edit_button`}
+                accessibilityLabel={`${detailPrefix}_edit_button`}
                 style={styles.editButtonFull}
                 onPress={handleEdit}
                 activeOpacity={0.8}
@@ -239,8 +274,6 @@ const styles = StyleSheet.create({
     textAlign: "left",
     marginTop: VerticalSpacing["3xs"],
   },
-
-  // Düzenle Butonu (Sadece REMINDER/APPOINTMENT)
   editButtonFull: {
     width: "100%",
     borderRadius: scale(100),

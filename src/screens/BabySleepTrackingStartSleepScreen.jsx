@@ -169,9 +169,6 @@ const BabySleepTrackingStartSleepScreen = () => {
   };
 
   // ✅ DÜZELTME — beslenme ile aynı pattern
-  // BabySleepTrackingStartSleepScreen.js içindeki confirmDelete fonksiyonunu
-  // aşağıdaki ile değiştir:
-
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
@@ -196,6 +193,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
   };
+
   const cancelDelete = () => {
     setDeleteModalVisible(false);
     setRecordToDelete(null);
@@ -285,8 +283,10 @@ const BabySleepTrackingStartSleepScreen = () => {
   // RENDER
   // ====================================
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`sleep_tracking_delete_button_${index}`}
+      accessibilityLabel={`sleep_tracking_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -310,18 +310,26 @@ const BabySleepTrackingStartSleepScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="sleep_tracking_delete_confirm_title"
+          accessibilityLabel="sleep_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="sleep_tracking_delete_confirm_button"
+            accessibilityLabel="sleep_tracking_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="sleep_tracking_delete_cancel_button"
+            accessibilityLabel="sleep_tracking_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -355,7 +363,13 @@ const BabySleepTrackingStartSleepScreen = () => {
               <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle}>Uyku Takibi</Text>
+              <Text
+                testID="sleep_tracking_title"
+                accessibilityLabel="sleep_tracking_title"
+                style={styles.headerTitle}
+              >
+                Uyku Takibi
+              </Text>
               <TouchableOpacity
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
@@ -369,7 +383,11 @@ const BabySleepTrackingStartSleepScreen = () => {
                 <SleepingBaby width={scale(75)} height={scale(75)} />
                 <View style={styles.sleepTitle}>
                   <Text style={styles.totalSleepTime}>Toplam Uyku Süresi</Text>
-                  <Text style={styles.totalsleeptimeValue}>
+                  <Text
+                    testID="sleep_tracking_total_sleep_value"
+                    accessibilityLabel="sleep_tracking_total_sleep_value"
+                    style={styles.totalsleeptimeValue}
+                  >
                     {totalSleep.hours} Saat {totalSleep.minutes} Dakika
                   </Text>
                 </View>
@@ -377,6 +395,8 @@ const BabySleepTrackingStartSleepScreen = () => {
 
               <View style={styles.timerSection}>
                 <TouchableOpacity
+                  testID={isTimerRunning ? "sleep_tracking_stop_button" : "sleep_tracking_start_button"}
+                  accessibilityLabel={isTimerRunning ? "sleep_tracking_stop_button" : "sleep_tracking_start_button"}
                   onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
                   activeOpacity={0.9}
                 >
@@ -385,7 +405,11 @@ const BabySleepTrackingStartSleepScreen = () => {
                       <Text style={styles.timerLabel}>
                         {isTimerRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
                       </Text>
-                      <Text style={styles.timerValue}>
+                      <Text
+                        testID="sleep_tracking_timer_value"
+                        accessibilityLabel="sleep_tracking_timer_value"
+                        style={styles.timerValue}
+                      >
                         {formatTime(elapsedTime)}
                       </Text>
                     </View>
@@ -394,6 +418,8 @@ const BabySleepTrackingStartSleepScreen = () => {
               </View>
 
               <TouchableOpacity
+                testID="sleep_tracking_manual_entry_button"
+                accessibilityLabel="sleep_tracking_manual_entry_button"
                 style={styles.buttonContainer}
                 onPress={() =>
                   navigation.navigate("MyBabySleepTrackingLoginSleep", {
@@ -430,7 +456,11 @@ const BabySleepTrackingStartSleepScreen = () => {
                 width={ComponentSpacing.emptyState.iconSize}
                 height={ComponentSpacing.emptyState.iconSize}
               />
-              <Text style={styles.sleephistorysubTitle}>
+              <Text
+                testID="sleep_tracking_empty_text"
+                accessibilityLabel="sleep_tracking_empty_text"
+                style={styles.sleephistorysubTitle}
+              >
                 Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
               </Text>
             </View>
@@ -439,7 +469,7 @@ const BabySleepTrackingStartSleepScreen = () => {
               style={styles.recordsList}
               showsVerticalScrollIndicator={false}
             >
-              {[...sleepRecords].reverse().map((record) => {
+              {[...sleepRecords].reverse().map((record, index) => {
                 const start = new Date(record.startedAt);
                 const end = new Date(record.endedAt);
                 const duration = Math.floor((end - start) / (1000 * 60));
@@ -449,7 +479,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                   <Swipeable
                     key={record.id}
                     ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                    renderRightActions={() => renderRightActions(record)}
+                    renderRightActions={() => renderRightActions(record, index)}
                     rightThreshold={40}
                     overshootRight={false}
                   >

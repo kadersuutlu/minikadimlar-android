@@ -89,7 +89,6 @@ const MyBabyMainScreen = () => {
   const [previousBabiesLength, setPreviousBabiesLength] = useState(0);
   const [growthData, setGrowthData] = useState({});
 
-  // ✅ FIX: ScrollView ref
   const babyScrollRef = useRef(null);
   const cardWidth = width - HORIZONTAL_PADDING * 2;
 
@@ -221,7 +220,6 @@ const MyBabyMainScreen = () => {
     ));
   }, []);
 
-  // ✅ FIX: Her bebeği ayrı kart olarak render et
   const renderSingleBabyCard = useCallback(
     (baby) => {
       if (!baby) return null;
@@ -309,6 +307,8 @@ const MyBabyMainScreen = () => {
               </View>
             </View>
             <TouchableOpacity
+              testID="baby_main_add_baby_button"
+              accessibilityLabel="baby_main_add_baby_button"
               style={styles.addButton}
               onPress={handleAddBaby}
               activeOpacity={0.8}
@@ -325,11 +325,12 @@ const MyBabyMainScreen = () => {
     [growthData, calculateAge, formatAge, handleAddBaby, cardWidth],
   );
 
-  // ✅ FIX: ScrollView ile bebek kartları — pagingEnabled YOK, snapToInterval kullan
   const renderBabyCards = useCallback(() => {
     if (babies.length === 0) {
       return (
         <TouchableOpacity
+          testID="baby_main_add_baby_button"
+          accessibilityLabel="baby_main_add_baby_button"
           style={[styles.addBabyCard, { width: cardWidth }]}
           onPress={handleAddBaby}
         >
@@ -363,12 +364,23 @@ const MyBabyMainScreen = () => {
         style={styles.babyCardScrollView}
         contentContainerStyle={{ flexGrow: 0 }}
       >
-        {babies.map((baby) => renderSingleBabyCard(baby))}
+        {babies.map((baby, index) => {
+          const card = renderSingleBabyCard(baby);
+          // Wrap each card with a testID view for switching detection
+          return (
+            <View
+              key={baby.id}
+              testID={`baby_main_baby_card_${index}`}
+              accessibilityLabel={`baby_main_baby_card_${index}`}
+            >
+              {card}
+            </View>
+          );
+        })}
       </ScrollView>
     );
   }, [babies, handleAddBaby, renderSingleBabyCard, cardWidth]);
 
-  // ✅ FIX: Dots tıklayınca scroll
   const renderDots = useCallback(() => {
     if (babies.length <= 1) return null;
     return (
@@ -376,6 +388,8 @@ const MyBabyMainScreen = () => {
         {babies.map((_, index) => (
           <TouchableOpacity
             key={`dot-${index}`}
+            testID={`baby_main_baby_dot_${index}`}
+            accessibilityLabel={`baby_main_baby_dot_${index}`}
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => {
               setCurrentBabyIndex(index);
@@ -400,6 +414,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#E9E4E2",
       route: "BabySleepTrackingStartSleep",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_sleep_tracking_button",
     },
     {
       id: 2,
@@ -408,6 +423,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#ECDCEF",
       route: "NutritionTracking",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_nutrition_tracking_button",
     },
     {
       id: 3,
@@ -416,6 +432,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#D2DFF9",
       route: "DiaperTracking",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_diaper_tracking_button",
     },
     {
       id: 4,
@@ -424,6 +441,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#CFD4FC",
       route: "GrowthTracking",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_growth_tracking_button",
     },
     {
       id: 5,
@@ -432,6 +450,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#DFECE9",
       route: "HealthTracking",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_health_tracking_button",
     },
     {
       id: 6,
@@ -440,6 +459,7 @@ const MyBabyMainScreen = () => {
       backgroundColor: "#E9E4E2",
       route: "FirstsTracking",
       params: { babyId: currentBaby?.id },
+      testID: "baby_main_firsts_tracking_button",
     },
   ];
 
@@ -460,7 +480,11 @@ const MyBabyMainScreen = () => {
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
         <View style={styles.userInfo}>
           <View style={styles.userSection}>
-            <Text style={styles.greeting}>
+            <Text
+              testID="baby_main_title"
+              accessibilityLabel="baby_main_title"
+              style={styles.greeting}
+            >
               {user?.name ? `Merhaba, ${user.name}` : "Bebeğim"}
             </Text>
           </View>
@@ -491,6 +515,8 @@ const MyBabyMainScreen = () => {
             return (
               <TouchableOpacity
                 key={card.id}
+                testID={card.testID}
+                accessibilityLabel={card.testID}
                 style={[styles.card, { backgroundColor: card.backgroundColor }]}
                 onPress={() => navigation.navigate(card.route, card.params)}
               >

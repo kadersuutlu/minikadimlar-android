@@ -69,7 +69,6 @@ const VISIBLE_ITEMS = 3;
 const MyBabyNutritionTrackingManualEntryScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-
   const { babies, addManualBreastfeeding } = useAuth();
   const babyId = route.params?.babyId || babies?.[0]?.id;
 
@@ -201,20 +200,16 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       Alert.alert("Hata", "Bebek seçilmedi");
       return;
     }
-
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
-
     if (endDateTime <= startDateTime) {
       Alert.alert("Uyarı", "Bitiş zamanı başlangıç zamanından sonra olmalıdır");
       return;
     }
-
     setIsSaving(true);
     const startedAt = startDateTime.toISOString();
     const endedAt = endDateTime.toISOString();
     const side = selectedSide.toUpperCase();
-
     const result = await addManualBreastfeeding(
       babyId,
       startedAt,
@@ -222,7 +217,6 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       side,
     );
     setIsSaving(false);
-
     if (result.success) {
       Alert.alert("Başarılı", "Emzirme kaydı eklendi", [
         { text: "Tamam", onPress: () => navigation.goBack() },
@@ -389,7 +383,13 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <Text
+          testID="nutrition_manual_date_picker_title"
+          accessibilityLabel="nutrition_manual_date_picker_title"
+          style={styles.modalTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -417,6 +417,8 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="nutrition_manual_date_picker_save_button"
+          accessibilityLabel="nutrition_manual_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -442,7 +444,13 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <Text
+          testID="nutrition_manual_time_picker_title"
+          accessibilityLabel="nutrition_manual_time_picker_title"
+          style={styles.modalTitle}
+        >
+          Saat Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -462,6 +470,8 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="nutrition_manual_time_picker_save_button"
+          accessibilityLabel="nutrition_manual_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -472,8 +482,17 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -501,7 +520,13 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             >
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Beslenme Takibi</Text>
+            <Text
+              testID="nutrition_manual_title"
+              accessibilityLabel="nutrition_manual_title"
+              style={styles.headerTitle}
+            >
+              Beslenme Takibi
+            </Text>
             <TouchableOpacity
               style={styles.notificationButton}
               onPress={handleNotificationPress}
@@ -525,6 +550,8 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             <Text style={styles.inputLabel}>Emzirme Tarafı</Text>
             <View style={styles.sideSelectionRow}>
               <TouchableOpacity
+                testID="nutrition_manual_side_left_button"
+                accessibilityLabel="nutrition_manual_side_left_button"
                 style={[
                   styles.sideButton,
                   selectedSide === "left" && styles.sideButtonActive,
@@ -542,6 +569,8 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                testID="nutrition_manual_side_right_button"
+                accessibilityLabel="nutrition_manual_side_right_button"
                 style={[
                   styles.sideButton,
                   selectedSide === "right" && styles.sideButtonActive,
@@ -565,6 +594,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             <Text style={styles.inputLabel}>Emzirme Başlangıç Zamanı</Text>
             <View style={styles.selectorRow}>
               <SelectorButton
+                testID="nutrition_manual_start_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(startDate)}
@@ -572,6 +602,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
                 style={styles.halfSelector}
               />
               <SelectorButton
+                testID="nutrition_manual_start_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(startTime)}
@@ -585,6 +616,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             <Text style={styles.inputLabel}>Emzirme Bitiş Zamanı</Text>
             <View style={styles.selectorRow}>
               <SelectorButton
+                testID="nutrition_manual_end_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(endDate)}
@@ -592,6 +624,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
                 style={styles.halfSelector}
               />
               <SelectorButton
+                testID="nutrition_manual_end_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(endTime)}
@@ -605,6 +638,8 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
 
       <View style={styles.bottomButtonContainer}>
         <CustomButton
+          testID="nutrition_manual_save_button"
+          accessibilityLabel="nutrition_manual_save_button"
           title={isSaving ? "Kaydediliyor..." : "Emzirme Girişi Yap"}
           onPress={handleManualEntry}
           variant={isFormValid && !isSaving ? "active" : "disabled"}

@@ -159,6 +159,9 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const config = getConfig();
   const isMedicineType = type === "medicine";
 
+  // testID prefix — type ile screen ayırt edilir
+  const screenPrefix = `health_detail_${type}`;
+
   // ====================================
   // BACKEND FONKSİYONLARI
   // ====================================
@@ -437,7 +440,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <Text
+          testID={`${screenPrefix}_date_picker_title`}
+          accessibilityLabel={`${screenPrefix}_date_picker_title`}
+          style={styles.modalTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -464,7 +473,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
             />
           </View>
         </View>
-        <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
+        <TouchableOpacity
+          testID={`${screenPrefix}_date_picker_save_button`}
+          accessibilityLabel={`${screenPrefix}_date_picker_save_button`}
+          style={styles.saveButton}
+          onPress={onConfirm}
+        >
           <LinearGradient
             colors={palette.gradients.gradient1}
             start={{ x: 0, y: 0 }}
@@ -493,7 +507,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <Text
+          testID={`${screenPrefix}_time_picker_title`}
+          accessibilityLabel={`${screenPrefix}_time_picker_title`}
+          style={styles.modalTitle}
+        >
+          Saat Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -512,7 +532,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
             />
           </View>
         </View>
-        <TouchableOpacity style={styles.saveButton} onPress={onConfirm}>
+        <TouchableOpacity
+          testID={`${screenPrefix}_time_picker_save_button`}
+          accessibilityLabel={`${screenPrefix}_time_picker_save_button`}
+          style={styles.saveButton}
+          onPress={onConfirm}
+        >
           <LinearGradient
             colors={palette.gradients.gradient1}
             start={{ x: 0, y: 0 }}
@@ -526,8 +551,10 @@ const MyBabyHealthTrackingDetailScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const SelectorButton = ({ icon, placeholder, value, onPress, style, testID }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -555,7 +582,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
             >
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={styles.headerMainTitle}>Sağlık Takibi</Text>
+            <Text
+              testID={`${screenPrefix}_title`}
+              accessibilityLabel={`${screenPrefix}_title`}
+              style={styles.headerMainTitle}
+            >
+              Sağlık Takibi
+            </Text>
             <TouchableOpacity
               style={styles.notificationButton}
               onPress={handleNotificationPress}
@@ -593,6 +626,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
               {isMedicineType ? (
                 <View style={styles.selectorRow}>
                   <SelectorButton
+                    testID={`${screenPrefix}_date_button`}
                     icon={
                       <CalendarIcon size={scale(20)} color={palette.gray300} />
                     }
@@ -602,6 +636,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
                     style={styles.halfSelector}
                   />
                   <SelectorButton
+                    testID={`${screenPrefix}_time_button`}
                     icon={
                       <ClockIcon size={scale(20)} color={palette.gray300} />
                     }
@@ -613,6 +648,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
                 </View>
               ) : (
                 <SelectorButton
+                  testID={`${screenPrefix}_date_button`}
                   icon={
                     <CalendarIcon size={scale(20)} color={palette.gray300} />
                   }
@@ -631,6 +667,8 @@ const MyBabyHealthTrackingDetailScreen = () => {
             >
               <Text style={styles.inputLabel}>Notlarınız</Text>
               <TextInput
+                testID={`${screenPrefix}_notes_input`}
+                accessibilityLabel={`${screenPrefix}_notes_input`}
                 ref={notesInputRef}
                 style={[
                   styles.textAreaInput,
@@ -652,6 +690,8 @@ const MyBabyHealthTrackingDetailScreen = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID={`${screenPrefix}_save_button`}
+              accessibilityLabel={`${screenPrefix}_save_button`}
               style={styles.addButton}
               onPress={handleSave}
               disabled={!isFormValid()}

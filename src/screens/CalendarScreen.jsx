@@ -405,8 +405,6 @@ const CalendarScreen = ({ navigation }) => {
   const renderSectionHeader = useCallback(
     (section) => {
       try {
-        // ✅ FIX 3: AgendaList section'i bazen string ("YYYY-MM-DD"),
-        // bazen object ({title: "YYYY-MM-DD"}) olarak geçirir
         const dateStr =
           typeof section === "string"
             ? section
@@ -432,12 +430,18 @@ const CalendarScreen = ({ navigation }) => {
     ({ item }) => {
       if (item.isEmpty)
         return (
-          <View style={styles.emptyDay}>
+          <View
+            testID="calendar_empty_day"
+            accessibilityLabel="calendar_empty_day"
+            style={styles.emptyDay}
+          >
             <Text style={styles.emptyDayText}>Bu gün için etkinlik yok</Text>
           </View>
         );
       return (
         <TouchableOpacity
+          testID={`calendar_event_item_${item.id}`}
+          accessibilityLabel={`calendar_event_item_${item.id}`}
           style={styles.agendaItem}
           activeOpacity={0.7}
           onPress={() => {
@@ -566,8 +570,16 @@ const CalendarScreen = ({ navigation }) => {
       >
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Takvim</Text>
+            <Text
+              testID="calendar_title"
+              accessibilityLabel="calendar_title"
+              style={styles.headerTitle}
+            >
+              Takvim
+            </Text>
             <TouchableOpacity
+              testID="calendar_notification_button"
+              accessibilityLabel="calendar_notification_button"
               style={styles.notificationButton}
               activeOpacity={0.7}
             >
@@ -598,8 +610,7 @@ const CalendarScreen = ({ navigation }) => {
             prefetchMonth(new Date(month.year, month.month - 1, 1))
           }
         />
-        {/* ✅ FIX 3: Header doğrudan selectedDate'den render edilir
-             renderSectionHeader library davranışına bağımlı değil */}
+        {/* ✅ FIX 3: Header doğrudan selectedDate'den render edilir */}
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionDay}>
             {parseInt(selectedDate.split("-")[2], 10)}
@@ -619,6 +630,8 @@ const CalendarScreen = ({ navigation }) => {
       </CalendarProvider>
 
       <TouchableOpacity
+        testID="calendar_add_event_button"
+        accessibilityLabel="calendar_add_event_button"
         style={styles.fab}
         activeOpacity={0.8}
         onPress={() => {

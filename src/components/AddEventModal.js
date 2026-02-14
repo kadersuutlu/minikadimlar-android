@@ -3,7 +3,6 @@
 // ✅ FIX 2: Timezone kayması — formatDateForAPI local tarih kullanır
 // ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
 // ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
-//           (modal açılır açılmaz useEffect beklemeden doğru saat gösterilir)
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -120,7 +119,7 @@ const AddEventModal = ({
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
 
-  // ✅ FIX 4: initial değerleri editData'dan al — useEffect race condition yok
+  // ✅ FIX 4: initial değerleri editData'dan al
   const [selectedDate, setSelectedDate] = useState(() =>
     parseDateFromEditData(editData),
   );
@@ -163,10 +162,8 @@ const AddEventModal = ({
         }
         setTitle(cleanTitle);
 
-        // note: undefined/null → boş string
         setNote(editData.note ?? editData.notes ?? "");
 
-        // ✅ FIX 4: tarih/saat parse — local time, timezone kayması yok
         const parsedDate = parseDateFromEditData(editData);
         setSelectedDate(parsedDate);
         setDateDisplayed(true);
@@ -228,7 +225,6 @@ const AddEventModal = ({
     return `${year}-${month}-${day}`;
   };
 
-  // ✅ FIX 2: local time — getHours/getMinutes
   const formatTimeForAPI = (date) => {
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
@@ -317,6 +313,9 @@ const AddEventModal = ({
     return eventType === "randevu" ? "Randevu Ekle" : "Hatırlatma Ekle";
   };
 
+  // testID prefix: event type'a göre
+  const screenPrefix = eventType === "randevu" ? "appointment" : "reminder";
+
   return (
     <Modal
       visible={visible}
@@ -342,7 +341,13 @@ const AddEventModal = ({
               <View style={styles.handle} />
             </View>
 
-            <Text style={styles.modalTitle}>{getModalTitle()}</Text>
+            <Text
+              testID={`${screenPrefix}_modal_title`}
+              accessibilityLabel={`${screenPrefix}_modal_title`}
+              style={styles.modalTitle}
+            >
+              {getModalTitle()}
+            </Text>
 
             <ScrollView
               ref={scrollViewRef}
@@ -365,6 +370,7 @@ const AddEventModal = ({
                     : "Hatırlatıcı Başlığı"}
                 </Text>
                 <CustomInput
+                  testID={`${screenPrefix}_title_input`}
                   variant={getTitleVariant()}
                   placeholder={
                     eventType === "randevu"
@@ -386,6 +392,8 @@ const AddEventModal = ({
                   <Text style={styles.labelOptional}>(opsiyonel)</Text>
                 </Text>
                 <TextInput
+                  testID={`${screenPrefix}_notes_input`}
+                  accessibilityLabel={`${screenPrefix}_notes_input`}
                   style={[
                     styles.textAreaInput,
                     isNotesFocused && styles.textAreaInputFocused,
@@ -422,6 +430,8 @@ const AddEventModal = ({
                 </Text>
                 <View style={styles.dateTimeRow}>
                   <TouchableOpacity
+                    testID={`${screenPrefix}_date_button`}
+                    accessibilityLabel={`${screenPrefix}_date_button`}
                     style={[
                       styles.dateTimeDisplay,
                       showDatePicker && styles.dateTimeDisplayActive,
@@ -445,6 +455,8 @@ const AddEventModal = ({
                   </TouchableOpacity>
 
                   <TouchableOpacity
+                    testID={`${screenPrefix}_time_button`}
+                    accessibilityLabel={`${screenPrefix}_time_button`}
                     style={[
                       styles.dateTimeDisplay,
                       showTimePicker && styles.dateTimeDisplayActive,
@@ -470,7 +482,11 @@ const AddEventModal = ({
               </View>
 
               {showDatePicker && (
-                <View style={styles.pickerContainer}>
+                <View
+                  testID={`${screenPrefix}_date_picker`}
+                  accessibilityLabel={`${screenPrefix}_date_picker`}
+                  style={styles.pickerContainer}
+                >
                   <CustomDatePicker
                     value={selectedDate}
                     onChange={handleDateChange}
@@ -479,7 +495,11 @@ const AddEventModal = ({
               )}
 
               {showTimePicker && (
-                <View style={styles.pickerContainer}>
+                <View
+                  testID={`${screenPrefix}_time_picker`}
+                  accessibilityLabel={`${screenPrefix}_time_picker`}
+                  style={styles.pickerContainer}
+                >
                   <CustomTimePicker
                     value={selectedTime}
                     onChange={handleTimeChange}
@@ -500,6 +520,7 @@ const AddEventModal = ({
                 ]}
               >
                 <CustomButton
+                  testID={`${screenPrefix}_save_button`}
                   title={isSaving ? "Kaydediliyor..." : "Kaydet"}
                   textStyle={styles.buttonText}
                   onPress={handleSave}

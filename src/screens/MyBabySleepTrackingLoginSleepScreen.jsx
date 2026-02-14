@@ -82,7 +82,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const [endDate, setEndDate] = useState(null);
   const [endTime, setEndTime] = useState(null);
 
-  // ✅ FIX: Çakışma kontrolü için mevcut kayıtlar
   const [sleepRecords, setSleepRecords] = useState([]);
 
   const [isStartDatePickerVisible, setStartDatePickerVisible] = useState(false);
@@ -114,7 +113,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     "Aralık",
   ];
 
-  // ✅ FIX: Mevcut kayıtları yükle (çakışma kontrolü için)
   useEffect(() => {
     const loadRecords = async () => {
       if (!babyId) return;
@@ -163,7 +161,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("startDate");
     setStartDatePickerVisible(true);
   };
-
   const openStartTimePicker = () => {
     const c = startTime || {
       hour: new Date().getHours(),
@@ -174,7 +171,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("startTime");
     setStartTimePickerVisible(true);
   };
-
   const openEndDatePicker = () => {
     const c = endDate ||
       startDate || {
@@ -188,7 +184,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("endDate");
     setEndDatePickerVisible(true);
   };
-
   const openEndTimePicker = () => {
     const c = endTime || {
       hour: new Date().getHours(),
@@ -247,7 +242,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return;
     }
 
-    // ✅ FIX: Çakışan kayıt kontrolü
     const hasOverlap = sleepRecords.some((record) => {
       const existStart = new Date(record.startedAt).getTime();
       const existEnd = new Date(record.endedAt).getTime();
@@ -267,7 +261,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setIsSaving(true);
     const startedAt = startDateTime.toISOString();
     const endedAt = endDateTime.toISOString();
-
     const result = await addManualSleepTracking(babyId, startedAt, endedAt);
     setIsSaving(false);
 
@@ -439,7 +432,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <Text
+          testID="sleep_add_date_picker_title"
+          accessibilityLabel="sleep_add_date_picker_title"
+          style={styles.modalTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -467,6 +466,8 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="sleep_add_date_picker_save_button"
+          accessibilityLabel="sleep_add_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -492,7 +493,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <Text
+          testID="sleep_add_time_picker_title"
+          accessibilityLabel="sleep_add_time_picker_title"
+          style={styles.modalTitle}
+        >
+          Saat Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -512,6 +519,8 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="sleep_add_time_picker_save_button"
+          accessibilityLabel="sleep_add_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -522,8 +531,17 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -551,7 +569,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             >
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Uyku Takibi</Text>
+            <Text
+              testID="sleep_add_title"
+              accessibilityLabel="sleep_add_title"
+              style={styles.headerTitle}
+            >
+              Uyku Takibi
+            </Text>
             <TouchableOpacity
               style={styles.notificationButton}
               onPress={handleNotificationPress}
@@ -576,6 +600,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             <Text style={styles.inputLabel}>Uyku Başlangıç Zamanı</Text>
             <View style={styles.selectorRow}>
               <SelectorButton
+                testID="sleep_add_start_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(startDate)}
@@ -583,6 +608,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
                 style={styles.halfSelector}
               />
               <SelectorButton
+                testID="sleep_add_start_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(startTime)}
@@ -595,6 +621,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             <Text style={styles.inputLabel}>Uyku Bitiş Zamanı</Text>
             <View style={styles.selectorRow}>
               <SelectorButton
+                testID="sleep_add_end_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(endDate)}
@@ -602,6 +629,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
                 style={styles.halfSelector}
               />
               <SelectorButton
+                testID="sleep_add_end_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(endTime)}
@@ -615,6 +643,8 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
       <View style={styles.bottomButtonContainer}>
         <CustomButton
+          testID="sleep_add_save_button"
+          accessibilityLabel="sleep_add_save_button"
           title={isSaving ? "Kaydediliyor..." : "Uyku Girişi Yap"}
           onPress={handleManualEntry}
           variant={isFormValid && !isSaving ? "active" : "disabled"}

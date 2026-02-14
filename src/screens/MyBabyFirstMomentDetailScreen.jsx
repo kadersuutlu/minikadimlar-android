@@ -106,7 +106,13 @@ const MyBabyFirstMomentDetailScreen = () => {
             >
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={styles.title}>İlklerin Takibi</Text>
+            <Text
+              testID="firsts_detail_title"
+              accessibilityLabel="firsts_detail_title"
+              style={styles.title}
+            >
+              İlklerin Takibi
+            </Text>
             <TouchableOpacity
               style={styles.notificationButton}
               onPress={handleNotificationPress}
@@ -126,6 +132,8 @@ const MyBabyFirstMomentDetailScreen = () => {
           <View style={styles.whiteContainer}>
             {record.photo && (
               <Image
+                testID="firsts_detail_photo"
+                accessibilityLabel="firsts_detail_photo"
                 source={{ uri: record.photo }}
                 style={styles.mainImage}
                 onError={(error) => {
@@ -137,13 +145,33 @@ const MyBabyFirstMomentDetailScreen = () => {
               />
             )}
 
-            <Text style={styles.momentTitle}>{record.title}</Text>
-            <Text style={styles.momentDate}>{formatDate(record.date)}</Text>
+            <Text
+              testID="firsts_detail_moment_title"
+              accessibilityLabel="firsts_detail_moment_title"
+              style={styles.momentTitle}
+            >
+              {record.title}
+            </Text>
+            <Text
+              testID="firsts_detail_moment_date"
+              accessibilityLabel="firsts_detail_moment_date"
+              style={styles.momentDate}
+            >
+              {formatDate(record.date)}
+            </Text>
             {record.notes ? (
-              <Text style={styles.momentNotes}>{record.notes}</Text>
+              <Text
+                testID="firsts_detail_moment_notes"
+                accessibilityLabel="firsts_detail_moment_notes"
+                style={styles.momentNotes}
+              >
+                {record.notes}
+              </Text>
             ) : null}
 
             <TouchableOpacity
+              testID="firsts_detail_edit_button"
+              accessibilityLabel="firsts_detail_edit_button"
               style={styles.editButton}
               onPress={handleEditPress}
               activeOpacity={0.7}

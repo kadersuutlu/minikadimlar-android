@@ -117,7 +117,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
 
-  // ✅ Backend fonksiyonları
   const {
     babies,
     startBreastfeeding,
@@ -127,26 +126,22 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     deleteNutritionTracking,
   } = useAuth();
 
-  // Get babyId from route params or use first baby
   const babyId = route.params?.babyId || babies?.[0]?.id;
 
-  // ✅ Tab state
   const [activeTab, setActiveTab] = useState("emzirme");
 
-  // ✅ Breastfeeding timer states (LEFT and RIGHT)
   const [isLeftActive, setIsLeftActive] = useState(false);
   const [isRightActive, setIsRightActive] = useState(false);
   const [leftElapsedTime, setLeftElapsedTime] = useState(0);
   const [rightElapsedTime, setRightElapsedTime] = useState(0);
   const [currentNutritionId, setCurrentNutritionId] = useState(null);
-  const [activeSide, setActiveSide] = useState(null); // "LEFT" or "RIGHT"
+  const [activeSide, setActiveSide] = useState(null);
 
   const leftIntervalRef = useRef(null);
   const rightIntervalRef = useRef(null);
   const leftStartTimeRef = useRef(null);
   const rightStartTimeRef = useRef(null);
 
-  // ✅ Bottle states
   const [bottleAmount, setBottleAmount] = useState(null);
   const [bottleDate, setBottleDate] = useState(null);
   const [bottleTime, setBottleTime] = useState(null);
@@ -157,12 +152,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [isBottleTimePickerVisible, setBottleTimePickerVisible] =
     useState(false);
 
-  // ✅ Delete modal states
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const swipeableRefs = useRef({});
 
-  // ✅ Picker temp values
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
@@ -172,7 +165,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [tempTens, setTempTens] = useState(0);
   const [tempOnes, setTempOnes] = useState(0);
 
-  // ✅ Backend state'leri
   const [nutritionRecords, setNutritionRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -196,7 +188,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // ✅ 1. LEFT BREASTFEEDING START/STOP
   const handleLeftPress = async () => {
     if (!babyId) {
       Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
@@ -204,14 +195,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
 
     if (!isLeftActive && !isRightActive) {
-      // BAŞLAT
       const startTime = new Date().toISOString();
-      console.log("🍼 Sol emzirme başlatılıyor:", { babyId, startTime });
-
       const result = await startBreastfeeding(babyId, startTime, "LEFT");
 
       if (result.success) {
-        console.log("✅ Sol emzirme başladı, ID:", result.data.id);
         setCurrentNutritionId(result.data.id);
         setActiveSide("LEFT");
         setIsLeftActive(true);
@@ -228,21 +215,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.setItem("nutritionStartTime", startTime);
         await AsyncStorage.setItem("nutritionSide", "LEFT");
       } else {
-        console.error("❌ Sol emzirme başlatma hatası:", result.error);
         Alert.alert("Hata", result.error || "Emzirme takibi başlatılamadı");
       }
     } else if (isLeftActive) {
-      // BİTİR
       const endTime = new Date().toISOString();
-      console.log("🍼 Sol emzirme sonlandırılıyor:", {
-        currentNutritionId,
-        endTime,
-      });
-
       const result = await endBreastfeeding(currentNutritionId, endTime);
 
       if (result.success) {
-        console.log("✅ Sol emzirme bitti");
         clearInterval(leftIntervalRef.current);
         setIsLeftActive(false);
         setCurrentNutritionId(null);
@@ -255,13 +234,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
         await fetchNutritionRecords();
       } else {
-        console.error("❌ Sol emzirme sonlandırma hatası:", result.error);
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
     }
   };
 
-  // ✅ 2. RIGHT BREASTFEEDING START/STOP
   const handleRightPress = async () => {
     if (!babyId) {
       Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
@@ -269,14 +246,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
 
     if (!isLeftActive && !isRightActive) {
-      // BAŞLAT
       const startTime = new Date().toISOString();
-      console.log("🍼 Sağ emzirme başlatılıyor:", { babyId, startTime });
-
       const result = await startBreastfeeding(babyId, startTime, "RIGHT");
 
       if (result.success) {
-        console.log("✅ Sağ emzirme başladı, ID:", result.data.id);
         setCurrentNutritionId(result.data.id);
         setActiveSide("RIGHT");
         setIsRightActive(true);
@@ -293,21 +266,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.setItem("nutritionStartTime", startTime);
         await AsyncStorage.setItem("nutritionSide", "RIGHT");
       } else {
-        console.error("❌ Sağ emzirme başlatma hatası:", result.error);
         Alert.alert("Hata", result.error || "Emzirme takibi başlatılamadı");
       }
     } else if (isRightActive) {
-      // BİTİR
       const endTime = new Date().toISOString();
-      console.log("🍼 Sağ emzirme sonlandırılıyor:", {
-        currentNutritionId,
-        endTime,
-      });
-
       const result = await endBreastfeeding(currentNutritionId, endTime);
 
       if (result.success) {
-        console.log("✅ Sağ emzirme bitti");
         clearInterval(rightIntervalRef.current);
         setIsRightActive(false);
         setCurrentNutritionId(null);
@@ -320,13 +285,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
         await fetchNutritionRecords();
       } else {
-        console.error("❌ Sağ emzirme sonlandırma hatası:", result.error);
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
     }
   };
 
-  // ✅ 3. BOTTLE ENTRY
   const handleBottleEntry = async () => {
     if (!bottleAmount || !bottleDate || !bottleTime || !babyId) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
@@ -342,38 +305,24 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     );
 
     const startedAt = dateTime.toISOString();
-    console.log("🍼 Biberon kaydı ekleniyor:", {
-      babyId,
-      startedAt,
-      amountMl: bottleAmount,
-    });
-
     const result = await addBottleFeeding(babyId, startedAt, bottleAmount);
 
     if (result.success) {
-      console.log("✅ Biberon kaydı eklendi");
       Alert.alert("Başarılı", "Biberon kaydı eklendi");
       setBottleAmount(null);
       setBottleDate(null);
       setBottleTime(null);
       await fetchNutritionRecords();
     } else {
-      console.error("❌ Biberon kayıt hatası:", result.error);
       Alert.alert("Hata", result.error || "Biberon kaydı eklenemedi");
     }
   };
 
-  // ✅ 4. FETCH NUTRITION RECORDS
   const fetchNutritionRecords = async () => {
-    if (!babyId) {
-      console.log("⚠️ fetchNutritionRecords: babyId yok");
-      return;
-    }
+    if (!babyId) return;
 
     setLoading(true);
-    const dateStr = selectedDate.toISOString().split("T")[0]; // "2025-01-28"
-    console.log("📞 fetchNutritionRecords:", { babyId, dateStr });
-
+    const dateStr = selectedDate.toISOString().split("T")[0];
     const result = await getNutritionTrackingByDate(babyId, dateStr);
 
     if (result.success) {
@@ -387,14 +336,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         }
       }
 
-      console.log("✅ Kayıtlar alındı:", records.length);
       setNutritionRecords(records);
     }
 
     setLoading(false);
   };
 
-  // ✅ 5. DELETE NUTRITION RECORD
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
     setDeleteModalVisible(true);
@@ -404,15 +351,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
-    console.log("🗑️ Beslenme kaydı siliniyor:", recordToDelete.id);
-
     const result = await deleteNutritionTracking(recordToDelete.id);
 
     if (result.success) {
-      console.log("✅ Beslenme kaydı silindi");
       await fetchNutritionRecords();
     } else {
-      console.error("❌ Silme hatası:", result.error);
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
 
@@ -429,7 +372,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // HESAPLAMALAR
   // ====================================
 
-  // ✅ Total feeding time (frontend'de hesapla)
   const calculateTotalFeeding = () => {
     const totalMs = nutritionRecords.reduce((acc, record) => {
       if (record.type === "BREAST" && record.startedAt && record.endedAt) {
@@ -457,36 +399,23 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // EFFECTS
   // ====================================
 
-  // Component mount - İlk yükleme
   useEffect(() => {
     if (babyId) {
       fetchNutritionRecords();
     }
   }, [babyId, selectedDate]);
 
-  // Timer restore - Uygulama açıldığında
-  // ✅ DOĞRU: Gerçek state'leri kullan
   useEffect(() => {
     const restoreTimer = async () => {
       const savedNutritionId = await AsyncStorage.getItem("currentNutritionId");
       const savedStartTime = await AsyncStorage.getItem("nutritionStartTime");
       const savedSide = await AsyncStorage.getItem("nutritionSide");
-
-      // ✅ Token kontrolü
       const token = await AsyncStorage.getItem("accessToken");
 
       if (savedNutritionId && savedStartTime && savedSide && token) {
-        console.log("⏰ Breast feeding timer restore ediliyor:", {
-          savedNutritionId,
-          savedStartTime,
-          savedSide,
-        });
-
-        // ✅ DOĞRU: Gerçek state'leri kullan
         setCurrentNutritionId(savedNutritionId);
         setActiveSide(savedSide);
 
-        // ✅ Timer'ı restart et
         const startTime = new Date(savedStartTime).getTime();
 
         if (savedSide === "LEFT") {
@@ -504,11 +433,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             setRightElapsedTime(Date.now() - startTime);
           }, 1000);
         }
-
-        console.log("✅ Timer restore edildi");
       } else if (savedNutritionId && !token) {
-        // ✅ Token yoksa timer state'ini temizle
-        console.log("⚠️ Token yok, eski timer state temizleniyor...");
         await AsyncStorage.removeItem("currentNutritionId");
         await AsyncStorage.removeItem("nutritionStartTime");
         await AsyncStorage.removeItem("nutritionSide");
@@ -517,14 +442,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
     restoreTimer();
 
-    // ✅ Cleanup
     return () => {
       if (leftIntervalRef.current) clearInterval(leftIntervalRef.current);
       if (rightIntervalRef.current) clearInterval(rightIntervalRef.current);
     };
   }, []);
 
-  // Focus effect - Ekrana dönüldüğünde yenile
   useFocusEffect(
     React.useCallback(() => {
       if (babyId) {
@@ -810,7 +733,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Tarih Seç</Text>
+        <Text
+          testID="nutrition_tracking_date_picker_title"
+          accessibilityLabel="nutrition_tracking_date_picker_title"
+          style={styles.modalTitle}
+        >
+          Tarih Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.pickersRow}>
@@ -838,6 +767,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="nutrition_tracking_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -863,7 +793,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Saat Seç</Text>
+        <Text
+          testID="nutrition_tracking_time_picker_title"
+          accessibilityLabel="nutrition_tracking_time_picker_title"
+          style={styles.modalTitle}
+        >
+          Saat Seç
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
           <View style={styles.timePickersRow}>
@@ -883,6 +819,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="nutrition_tracking_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -908,7 +845,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     >
       <View style={styles.modalContent}>
         <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Beslenme Miktarı</Text>
+        <Text
+          testID="nutrition_tracking_amount_picker_title"
+          accessibilityLabel="nutrition_tracking_amount_picker_title"
+          style={styles.modalTitle}
+        >
+          Beslenme Miktarı
+        </Text>
         <View style={styles.pickerContainer}>
           <View style={styles.amountPickerSelector} />
           <View style={styles.amountPickerRow}>
@@ -933,6 +876,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           </View>
         </View>
         <CustomButton
+          testID="nutrition_tracking_amount_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -957,18 +901,26 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="nutrition_tracking_delete_confirm_title"
+          accessibilityLabel="nutrition_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="nutrition_tracking_delete_confirm_button"
+            accessibilityLabel="nutrition_tracking_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="nutrition_tracking_delete_cancel_button"
+            accessibilityLabel="nutrition_tracking_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -986,8 +938,17 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style }) => (
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
     <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
       style={[styles.selectorButton, style]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -999,8 +960,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     </TouchableOpacity>
   );
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`nutrition_tracking_delete_button_${index}`}
+      accessibilityLabel={`nutrition_tracking_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -1023,7 +986,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       return (
         <View style={styles.emptyState}>
           <BreastfeedingIconEmpty width={scale(44)} height={scale(44)} />
-          <Text style={styles.emptyStateText}>
+          <Text
+            testID="nutrition_tracking_empty_text"
+            accessibilityLabel="nutrition_tracking_empty_text"
+            style={styles.emptyStateText}
+          >
             Bugün bebeğinizin beslenmesin{"\n"}kaydetmediniz
           </Text>
         </View>
@@ -1037,7 +1004,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         <Swipeable
           key={record.id || index}
           ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-          renderRightActions={() => renderRightActions(record)}
+          renderRightActions={() => renderRightActions(record, index)}
           rightThreshold={40}
           overshootRight={false}
         >
@@ -1109,7 +1076,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
               >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle}>Beslenme Takibi</Text>
+              <Text
+                testID="nutrition_tracking_title"
+                accessibilityLabel="nutrition_tracking_title"
+                style={styles.headerTitle}
+              >
+                Beslenme Takibi
+              </Text>
               <TouchableOpacity
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
@@ -1122,6 +1095,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
         <View style={styles.tabContainer}>
           <TouchableOpacity
+            testID="nutrition_tracking_tab_breastfeeding"
+            accessibilityLabel="nutrition_tracking_tab_breastfeeding"
             style={styles.tab}
             onPress={() => setActiveTab("emzirme")}
             activeOpacity={0.7}
@@ -1142,6 +1117,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             </View>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="nutrition_tracking_tab_bottle"
+            accessibilityLabel="nutrition_tracking_tab_bottle"
             style={styles.tab}
             onPress={() => setActiveTab("biberon")}
             activeOpacity={0.7}
@@ -1174,7 +1151,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
               <>
                 <View style={styles.topSection}>
                   <Text style={styles.totalLabel}>Toplam Emzirme Süresi</Text>
-                  <Text style={styles.totalValue}>
+                  <Text
+                    testID="nutrition_tracking_total_feeding_value"
+                    accessibilityLabel="nutrition_tracking_total_feeding_value"
+                    style={styles.totalValue}
+                  >
                     {String(totalFeeding.hours).padStart(2, "0")}:
                     {String(totalFeeding.minutes).padStart(2, "0")}
                   </Text>
@@ -1182,6 +1163,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 <View style={styles.timerSection}>
                   <View style={{ alignItems: "center" }}>
                     <TouchableOpacity
+                      testID="nutrition_tracking_left_breast_button"
+                      accessibilityLabel="nutrition_tracking_left_breast_button"
                       onPress={handleLeftPress}
                       activeOpacity={0.9}
                       style={[
@@ -1200,6 +1183,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                       </Text>
                     </TouchableOpacity>
                     <Text
+                      testID="nutrition_tracking_left_timer_value"
+                      accessibilityLabel="nutrition_tracking_left_timer_value"
                       style={[
                         styles.timerValue,
                         { marginTop: VerticalSpacing.xs },
@@ -1210,6 +1195,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   </View>
                   <View style={{ alignItems: "center" }}>
                     <TouchableOpacity
+                      testID="nutrition_tracking_right_breast_button"
+                      accessibilityLabel="nutrition_tracking_right_breast_button"
                       onPress={handleRightPress}
                       activeOpacity={0.9}
                       style={[
@@ -1228,6 +1215,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                       </Text>
                     </TouchableOpacity>
                     <Text
+                      testID="nutrition_tracking_right_timer_value"
+                      accessibilityLabel="nutrition_tracking_right_timer_value"
                       style={[
                         styles.timerValue,
                         { marginTop: VerticalSpacing.xs },
@@ -1238,6 +1227,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   </View>
                 </View>
                 <TouchableOpacity
+                  testID="nutrition_tracking_manual_entry_button"
+                  accessibilityLabel="nutrition_tracking_manual_entry_button"
                   onPress={() =>
                     navigation.navigate("MyBabyNutritionTrackingManualEntry", {
                       babyId,
@@ -1271,6 +1262,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 <View style={styles.inputSection}>
                   <Text style={styles.inputLabel}>Beslenme Miktarı</Text>
                   <TouchableOpacity
+                    testID="nutrition_tracking_bottle_amount_input"
+                    accessibilityLabel="nutrition_tracking_bottle_amount_input"
                     style={styles.amountInput}
                     onPress={() => {
                       setTempHundreds(0);
@@ -1294,6 +1287,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   <Text style={styles.inputLabel}>Beslenme Zamanı</Text>
                   <View style={styles.selectorRow}>
                     <SelectorButton
+                      testID="nutrition_tracking_bottle_date_button"
                       icon={
                         <CalendarIcon
                           size={scale(20)}
@@ -1306,6 +1300,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                       style={styles.halfSelector}
                     />
                     <SelectorButton
+                      testID="nutrition_tracking_bottle_time_button"
                       icon={
                         <ClockIcon size={scale(20)} color={palette.gray300} />
                       }
@@ -1317,6 +1312,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   </View>
                 </View>
                 <TouchableOpacity
+                  testID="nutrition_tracking_bottle_save_button"
+                  accessibilityLabel="nutrition_tracking_bottle_save_button"
                   disabled={!isBottleFormValid}
                   onPress={handleBottleEntry}
                   style={styles.saveBottleButtonWrapper}
@@ -1378,8 +1375,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
 export default MyBabyNutritionTrackingBreastfeedingLoginScreen;
 
-// ... (önceki kod devam ediyor)
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -1391,8 +1386,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -1414,8 +1407,6 @@ const styles = StyleSheet.create({
     width: scale(40),
     alignItems: "flex-end",
   },
-
-  // Tabs
   tabContainer: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xs,
@@ -1457,8 +1448,6 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "#D7D9DA",
   },
-
-  // ScrollView
   scrollView: {
     flex: 1,
   },
@@ -1468,8 +1457,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: HorizontalSpacing.md,
   },
-
-  // Top Section
   topSection: {
     alignItems: "center",
     marginTop: VerticalSpacing.md,
@@ -1482,8 +1469,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h1Medium,
     color: palette.gray500,
   },
-
-  // Timer Section
   timerSection: {
     flexDirection: "row",
     justifyContent: "center",
@@ -1527,8 +1512,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h4Regular,
     color: palette.gray500,
   },
-
-  // Manual Button
   manualButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     paddingHorizontal: HorizontalSpacing.xl,
@@ -1546,8 +1529,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.white,
   },
-
-  // Bottle Content
   bottleContent: {
     alignItems: "center",
     gap: VerticalGap.xl,
@@ -1576,8 +1557,6 @@ const styles = StyleSheet.create({
   amountInputTextFilled: {
     color: palette.gray500,
   },
-
-  // Selector
   selectorRow: {
     flexDirection: "row",
     gap: Gap.md,
@@ -1615,8 +1594,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-
-  // History Section
   historySection: {
     flex: 1,
     backgroundColor: palette.white,
@@ -1668,8 +1645,6 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
   },
-
-  // Delete Action
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -1683,8 +1658,6 @@ const styles = StyleSheet.create({
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
-
-  // Empty State
   emptyState: {
     alignItems: "center",
     paddingVertical: ComponentSpacing.emptyState.paddingVertical,
@@ -1697,8 +1670,6 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
-
-  // Modal
   modal: {
     justifyContent: "flex-end",
     margin: 0,
@@ -1734,8 +1705,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
-
-  // Picker Container
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
@@ -1793,8 +1762,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h5Medium,
     color: palette.gray500,
   },
-
-  // Picker Columns
   pickerColumn: {
     flex: 1,
     height: "100%",
@@ -1812,8 +1779,6 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: scale(80),
   },
-
-  // Picker Item
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
@@ -1856,8 +1821,6 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     marginHorizontal: HorizontalSpacing.xs,
   },
-
-  // Save Button
   saveButton: {
     marginTop: VerticalSpacing.xs,
   },
@@ -1865,8 +1828,6 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.white,
   },
-
-  // Delete Modal
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),

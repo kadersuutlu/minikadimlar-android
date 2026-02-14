@@ -27,7 +27,6 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
 
   return (
     <>
-      {/* Expo StatusBar - modal açıkken light style */}
       {visible && <StatusBar style="light" />}
 
       <Modal
@@ -52,6 +51,8 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
         >
           {/* Randevu Ekle */}
           <TouchableOpacity
+            testID="event_type_appointment_button"
+            accessibilityLabel="event_type_appointment_button"
             style={styles.optionButton}
             activeOpacity={0.7}
             onPress={() => handleSelect("randevu")}
@@ -63,6 +64,8 @@ const EventTypeModal = ({ visible, onClose, onSelectType }) => {
 
           {/* Hatırlatıcı Ekle */}
           <TouchableOpacity
+            testID="event_type_reminder_button"
+            accessibilityLabel="event_type_reminder_button"
             style={styles.optionButton}
             activeOpacity={0.7}
             onPress={() => handleSelect("hatirlatma")}

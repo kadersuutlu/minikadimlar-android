@@ -89,7 +89,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
 
-  // ✅ Backend fonksiyonları
   const {
     babies,
     addFirstMoment,
@@ -113,11 +112,9 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [isSaving, setIsSaving] = useState(false);
   const swipeableRefs = useRef({});
 
-  // ✅ Backend state'leri
   const [firstMomentRecords, setFirstMomentRecords] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Picker temp values
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
@@ -147,8 +144,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   useEffect(() => {
     if (editingMoment) {
-      console.log("✏️ Düzenleme modu:", editingMoment);
-
       setMomentTitle(editingMoment.title || "");
       setNotes(editingMoment.notes || "");
       setSelectedPhoto(editingMoment.photo || null);
@@ -161,16 +156,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     }
   }, [editingMoment]);
 
-  // ✅ 1. FETCH FIRST MOMENTS
   const fetchFirstMoments = async () => {
-    if (!babyId) {
-      console.log("⚠️ fetchFirstMoments: babyId yok");
-      return;
-    }
+    if (!babyId) return;
 
     setLoading(true);
-    console.log("📞 fetchFirstMoments:", babyId);
-
     const result = await getFirstMoments(babyId);
 
     if (result.success) {
@@ -180,32 +169,18 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         if (Array.isArray(result.moments)) {
           records = result.moments;
         } else if (result.moments.data && Array.isArray(result.moments.data)) {
-          console.log("📦 Backend nested format: { babyId, data: [...] }");
           records = result.moments.data;
         }
       }
 
-      console.log("✅ İlk anlar alındı:", records.length);
-
-      records.forEach((record, index) => {
-        console.log(`  📋 Kayıt ${index + 1}:`, {
-          id: record.id,
-          title: record.title,
-          date: record.date,
-          photo: record.photo ? "VAR" : "YOK",
-        });
-      });
-
       setFirstMomentRecords(records);
     } else {
-      console.error("❌ İlk anlar alınamadı:", result.error);
       setFirstMomentRecords([]);
     }
 
     setLoading(false);
   };
 
-  // ✅ 2. SAVE FIRST MOMENT
   const handleSave = async () => {
     if (!momentTitle.trim() || !selectedDate || !babyId) {
       if (!babyId) {
@@ -223,16 +198,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       return;
     }
 
-    console.log("═══════════════════════════════════════");
-    console.log("💾 KAYIT BAŞLIYOR");
-    console.log("  momentTitle:", momentTitle);
-    console.log("  selectedDate:", selectedDate);
-    console.log("  notes:", notes);
-    console.log("  selectedPhoto:", selectedPhoto);
-    console.log("  babyId:", babyId);
-    console.log("  isEditing:", isEditing);
-    console.log("═══════════════════════════════════════");
-
     setIsSaving(true);
 
     const parts = selectedDate.split(" ");
@@ -241,17 +206,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const year = parseInt(parts[2]);
     const date = new Date(year, monthIndex, day).toISOString();
 
-    console.log("📅 ISO Date:", date);
-
     if (isEditing) {
-      console.log("✏️ İlk an güncelleniyor:", {
-        id: editingMoment.id,
-        title: momentTitle.trim(),
-        date: date,
-        notes: notes.trim(),
-        photo: selectedPhoto,
-      });
-
       const result = await updateFirstMoment(editingMoment.id, {
         title: momentTitle.trim(),
         date: date,
@@ -262,7 +217,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setIsSaving(false);
 
       if (result.success) {
-        console.log("✅ İlk an güncellendi");
         Alert.alert("Başarılı", "İlk an güncellendi", [
           {
             text: "Tamam",
@@ -277,20 +231,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           },
         ]);
       } else {
-        console.error("❌ Güncelleme hatası:", result.error);
         Alert.alert("Hata", result.error || "Güncelleme yapılamadı");
       }
     } else {
-      console.log("💾 İlk an ekleniyor:", {
-        babyId,
-        title: momentTitle.trim(),
-        date,
-        notes: notes.trim(),
-        photo: selectedPhoto,
-      });
-
       if (!selectedPhoto || !selectedPhoto.startsWith("file://")) {
-        console.error("❌ Photo URI hatalı:", selectedPhoto);
         Alert.alert("Hata", "Geçersiz fotoğraf seçimi");
         setIsSaving(false);
         return;
@@ -306,15 +250,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
       setIsSaving(false);
 
-      console.log("═══════════════════════════════════════");
-      console.log("📥 ADD FIRST MOMENT RESULT:");
-      console.log(JSON.stringify(result, null, 2));
-      console.log("═══════════════════════════════════════");
-
       if (result.success) {
-        console.log("✅ İlk an eklendi");
-        console.log("📸 Backend photo URL:", result.data?.photo);
-
         Alert.alert("Başarılı", "İlk an kaydedildi");
         setMomentTitle("");
         setSelectedDate("");
@@ -322,13 +258,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         setSelectedPhoto(null);
         await fetchFirstMoments();
       } else {
-        console.error("❌ İlk an kayıt hatası:", result.error);
         Alert.alert("Hata", result.error || "Kayıt eklenemedi");
       }
     }
   };
 
-  // ✅ 3. DELETE FIRST MOMENT
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
     setDeleteModalVisible(true);
@@ -338,15 +272,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
-    console.log("🗑️ İlk an siliniyor:", recordToDelete.id);
-
     const result = await deleteFirstMoment(recordToDelete.id);
 
     if (result.success) {
-      console.log("✅ İlk an silindi");
       await fetchFirstMoments();
     } else {
-      console.error("❌ Silme hatası:", result.error);
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
 
@@ -364,16 +294,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
 
   useEffect(() => {
-    if (babyId) {
-      fetchFirstMoments();
-    }
+    if (babyId) fetchFirstMoments();
   }, [babyId]);
 
   useFocusEffect(
     React.useCallback(() => {
-      if (babyId) {
-        fetchFirstMoments();
-      }
+      if (babyId) fetchFirstMoments();
     }, [babyId]),
   );
 
@@ -382,9 +308,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
 
   const handleBackPress = () => navigation.goBack();
-  const handleNotificationPress = () => {
-    navigation.navigate("Notifications");
-  };
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   const handleDateModalOpen = () => {
     if (selectedDate) {
@@ -459,22 +383,9 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     }
   };
 
-  const handleRemovePhoto = () => {
-    setSelectedPhoto(null);
-  };
+  const handleRemovePhoto = () => setSelectedPhoto(null);
 
   const handleRecordPress = (record) => {
-    console.log("═══════════════════════════════════════");
-    console.log("📋 RECORD PRESS - Kaydın tüm verileri:");
-    console.log("  id:", record.id);
-    console.log("  title:", record.title);
-    console.log("  date:", record.date);
-    console.log("  photo:", record.photo);
-    console.log("  photo type:", typeof record.photo);
-    console.log("  photo null mu?:", record.photo === null);
-    console.log("  photo undefined mu?:", record.photo === undefined);
-    console.log("═══════════════════════════════════════");
-
     navigation.navigate("MyBabyFirstMomentDetail", { record, babyId });
   };
 
@@ -588,8 +499,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     );
   };
 
-  const renderRightActions = (record) => (
+  const renderRightActions = (record, index) => (
     <TouchableOpacity
+      testID={`firsts_main_delete_button_${index}`}
+      accessibilityLabel={`firsts_main_delete_button_${index}`}
       style={styles.deleteAction}
       onPress={() => handleDeletePress(record)}
       activeOpacity={0.8}
@@ -613,18 +526,26 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
-        <Text style={styles.deleteModalTitle}>
+        <Text
+          testID="firsts_main_delete_confirm_title"
+          accessibilityLabel="firsts_main_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
           Silmek istediğine emin misin?
         </Text>
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
+            testID="firsts_main_delete_confirm_button"
+            accessibilityLabel="firsts_main_delete_confirm_button"
             style={styles.deleteModalButtonOutline}
             onPress={confirmDelete}
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="firsts_main_delete_cancel_button"
+            accessibilityLabel="firsts_main_delete_cancel_button"
             style={styles.deleteModalButtonFilled}
             onPress={cancelDelete}
           >
@@ -664,7 +585,11 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
                 style={{ flex: 1 }}
               >
-                <Text style={styles.title}>
+                <Text
+                  testID="firsts_main_title"
+                  accessibilityLabel="firsts_main_title"
+                  style={styles.title}
+                >
                   {currentBaby
                     ? `${currentBaby.name} - İlklerin Takibi`
                     : "İlklerin Takibi"}
@@ -700,6 +625,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               >
                 <Text style={styles.inputLabel}>Bebeğinizin Unutulmaz Anı</Text>
                 <TextInput
+                  testID="firsts_main_title_input"
+                  accessibilityLabel="firsts_main_title_input"
                   ref={titleInputRef}
                   style={[styles.inputField, styles.inputText]}
                   value={momentTitle}
@@ -719,6 +646,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
               {/* Date Input */}
               <TouchableOpacity
+                testID="firsts_main_date_button"
+                accessibilityLabel="firsts_main_date_button"
                 style={styles.inputWrapper}
                 onPress={handleDateModalOpen}
               >
@@ -743,6 +672,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               >
                 <Text style={styles.inputLabel}>Notlarınız</Text>
                 <TextInput
+                  testID="firsts_main_notes_input"
+                  accessibilityLabel="firsts_main_notes_input"
                   ref={notesInputRef}
                   style={[
                     styles.textAreaInput,
@@ -770,10 +701,14 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 {selectedPhoto ? (
                   <View style={styles.photoContainer}>
                     <Image
+                      testID="firsts_main_selected_photo"
+                      accessibilityLabel="firsts_main_selected_photo"
                       source={{ uri: selectedPhoto }}
                       style={styles.photoImage}
                     />
                     <TouchableOpacity
+                      testID="firsts_main_remove_photo_button"
+                      accessibilityLabel="firsts_main_remove_photo_button"
                       style={styles.removePhotoButton}
                       onPress={handleRemovePhoto}
                     >
@@ -782,6 +717,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   </View>
                 ) : (
                   <TouchableOpacity
+                    testID="firsts_main_add_photo_button"
+                    accessibilityLabel="firsts_main_add_photo_button"
                     style={styles.addPhotoButton}
                     onPress={handlePhotoModalOpen}
                   >
@@ -794,6 +731,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               </View>
 
               <CustomButton
+                testID="firsts_main_save_button"
                 title={
                   isSaving
                     ? editingMoment
@@ -823,7 +761,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     width={ComponentSpacing.emptyState.iconSize}
                     height={ComponentSpacing.emptyState.iconSize}
                   />
-                  <Text style={styles.emptyStateText} numberOfLines={2}>
+                  <Text
+                    testID="firsts_main_empty_text"
+                    accessibilityLabel="firsts_main_empty_text"
+                    style={styles.emptyStateText}
+                    numberOfLines={2}
+                  >
                     {"Henüz bebeğinizin bir ilkini\nkaydetmediniz"}
                   </Text>
                 </View>
@@ -832,18 +775,19 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   <Swipeable
                     key={record.id || index}
                     ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                    renderRightActions={() => renderRightActions(record)}
+                    renderRightActions={() => renderRightActions(record, index)}
                     rightThreshold={40}
                     overshootRight={false}
                   >
                     <View>
                       <TouchableOpacity
+                        testID={`firsts_main_record_item_${index}`}
+                        accessibilityLabel={`firsts_main_record_item_${index}`}
                         style={styles.historyItem}
                         onPress={() => handleRecordPress(record)}
                         activeOpacity={0.7}
                       >
                         <View style={styles.historyIconContainer}>
-                          {/* ✅ HER ZAMAN VARSAYILAN İKON GÖSTER */}
                           <BabyFirstsIcon
                             width={scale(44)}
                             height={scale(44)}
@@ -883,7 +827,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         >
           <View style={styles.dateModalWrapper}>
             <View style={styles.modalHandle} />
-            <Text style={styles.datePickerTitle}>Tarih Seç</Text>
+            <Text
+              testID="firsts_main_date_picker_title"
+              accessibilityLabel="firsts_main_date_picker_title"
+              style={styles.datePickerTitle}
+            >
+              Tarih Seç
+            </Text>
 
             <View style={styles.pickerContainer}>
               <View style={styles.pickerSelector} />
@@ -913,6 +863,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             </View>
 
             <CustomButton
+              testID="firsts_main_date_picker_save_button"
               title="Kaydet"
               onPress={handleDateSave}
               variant="active"
@@ -936,6 +887,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           <View style={styles.photoModalWrapper}>
             <View style={styles.modalHandle} />
             <TouchableOpacity
+              testID="firsts_main_photo_camera_button"
+              accessibilityLabel="firsts_main_photo_camera_button"
               style={styles.photoModalButton}
               onPress={() => handlePhotoOption("camera")}
             >
@@ -943,6 +896,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="firsts_main_photo_library_button"
+              accessibilityLabel="firsts_main_photo_library_button"
               style={styles.photoModalButton}
               onPress={() => handlePhotoOption("library")}
             >
@@ -950,6 +905,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="firsts_main_photo_cancel_button"
+              accessibilityLabel="firsts_main_photo_cancel_button"
               style={[styles.photoModalButton, styles.photoModalButtonLast]}
               onPress={handlePhotoModalClose}
             >
