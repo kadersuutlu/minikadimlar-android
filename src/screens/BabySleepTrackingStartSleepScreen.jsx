@@ -1,5 +1,7 @@
 // screens/BabySleepTrackingStartSleepScreen.js
-// ✅ FIX: deleteSleepTracking useAuth()'dan destructure edildi
+// FIX 1: handleStopSleep → endSleep response'undan kaydı direkt listeye ekle (setTimeout kaldırıldı)
+// FIX 2: deleteSleepTracking useAuth()'dan destructure edildi (önceden vardı, korundu)
+
 import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -76,7 +78,6 @@ const BabySleepTrackingStartSleepScreen = () => {
   const route = useRoute();
   const { width, height } = useWindowDimensions();
 
-  // ✅ FIX: deleteSleepTracking burada destructure edilmeli
   const {
     babies,
     startSleepTracking,
@@ -124,6 +125,10 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
   };
 
+  // FIX: endSleep response'undaki kaydı direkt listeye ekle
+  // Önceki kod: setTimeout 1500ms → fetchSleepRecords() → gecikme
+  // Yeni kod: result.data içindeki tamamlanmış kaydı anında listeye ekle
+  //           arka planda da fetchSleepRecords() çağır (tutarlılık için)
   const handleStopSleep = async () => {
     const endTime = new Date().toISOString();
     const result = await endSleepTracking(currentSleepId, endTime);
@@ -133,9 +138,19 @@ const BabySleepTrackingStartSleepScreen = () => {
       setElapsedTime(0);
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
-      setTimeout(async () => {
-        await fetchSleepRecords();
-      }, 1500);
+
+      // FIX: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
+      if (result.data) {
+        setSleepRecords((prev) => {
+          // aynı id varsa ekleme (duplicate önlemi)
+          const exists = prev.some((r) => r.id === result.data.id);
+          if (exists) return prev;
+          return [...prev, result.data];
+        });
+      }
+
+      // Arka planda gerçek veriyi de çek (tutarlılık)
+      fetchSleepRecords();
     } else {
       Alert.alert("Hata", result.error || "Uyku takibi sonlandırılamadı");
     }
@@ -168,14 +183,13 @@ const BabySleepTrackingStartSleepScreen = () => {
     setDeleteModalVisible(true);
   };
 
-  // ✅ DÜZELTME — beslenme ile aynı pattern
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
     const recordId = recordToDelete.id;
     console.log("🗑️ Uyku kaydı siliniyor:", recordId);
 
-    // ✅ Optimistic: önce UI'dan kaldır
+    // Optimistic: önce UI'dan kaldır
     setSleepRecords((prev) => prev.filter((r) => r.id !== recordId));
     setDeleteModalVisible(false);
     setRecordToDelete(null);
@@ -184,11 +198,9 @@ const BabySleepTrackingStartSleepScreen = () => {
 
     if (result.success) {
       console.log("✅ Uyku kaydı silindi");
-      // Arka planda gerçek veriyi yenile
       await fetchSleepRecords();
     } else {
       console.error("❌ Silme hatası:", result.error);
-      // Backend hata verdi — kaydı geri koy ve hata göster
       await fetchSleepRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
@@ -520,7 +532,6 @@ const BabySleepTrackingStartSleepScreen = () => {
   );
 };
 
-// HomeScreen dots fix is in HomeScreen.js
 export default BabySleepTrackingStartSleepScreen;
 
 const styles = StyleSheet.create({

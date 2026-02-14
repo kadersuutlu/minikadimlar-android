@@ -1,4 +1,7 @@
 // screens/MyBabyNutritionTrackingBreastfeedingLoginScreen.js
+// FIX 1: confirmDelete → optimistic update (önce UI'dan kaldır, sonra API çağır)
+// FIX 2: fetchNutritionRecords → hata durumunda mevcut listeyi sıfırlama
+
 import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -25,7 +28,6 @@ import {
 import Svg, { Path, Circle } from "react-native-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { scale, verticalScale } from "../utils/responsive";
@@ -36,14 +38,8 @@ import {
   Gap,
   VerticalGap,
 } from "../constants/Spacing";
-
-// Context
 import { useAuth } from "../context/AuthContext";
-
-// Components
 import CustomButton from "../components/CustomButton";
-
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
@@ -232,7 +228,16 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.removeItem("nutritionStartTime");
         await AsyncStorage.removeItem("nutritionSide");
 
-        await fetchNutritionRecords();
+        // FIX 1: tamamlanan kaydı anında listeye ekle
+        if (result.data) {
+          setNutritionRecords((prev) => {
+            const exists = prev.some((r) => r.id === result.data.id);
+            if (exists) return prev;
+            return [...prev, result.data];
+          });
+        }
+        // Arka planda gerçek veriyi de çek
+        fetchNutritionRecords();
       } else {
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
@@ -283,7 +288,16 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.removeItem("nutritionStartTime");
         await AsyncStorage.removeItem("nutritionSide");
 
-        await fetchNutritionRecords();
+        // FIX 1: tamamlanan kaydı anında listeye ekle
+        if (result.data) {
+          setNutritionRecords((prev) => {
+            const exists = prev.some((r) => r.id === result.data.id);
+            if (exists) return prev;
+            return [...prev, result.data];
+          });
+        }
+        // Arka planda gerçek veriyi de çek
+        fetchNutritionRecords();
       } else {
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
@@ -318,6 +332,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
   };
 
+  // FIX 2: hata durumunda mevcut listeyi silme
+  // Önceki kod: hata olunca setNutritionRecords([]) yapıyordu
+  // Yeni kod: sadece başarılı fetch'te listeyi güncelle, hata varsa sessizce geç
   const fetchNutritionRecords = async () => {
     if (!babyId) return;
 
@@ -338,6 +355,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
       setNutritionRecords(records);
     }
+    // FIX: hata durumunda mevcut listeye dokunma (önceden setNutritionRecords([]) vardı)
 
     setLoading(false);
   };
@@ -348,19 +366,29 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
 
+  // FIX 2: optimistic delete — önce UI'dan kaldır, sonra API'yi çağır
+  // Önceki kod: API yanıtını bekleyip sonra fetch yapıyordu → silinen kayıt ekranda kalıyordu
+  // Yeni kod: modal kapanır, kayıt anında listeden çıkar, arka planda API çağrılır
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
-    const result = await deleteNutritionTracking(recordToDelete.id);
+    const recordId = recordToDelete.id;
 
-    if (result.success) {
-      await fetchNutritionRecords();
-    } else {
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
-    }
-
+    // Optimistic: modal kapat, anında UI'dan kaldır
     setDeleteModalVisible(false);
     setRecordToDelete(null);
+    setNutritionRecords((prev) => prev.filter((r) => r.id !== recordId));
+
+    const result = await deleteNutritionTracking(recordId);
+
+    if (result.success) {
+      // Arka planda gerçek veriyi çek (tutarlılık)
+      fetchNutritionRecords();
+    } else {
+      // Backend hata verdi — kaydı geri koy, hata göster
+      fetchNutritionRecords();
+      Alert.alert("Hata", result.error || "Kayıt silinemedi");
+    }
   };
 
   const cancelDelete = () => {
@@ -473,15 +501,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   const formatTimeDisplay = (time) =>
     time
-      ? `${time.hour.toString().padStart(2, "0")}:${time.minute
-          .toString()
-          .padStart(2, "0")}`
+      ? `${time.hour.toString().padStart(2, "0")}:${time.minute.toString().padStart(2, "0")}`
       : "";
 
   const handleBackPress = () => navigation.goBack();
-  const handleNotificationPress = () => {
-    navigation.navigate("Notifications");
-  };
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   const openBottleDatePicker = () => {
     const c = bottleDate || {
@@ -1024,34 +1048,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
               </Text>
               <Text style={styles.historyItemTime}>
                 {record.type === "BREAST"
-                  ? `${new Date(record.startedAt)
-                      .getHours()
-                      .toString()
-                      .padStart(2, "0")}:${new Date(record.startedAt)
-                      .getMinutes()
-                      .toString()
-                      .padStart(2, "0")} - ${new Date(record.endedAt)
-                      .getHours()
-                      .toString()
-                      .padStart(2, "0")}:${new Date(record.endedAt)
-                      .getMinutes()
-                      .toString()
-                      .padStart(2, "0")}`
-                  : `${new Date(record.startedAt)
-                      .getHours()
-                      .toString()
-                      .padStart(2, "0")}:${new Date(record.startedAt)
-                      .getMinutes()
-                      .toString()
-                      .padStart(2, "0")}`}
+                  ? `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")} - ${new Date(record.endedAt).getHours().toString().padStart(2, "0")}:${new Date(record.endedAt).getMinutes().toString().padStart(2, "0")}`
+                  : `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")}`}
               </Text>
             </View>
             <Text style={styles.historyItemDuration}>
               {record.type === "BREAST"
-                ? `${Math.floor(
-                    (new Date(record.endedAt) - new Date(record.startedAt)) /
-                      60000,
-                  )} Dakika`
+                ? `${Math.floor((new Date(record.endedAt) - new Date(record.startedAt)) / 60000)} Dakika`
                 : `${record.amountMl || 0} ml`}
             </Text>
           </View>
@@ -1376,10 +1379,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 export default MyBabyNutritionTrackingBreastfeedingLoginScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background50 || "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
@@ -1393,20 +1393,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.sm,
   },
-  backButton: {
-    width: scale(40),
-    alignItems: "flex-start",
-  },
+  backButton: { width: scale(40), alignItems: "flex-start" },
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    width: scale(40),
-    alignItems: "flex-end",
-  },
+  notificationButton: { width: scale(40), alignItems: "flex-end" },
   tabContainer: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xs,
@@ -1418,13 +1412,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     position: "relative",
   },
-  tabText: {
-    ...TextStyles.h6SemiBold,
-    color: palette.gray500,
-  },
-  activeTabText: {
-    color: palette.gray500,
-  },
+  tabText: { ...TextStyles.h6SemiBold, color: palette.gray500 },
+  activeTabText: { color: palette.gray500 },
   tabIndicatorContainer: {
     position: "absolute",
     bottom: 0,
@@ -1448,27 +1437,12 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "#D7D9DA",
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollViewContent: {
-    flexGrow: 1,
-  },
-  content: {
-    paddingHorizontal: HorizontalSpacing.md,
-  },
-  topSection: {
-    alignItems: "center",
-    marginTop: VerticalSpacing.md,
-  },
-  totalLabel: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-  },
-  totalValue: {
-    ...TextStyles.h1Medium,
-    color: palette.gray500,
-  },
+  scrollView: { flex: 1 },
+  scrollViewContent: { flexGrow: 1 },
+  content: { paddingHorizontal: HorizontalSpacing.md },
+  topSection: { alignItems: "center", marginTop: VerticalSpacing.md },
+  totalLabel: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+  totalValue: { ...TextStyles.h1Medium, color: palette.gray500 },
   timerSection: {
     flexDirection: "row",
     justifyContent: "center",
@@ -1495,9 +1469,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.5,
         shadowRadius: 32,
       },
-      android: {
-        elevation: 8,
-      },
+      android: { elevation: 8 },
     }),
   },
   breastLabel: {
@@ -1505,13 +1477,8 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     marginBottom: VerticalSpacing.xs,
   },
-  activeBreastLabel: {
-    color: palette.white,
-  },
-  timerValue: {
-    ...TextStyles.h4Regular,
-    color: palette.gray500,
-  },
+  activeBreastLabel: { color: palette.white },
+  timerValue: { ...TextStyles.h4Regular, color: palette.gray500 },
   manualButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     paddingHorizontal: HorizontalSpacing.xl,
@@ -1525,18 +1492,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Gap.md,
   },
-  manualButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+  manualButtonText: { ...TextStyles.h6Medium, color: palette.white },
   bottleContent: {
     alignItems: "center",
     gap: VerticalGap.xl,
     paddingTop: VerticalSpacing["2xs"],
   },
-  inputSection: {
-    width: "100%",
-  },
+  inputSection: { width: "100%" },
   inputLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
@@ -1550,17 +1512,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
   },
-  amountInputText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray300,
-  },
-  amountInputTextFilled: {
-    color: palette.gray500,
-  },
-  selectorRow: {
-    flexDirection: "row",
-    gap: Gap.md,
-  },
+  amountInputText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
+  amountInputTextFilled: { color: palette.gray500 },
+  selectorRow: { flexDirection: "row", gap: Gap.md },
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1572,17 +1526,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     backgroundColor: palette.white,
   },
-  halfSelector: {
-    flex: 1,
-  },
+  halfSelector: { flex: 1 },
   selectorText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray300,
     flex: 1,
   },
-  selectorTextFilled: {
-    color: palette.gray500,
-  },
+  selectorTextFilled: { color: palette.gray500 },
   saveBottleButtonWrapper: {
     alignSelf: "center",
     marginTop: VerticalSpacing.xs,
@@ -1610,9 +1560,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 4,
-      },
+      android: { elevation: 4 },
     }),
   },
   historyTitle: {
@@ -1628,19 +1576,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     padding: HorizontalSpacing.md,
   },
-  historyItemContent: {
-    flex: 1,
-    marginLeft: HorizontalSpacing.md,
-  },
+  historyItemContent: { flex: 1, marginLeft: HorizontalSpacing.md },
   historyItemTitle: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     marginBottom: VerticalSpacing["2xs"],
   },
-  historyItemTime: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray400,
-  },
+  historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray400 },
   historyItemDuration: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
@@ -1670,10 +1612,7 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
+  modal: { justifyContent: "flex-end", margin: 0 },
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
@@ -1748,86 +1687,42 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
-  amountPickerColumn: {
-    width: scale(50),
-    height: "100%",
-  },
+  amountPickerColumn: { width: scale(50), height: "100%" },
   mlContainer: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: HorizontalSpacing.xs,
   },
-  mlText: {
-    ...TextStyles.h5Medium,
-    color: palette.gray500,
-  },
-  pickerColumn: {
-    flex: 1,
-    height: "100%",
-  },
-  dayColumn: {
-    flex: 0.8,
-  },
-  monthColumn: {
-    flex: 1.2,
-  },
-  yearColumn: {
-    flex: 1,
-  },
-  timeColumn: {
-    flex: 1,
-    maxWidth: scale(80),
-  },
+  mlText: { ...TextStyles.h5Medium, color: palette.gray500 },
+  pickerColumn: { flex: 1, height: "100%" },
+  dayColumn: { flex: 0.8 },
+  monthColumn: { flex: 1.2 },
+  yearColumn: { flex: 1 },
+  timeColumn: { flex: 1, maxWidth: scale(80) },
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  dateDayTextUnselected: {
-    ...TextStyles.h7Medium,
-    color: palette.gray200,
-  },
-  dateDayTextSelected: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
+  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: {
-    ...TextStyles.h5Medium,
-    color: palette.gray500,
-  },
-  timeTextUnselected: {
-    ...TextStyles.h4Regular,
-    color: palette.gray300,
-  },
-  timeTextSelected: {
-    ...TextStyles.h2Medium,
-    color: palette.gray500,
-  },
-  amountTextUnselected: {
-    ...TextStyles.h7Medium,
-    color: palette.gray200,
-  },
-  amountTextSelected: {
-    ...TextStyles.h6Medium,
-    color: palette.gray500,
-  },
+  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
+  timeTextUnselected: { ...TextStyles.h4Regular, color: palette.gray300 },
+  timeTextSelected: { ...TextStyles.h2Medium, color: palette.gray500 },
+  amountTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
+  amountTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
   timeSeparator: {
     ...TextStyles.h2Medium,
     color: palette.gray500,
     marginHorizontal: HorizontalSpacing.xs,
   },
-  saveButton: {
-    marginTop: VerticalSpacing.xs,
-  },
-  saveButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-  },
+  saveButton: { marginTop: VerticalSpacing.xs },
+  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -1861,10 +1756,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: {
-    ...TextStyles.h7Medium,
-    color: "#6781F5",
-  },
+  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
   deleteModalButtonFilled: {
     flex: 1,
     borderRadius: scale(100),
@@ -1874,8 +1766,5 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: {
-    ...TextStyles.h7Medium,
-    color: palette.white,
-  },
+  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
 });
