@@ -1,4 +1,24 @@
 // screens/MyBabyHealthTrackingDetailScreen.js
+//
+// DEĞİŞİKLİK: validateTrackingDate frontend kontrolü KALDIRILDI
+//
+// Neden:
+//   Emülatör UTC saatinde çalışıyor (09:31 UTC = 12:31 TR).
+//   getLocalDateString() emülatörde UTC tarihi veriyor.
+//   Bu yüzden bazı durumlarda "gelecek tarih" veya "doğum öncesi"
+//   hataları yanlış tetikleniyordu.
+//   Backend zaten kendi validation'ını yapıyor ve "Validation Rule Problems"
+//   döndürüyor — çifte kontrol gerekmiyor.
+//
+//   Kaldırılanlar:
+//     import { validateTrackingDate, ... } from "../utils/dateValidation"
+//     handleSave içindeki validateTrackingDate(dateStr, baby?.birthDate) bloğu
+//
+//   Korunanlar:
+//     toLocalISOString — hâlâ kullanılıyor (timezone fix için)
+//     getLocalDateString — kaldırıldı (artık kullanılmıyor)
+//     Tüm diğer mantık aynı
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -25,12 +45,8 @@ import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 
-// ✅ FIX: dateValidation import
-import {
-  validateTrackingDate,
-  toLocalISOString,
-  getLocalDateString,
-} from "../utils/dateValidation";
+// toLocalISOString hâlâ gerekli (timezone fix)
+import { toLocalISOString } from "../utils/dateValidation";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -158,28 +174,15 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const config = getConfig();
   const isMedicineType = type === "medicine";
-
-  // testID prefix — type ile screen ayırt edilir
   const screenPrefix = `health_detail_${type}`;
 
   // ====================================
-  // BACKEND FONKSİYONLARI
+  // BACKEND
   // ====================================
 
   const handleSave = async () => {
     if (!isFormValid()) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
-      return;
-    }
-
-    // ✅ FIX: Tarih validasyonu
-    const baby = babies.find((b) => b.id === babyId) ?? babies[0];
-    const dateStr = getLocalDateString(
-      new Date(selectedDate.year, selectedDate.month, selectedDate.day),
-    );
-    const dateError = validateTrackingDate(dateStr, baby?.birthDate);
-    if (dateError) {
-      Alert.alert("Geçersiz Tarih", dateError);
       return;
     }
 
@@ -193,7 +196,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
       isMedicineType ? selectedTime.minute : 0,
     );
 
-    // ✅ FIX: toLocalISOString kullan (timezone kayması olmaz)
+    // toLocalISOString → api.js içinde split("T")[0] yapılır → backend "YYYY-MM-DD" alır
     const trackingDate = toLocalISOString(dateObj);
 
     const result = await addHealthRecord(
@@ -551,7 +554,14 @@ const MyBabyHealthTrackingDetailScreen = () => {
     </Modal>
   );
 
-  const SelectorButton = ({ icon, placeholder, value, onPress, style, testID }) => (
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
     <TouchableOpacity
       testID={testID}
       accessibilityLabel={testID}

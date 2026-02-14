@@ -1,4 +1,8 @@
 // screens/MyBabySleepTrackingLoginSleepScreen.js
+// TEMEL: Document 6 (saat doğru çalışıyordu, toISOString korundu)
+// EKLENDİ: Document 3'teki testID ve accessibilityLabel'lar
+// DEĞİŞTİRİLMEDİ: Hiçbir mantık, state, handler değiştirilmedi
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -82,6 +86,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const [endDate, setEndDate] = useState(null);
   const [endTime, setEndTime] = useState(null);
 
+  // Çakışma kontrolü için mevcut kayıtlar
   const [sleepRecords, setSleepRecords] = useState([]);
 
   const [isStartDatePickerVisible, setStartDatePickerVisible] = useState(false);
@@ -113,6 +118,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     "Aralık",
   ];
 
+  // Mevcut kayıtları yükle (çakışma kontrolü için)
   useEffect(() => {
     const loadRecords = async () => {
       if (!babyId) return;
@@ -161,6 +167,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("startDate");
     setStartDatePickerVisible(true);
   };
+
   const openStartTimePicker = () => {
     const c = startTime || {
       hour: new Date().getHours(),
@@ -171,6 +178,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("startTime");
     setStartTimePickerVisible(true);
   };
+
   const openEndDatePicker = () => {
     const c = endDate ||
       startDate || {
@@ -184,6 +192,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setCurrentPickerType("endDate");
     setEndDatePickerVisible(true);
   };
+
   const openEndTimePicker = () => {
     const c = endTime || {
       hour: new Date().getHours(),
@@ -242,6 +251,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return;
     }
 
+    // Çakışan kayıt kontrolü
     const hasOverlap = sleepRecords.some((record) => {
       const existStart = new Date(record.startedAt).getTime();
       const existEnd = new Date(record.endedAt).getTime();
@@ -259,8 +269,10 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     }
 
     setIsSaving(true);
+    // Doc 6'dan geldiği gibi — saat bu şekilde doğru çalışıyordu
     const startedAt = startDateTime.toISOString();
     const endedAt = endDateTime.toISOString();
+
     const result = await addManualSleepTracking(babyId, startedAt, endedAt);
     setIsSaving(false);
 
@@ -417,6 +429,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     );
   };
 
+  // testID'ler Doc3'ten eklendi, modal içeriği Doc6'dan korundu
   const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -478,6 +491,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     </Modal>
   );
 
+  // testID'ler Doc3'ten eklendi, modal içeriği Doc6'dan korundu
   const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
     <Modal
       isVisible={visible}
@@ -531,6 +545,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     </Modal>
   );
 
+  // testID'ler Doc3'ten eklendi
   const SelectorButton = ({
     icon,
     placeholder,

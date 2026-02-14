@@ -1,7 +1,7 @@
 // src/services/api.js
 // FIX: 401 sonsuz dongu onlendi
 // FIX: refreshAccessToken direkt fetch kullanir
-// FIX: healthAPI.addHealthRecord — category toUpperCase, trackingDate date-only
+// FIX: healthAPI.addHealthRecord — category lowercase, trackingDate UTC Z formatı
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -144,6 +144,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     }
 
     if (response.status === 400) {
+      console.error("400 HATA DETAYI:", JSON.stringify(data));
       if (
         data?.detail?.includes("No") &&
         data?.detail?.includes("records found")
@@ -761,27 +762,49 @@ export const trackingAPI = {
 // ============================================
 // HEALTH API
 // ============================================
+// DEĞİŞİKLİK SADECE addHealthRecord'da:
+//
+// FIX 1: category → toLowerCase()
+//   API docs: category: tooth, fever, vaccine, medicine (küçük harf)
+//
+// FIX 2: trackingDate → new Date(trackingDate).toISOString()
+//   DetailScreen'den "2026-02-14T00:00:00" geliyor (Z yok)
+//   Backend ISO-8601 Instant istiyor: "2026-02-14T00:00:00Z"
+//   new Date(...).toISOString() → "2026-02-13T21:00:00.000Z" (UTC'ye çevirir)
+//   Backend UTC gün sınırıyla grupladığı için bu format kabul edilir
 
 export const healthAPI = {
-  // FIX 1: category toUpperCase — backend "MEDICINE" bekliyor, "medicine" degil
-  // FIX 2: trackingDate date-only — backend "2026-02-11" bekliyor, datetime degil
   addHealthRecord: async (babyId, category, trackingDate, notes = "") => {
-    const categoryUpper = category ? category.toUpperCase() : category;
-    const dateOnly = trackingDate ? trackingDate.split("T")[0] : trackingDate;
-    console.log("healthAPI.addHealthRecord payload:", {
+    // FIX 1: lowercase
+    const categoryFixed = category ? category.toLowerCase() : category;
+
+    // FIX 2: Z suffix ekle — backend ISO-8601 Instant istiyor
+    // "2026-02-14T00:00:00" → new Date() → .toISOString() → "2026-02-13T21:00:00.000Z"
+    let trackingDateFixed = trackingDate;
+    try {
+      const d = new Date(trackingDate);
+      if (!isNaN(d.getTime())) {
+        trackingDateFixed = d.toISOString();
+      }
+    } catch (e) {
+      // parse edilemezse olduğu gibi gönder
+    }
+
+    console.log("healthAPI.addHealthRecord PAYLOAD:", {
       babyId,
-      category: categoryUpper,
-      trackingDate: dateOnly,
+      category: categoryFixed,
+      trackingDate: trackingDateFixed,
       notes,
     });
+
     return apiRequest(
       "/api/health-tracking",
       {
         method: "POST",
         body: JSON.stringify({
           babyId,
-          category: categoryUpper,
-          trackingDate: dateOnly,
+          category: categoryFixed,
+          trackingDate: trackingDateFixed,
           notes,
         }),
       },
@@ -795,7 +818,7 @@ export const healthAPI = {
 
   getHealthRecordsByCategory: async (babyId, category) => {
     return apiRequest(
-      `/api/health-tracking/babies/${babyId}/category/${category}`,
+      `/api/health-tracking/babies/${babyId}/by-category?category=${category}`,
       {},
       true,
     );

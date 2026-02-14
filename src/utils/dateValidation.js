@@ -1,12 +1,26 @@
 // utils/dateValidation.js
 // ============================================================
-// Shared date validation helpers for all tracking screens.
-// Import these into Growth, Health, Sleep, Nutrition, Diaper screens.
+// FIX 1 — validateTrackingDate:
+//   birthDate backend'den "2026-01-03T00:00:00" formatında geliyor.
+//   split("T")[0] ile sadece "2026-01-03" alınır, doğru string karşılaştırma yapılır.
+//   Önceki kod: dateStr < birthDate  →  "2024-01-06" < "2026-01-03T00:00:00"
+//   T harfi string sıralamasında rakamlardan büyük olduğu için karşılaştırma
+//   bazen yanlış sonuç veriyordu.
+//
+// FIX 2 — validateTrackingDatetime:
+//   birth nesnesi new Date(birthDate + "T00:00:00") ile oluşturuluyordu.
+//   birthDate zaten datetime içeriyorsa çift T oluşur ve parse bozulur.
+//   split("T")[0] + LOCAL new Date(y, m, d) ile güvenli hale getirildi.
+//
+// NOT: toLocalISOString ve getLocalDateString zaten doğruydu, değiştirilmedi.
 // ============================================================
 
 /**
- * Returns today's date as "YYYY-MM-DD" in LOCAL time.
- * Using toISOString() would give UTC date which can be 1 day off.
+ * Verilen Date nesnesini "YYYY-MM-DD" formatında LOCAL saatle döndürür.
+ * toISOString() UTC'ye çevirip gün kaymasına neden olur — bu yüzden kullanılmaz.
+ *
+ * @param {Date} date - (opsiyonel, default: şu an)
+ * @returns {string} "YYYY-MM-DD"
  */
 export const getLocalDateString = (date = new Date()) => {
   const year = date.getFullYear();
@@ -16,9 +30,15 @@ export const getLocalDateString = (date = new Date()) => {
 };
 
 /**
- * Converts a Date object to a local ISO datetime string: "YYYY-MM-DDTHH:mm:ss"
- * WITHOUT UTC offset — safe to send to backend that stores as-is.
- * Use this instead of date.toISOString() to avoid 1-day offset bugs.
+ * Date nesnesini LOCAL saat ile "YYYY-MM-DDTHH:mm:ss" formatına çevirir.
+ *
+ * Neden gerekli?
+ *   date.toISOString() → UTC'ye çevirir → Türkiye UTC+3 olduğu için
+ *   backend'e 3 saat geri gider. Örnek: 15:30 TR → "12:30:00Z" (yanlış!)
+ *   Bu fonksiyon → "2026-02-14T15:30:00" (doğru)
+ *
+ * @param {Date} date - (opsiyonel, default: şu an)
+ * @returns {string} "YYYY-MM-DDTHH:mm:ss"
  */
 export const toLocalISOString = (date = new Date()) => {
   const year = date.getFullYear();
@@ -31,36 +51,49 @@ export const toLocalISOString = (date = new Date()) => {
 };
 
 /**
- * Validates a tracking date (YYYY-MM-DD string) against:
- *   - must not be in the future
- *   - must not be before baby's birth date (if provided)
+ * Sağlık takibi tarihini (YYYY-MM-DD string) doğrular.
  *
- * @param {string} dateStr    - The date to validate "YYYY-MM-DD"
- * @param {string} [birthDate]- Baby's birth date "YYYY-MM-DD" (optional)
- * @returns {string|null}     - Error message string, or null if valid
+ * FIX: birthDate backend'den "2026-01-03T00:00:00" gelebilir.
+ *   split("T")[0] → "2026-01-03" alınır, güvenli string karşılaştırma yapılır.
+ *   Eski kod direkt birthDate ile karşılaştırıyordu:
+ *     "2024-01-06" < "2026-01-03T00:00:00"  →  string'de "T" > "0" olduğu için
+ *     doğum yılı aynı olduğunda yanlış sonuç veriyordu.
+ *
+ * @param {string} dateStr     - Doğrulanacak tarih "YYYY-MM-DD"
+ * @param {string} [birthDate] - Bebeğin doğum tarihi "YYYY-MM-DD" veya "YYYY-MM-DDTHH:mm:ss"
+ * @returns {string|null}      - Hata mesajı veya null (geçerliyse)
  */
 export const validateTrackingDate = (dateStr, birthDate) => {
   if (!dateStr) return "Lütfen bir tarih seçin.";
 
-  const todayStr = getLocalDateString();
+  const todayStr = getLocalDateString(); // LOCAL tarih, UTC değil
 
   if (dateStr > todayStr) {
     return "Gelecek bir tarih seçemezsiniz.";
   }
 
-  if (birthDate && dateStr < birthDate) {
-    return "Seçilen tarih bebeğin doğum tarihinden önce olamaz.";
+  if (birthDate) {
+    // FIX: "2026-01-03T00:00:00" → "2026-01-03" al, string karşılaştırma yap
+    const birthDateOnly = birthDate.split("T")[0];
+
+    if (dateStr < birthDateOnly) {
+      return "Seçilen tarih bebeğin doğum tarihinden önce olamaz.";
+    }
   }
 
-  return null; // valid
+  return null; // geçerli
 };
 
 /**
- * Validates a full datetime (Date object or ISO string) used for
- * sleep/nutrition/diaper records.
+ * Uyku/beslenme/bez takibi için tam datetime (Date nesnesi) doğrular.
  *
- * @param {Date|string} datetime  - The datetime to validate
- * @param {string} [birthDate]    - Baby's birth date "YYYY-MM-DD" (optional)
+ * FIX: Eski kod → new Date(birthDate + "T00:00:00")
+ *   birthDate zaten "2026-01-03T00:00:00" ise "T00:00:00" eklemek
+ *   "2026-01-03T00:00:00T00:00:00" üretir ve parse bozulur.
+ *   Düzeltme: split("T")[0] ile date kısmı alınır, LOCAL new Date(y, m, d) ile parse edilir.
+ *
+ * @param {Date|string} datetime  - Doğrulanacak tarih/saat
+ * @param {string} [birthDate]    - Bebeğin doğum tarihi "YYYY-MM-DD" veya "YYYY-MM-DDTHH:mm:ss"
  * @returns {string|null}
  */
 export const validateTrackingDatetime = (datetime, birthDate) => {
@@ -73,11 +106,15 @@ export const validateTrackingDatetime = (datetime, birthDate) => {
   }
 
   if (birthDate) {
-    const birth = new Date(birthDate + "T00:00:00");
+    // FIX: birthDate datetime içerebilir → split ile sadece date al, LOCAL parse et
+    const birthDateOnly = birthDate.split("T")[0];
+    const [bYear, bMonth, bDay] = birthDateOnly.split("-").map(Number);
+    const birth = new Date(bYear, bMonth - 1, bDay, 0, 0, 0, 0); // LOCAL zaman
+
     if (date < birth) {
       return "Seçilen tarih bebeğin doğum tarihinden önce olamaz.";
     }
   }
 
-  return null; // valid
+  return null; // geçerli
 };
