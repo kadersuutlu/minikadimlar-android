@@ -645,6 +645,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
                     icon={
                       <CalendarIcon size={scale(20)} color={palette.gray300} />
                     }
+                    accessibilityLabel={`${screenPrefix}_date_button`}
                     placeholder="Tarih Seçin"
                     value={formatDate(selectedDate)}
                     onPress={openDatePicker}

@@ -262,6 +262,7 @@ const PersonalInfoScreen = () => {
         <View style={styles.formContainer}>
           <CustomInput
             testID="personal_info_name_input"
+            accessibilityLabel="personal_info_name_input"
             variant="clicked"
             label="Ad Soyad*"
             value={name}
@@ -272,6 +273,7 @@ const PersonalInfoScreen = () => {
 
           <CustomInput
             testID="personal_info_email_input"
+            accessibilityLabel="personal_info_email_input"
             variant="clicked"
             label="E-Mail*"
             value={email}
@@ -288,6 +290,7 @@ const PersonalInfoScreen = () => {
 
           <CustomInput
             testID="personal_info_phone_input"
+            accessibilityLabel="personal_info_phone_input"
             variant="clicked"
             label="Telefon Numarası"
             placeholder="+90"

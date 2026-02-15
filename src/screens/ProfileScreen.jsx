@@ -181,16 +181,19 @@ const ProfileScreen = () => {
           <View style={styles.menuContainer}>
             <MenuItem
               testID="profile_personal_info_button"
+              accessibilityLabel="profile_personal_info_button"
               title="Kişisel Bilgilerim"
               onPress={handlePersonalInfo}
             />
             <MenuItem
               testID="profile_my_babies_button"
+              accessibilityLabel="profile_my_babies_button"
               title="Bebeklerim"
               onPress={handleBabies}
             />
             <MenuItem
               testID="profile_reading_list_button"
+              accessibilityLabel="profile_reading_list_button"
               title="Okuma Listem"
               onPress={handleReadingList}
               isLast={true}
@@ -203,6 +206,7 @@ const ProfileScreen = () => {
             <View style={styles.menuContainer}>
               <MenuItem
                 testID="profile_change_password_button"
+                accessibilityLabel="profile_change_password_button"
                 title="Şifremi Değiştir"
                 onPress={handleChangePassword}
                 isLast={true}

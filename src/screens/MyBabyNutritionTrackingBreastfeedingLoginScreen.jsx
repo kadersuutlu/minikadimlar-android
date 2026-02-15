@@ -792,6 +792,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         </View>
         <CustomButton
           testID="nutrition_tracking_date_picker_save_button"
+          accessibilityLabel="nutrition_tracking_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -844,6 +845,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         </View>
         <CustomButton
           testID="nutrition_tracking_time_picker_save_button"
+          accessibilityLabel="nutrition_tracking_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -1291,6 +1293,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   <View style={styles.selectorRow}>
                     <SelectorButton
                       testID="nutrition_tracking_bottle_date_button"
+                      accessibilityLabel="nutrition_tracking_bottle_date_button"
                       icon={
                         <CalendarIcon
                           size={scale(20)}
@@ -1304,6 +1307,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     />
                     <SelectorButton
                       testID="nutrition_tracking_bottle_time_button"
+                      accessibilityLabel="nutrition_tracking_bottle_time_button"
                       icon={
                         <ClockIcon size={scale(20)} color={palette.gray300} />
                       }

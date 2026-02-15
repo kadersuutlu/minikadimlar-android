@@ -2041,12 +2041,11 @@ export const AuthProvider = ({ children }) => {
 
   const addFirstMoment = async (babyId, title, date, description, photo) => {
     try {
-      if (!photo) return { success: false, error: "Fotoğraf seçilmedi" };
-      if (!photo.startsWith("file://"))
-        return { success: false, error: "Geçersiz fotoğraf URI" };
-
-      const filename = photo.split("/").pop() || `moment_${Date.now()}.jpg`;
-      const photoFile = { uri: photo, name: filename, type: "image/jpeg" };
+      let photoFile = null;
+      if (photo && photo.startsWith("file://")) {
+        const filename = photo.split("/").pop() || `moment_${Date.now()}.jpg`;
+        photoFile = { uri: photo, name: filename, type: "image/jpeg" };
+      }
 
       const result = await firstMomentsAPI.addFirstMoment(
         babyId,

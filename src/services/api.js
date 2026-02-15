@@ -811,10 +811,34 @@ export const firstMomentsAPI = {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
 
-      // photoUri: "file://..." string olarak geliyor (addFirstMoment çağrısından)
       const uri = photoUri?.uri || photoUri;
-      if (!uri || !uri.startsWith("file://"))
-        return { success: false, error: "Gecersiz fotograf" };
+      const boundary = "----ReactNativeBoundary" + Date.now();
+      const requestBody = JSON.stringify({
+        babyId,
+        title,
+        notes: description || "",
+        date,
+      });
+
+      // Fotoğraf yoksa sadece JSON gönder
+      if (!uri || !uri.startsWith("file://")) {
+        const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestBody}\r\n--${boundary}--\r\n`;
+        const response = await fetch(`${BASE_URL}/api/first-moments`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            Accept: "application/json",
+          },
+          body,
+        });
+        const data = await response.json();
+        if (response.ok) return { success: true, data };
+        return {
+          success: false,
+          error: data.detail || "First moment eklenemedi",
+        };
+      }
 
       const filename = uri.split("/").pop();
       const match = /\.(\w+)$/.exec(filename);
@@ -826,14 +850,6 @@ export const firstMomentsAPI = {
       } catch (fsError) {
         return { success: false, error: "Fotoğraf okunamadı" };
       }
-
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      const requestBody = JSON.stringify({
-        babyId,
-        title,
-        notes: description || "",
-        date,
-      });
 
       const encode = (str) => {
         const arr = [];

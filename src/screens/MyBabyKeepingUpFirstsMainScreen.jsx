@@ -193,11 +193,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
     const isEditing = editingMoment && editingMoment.id;
 
-    if (!isEditing && !selectedPhoto) {
-      Alert.alert("Uyarı", "Lütfen bir fotoğraf seçin");
-      return;
-    }
-
     setIsSaving(true);
 
     const parts = selectedDate.split(" ");
@@ -236,12 +231,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         Alert.alert("Hata", result.error || "Güncelleme yapılamadı");
       }
     } else {
-      if (!selectedPhoto || !selectedPhoto.startsWith("file://")) {
-        Alert.alert("Hata", "Geçersiz fotoğraf seçimi");
-        setIsSaving(false);
-        return;
-      }
-
       const result = await addFirstMoment(
         babyId,
         momentTitle.trim(),
@@ -592,9 +581,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   accessibilityLabel="firsts_main_title"
                   style={styles.title}
                 >
-                  {currentBaby
-                    ? `${currentBaby.name} - İlklerin Takibi`
-                    : "İlklerin Takibi"}
+                  İlklerin Takibi
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -744,6 +731,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                       : "Kaydet"
                 }
                 onPress={handleSave}
+                accessibilityLabel="firsts_main_save_button"
                 variant={isFormValid ? "active" : "disabled"}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
@@ -866,6 +854,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
             <CustomButton
               testID="firsts_main_date_picker_save_button"
+              accessibilityLabel="firsts_main_date_picker_save_button"
               title="Kaydet"
               onPress={handleDateSave}
               variant="active"

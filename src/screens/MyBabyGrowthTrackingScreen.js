@@ -184,8 +184,9 @@ const MyBabyGrowthTrackingScreen = () => {
 
     setIsSaving(true);
 
-    // ✅ FIX: ISO string yerine local date string kullan
-    const dateISO = localDate.toISOString();
+    const mm = String(monthIndex + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    const dateISO = `${year}-${mm}-${dd}T00:00:00.000Z`;
 
     let result;
     if (activeTab === "boy") {
@@ -327,8 +328,9 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const formatDateDisplay = (dateString) => {
     if (!dateString) return "";
-    const date = new Date(dateString);
-    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+    const [datePart] = dateString.split("T");
+    const [year, month, day] = datePart.split("-").map(Number);
+    return `${day} ${months[month - 1]} ${year}`;
   };
 
   // ====================================
@@ -726,9 +728,7 @@ const MyBabyGrowthTrackingScreen = () => {
                   accessibilityLabel="growth_tracking_title"
                   style={styles.title}
                 >
-                  {selectedBaby
-                    ? `${selectedBaby.name} - Büyüme Takibi`
-                    : "Büyüme Takibi"}
+                  Büyüme Takibi
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity

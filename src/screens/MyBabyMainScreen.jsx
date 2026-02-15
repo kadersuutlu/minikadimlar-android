@@ -415,6 +415,7 @@ const MyBabyMainScreen = () => {
       route: "BabySleepTrackingStartSleep",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_sleep_tracking_button",
+      accessibilityLabel: "baby_main_sleep_tracking_button",
     },
     {
       id: 2,
@@ -424,6 +425,7 @@ const MyBabyMainScreen = () => {
       route: "NutritionTracking",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_nutrition_tracking_button",
+      accessibilityLabel: "baby_main_nutrition_tracking_button",
     },
     {
       id: 3,
@@ -433,6 +435,7 @@ const MyBabyMainScreen = () => {
       route: "DiaperTracking",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_diaper_tracking_button",
+      accessibilityLabel: "baby_main_diaper_tracking_button",
     },
     {
       id: 4,
@@ -442,6 +445,7 @@ const MyBabyMainScreen = () => {
       route: "GrowthTracking",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_growth_tracking_button",
+      accessibilityLabel: "baby_main_growth_tracking_button",
     },
     {
       id: 5,
@@ -451,6 +455,7 @@ const MyBabyMainScreen = () => {
       route: "HealthTracking",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_health_tracking_button",
+      accessibilityLabel: "baby_main_health_tracking_button",
     },
     {
       id: 6,
@@ -460,6 +465,7 @@ const MyBabyMainScreen = () => {
       route: "FirstsTracking",
       params: { babyId: currentBaby?.id },
       testID: "baby_main_firsts_tracking_button",
+      accessibilityLabel: "baby_main_firsts_tracking_button",
     },
   ];
 
@@ -485,7 +491,7 @@ const MyBabyMainScreen = () => {
               accessibilityLabel="baby_main_title"
               style={styles.greeting}
             >
-              {user?.name ? `Merhaba, ${user.name}` : "Bebeğim"}
+              Bebeğim
             </Text>
           </View>
           <TouchableOpacity

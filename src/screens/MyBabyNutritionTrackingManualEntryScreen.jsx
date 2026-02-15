@@ -595,6 +595,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             <View style={styles.selectorRow}>
               <SelectorButton
                 testID="nutrition_manual_start_date_button"
+                accessibilityLabel="nutrition_manual_start_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(startDate)}
@@ -603,6 +604,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
               />
               <SelectorButton
                 testID="nutrition_manual_start_time_button"
+                accessibilityLabel="nutrition_manual_start_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(startTime)}
@@ -617,6 +619,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
             <View style={styles.selectorRow}>
               <SelectorButton
                 testID="nutrition_manual_end_date_button"
+                accessibilityLabel="nutrition_manual_end_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(endDate)}
@@ -625,6 +628,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
               />
               <SelectorButton
                 testID="nutrition_manual_end_time_button"
+                accessibilityLabel="nutrition_manual_end_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(endTime)}

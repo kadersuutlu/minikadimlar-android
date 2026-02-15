@@ -609,6 +609,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             <View style={styles.selectorRow}>
               <SelectorButton
                 testID="sleep_add_start_date_button"
+                accessibilityLabel="sleep_add_start_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(startDate)}
@@ -617,6 +618,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
               />
               <SelectorButton
                 testID="sleep_add_start_time_button"
+                accessibilityLabel="sleep_add_start_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(startTime)}
@@ -630,6 +632,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             <View style={styles.selectorRow}>
               <SelectorButton
                 testID="sleep_add_end_date_button"
+                accessibilityLabel="sleep_add_end_date_button"
                 icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Tarih Seçin"
                 value={formatDate(endDate)}
@@ -638,6 +641,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
               />
               <SelectorButton
                 testID="sleep_add_end_time_button"
+                accessibilityLabel="sleep_add_end_time_button"
                 icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                 placeholder="Saat Seçin"
                 value={formatTime(endTime)}

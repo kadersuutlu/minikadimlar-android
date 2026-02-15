@@ -523,6 +523,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         </View>
         <CustomButton
           testID="diaper_tracking_date_picker_save_button"
+          accessibilityLabel="diaper_tracking_date_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -575,6 +576,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         </View>
         <CustomButton
           testID="diaper_tracking_time_picker_save_button"
+          accessibilityLabel="diaper_tracking_time_picker_save_button"
           title="Kaydet"
           variant="active"
           onPress={onConfirm}
@@ -767,6 +769,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               <View style={styles.selectorRow}>
                 <SelectorButton
                   testID="diaper_tracking_date_button"
+                  accessibilityLabel="diaper_tracking_date_button"
                   icon={
                     <CalendarIcon size={scale(20)} color={palette.gray300} />
                   }
@@ -777,6 +780,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                 />
                 <SelectorButton
                   testID="diaper_tracking_time_button"
+                  accessibilityLabel="diaper_tracking_time_button"
                   icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
                   placeholder="Saat Seçin"
                   value={formatTime(selectedTime)}
@@ -787,6 +791,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             </View>
             <CustomButton
               testID="diaper_tracking_save_button"
+              accessibilityLabel="diaper_tracking_save_button"
               title={isSaving ? "Kaydediliyor..." : "Bez Değişimi Kaydet"}
               onPress={handleAddDiaper}
               variant={isFormValid && !isSaving ? "active" : "disabled"}

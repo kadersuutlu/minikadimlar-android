@@ -216,6 +216,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       title: "Bebeğimin Dişi",
       screenName: "MyBabyHealthTrackingDetail",
       testID: "health_tracking_tooth_button",
+      accessibilityLabel: "health_tracking_tooth_button",
     },
     {
       id: 2,
@@ -224,6 +225,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       title: "Bebeğimin Ateşi",
       screenName: "MyBabyHealthTrackingDetail",
       testID: "health_tracking_fever_button",
+      accessibilityLabel: "health_tracking_fever_button",
     },
     {
       id: 3,
@@ -232,6 +234,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       title: "Bebeğimin Aşıları",
       screenName: "MyBabyHealthTrackingDetail",
       testID: "health_tracking_vaccine_button",
+      accessibilityLabel: "health_tracking_vaccine_button",
     },
     {
       id: 4,
@@ -240,6 +243,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       title: "Bebeğimin İlaçları",
       screenName: "MyBabyHealthTrackingDetail",
       testID: "health_tracking_medicine_button",
+      accessibilityLabel: "health_tracking_medicine_button",
     },
   ];
 

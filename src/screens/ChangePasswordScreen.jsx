@@ -181,6 +181,7 @@ const ChangePasswordScreen = () => {
           <View style={styles.inputContainer}>
             <CustomInput
               testID="change_password_current_input"
+              accessibilityLabel="change_password_current_input"
               variant="clicked"
               label="Mevcut Şifre*"
               value={currentPassword}
@@ -222,6 +223,7 @@ const ChangePasswordScreen = () => {
           {/* New Password */}
           <CustomInput
             testID="change_password_new_input"
+            accessibilityLabel="change_password_new_input"
             variant="clicked"
             label="Yeni Şifre*"
             placeholder="En az 6 karakter"
@@ -243,6 +245,7 @@ const ChangePasswordScreen = () => {
           {/* Confirm New Password */}
           <CustomInput
             testID="change_password_confirm_input"
+            accessibilityLabel="change_password_confirm_input"
             variant="clicked"
             label="Yeni Şifre (Tekrar)*"
             value={confirmPassword}

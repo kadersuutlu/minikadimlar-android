@@ -159,7 +159,8 @@ const BabySleepTrackingStartSleepScreen = () => {
   const fetchSleepRecords = async () => {
     if (!babyId) return;
     setLoading(true);
-    const dateStr = selectedDate.toISOString().split("T")[0];
+    const d = selectedDate;
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const result = await getSleepTrackingByDate(babyId, dateStr);
     if (result.success) {
       let records = [];
@@ -407,8 +408,16 @@ const BabySleepTrackingStartSleepScreen = () => {
 
               <View style={styles.timerSection}>
                 <TouchableOpacity
-                  testID={isTimerRunning ? "sleep_tracking_stop_button" : "sleep_tracking_start_button"}
-                  accessibilityLabel={isTimerRunning ? "sleep_tracking_stop_button" : "sleep_tracking_start_button"}
+                  testID={
+                    isTimerRunning
+                      ? "sleep_tracking_stop_button"
+                      : "sleep_tracking_start_button"
+                  }
+                  accessibilityLabel={
+                    isTimerRunning
+                      ? "sleep_tracking_stop_button"
+                      : "sleep_tracking_start_button"
+                  }
                   onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
                   activeOpacity={0.9}
                 >
