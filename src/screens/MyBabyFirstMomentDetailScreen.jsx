@@ -45,7 +45,8 @@ const MyBabyFirstMomentDetailScreen = () => {
   console.log("═══════════════════════════════════════");
 
   // ✅ Backend fonksiyonları
-  const { updateFirstMoment, deleteFirstMoment } = useAuth();
+  const { updateFirstMoment, deleteFirstMoment, getUnreadNotificationCount } =
+    useAuth();
 
   const handleBackPress = () => navigation.goBack();
   const handleNotificationPress = () => {
@@ -117,7 +118,15 @@ const MyBabyFirstMomentDetailScreen = () => {
               style={styles.notificationButton}
               onPress={handleNotificationPress}
             >
-              <Notification width={scale(32)} height={scale(32)} />
+              <View style={{ position: "relative" }}>
+                <Notification width={scale(32)} height={scale(32)} />
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </View>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -285,5 +294,14 @@ const styles = StyleSheet.create({
     height: scale(56),
     borderRadius: scale(28),
     overflow: "hidden",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

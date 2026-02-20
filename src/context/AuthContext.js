@@ -602,6 +602,8 @@ export const AuthProvider = ({ children }) => {
           dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
 
           setTimeout(async () => {
+            // Şunu ekle:
+            await fetchUserProfile(); // ← kayıt sonrası gerçek adı çek
             await registerDeviceToken();
             await fetchReadingList("baby");
             await fetchReadingList("parent");
@@ -696,6 +698,8 @@ export const AuthProvider = ({ children }) => {
 
           setTimeout(async () => {
             console.log("🚀 Backend veriler çekiliyor...");
+            // Şunu ekle (en başa):
+            await fetchUserProfile(); // ← kullanıcı adını backend'den çek
             await registerDeviceToken();
 
             const babiesResult = await fetchBabies();

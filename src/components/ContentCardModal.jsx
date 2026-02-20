@@ -1,4 +1,4 @@
-// components/ContentCardModal.js - DÜZELTİLMİŞ - TAM KOD
+// components/ContentCardModal.js
 import React, { useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -116,9 +116,6 @@ const ContentCardModal = ({
     });
   };
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Bookmark toggle
-  // ============================================
   const handleToggleBookmark = async () => {
     if (!content?.id) {
       console.error("❌ ContentCardModal: content.id yok!", content);
@@ -138,6 +135,9 @@ const ContentCardModal = ({
 
   if (!content) return null;
 
+  // Resim yüksekliği = sabit yükseklik + safe area top (notch dahil)
+  const totalImageHeight = IMAGE_HEIGHT + insets.top;
+
   return (
     <Modal
       visible={visible}
@@ -152,68 +152,53 @@ const ContentCardModal = ({
         barStyle="light-content"
       />
 
-      <Animated.View
-        style={[
-          styles.modalContainer,
-          {
-            opacity: fadeAnim,
-          },
-        ]}
-      >
+      <Animated.View style={[styles.modalContainer, { opacity: fadeAnim }]}>
         <Animated.View
           style={[
             styles.modalContent,
-            {
-              transform: [{ translateY: slideAnim }],
-            },
+            { transform: [{ translateY: slideAnim }] },
           ]}
         >
-          {/* Linear Gradient Header */}
-          <LinearGradient
-            colors={["#FDE0FF", "#D6E4FF"]}
-            start={{ x: 0.84, y: 0 }}
-            end={{ x: 0.61, y: 1 }}
-            style={[styles.statusBarGradient, { paddingTop: insets.top }]}
-          >
-            {/* Back Button */}
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={handleClose}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <ArrowLeftFill width={24} height={24} />
-              </View>
-            </TouchableOpacity>
-
-            {/* Bookmark Button */}
-            <TouchableOpacity
-              style={styles.bookmarkButton}
-              onPress={handleToggleBookmark}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                {isBookmarked(content.id) ? (
-                  <BookmarksFull width={24} height={24} />
-                ) : (
-                  <BookmarksEmpty width={24} height={24} />
-                )}
-              </View>
-            </TouchableOpacity>
-          </LinearGradient>
-
-          {/* Header Image Section */}
-          <View style={styles.imageContainer}>
+          {/* ── Resim + üzerindeki butonlar ── */}
+          <View style={[styles.imageContainer, { height: totalImageHeight }]}>
             <Image
               source={getImageSource(content.image || content.photo)}
               style={styles.headerImage}
               resizeMode="cover"
             />
+
+            {/* Gradient karartma — butonların okunabilirliği için */}
+            <LinearGradient
+              colors={["rgba(0,0,0,0.28)", "transparent"]}
+              style={[styles.imageGradient, { height: insets.top + scale(72) }]}
+            />
+
+            {/* Butonlar resmin üzerinde absolute */}
+            <View style={[styles.buttonRow, { top: insets.top + scale(8) }]}>
+              <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
+                <View style={styles.iconCircle}>
+                  <ArrowLeftFill width={24} height={24} />
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleToggleBookmark}
+                activeOpacity={0.7}
+              >
+                <View style={styles.iconCircle}>
+                  {isBookmarked(content.id) ? (
+                    <BookmarksFull width={24} height={24} />
+                  ) : (
+                    <BookmarksEmpty width={24} height={24} />
+                  )}
+                </View>
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Content Section */}
+          {/* ── İçerik kartı ── */}
           <View style={styles.contentContainer}>
-            {/* Reading Time Badge */}
+            {/* Okuma süresi */}
             <View style={styles.readingTimeBadgeContainer}>
               <View style={styles.readingTimeBadge}>
                 <Text style={styles.readingTimeText}>
@@ -222,23 +207,20 @@ const ContentCardModal = ({
               </View>
             </View>
 
-            {/* Scrollable Content */}
+            {/* Kaydırılabilir metin */}
             <ScrollView
               style={styles.scrollView}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              {/* Main Title */}
               <Text style={styles.mainTitle}>{content.title}</Text>
 
-              {/* Subtitle */}
               {(content.subtitle || content.description) && (
                 <Text style={styles.subtitle}>
                   {content.subtitle || content.description}
                 </Text>
               )}
 
-              {/* Full Content */}
               {content.fullContent && (
                 <Text style={styles.bodyText}>{content.fullContent}</Text>
               )}
@@ -265,22 +247,30 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background50 || "#FAFAFA",
   },
 
-  // Status Bar Gradient Header
-  statusBarGradient: {
+  // ── Resim alanı ──
+  imageContainer: {
     width: "100%",
+    backgroundColor: "#E8D5ED",
+  },
+  headerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  // Üst gradient — butonlar karanlık zeminde daha iyi görünsün
+  imageGradient: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  // Buton satırı — resmin üzerinde absolute
+  buttonRow: {
+    position: "absolute",
+    left: HorizontalSpacing.md,
+    right: HorizontalSpacing.md,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingBottom: verticalScale(12),
-  },
-
-  // Navigation Buttons
-  backButton: {
-    zIndex: 10,
-  },
-  bookmarkButton: {
-    zIndex: 10,
   },
   iconCircle: {
     width: scale(40),
@@ -291,23 +281,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 4,
     elevation: 3,
   },
 
-  // Image Section
-  imageContainer: {
-    width: "100%",
-    height: IMAGE_HEIGHT,
-    backgroundColor: "#E8D5ED",
-  },
-  headerImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  // Content Section
+  // ── İçerik kartı ──
   contentContainer: {
     flex: 1,
     backgroundColor: palette.white || "#FFFFFF",
@@ -317,7 +296,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
   },
 
-  // Reading Time Badge
+  // Okuma süresi rozeti
   readingTimeBadgeContainer: {
     alignItems: "flex-end",
     marginTop: verticalScale(16),
@@ -336,7 +315,7 @@ const styles = StyleSheet.create({
     color: palette.blue500 || "#3B82F6",
   },
 
-  // Scroll Content
+  // Kaydırma
   scrollView: {
     flex: 1,
   },
@@ -344,7 +323,7 @@ const styles = StyleSheet.create({
     paddingBottom: VerticalSpacing["2xl"],
   },
 
-  // Typography
+  // Tipografi
   mainTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
@@ -361,7 +340,7 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(22),
   },
 
-  // Bottom Safe Area
+  // Alt safe area
   bottomSafeArea: {
     backgroundColor: palette.white || "#FFFFFF",
   },

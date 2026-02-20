@@ -103,6 +103,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     getHealthRecordsByCategory,
     getHealthRecordsByBaby,
     deleteHealthRecord,
+    getUnreadNotificationCount,
   } = useAuth();
 
   const babyId = route.params?.babyId || babies?.[0]?.id;
@@ -414,7 +415,15 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
               >
-                <Notification width={scale(32)} height={scale(32)} />
+                <View style={{ position: "relative" }}>
+                  <Notification width={scale(32)} height={scale(32)} />
+                  {getUnreadNotificationCount() > 0 && (
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      style={styles.notificationBadge}
+                    />
+                  )}
+                </View>
               </TouchableOpacity>
             </View>
           </SafeAreaView>
@@ -747,5 +756,14 @@ const styles = StyleSheet.create({
     color: "#FF4444",
     marginTop: VerticalSpacing.xs,
     fontSize: moderateScale(12),
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

@@ -47,7 +47,14 @@ import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 const BabiesScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const { user, babies, fetchBabies, updateBaby, addBaby } = useAuth();
+  const {
+    user,
+    babies,
+    fetchBabies,
+    updateBaby,
+    addBaby,
+    getUnreadNotificationCount,
+  } = useAuth();
 
   // Modal states
   const [modalVisible, setModalVisible] = useState(false);
@@ -240,11 +247,15 @@ const BabiesScreen = () => {
                 onPress={handleNotificationPress}
                 activeOpacity={0.7}
               >
-                <Notification
-                  width={32}
-                  height={32}
-                  style={styles.notificationIcon}
-                />
+                <View style={{ position: "relative" }}>
+                  <Notification width={scale(32)} height={scale(32)} />
+                  {getUnreadNotificationCount() > 0 && (
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      style={styles.notificationBadge}
+                    />
+                  )}
+                </View>
               </TouchableOpacity>
             </View>
           </SafeAreaView>
@@ -450,5 +461,14 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.white,
     textAlign: "center",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

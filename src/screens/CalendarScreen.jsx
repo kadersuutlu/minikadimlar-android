@@ -270,7 +270,8 @@ const CALENDAR_THEME = {
 };
 
 const CalendarScreen = ({ navigation }) => {
-  const { babies, addReminder, addAppointment } = useAuth();
+  const { babies, addReminder, addAppointment, getUnreadNotificationCount } =
+    useAuth();
   const todayStr = getTodayString();
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -668,8 +669,17 @@ const CalendarScreen = ({ navigation }) => {
               accessibilityLabel="calendar_notification_button"
               style={styles.notificationButton}
               activeOpacity={0.7}
+              onPress={() => navigation.navigate("Notifications")}
             >
-              <Notification width={scale(32)} height={scale(32)} />
+              <View style={{ position: "relative" }}>
+                <Notification width={scale(32)} height={scale(32)} />
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </View>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -874,5 +884,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     elevation: 8,
+  },
+  // styles'a ekle:
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

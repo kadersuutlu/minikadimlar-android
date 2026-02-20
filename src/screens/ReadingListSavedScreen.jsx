@@ -67,6 +67,7 @@ const ReadingListSavedScreen = () => {
     fetchReadingList,
     fetchContentByCategory,
     getBookmarkedContentsByCategory,
+    getUnreadNotificationCount,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState("baby");
@@ -279,7 +280,15 @@ const ReadingListSavedScreen = () => {
               onPress={() => navigation.navigate("Notifications")}
               activeOpacity={0.7}
             >
-              <Notification width={32} height={32} />
+              <View style={{ position: "relative" }}>
+                <Notification width={scale(32)} height={scale(32)} />
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </View>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -541,5 +550,14 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyMediumRegular,
     color: palette.gray500,
     textAlign: "center",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

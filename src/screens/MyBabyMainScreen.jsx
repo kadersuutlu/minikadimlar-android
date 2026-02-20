@@ -81,6 +81,7 @@ const MyBabyMainScreen = () => {
     addBaby,
     getHeightMeasurements,
     getWeightMeasurements,
+    getUnreadNotificationCount,
   } = useAuth();
 
   const [showBabyModal, setShowBabyModal] = useState(false);
@@ -498,16 +499,15 @@ const MyBabyMainScreen = () => {
             style={styles.notificationContainer}
             onPress={() => navigation.navigate("Notifications")}
           >
-            <Notification
-              width={scale(isCompact ? 28 : 32)}
-              height={scale(isCompact ? 28 : 32)}
-            />
-            <LinearGradient
-              colors={palette.gradients?.gradient1 || ["#6781F5", "#54A2FE"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.notificationBadge}
-            />
+            <View style={{ position: "relative" }}>
+              <Notification width={scale(32)} height={scale(32)} />
+              {getUnreadNotificationCount() > 0 && (
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  style={styles.notificationBadge}
+                />
+              )}
+            </View>
           </TouchableOpacity>
         </View>
         {renderBabyCards()}
@@ -698,8 +698,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Gap.sm,
     zIndex: 2,
-    marginTop: isCompact ? verticalScale(-20) : verticalScale(-24),
-    marginBottom: VerticalSpacing.xs,
+    marginTop: isCompact ? verticalScale(-30) : verticalScale(-34),
+    marginBottom: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
   },
   dot: {
     width: scale(8),
@@ -751,5 +751,14 @@ const styles = StyleSheet.create({
     marginRight: isCompact ? HorizontalSpacing["2xs"] : HorizontalSpacing.md,
     alignSelf: "flex-end",
     marginBottom: isCompact ? VerticalSpacing["2xs"] : VerticalSpacing.xs,
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

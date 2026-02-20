@@ -49,7 +49,7 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { logout } = useAuth();
+  const { logout, getUnreadNotificationCount } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -154,11 +154,15 @@ const ProfileScreen = () => {
                 onPress={handleNotificationPress}
                 activeOpacity={0.7}
               >
-                <Notification
-                  width={32}
-                  height={32}
-                  style={styles.notificationIcon}
-                />
+                <View style={{ position: "relative" }}>
+                  <Notification width={scale(32)} height={scale(32)} />
+                  {getUnreadNotificationCount() > 0 && (
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      style={styles.notificationBadge}
+                    />
+                  )}
+                </View>
               </TouchableOpacity>
             </View>
           </View>
@@ -518,5 +522,14 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.blue500,
     textAlign: "center",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

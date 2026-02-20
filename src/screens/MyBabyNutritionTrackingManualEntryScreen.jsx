@@ -69,7 +69,8 @@ const VISIBLE_ITEMS = 3;
 const MyBabyNutritionTrackingManualEntryScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { babies, addManualBreastfeeding } = useAuth();
+  const { babies, addManualBreastfeeding, getUnreadNotificationCount } =
+    useAuth();
   const babyId = route.params?.babyId || babies?.[0]?.id;
 
   const [startDate, setStartDate] = useState(null);
@@ -531,7 +532,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
               style={styles.notificationButton}
               onPress={handleNotificationPress}
             >
-              <Notification width={scale(32)} height={scale(32)} />
+              <View style={{ position: "relative" }}>
+                <Notification width={scale(32)} height={scale(32)} />
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </View>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -838,4 +847,13 @@ const styles = StyleSheet.create({
   },
   saveButton: { marginTop: VerticalSpacing.xs },
   saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
+  },
 });

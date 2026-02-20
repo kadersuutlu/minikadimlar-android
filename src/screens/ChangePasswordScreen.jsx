@@ -45,7 +45,7 @@ import Notification from "../../assets/icons/Notification.svg";
 
 const ChangePasswordScreen = () => {
   const navigation = useNavigation();
-  const { user, changePassword } = useAuth();
+  const { user, changePassword, getUnreadNotificationCount } = useAuth();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -163,12 +163,14 @@ const ChangePasswordScreen = () => {
                 Şifremi Değiştir
               </Text>
             </View>
-            <View>
-              <Notification
-                width={32}
-                height={32}
-                style={styles.notificationIcon}
-              />
+            <View style={{ position: "relative" }}>
+              <Notification width={scale(32)} height={scale(32)} />
+              {getUnreadNotificationCount() > 0 && (
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  style={styles.notificationBadge}
+                />
+              )}
             </View>
           </View>
         </SafeAreaView>
@@ -436,6 +438,15 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.blue500,
     textAlign: "center",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });
 

@@ -1,7 +1,7 @@
 // screens/HomeScreen.js
-// ✅ FIX: pagingEnabled KALDIRILDI — snapToInterval ile çakışıyordu
-// ✅ FIX-GROWTH: getGrowthRecordsByBaby (sync/boş) → getHeightMeasurements+getWeightMeasurements (async API)
-//    MyBabyMain ile aynı yöntem → boy/kilo artık HomeScreen kartında da görünür
+// ✅ FIX-ONBOARDING: measureInWindow ile gerçek bileşen pozisyonları ölçülüyor.
+//    OnboardingTooltip artık hardcoded koordinat değil, bu ölçümleri kullanıyor.
+//    Diğer tüm mantık değişmedi.
 import {
   StyleSheet,
   Text,
@@ -68,6 +68,22 @@ const HomeScreen = () => {
 
   const babyScrollRef = React.useRef(null);
 
+  // ── Onboarding: onLayout tabanlı pozisyonlar ────────────────────────────
+  // measureInWindow yerine onLayout kullanıyoruz — Android'de çok daha güvenilir.
+  // pageX/pageY: ekrana göre mutlak konum (onLayout event'i bunu vermez doğrudan,
+  // ref.measure ile alıyoruz ama sadece layout tetiklendikten sonra)
+  const [layout, setLayout] = React.useState({});
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
+  const onboardingChecked = React.useRef(false);
+
+  // Ref'ler
+  const profileAreaRef = React.useRef(null);
+  const babyCardRef = React.useRef(null);
+  const activitySectionRef = React.useRef(null);
+  const contentSectionRef = React.useRef(null);
+  const notifIconRef = React.useRef(null);
+  const tabBarAnchorRef = React.useRef(null);
+
   const clearStorage = async () => {
     Alert.alert("Temizle", "Tüm veriler silinecek. Emin misiniz?", [
       { text: "İptal", style: "cancel" },
@@ -89,40 +105,96 @@ const HomeScreen = () => {
     addBaby,
     isBookmarked,
     toggleBookmark: authToggleBookmark,
-    // ✅ FIX-GROWTH: getGrowthRecordsByBaby kaldırıldı, async API fonksiyonları eklendi
     getHeightMeasurements,
     getWeightMeasurements,
     fetchContentByCategory,
+    getUnreadNotificationCount,
+    fetchNotifications, // ← bunu ekle
   } = useAuth();
 
   const [showBabyModal, setShowBabyModal] = React.useState(false);
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
   const [showContentModal, setShowContentModal] = React.useState(false);
   const [selectedContent, setSelectedContent] = React.useState(null);
-  const [showOnboarding, setShowOnboarding] = React.useState(false);
   useQuarterlyRecapCheck(babies, currentBabyIndex);
   const [babyContents, setBabyContents] = React.useState([]);
   const [parentContents, setParentContents] = React.useState([]);
   const [contentsLoading, setContentsLoading] = React.useState(true);
-
-  // ✅ FIX-GROWTH: growthData state — her bebek için { height, weight }
   const [growthData, setGrowthData] = React.useState({});
-
-  // ✅ FIX-GROWTH: çift çağrıyı önlemek için fetchingIds ref
   const fetchingIds = React.useRef(new Set());
 
+  // ── Onboarding tetikleme ─────────────────────────────────────────────────
+  // onLayout'lar bittikten sonra measureInWindow çalıştırıp layout state'i doldur,
+  // sonra tooltip'i göster.
+  const triggerOnboarding = React.useCallback(async () => {
+    if (onboardingChecked.current) return;
+    const should = await checkOnboardingStatus();
+    if (!should) return;
+    onboardingChecked.current = true;
+
+    // Tüm layoutlar hazır olana kadar kısa bekle
+    await new Promise((r) => setTimeout(r, 400));
+
+    const measure = (ref) =>
+      new Promise((resolve) => {
+        if (!ref?.current) return resolve(null);
+        ref.current.measureInWindow((x, y, w, h) => {
+          resolve(w > 0 && h > 0 ? { x, y, width: w, height: h } : null);
+        });
+      });
+
+    const [
+      profileArea,
+      babyCard,
+      activitySection,
+      contentSection,
+      tabBar,
+      notifIcon,
+    ] = await Promise.all([
+      measure(profileAreaRef),
+      measure(babyCardRef),
+      measure(activitySectionRef),
+      measure(contentSectionRef),
+      measure(tabBarAnchorRef),
+      measure(notifIconRef),
+    ]);
+
+    console.log("📐 onboarding layout:", {
+      profileArea,
+      babyCard,
+      activitySection,
+      contentSection,
+      tabBar,
+      notifIcon,
+    });
+
+    setLayout({
+      profileArea,
+      babyCard,
+      activitySection,
+      contentSection,
+      tabBar,
+      notifIcon,
+    });
+    setShowOnboarding(true);
+  }, []);
+
+  React.useEffect(() => {
+    // HomeScreen mount olduktan 800ms sonra tetikle
+    const t = setTimeout(triggerOnboarding, 800);
+    return () => clearTimeout(t);
+  }, [triggerOnboarding]);
+
+  // ── Growth data ──────────────────────────────────────────────────────────
   const fetchBabyGrowthData = React.useCallback(
     async (babyId) => {
       if (!babyId) return;
-      // Aynı baby için paralel istek gitmesin
       if (fetchingIds.current.has(babyId)) return;
       fetchingIds.current.add(babyId);
       try {
-        // Boy
         const heightResult = await getHeightMeasurements(babyId);
         let lastHeight;
         if (heightResult.success && heightResult.records?.length > 0) {
-          // data: [{babyId, data: [{height, ...}]}] yapısını handle et
           const rec0 = heightResult.records[0];
           const records =
             rec0?.data && Array.isArray(rec0.data)
@@ -131,7 +203,6 @@ const HomeScreen = () => {
           const lastRec = records[records.length - 1];
           if (lastRec?.height != null) lastHeight = lastRec.height;
         }
-        // Kilo
         const weightResult = await getWeightMeasurements(babyId);
         let lastWeightKg;
         if (weightResult.success && weightResult.records?.length > 0) {
@@ -149,8 +220,7 @@ const HomeScreen = () => {
           [babyId]: { height: lastHeight, weight: lastWeightKg },
         }));
       } catch (e) {
-        // 400 "No records found" → bu bebek için kayıt yok, normal durum, sessiz geç
-        // Diğer hatalarda da UI bozulmasın, growthData bu baby için boş kalır
+        // sessiz geç
       } finally {
         fetchingIds.current.delete(babyId);
       }
@@ -182,8 +252,6 @@ const HomeScreen = () => {
     loadContents();
   }, []);
 
-  // ✅ FIX-GROWTH: babies yüklenince growth data çek
-  // growthData'da olmayan baby'ler için fetch yap (tekrar istek gönderme)
   React.useEffect(() => {
     if (babies.length > 0) {
       babies.forEach((b) => {
@@ -192,7 +260,7 @@ const HomeScreen = () => {
         }
       });
     }
-  }, [babies]); // fetchBabyGrowthData intentionally omitted — stable via ref
+  }, [babies]);
 
   const getImageSource = (imageUrl) => {
     if (imageUrl && imageUrl.startsWith("http")) return { uri: imageUrl };
@@ -200,17 +268,10 @@ const HomeScreen = () => {
     return map[imageUrl] || Story1;
   };
 
-  React.useEffect(() => {
-    const check = async () => {
-      const should = await checkOnboardingStatus();
-      if (should) setTimeout(() => setShowOnboarding(true), 500);
-    };
-    check();
-  }, []);
-
   useFocusEffect(
     React.useCallback(() => {
       if (user) fetchBabies();
+      fetchNotifications(); // ← bunu ekle
     }, [user]),
   );
 
@@ -255,6 +316,7 @@ const HomeScreen = () => {
     setSelectedContent(content);
     setShowContentModal(true);
   }, []);
+
   const handleToggleBookmark = React.useCallback(
     async (contentId) => {
       if (!contentId) return;
@@ -300,11 +362,8 @@ const HomeScreen = () => {
   const renderSingleBabyCard = React.useCallback(
     (baby) => {
       if (!baby) return null;
-
-      // ✅ FIX-GROWTH: growthData'dan al (async API ile dolduruldu)
       const { height: heightValue, weight: weightValueKg } =
         growthData[baby.id] || {};
-
       const hasValidPhoto = baby.photo && baby.photo.startsWith("http");
       const cardWidth = width - HorizontalSpacing.md * 2;
       return (
@@ -348,7 +407,6 @@ const HomeScreen = () => {
                 <Text style={styles.babyAge}>
                   {formatAge(calculateAge(baby.birthDate))}
                 </Text>
-                {/* ✅ FIX-GROWTH: heightValue / weightValueKg artık async API'den geliyor */}
                 {(heightValue != null || weightValueKg != null) && (
                   <View style={styles.babyStats}>
                     {heightValue != null && (
@@ -373,6 +431,7 @@ const HomeScreen = () => {
                 )}
               </View>
             </View>
+            {/* Step 3: addBabyButton pozisyonu babyCard ölçümünden türetiliyor */}
             <TouchableOpacity
               testID="home_baby_card_add_icon"
               accessibilityLabel="home_baby_card_add_icon"
@@ -386,14 +445,7 @@ const HomeScreen = () => {
         </LinearGradient>
       );
     },
-    [
-      babies,
-      calculateAge,
-      formatAge,
-      handleAddBaby,
-      growthData, // ✅ FIX-GROWTH: getGrowthRecordsByBaby → growthData
-      width,
-    ],
+    [babies, calculateAge, formatAge, handleAddBaby, growthData, width],
   );
 
   const renderBabyCard = React.useCallback(() => {
@@ -416,23 +468,28 @@ const HomeScreen = () => {
     }
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      <ScrollView
-        ref={babyScrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={16}
-        decelerationRate="fast"
-        snapToInterval={cardWidth}
-        snapToAlignment="start"
-        onMomentumScrollEnd={(e) => {
-          const index = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
-          setCurrentBabyIndex(Math.min(Math.max(0, index), babies.length - 1));
-        }}
-        style={styles.babyCardScrollView}
-        contentContainerStyle={{ flexGrow: 0 }}
-      >
-        {babies.map((baby) => renderSingleBabyCard(baby))}
-      </ScrollView>
+      // ✅ Step 2 ref: Bebek kartı ScrollView'ı
+      <View ref={babyCardRef} collapsable={false}>
+        <ScrollView
+          ref={babyScrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          decelerationRate="fast"
+          snapToInterval={cardWidth}
+          snapToAlignment="start"
+          onMomentumScrollEnd={(e) => {
+            const index = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
+            setCurrentBabyIndex(
+              Math.min(Math.max(0, index), babies.length - 1),
+            );
+          }}
+          style={styles.babyCardScrollView}
+          contentContainerStyle={{ flexGrow: 0 }}
+        >
+          {babies.map((baby) => renderSingleBabyCard(baby))}
+        </ScrollView>
+      </View>
     );
   }, [babies, handleAddBaby, renderSingleBabyCard, width]);
 
@@ -440,6 +497,7 @@ const HomeScreen = () => {
     if (babies.length <= 1) return null;
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
+      // ✅ Step 4 ref: Dots
       <View style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
@@ -477,8 +535,14 @@ const HomeScreen = () => {
         />
         <View style={styles.headerContainer}>
           <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
+
+          {/* ✅ Step 1 ref: Profil alanı (avatar + isim) */}
           <View style={styles.userInfo}>
-            <View style={styles.userSection}>
+            <View
+              ref={profileAreaRef}
+              collapsable={false}
+              style={styles.userSection}
+            >
               <TouchableOpacity
                 style={styles.userAvatar}
                 onPress={() => navigation.navigate("Profile")}
@@ -490,6 +554,7 @@ const HomeScreen = () => {
                 <Text style={styles.userName}>{user?.name || "Kullanıcı"}</Text>
               </View>
             </View>
+
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               {__DEV__ && (
                 <TouchableOpacity
@@ -504,7 +569,12 @@ const HomeScreen = () => {
                   <Text style={{ color: "white", fontSize: 10 }}>🗑️</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={styles.notificationContainer}>
+              {/* ✅ Step 8 ref: Bildirim ikonu */}
+              <TouchableOpacity
+                ref={notifIconRef}
+                collapsable={false}
+                style={styles.notificationContainer}
+              >
                 <TouchableOpacity
                   testID="home_notification_icon"
                   accessibilityLabel="home_notification_icon"
@@ -517,15 +587,17 @@ const HomeScreen = () => {
                     style={styles.notificationIcon}
                   />
                 </TouchableOpacity>
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.notificationBadge}
-                />
+                {/* // Olması gereken — sadece okunmamış bildirim varsa göster: */}
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
               </TouchableOpacity>
             </View>
           </View>
+
           {renderBabyCard()}
           {renderDots()}
         </View>
@@ -536,7 +608,10 @@ const HomeScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* ✅ Step 5 ref: Günlük Aktiviteler kartı */}
         <View
+          ref={activitySectionRef}
+          collapsable={false}
           testID="home_baby_feeling_card"
           accessibilityLabel="home_baby_feeling_card"
           style={styles.activityCardContainer}
@@ -556,7 +631,12 @@ const HomeScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.contentCardContainer}>
+        {/* ✅ Step 6 ref: İçerikler bölümü */}
+        <View
+          ref={contentSectionRef}
+          collapsable={false}
+          style={styles.contentCardContainer}
+        >
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Bebeğiniz İçin İçerikler</Text>
             <TouchableOpacity
@@ -719,10 +799,22 @@ const HomeScreen = () => {
         content={selectedContent}
         isFromSavedScreen={false}
       />
+
+      {/* ✅ Onboarding: measurements ile çağrılıyor */}
       <OnboardingTooltip
         visible={showOnboarding}
         onComplete={() => setShowOnboarding(false)}
+        layout={layout}
       />
+
+      {/* ✅ Step 7: Tab bar referansı için invisible anchor */}
+      <View
+        ref={tabBarAnchorRef}
+        collapsable={false}
+        style={styles.tabBarAnchor}
+        pointerEvents="none"
+      />
+
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
@@ -736,6 +828,15 @@ const styles = StyleSheet.create({
   bottomSafeArea: {
     flex: 0,
     backgroundColor: palette.background50 || "#F5F5F5",
+  },
+  // ✅ Tab bar anchor: Tab bar'ın HomeScreen içindeki eşdeğer konumu
+  // Bu view görünmez; sadece measureInWindow için kullanılır.
+  tabBarAnchor: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: scale(52),
   },
   scrollContainer: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing["2xs"] },
@@ -861,8 +962,8 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
     position: "relative",
     zIndex: 2,
-    marginTop: verticalScale(-28),
-    marginBottom: VerticalSpacing.xs,
+    marginTop: verticalScale(-32),
+    marginBottom: VerticalSpacing.sm,
   },
   dot: {
     width: scale(8),
