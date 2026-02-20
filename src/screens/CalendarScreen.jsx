@@ -1,8 +1,8 @@
 // screens/CalendarScreen.js
-//
-// LAYOUT: ScrollView (tüm sayfa) > CalendarProvider > ExpandableCalendar + liste
-// ExpandableCalendar kendi yüksekliğini dinamik hesaplar → kesilme olmaz
-// Tüm sayfa ScrollView ile kaydırılır → liste de takvim de tam görünür
+// ✅ FIX: parseNutritionLine — İngilizce backend formatı desteklendi
+// ✅ FIX: parseSleepLine — "Total X h Y min slept" formatı desteklendi
+// ✅ FIX: parseGrowthLine — YENİ, "Weight/Height/Head circumference" → Türkçe
+// ✅ FIX: GROWTH subtitleLines → parseGrowthLine ile işlendi
 
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import {
@@ -40,10 +40,6 @@ import AddEventModal from "../components/AddEventModal";
 import EventDetailModal from "../components/EventDetailModal";
 import Notification from "../../assets/icons/Notification.svg";
 import PlusIcon from "../../assets/icons/LargeButtonDegrade.svg";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SABITLER
-// ─────────────────────────────────────────────────────────────────────────────
 
 const CATEGORY_COLORS = {
   REMINDER: "#DFE9FF",
@@ -144,10 +140,6 @@ LocaleConfig.locales["tr"] = {
 };
 LocaleConfig.defaultLocale = "tr";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// YARDIMCI FONKSİYONLAR
-// ─────────────────────────────────────────────────────────────────────────────
-
 const getTodayString = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -164,17 +156,54 @@ const formatTimeFromISO = (isoString) => {
   }
 };
 
+// ✅ FIX: İngilizce backend formatını destekle
 const parseNutritionLine = (line) => {
-  const breastMatch = line.match(/Emzirme:\s*(\d+)\s*(dk|dak|min)/i);
+  if (!line) return line;
+  // "Total 6 minutes breastfed" / "Total 6 minutes breast'ed"
+  const breastMatch = line.match(/Total\s+(\d+)\s+minutes?\s+breast/i);
   if (breastMatch) return `Toplam ${breastMatch[1]} dakika emzirildi`;
-  const bottleMatch = line.match(/Biberon:\s*(\d+)\s*ml/i);
+  // "Total 70 ml bottle fed"
+  const bottleMatch = line.match(/Total\s+(\d+(?:[.,]\d+)?)\s*ml\s+bottle/i);
   if (bottleMatch) return `Toplam ${bottleMatch[1]} ml biberonla beslendi`;
+  // Eski Türkçe format (fallback)
+  const breastTrMatch = line.match(/Emzirme:\s*(\d+)\s*(dk|dak|min)/i);
+  if (breastTrMatch) return `Toplam ${breastTrMatch[1]} dakika emzirildi`;
+  const bottleTrMatch = line.match(/Biberon:\s*(\d+)\s*ml/i);
+  if (bottleTrMatch) return `Toplam ${bottleTrMatch[1]} ml biberonla beslendi`;
   return line;
 };
 
+// ✅ FIX: "Total 3 h 2 min slept" formatını destekle
 const parseSleepLine = (line) => {
+  if (!line) return line;
+  // "Total 3 h 2 min slept" veya "3 h 2 min slept"
+  const sleepMatch = line.match(/(\d+)\s*h\s*(\d+)?\s*min(?:\s+slept)?/i);
+  if (sleepMatch) {
+    const hours = sleepMatch[1];
+    const mins = sleepMatch[2] || "0";
+    return `Toplam ${hours} saat ${mins} dakika uyudu`;
+  }
+  // Sadece saat: "2 h slept"
+  const hoursOnlyMatch = line.match(/(\d+)\s*h(?:\s+slept)?/i);
+  if (hoursOnlyMatch) return `Toplam ${hoursOnlyMatch[1]} saat uyudu`;
+  // Sadece dakika: "45 min slept"
+  const minsOnlyMatch = line.match(/(\d+)\s*min(?:\s+slept)?/i);
+  if (minsOnlyMatch) return `Toplam ${minsOnlyMatch[1]} dakika uyudu`;
+  // Eski format: "Toplam: X"
   const cleaned = line.replace(/^Toplam:\s*/i, "").trim();
   return cleaned ? `Toplam ${cleaned} uyudu` : line;
+};
+
+// ✅ YENİ: Büyüme satırlarını Türkçe'ye çevir
+const parseGrowthLine = (line) => {
+  if (!line) return line;
+  const weightMatch = line.match(/Weight:\s*([\d.,]+)\s*kg/i);
+  if (weightMatch) return `Ağırlık: ${weightMatch[1]} kg`;
+  const heightMatch = line.match(/Height:\s*([\d.,]+)\s*cm/i);
+  if (heightMatch) return `Boy: ${heightMatch[1]} cm`;
+  const headMatch = line.match(/Head\s+circumference:\s*([\d.,]+)\s*cm/i);
+  if (headMatch) return `Baş çevresi: ${headMatch[1]} cm`;
+  return line;
 };
 
 const parseHealthLine = (line) => {
@@ -198,10 +227,6 @@ const parseHealthLine = (line) => {
     return HEALTH_TEXT_MAP.medicine;
   return line;
 };
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SVG OKLAR
-// ─────────────────────────────────────────────────────────────────────────────
 
 const LeftArrow = () => (
   <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
@@ -244,10 +269,6 @@ const CALENDAR_THEME = {
   textSectionTitleColor: "#374151",
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ANA EKRAN
-// ─────────────────────────────────────────────────────────────────────────────
-
 const CalendarScreen = ({ navigation }) => {
   const { babies, addReminder, addAppointment } = useAuth();
   const todayStr = getTodayString();
@@ -261,8 +282,6 @@ const CalendarScreen = ({ navigation }) => {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [editEventData, setEditEventData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // ── Veri yükleme ──────────────────────────────────────────────────────────
 
   const loadDate = useCallback(
     async (dateStr, forceRefresh = false) => {
@@ -329,11 +348,6 @@ const CalendarScreen = ({ navigation }) => {
     [babies, calendarCache],
   );
 
-  // ── Takvim hücresi önizleme ───────────────────────────────────────────────
-
-  // ✅ FIX: multi-period → multi-dot
-  // multi-period çubukları ExpandableCalendar son satırını kesiyor
-  // multi-dot noktalar çok daha az yer kaplıyor → kesilme olmaz
   const getCalendarDots = useCallback(
     (ds) => {
       const d = calendarCache[ds];
@@ -345,7 +359,6 @@ const CalendarScreen = ({ navigation }) => {
             AGENDA_ORDER.indexOf(a.category) - AGENDA_ORDER.indexOf(b.category),
         );
       if (!items.length) return [];
-      // max 3 nokta (multi-dot limiti)
       return items.slice(0, 3).map((i, idx) => ({
         key: `${i.category}_${idx}`,
         color: CATEGORY_COLORS[i.category] || "#9CA3AF",
@@ -361,7 +374,6 @@ const CalendarScreen = ({ navigation }) => {
       const dots = getCalendarDots(k);
       if (dots.length) m[k] = { dots };
     });
-    // Seçili gün: dots korunur, selected eklenir
     m[selectedDate] = {
       ...(m[selectedDate] || {}),
       selected: true,
@@ -370,8 +382,6 @@ const CalendarScreen = ({ navigation }) => {
     };
     return m;
   }, [calendarCache, selectedDate, getCalendarDots]);
-
-  // ── Agenda liste öğeleri ──────────────────────────────────────────────────
 
   const agendaItems = useMemo(() => {
     const dayData = calendarCache[selectedDate];
@@ -409,11 +419,12 @@ const CalendarScreen = ({ navigation }) => {
           });
         });
       } else if (category === "GROWTH") {
+        // ✅ FIX: parseGrowthLine ile İngilizce satırları Türkçe'ye çevir
         items.push({
           id: `GROWTH_${selectedDate}`,
           category,
           title: CATEGORY_LABELS.GROWTH,
-          subtitleLines: lines.slice(1).filter(Boolean),
+          subtitleLines: lines.slice(1).filter(Boolean).map(parseGrowthLine),
           color: CATEGORY_COLORS.GROWTH,
         });
       } else if (category === "DIAPER") {
@@ -463,7 +474,6 @@ const CalendarScreen = ({ navigation }) => {
     return items;
   }, [calendarCache, selectedDate]);
 
-  // AgendaList sections (scrollEnabled=false — scroll dışarıdaki ScrollView'da)
   const agendaSections = useMemo(
     () => [
       {
@@ -475,8 +485,6 @@ const CalendarScreen = ({ navigation }) => {
     ],
     [agendaItems, selectedDate],
   );
-
-  // ── Handlers ─────────────────────────────────────────────────────────────
 
   const renderCalendarHeader = useCallback(
     (date) => (
@@ -630,10 +638,6 @@ const CalendarScreen = ({ navigation }) => {
     setTimeout(() => setShowAddEventModal(true), 100);
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────────────────────────────────
-
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -642,7 +646,6 @@ const CalendarScreen = ({ navigation }) => {
         barStyle="dark-content"
       />
 
-      {/* Header gradient */}
       <LinearGradient
         colors={palette.gradients?.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
@@ -670,13 +673,6 @@ const CalendarScreen = ({ navigation }) => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/*
-        LAYOUT ÇÖZÜMÜ:
-        CalendarProvider > ExpandableCalendar + AgendaList (scrollEnabled=false)
-        Dış ScrollView tüm sayfayı kaydırır.
-        Bu sayede ExpandableCalendar kendi yüksekliğini dinamik belirler → kesilme yok.
-        scrollEnabled={false} → AgendaList iç scroll'u kapatır, dış ScrollView devralır.
-      */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -705,7 +701,6 @@ const CalendarScreen = ({ navigation }) => {
             }
           />
 
-          {/* Tarih başlığı */}
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionDay}>
               {parseInt(selectedDate.split("-")[2], 10)}
@@ -715,7 +710,6 @@ const CalendarScreen = ({ navigation }) => {
             </Text>
           </View>
 
-          {/* scrollEnabled=false → dış ScrollView'a devir */}
           <AgendaList
             sections={agendaSections}
             renderItem={renderItem}
@@ -728,7 +722,6 @@ const CalendarScreen = ({ navigation }) => {
         </CalendarProvider>
       </ScrollView>
 
-      {/* FAB */}
       <TouchableOpacity
         testID="calendar_add_event_button"
         accessibilityLabel="calendar_add_event_button"
@@ -778,10 +771,6 @@ const CalendarScreen = ({ navigation }) => {
 
 export default CalendarScreen;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STİLLER
-// ─────────────────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
@@ -809,11 +798,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: HorizontalSpacing.md,
   },
-
-  // ScrollView tüm kalan alanı kaplar
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 100 },
-
   calendar: {
     paddingHorizontal: isSmallDevice
       ? HorizontalSpacing.xs
@@ -827,7 +813,6 @@ const styles = StyleSheet.create({
     marginTop: VerticalSpacing.xs,
   },
   calendarHeaderTitle: { ...TextStyles.h6Medium, color: palette.gray500 },
-
   sectionContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingTop: VerticalSpacing.md,
@@ -840,7 +825,6 @@ const styles = StyleSheet.create({
     color: palette.gray400,
     marginTop: 2,
   },
-
   agendaListContent: { paddingTop: 0 },
   agendaItem: {
     flexDirection: "row",

@@ -107,7 +107,8 @@ const ChangePasswordScreen = () => {
       } else {
         if (
           result.error?.includes("currentpassword") ||
-          result.error?.includes("invalid")
+          result.error?.includes("invalid") ||
+          result.error?.includes("current")
         ) {
           setCurrentPasswordError("Mevcut şifrenizi doğru girmediniz.");
         } else {
@@ -125,6 +126,10 @@ const ChangePasswordScreen = () => {
   };
 
   const handleBackPress = () => navigation.goBack();
+
+  // ✅ FIX: Hata mesajı durumlarını net ayır
+  const showMismatchError = errorMessage === "Girdiğiniz şifreler eşleşmiyor.";
+  const showGeneralError = errorMessage !== "" && !showMismatchError;
 
   return (
     <View style={styles.container}>
@@ -190,12 +195,12 @@ const ChangePasswordScreen = () => {
                 setCurrentPasswordError("");
               }}
               secureTextEntry={true}
-              helperText={currentPasswordError}
+              // ✅ FIX: helperText kaldırıldı — hata sadece aşağıdaki <Text> ile gösteriliyor
               style={styles.inputSpacing}
               editable={!loading}
             />
 
-            {/* Mevcut şifre hata mesajı */}
+            {/* ✅ FIX: Tek hata mesajı */}
             {currentPasswordError ? (
               <Text
                 testID="change_password_error_wrong_current"
@@ -233,11 +238,7 @@ const ChangePasswordScreen = () => {
               setErrorMessage("");
             }}
             secureTextEntry={true}
-            helperText={
-              errorMessage && newPassword !== confirmPassword
-                ? "Girdiğiniz şifreler eşleşmiyor."
-                : ""
-            }
+            // ✅ FIX: helperText kaldırıldı
             style={styles.inputSpacing}
             editable={!loading}
           />
@@ -254,16 +255,12 @@ const ChangePasswordScreen = () => {
               setErrorMessage("");
             }}
             secureTextEntry={true}
-            helperText={
-              errorMessage && newPassword !== confirmPassword
-                ? "Girdiğiniz şifreler eşleşmiyor."
-                : ""
-            }
+            // ✅ FIX: helperText kaldırıldı
             editable={!loading}
           />
 
-          {/* Şifreler eşleşmiyor hata mesajı */}
-          {errorMessage && newPassword !== confirmPassword ? (
+          {/* ✅ FIX: Şifreler eşleşmiyor — tek mesaj */}
+          {showMismatchError ? (
             <Text
               testID="change_password_error_mismatch"
               accessibilityLabel="change_password_error_mismatch"
@@ -273,8 +270,8 @@ const ChangePasswordScreen = () => {
             </Text>
           ) : null}
 
-          {/* Genel hata mesajı (şifre çok kısa vb.) */}
-          {errorMessage && newPassword === confirmPassword ? (
+          {/* ✅ FIX: Genel hata (çok kısa şifre vb.) — tek mesaj */}
+          {showGeneralError ? (
             <Text
               testID="change_password_error_too_short"
               accessibilityLabel="change_password_error_too_short"

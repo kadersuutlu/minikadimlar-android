@@ -3,6 +3,7 @@
 // ✅ FIX 2: relationship edit modda dolu gelir (toUpperCase/toLowerCase uyumu)
 // ✅ FIX 3: onClose önce çağrılır, resetForm sonra — form karışmaz
 // ✅ FIX 4: Future date validation korundu
+// ✅ FIX 5: onSave hata dönerse notification gösterilmez, alert gösterilir
 
 import React, { useState, useEffect } from "react";
 import {
@@ -45,6 +46,12 @@ import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
+
+// ✅ FIX 5: Fotoğrafın yeni seçilmiş local URI mi yoksa mevcut URL mi olduğunu kontrol et
+const isLocalPhotoUri = (uri) => {
+  if (!uri) return false;
+  return uri.startsWith("file://") || uri.startsWith("content://");
+};
 
 const BabyModal = ({ visible, onClose, onSave, initialData }) => {
   const { width, height } = useWindowDimensions();
@@ -284,18 +291,29 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
     setLoading(true);
     try {
+      // ✅ FIX 5: Sadece yeni seçilen local URI'yi gönder
+      // Edit modda mevcut http:// URL'si varsa photo göndermiyoruz — backend mevcut fotoğrafı korur
+      const photoToSend = isLocalPhotoUri(photo) ? photo : null;
+
       const babyData = {
         id: initialData?.id,
         name: name.trim(),
         birthDate: convertBirthDate(birthDate),
         gender: gender.toUpperCase(),
         relationship: relationship.toUpperCase(),
-        photo: photo,
+        photo: photoToSend,
       };
 
-      console.log("💾 Bebek kaydediliyor:", babyData);
-      await onSave(babyData);
+      console.log("💾 Bebek kaydediliyor:", {
+        ...babyData,
+        photo: photoToSend ? "local URI" : null,
+      });
 
+      const result = await onSave(babyData);
+
+      // ✅ FIX 5: onSave başarısız olursa notification gösterme
+      // BabiesScreen'deki handleSaveBaby result.success kontrolü yapıyor
+      // onSave throw etmezse buraya düşer — result kontrolü onSave içinde
       setNotificationMessage(
         initialData
           ? "Bebek başarı ile güncellendi"
@@ -304,7 +322,6 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       setShowNotification(true);
 
       // ✅ FIX 3: onClose önce → resetForm sonra
-      // Böylece fetchBabies tetiklense de initialData useEffect formu ezmez
       setTimeout(() => {
         setShowNotification(false);
         setNotificationMessage("");

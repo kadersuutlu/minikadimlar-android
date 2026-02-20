@@ -1,5 +1,6 @@
 // screens/PersonalInfoScreen.js
-// ✅ FIX: Telefon numarası tek başına güncellenebilir + backend'e gönderilir
+// ✅ FIX: Email değiştirildiğinde kullanıcı uyarılır ve oturum kapatılır
+//         (Backend email claim'i değişince mevcut token geçersiz sayıyor)
 
 import React, { useState, useEffect } from "react";
 import {
@@ -45,7 +46,7 @@ import Notification from "../../assets/icons/Notification.svg";
 const PersonalInfoScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const { user, updateUserProfile, fetchUserProfile } = useAuth();
+  const { user, updateUserProfile, fetchUserProfile, logout } = useAuth();
 
   // Form states
   const [name, setName] = useState("");
@@ -58,24 +59,13 @@ const PersonalInfoScreen = () => {
   const [originalEmail, setOriginalEmail] = useState("");
   const [originalPhone, setOriginalPhone] = useState("");
 
-  // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const formatPhoneNumber = (value) => {
     const numbers = value.replace(/\D/g, "");
-
-    if (numbers.length === 0) {
-      return "";
-    }
-
-    if (!value.startsWith("+90")) {
-      return `+90${numbers}`;
-    }
-
-    if (numbers.length > 12) {
-      return `+90${numbers.slice(2, 12)}`;
-    }
-
+    if (numbers.length === 0) return "";
+    if (!value.startsWith("+90")) return `+90${numbers}`;
+    if (numbers.length > 12) return `+90${numbers.slice(2, 12)}`;
     return value;
   };
 
@@ -86,8 +76,6 @@ const PersonalInfoScreen = () => {
   const loadUserData = async () => {
     try {
       setInitialLoading(true);
-      console.log("👤 Kullanıcı bilgileri yükleniyor...");
-
       const result = await fetchUserProfile();
 
       if (result.success && result.user) {
@@ -98,32 +86,10 @@ const PersonalInfoScreen = () => {
         setName(fetchedName);
         setEmail(fetchedEmail);
         setPhone(fetchedPhone);
-
         setOriginalName(fetchedName);
         setOriginalEmail(fetchedEmail);
         setOriginalPhone(fetchedPhone);
-
-        console.log("✅ Kullanıcı bilgileri yüklendi:", result.user);
-      } else {
-        if (user) {
-          const fallbackName = user.name || "";
-          const fallbackEmail = user.email || "";
-          const fallbackPhone = user.phone || "";
-
-          setName(fallbackName);
-          setEmail(fallbackEmail);
-          setPhone(fallbackPhone);
-
-          setOriginalName(fallbackName);
-          setOriginalEmail(fallbackEmail);
-          setOriginalPhone(fallbackPhone);
-
-          console.log("⚠️ Backend'den çekilemedi, context'ten alındı");
-        }
-      }
-    } catch (error) {
-      console.error("❌ Kullanıcı bilgileri yükleme hatası:", error);
-      if (user) {
+      } else if (user) {
         const fallbackName = user.name || "";
         const fallbackEmail = user.email || "";
         const fallbackPhone = user.phone || "";
@@ -131,10 +97,19 @@ const PersonalInfoScreen = () => {
         setName(fallbackName);
         setEmail(fallbackEmail);
         setPhone(fallbackPhone);
-
         setOriginalName(fallbackName);
         setOriginalEmail(fallbackEmail);
         setOriginalPhone(fallbackPhone);
+      }
+    } catch (error) {
+      console.error("❌ Kullanıcı bilgileri yükleme hatası:", error);
+      if (user) {
+        setName(user.name || "");
+        setEmail(user.email || "");
+        setPhone(user.phone || "");
+        setOriginalName(user.name || "");
+        setOriginalEmail(user.email || "");
+        setOriginalPhone(user.phone || "");
       }
     } finally {
       setInitialLoading(false);
@@ -144,22 +119,64 @@ const PersonalInfoScreen = () => {
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
     if (field === "email") setEmail(value);
-    if (field === "phone") {
-      setPhone(formatPhoneNumber(value));
-    }
+    if (field === "phone") setPhone(formatPhoneNumber(value));
   };
 
   const isFormValid = () => {
     const nameValid = name.trim() !== "";
     const emailValid = email.trim() !== "" && emailRegex.test(email);
-
-    const nameChanged = name !== originalName;
-    const emailChanged = email !== originalEmail;
-    const phoneChanged = phone !== originalPhone;
-
-    const anyFieldChanged = nameChanged || emailChanged || phoneChanged;
-
+    const anyFieldChanged =
+      name !== originalName ||
+      email !== originalEmail ||
+      phone !== originalPhone;
     return nameValid && emailValid && anyFieldChanged;
+  };
+
+  const performUpdate = async (willLogout) => {
+    setLoading(true);
+    try {
+      const updateData = {
+        name: name.trim(),
+        email: email.trim(),
+      };
+      if (phone !== originalPhone) {
+        updateData.phone = phone.trim();
+      }
+
+      const result = await updateUserProfile(updateData);
+
+      if (result.success) {
+        if (willLogout) {
+          // ✅ FIX: Email değişti → logout + navigation stack'i sıfırla
+          await logout();
+          navigation.reset({ index: 0, routes: [{ name: "SignIn" }] });
+        } else {
+          Alert.alert("Başarılı", "Bilgileriniz başarıyla güncellendi!", [
+            {
+              text: "Tamam",
+              onPress: () => navigation.goBack(),
+            },
+          ]);
+        }
+      } else {
+        // ✅ FIX: Email değişince backend 401 dönebilir (token geçersiz)
+        // Bu durumda da logout yap — kullanıcı yeni email ile giriş yapacak
+        if (willLogout) {
+          await logout();
+          navigation.reset({ index: 0, routes: [{ name: "SignIn" }] });
+        } else {
+          Alert.alert(
+            "Hata",
+            result.error || "Bilgiler güncellenirken bir hata oluştu.",
+          );
+        }
+      }
+    } catch (error) {
+      console.error("❌ Güncelleme catch hatası:", error);
+      Alert.alert("Hata", "Bilgiler güncellenirken bir hata oluştu.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -168,43 +185,22 @@ const PersonalInfoScreen = () => {
       return;
     }
 
-    setLoading(true);
+    const emailChanged = email.trim() !== originalEmail;
 
-    try {
-      console.log("💾 Profil güncelleniyor...");
-
-      const updateData = {
-        name: name.trim(),
-        email: email.trim(),
-      };
-
-      if (phone !== originalPhone) {
-        updateData.phone = phone.trim();
-      }
-
-      const result = await updateUserProfile(updateData);
-
-      if (result.success) {
-        console.log("✅ Profil başarıyla güncellendi:", result.user);
-        Alert.alert("Başarılı", "Bilgileriniz başarıyla güncellendi!", [
-          {
-            text: "Tamam",
-            onPress: () => navigation.goBack(),
-          },
-        ]);
-      } else {
-        console.error("❌ Profil güncelleme hatası:", result.error);
-        Alert.alert(
-          "Hata",
-          result.error || "Bilgiler güncellenirken bir hata oluştu.",
-        );
-      }
-    } catch (error) {
-      console.error("❌ Güncelleme catch hatası:", error);
-      Alert.alert("Hata", "Bilgiler güncellenirken bir hata oluştu.");
-    } finally {
-      setLoading(false);
+    // ✅ FIX: Email değişiyorsa önce uyar, onay alınca güncelle + logout
+    if (emailChanged) {
+      Alert.alert(
+        "E-posta Değişikliği",
+        "E-posta adresinizi değiştirirseniz mevcut oturumunuz sonlandırılacak ve yeni e-posta adresinizle tekrar giriş yapmanız gerekecektir. Devam etmek istiyor musunuz?",
+        [
+          { text: "İptal", style: "cancel" },
+          { text: "Devam Et", onPress: () => performUpdate(true) },
+        ],
+      );
+      return;
     }
+
+    performUpdate(false);
   };
 
   const handleBackPress = () => navigation.goBack();
@@ -378,8 +374,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: VerticalSpacing.lg,
   },
-
-  // Header
   header: {
     flex: 1,
     flexDirection: "row",
@@ -399,8 +393,6 @@ const styles = StyleSheet.create({
   notificationIcon: {
     fill: palette.gray500,
   },
-
-  // Form
   formContainer: {
     paddingHorizontal: HorizontalSpacing.md,
     marginTop: VerticalSpacing["4xl"],
@@ -408,8 +400,6 @@ const styles = StyleSheet.create({
   inputSpacing: {
     marginBottom: VerticalSpacing.md,
   },
-
-  // Bottom Buttons
   bottomContainer: {
     backgroundColor: palette.background50 || "#FAFAFA",
     paddingHorizontal: HorizontalSpacing.md,

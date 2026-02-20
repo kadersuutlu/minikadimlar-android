@@ -3,6 +3,7 @@
 // ✅ FIX 2: Timezone kayması — formatDateForAPI local tarih kullanır
 // ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
 // ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
+// ✅ FIX 5: Geçmiş tarih seçilince uyarı verilir, modal kapanmaz
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -70,7 +71,6 @@ const ClockIcon = ({ size = 20, color = "#6B7280" }) => (
   </Svg>
 );
 
-// ✅ FIX 4: editData'dan saat parse et — modal açılırken doğru saati göster
 const parseTimeFromEditData = (data) => {
   if (!data?.time) return new Date();
   try {
@@ -86,7 +86,6 @@ const parseTimeFromEditData = (data) => {
   return new Date();
 };
 
-// ✅ FIX 4: editData'dan tarih parse et — modal açılırken doğru tarihi göster
 const parseDateFromEditData = (data) => {
   if (!data?.date) return new Date();
   try {
@@ -118,15 +117,12 @@ const AddEventModal = ({
 
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
-
-  // ✅ FIX 4: initial değerleri editData'dan al
   const [selectedDate, setSelectedDate] = useState(() =>
     parseDateFromEditData(editData),
   );
   const [selectedTime, setSelectedTime] = useState(() =>
     parseTimeFromEditData(editData),
   );
-
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -155,31 +151,17 @@ const AddEventModal = ({
     if (visible) {
       if (editData) {
         setIsEditMode(true);
-
         let cleanTitle = editData.title || "";
-        if (cleanTitle.startsWith("Hatırlatma - ")) {
+        if (cleanTitle.startsWith("Hatırlatma - "))
           cleanTitle = cleanTitle.replace("Hatırlatma - ", "");
-        }
         setTitle(cleanTitle);
-
         setNote(editData.note ?? editData.notes ?? "");
-
         const parsedDate = parseDateFromEditData(editData);
         setSelectedDate(parsedDate);
         setDateDisplayed(true);
-
         const parsedTime = parseTimeFromEditData(editData);
         setSelectedTime(parsedTime);
         setTimeDisplayed(true);
-
-        console.log(
-          "✏️ Edit modu — tarih:",
-          editData.date,
-          "saat:",
-          editData.time,
-          "→ parse:",
-          `${parsedTime.getHours()}:${parsedTime.getMinutes()}`,
-        );
       } else {
         resetForm();
       }
@@ -203,7 +185,6 @@ const AddEventModal = ({
     setSelectedDate(date);
     setDateDisplayed(true);
   };
-
   const handleTimeChange = (time) => {
     setSelectedTime(time);
     setTimeDisplayed(true);
@@ -217,7 +198,6 @@ const AddEventModal = ({
     onClose();
   };
 
-  // ✅ FIX 2: local time — UTC offset kayması yok
   const formatDateForAPI = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -237,9 +217,26 @@ const AddEventModal = ({
       return;
     }
 
+    // ✅ FIX 5: Geçmiş tarih kontrolü — sadece yeni etkinlik eklerken
+    if (!editData) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const selected = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate(),
+      );
+      if (selected < today) {
+        Alert.alert(
+          "Geçmiş Tarih",
+          "Geçmiş bir tarih için etkinlik ekleyemezsiniz. Lütfen bugün veya ileri bir tarih seçin.",
+        );
+        return; // ✅ Modal kapanmıyor, kullanıcı tarih değiştirebilir
+      }
+    }
+
     try {
       setIsSaving(true);
-
       const dateStr = formatDateForAPI(selectedDate);
       const timeStr = formatTimeForAPI(selectedTime);
 
@@ -255,9 +252,11 @@ const AddEventModal = ({
       };
 
       await onSave(eventData);
-      handleClose();
+      handleClose(); // ✅ Sadece başarılı olunca kapat
     } catch (error) {
-      Alert.alert("Hata", "Event kaydedilemedi");
+      console.error("❌ Etkinlik kaydedilemedi:", error);
+      Alert.alert("Hata", "Etkinlik kaydedilemedi. Lütfen tekrar deneyin.");
+      // ✅ FIX 5: Hata durumunda modal kapanmıyor
     } finally {
       setIsSaving(false);
     }
@@ -307,13 +306,11 @@ const AddEventModal = ({
   };
 
   const getModalTitle = () => {
-    if (isEditMode) {
+    if (isEditMode)
       return eventType === "randevu" ? "Randevu Düzenle" : "Hatırlatma Düzenle";
-    }
     return eventType === "randevu" ? "Randevu Ekle" : "Hatırlatma Ekle";
   };
 
-  // testID prefix: event type'a göre
   const screenPrefix = eventType === "randevu" ? "appointment" : "reminder";
 
   return (
@@ -362,7 +359,6 @@ const AddEventModal = ({
               nestedScrollEnabled={true}
               bounces={false}
             >
-              {/* Başlık */}
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
                   {eventType === "randevu"
@@ -385,7 +381,6 @@ const AddEventModal = ({
                 <Text style={styles.charCount}>{title.length}/30</Text>
               </View>
 
-              {/* Not */}
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
                   Notlarınız{" "}
@@ -421,7 +416,6 @@ const AddEventModal = ({
                 <Text style={styles.charCount}>{note.length}/120</Text>
               </View>
 
-              {/* Tarih ve Saat */}
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
                   {eventType === "randevu"
@@ -550,10 +544,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: scale(24),
     overflow: "hidden",
   },
-  handleContainer: {
-    alignItems: "center",
-    paddingTop: VerticalSpacing.sm,
-  },
+  handleContainer: { alignItems: "center", paddingTop: VerticalSpacing.sm },
   handle: {
     width: scale(40),
     height: verticalScale(4),
@@ -607,10 +598,7 @@ const styles = StyleSheet.create({
     borderColor: palette.blue500 || "#5B98E8",
     borderWidth: 1,
   },
-  dateTimeRow: {
-    flexDirection: "row",
-    gap: Gap.sm,
-  },
+  dateTimeRow: { flexDirection: "row", gap: Gap.sm },
   dateTimeDisplay: {
     flex: 1,
     flexDirection: "row",
