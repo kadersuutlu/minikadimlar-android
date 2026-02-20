@@ -398,6 +398,8 @@ const CalendarScreen = ({ navigation }) => {
       if (!item?.category) return;
       const { category, lines = [], events = [] } = item;
 
+      // ✅ DEBUG: Sil sonra
+      console.log(`📋 CATEGORY: ${category}`, JSON.stringify(lines));
       if (category === "REMINDER" || category === "APPOINTMENT") {
         events.forEach((ev) => {
           if (!ev?.id) return;
