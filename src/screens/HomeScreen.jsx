@@ -1,7 +1,7 @@
 // screens/HomeScreen.js
-// ✅ FIX-ONBOARDING: measureInWindow ile gerçek bileşen pozisyonları ölçülüyor.
-//    OnboardingTooltip artık hardcoded koordinat değil, bu ölçümleri kullanıyor.
-//    Diğer tüm mantık değişmedi.
+// ✅ FIX-ONBOARDING v6: StatusBar offset düzeltmesi eklendi
+//    measureInWindow Android'de StatusBar yüksekliğini dahil eder.
+//    Modal statusBarTranslucent=true olduğunda bu offset'i düşmek gerekir.
 import {
   StyleSheet,
   Text,
@@ -68,10 +68,6 @@ const HomeScreen = () => {
 
   const babyScrollRef = React.useRef(null);
 
-  // ── Onboarding: onLayout tabanlı pozisyonlar ────────────────────────────
-  // measureInWindow yerine onLayout kullanıyoruz — Android'de çok daha güvenilir.
-  // pageX/pageY: ekrana göre mutlak konum (onLayout event'i bunu vermez doğrudan,
-  // ref.measure ile alıyoruz ama sadece layout tetiklendikten sonra)
   const [layout, setLayout] = React.useState({});
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   const onboardingChecked = React.useRef(false);
@@ -109,7 +105,7 @@ const HomeScreen = () => {
     getWeightMeasurements,
     fetchContentByCategory,
     getUnreadNotificationCount,
-    fetchNotifications, // ← bunu ekle
+    fetchNotifications,
   } = useAuth();
 
   const [showBabyModal, setShowBabyModal] = React.useState(false);
@@ -123,23 +119,17 @@ const HomeScreen = () => {
   const [growthData, setGrowthData] = React.useState({});
   const fetchingIds = React.useRef(new Set());
 
-  // ── Onboarding tetikleme ─────────────────────────────────────────────────
-  // onLayout'lar bittikten sonra measureInWindow çalıştırıp layout state'i doldur,
-  // sonra tooltip'i göster.
-  const triggerOnboarding = React.useCallback(async () => {
-    if (onboardingChecked.current) return;
-    const should = await checkOnboardingStatus();
-    if (!should) return;
-    onboardingChecked.current = true;
-
-    // Tüm layoutlar hazır olana kadar kısa bekle
-    await new Promise((r) => setTimeout(r, 400));
-
+  // ── measureAll ───────────────────────────────────────────────────────────
+  // ✅ Android'de statusBarTranslucent Modal'da measureInWindow koordinatları
+  //    StatusBar yüksekliği kadar yukarıda gelir. Bunu düzeltmek için
+  //    statusBarOffset'i y koordinatlarından düşüyoruz.
+  const measureAll = React.useCallback(async () => {
     const measure = (ref) =>
       new Promise((resolve) => {
         if (!ref?.current) return resolve(null);
         ref.current.measureInWindow((x, y, w, h) => {
-          resolve(w > 0 && h > 0 ? { x, y, width: w, height: h } : null);
+          if (w <= 0 || h <= 0) return resolve(null);
+          resolve({ x, y, width: w, height: h });
         });
       });
 
@@ -168,22 +158,40 @@ const HomeScreen = () => {
       notifIcon,
     });
 
-    setLayout({
+    return {
       profileArea,
       babyCard,
       activitySection,
       contentSection,
       tabBar,
       notifIcon,
-    });
-    setShowOnboarding(true);
+    };
   }, []);
 
+  // ── Onboarding tetikleme ─────────────────────────────────────────────────
+  const triggerOnboarding = React.useCallback(async () => {
+    if (onboardingChecked.current) return;
+    const should = await checkOnboardingStatus();
+    if (!should) return;
+    onboardingChecked.current = true;
+
+    await new Promise((r) => setTimeout(r, 400));
+
+    const newLayout = await measureAll();
+    setLayout(newLayout);
+    setShowOnboarding(true);
+  }, [measureAll]);
+
   React.useEffect(() => {
-    // HomeScreen mount olduktan 800ms sonra tetikle
     const t = setTimeout(triggerOnboarding, 800);
     return () => clearTimeout(t);
   }, [triggerOnboarding]);
+
+  // ── Her adım geçişinde yeniden ölç ──────────────────────────────────────
+  const handleOnboardingStepChange = React.useCallback(async () => {
+    const newLayout = await measureAll();
+    setLayout(newLayout);
+  }, [measureAll]);
 
   // ── Growth data ──────────────────────────────────────────────────────────
   const fetchBabyGrowthData = React.useCallback(
@@ -271,7 +279,7 @@ const HomeScreen = () => {
   useFocusEffect(
     React.useCallback(() => {
       if (user) fetchBabies();
-      fetchNotifications(); // ← bunu ekle
+      fetchNotifications();
     }, [user]),
   );
 
@@ -431,7 +439,6 @@ const HomeScreen = () => {
                 )}
               </View>
             </View>
-            {/* Step 3: addBabyButton pozisyonu babyCard ölçümünden türetiliyor */}
             <TouchableOpacity
               testID="home_baby_card_add_icon"
               accessibilityLabel="home_baby_card_add_icon"
@@ -468,7 +475,6 @@ const HomeScreen = () => {
     }
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      // ✅ Step 2 ref: Bebek kartı ScrollView'ı
       <View ref={babyCardRef} collapsable={false}>
         <ScrollView
           ref={babyScrollRef}
@@ -497,7 +503,6 @@ const HomeScreen = () => {
     if (babies.length <= 1) return null;
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      // ✅ Step 4 ref: Dots
       <View style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
@@ -536,7 +541,6 @@ const HomeScreen = () => {
         <View style={styles.headerContainer}>
           <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
 
-          {/* ✅ Step 1 ref: Profil alanı (avatar + isim) */}
           <View style={styles.userInfo}>
             <View
               ref={profileAreaRef}
@@ -569,7 +573,6 @@ const HomeScreen = () => {
                   <Text style={{ color: "white", fontSize: 10 }}>🗑️</Text>
                 </TouchableOpacity>
               )}
-              {/* ✅ Step 8 ref: Bildirim ikonu */}
               <TouchableOpacity
                 ref={notifIconRef}
                 collapsable={false}
@@ -587,7 +590,6 @@ const HomeScreen = () => {
                     style={styles.notificationIcon}
                   />
                 </TouchableOpacity>
-                {/* // Olması gereken — sadece okunmamış bildirim varsa göster: */}
                 {getUnreadNotificationCount() > 0 && (
                   <LinearGradient
                     colors={palette.gradients.gradient1}
@@ -608,7 +610,6 @@ const HomeScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ✅ Step 5 ref: Günlük Aktiviteler kartı */}
         <View
           ref={activitySectionRef}
           collapsable={false}
@@ -631,7 +632,6 @@ const HomeScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* ✅ Step 6 ref: İçerikler bölümü */}
         <View
           ref={contentSectionRef}
           collapsable={false}
@@ -800,14 +800,13 @@ const HomeScreen = () => {
         isFromSavedScreen={false}
       />
 
-      {/* ✅ Onboarding: measurements ile çağrılıyor */}
       <OnboardingTooltip
         visible={showOnboarding}
         onComplete={() => setShowOnboarding(false)}
         layout={layout}
+        onStepChange={handleOnboardingStepChange}
       />
 
-      {/* ✅ Step 7: Tab bar referansı için invisible anchor */}
       <View
         ref={tabBarAnchorRef}
         collapsable={false}
@@ -829,8 +828,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: palette.background50 || "#F5F5F5",
   },
-  // ✅ Tab bar anchor: Tab bar'ın HomeScreen içindeki eşdeğer konumu
-  // Bu view görünmez; sadece measureInWindow için kullanılır.
   tabBarAnchor: {
     position: "absolute",
     bottom: 0,

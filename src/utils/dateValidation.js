@@ -3,16 +3,16 @@
 // FIX 1 — validateTrackingDate:
 //   birthDate backend'den "2026-01-03T00:00:00" formatında geliyor.
 //   split("T")[0] ile sadece "2026-01-03" alınır, doğru string karşılaştırma yapılır.
-//   Önceki kod: dateStr < birthDate  →  "2024-01-06" < "2026-01-03T00:00:00"
-//   T harfi string sıralamasında rakamlardan büyük olduğu için karşılaştırma
-//   bazen yanlış sonuç veriyordu.
 //
 // FIX 2 — validateTrackingDatetime:
-//   birth nesnesi new Date(birthDate + "T00:00:00") ile oluşturuluyordu.
 //   birthDate zaten datetime içeriyorsa çift T oluşur ve parse bozulur.
 //   split("T")[0] + LOCAL new Date(y, m, d) ile güvenli hale getirildi.
 //
-// NOT: toLocalISOString ve getLocalDateString zaten doğruydu, değiştirilmedi.
+// FIX 3 — toLocalISOString:
+//   Eski versiyon → "2026-02-21T15:30:00" (timezone suffix YOK)
+//   Spring Boot bu formatı UTC olarak parse eder → 3 saat fazla saklar
+//   Yeni versiyon → "2026-02-21T15:30:00+03:00" (timezone suffix VAR, dinamik)
+//   Backend doğru UTC'ye çevirir → TR'de görüntülenince seçilen saat gösterilir ✅
 // ============================================================
 
 /**
@@ -30,15 +30,26 @@ export const getLocalDateString = (date = new Date()) => {
 };
 
 /**
- * Date nesnesini LOCAL saat ile "YYYY-MM-DDTHH:mm:ss" formatına çevirir.
+ * Date nesnesini LOCAL saat ile "YYYY-MM-DDTHH:mm:ss+HH:MM" formatına çevirir.
  *
  * Neden gerekli?
  *   date.toISOString() → UTC'ye çevirir → Türkiye UTC+3 olduğu için
  *   backend'e 3 saat geri gider. Örnek: 15:30 TR → "12:30:00Z" (yanlış!)
- *   Bu fonksiyon → "2026-02-14T15:30:00" (doğru)
+ *
+ *   Eski versiyon → "2026-02-21T15:30:00" (timezone suffix yok)
+ *   Backend Spring Boot bu formatı UTC olarak parse eder → 3 saat fazla saklar!
+ *   Yani 15:30 seçilince 18:30 kaydedilir.
+ *
+ *   Yeni versiyon → "2026-02-21T15:30:00+03:00"
+ *   Backend ISO-8601 Instant olarak parse eder → UTC 12:30 saklar
+ *   TR'de (UTC+3) görüntülenince 15:30 gösterir ✅
+ *
+ * Neden hardcoded +03:00 değil?
+ *   getTimezoneOffset() cihazın gerçek offset'ini döner → yaz saati vb. otomatik.
+ *   getTimezoneOffset() UTC+ için negatif döner (TR = -180) — işaret ters çevrilir.
  *
  * @param {Date} date - (opsiyonel, default: şu an)
- * @returns {string} "YYYY-MM-DDTHH:mm:ss"
+ * @returns {string} "YYYY-MM-DDTHH:mm:ss+03:00"
  */
 export const toLocalISOString = (date = new Date()) => {
   const year = date.getFullYear();
@@ -47,7 +58,16 @@ export const toLocalISOString = (date = new Date()) => {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
   const seconds = String(date.getSeconds()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+
+  // getTimezoneOffset() → UTC+3 için -180 döner
+  // -(-180) = +180 → "+" sign, "03:00" offset
+  const offsetMin = -date.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? "+" : "-";
+  const absMin = Math.abs(offsetMin);
+  const offsetHH = String(Math.floor(absMin / 60)).padStart(2, "0");
+  const offsetMM = String(absMin % 60).padStart(2, "0");
+
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHH}:${offsetMM}`;
 };
 
 /**
@@ -55,9 +75,6 @@ export const toLocalISOString = (date = new Date()) => {
  *
  * FIX: birthDate backend'den "2026-01-03T00:00:00" gelebilir.
  *   split("T")[0] → "2026-01-03" alınır, güvenli string karşılaştırma yapılır.
- *   Eski kod direkt birthDate ile karşılaştırıyordu:
- *     "2024-01-06" < "2026-01-03T00:00:00"  →  string'de "T" > "0" olduğu için
- *     doğum yılı aynı olduğunda yanlış sonuç veriyordu.
  *
  * @param {string} dateStr     - Doğrulanacak tarih "YYYY-MM-DD"
  * @param {string} [birthDate] - Bebeğin doğum tarihi "YYYY-MM-DD" veya "YYYY-MM-DDTHH:mm:ss"
