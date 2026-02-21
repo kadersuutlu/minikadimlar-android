@@ -78,7 +78,6 @@ const HomeScreen = () => {
   const activitySectionRef = React.useRef(null);
   const contentSectionRef = React.useRef(null);
   const notifIconRef = React.useRef(null);
-  const tabBarAnchorRef = React.useRef(null);
 
   const clearStorage = async () => {
     Alert.alert("Temizle", "Tüm veriler silinecek. Emin misiniz?", [
@@ -120,9 +119,6 @@ const HomeScreen = () => {
   const fetchingIds = React.useRef(new Set());
 
   // ── measureAll ───────────────────────────────────────────────────────────
-  // ✅ Android'de statusBarTranslucent Modal'da measureInWindow koordinatları
-  //    StatusBar yüksekliği kadar yukarıda gelir. Bunu düzeltmek için
-  //    statusBarOffset'i y koordinatlarından düşüyoruz.
   const measureAll = React.useCallback(async () => {
     const measure = (ref) =>
       new Promise((resolve) => {
@@ -133,40 +129,43 @@ const HomeScreen = () => {
         });
       });
 
-    const [
-      profileArea,
-      babyCard,
-      activitySection,
-      contentSection,
-      tabBar,
-      notifIcon,
-    ] = await Promise.all([
-      measure(profileAreaRef),
-      measure(babyCardRef),
-      measure(activitySectionRef),
-      measure(contentSectionRef),
-      measure(tabBarAnchorRef),
-      measure(notifIconRef),
-    ]);
+    const [profileArea, babyCard, activitySection, contentSection, notifIcon] =
+      await Promise.all([
+        measure(profileAreaRef),
+        measure(babyCardRef),
+        measure(activitySectionRef),
+        measure(contentSectionRef),
+        measure(notifIconRef),
+      ]);
 
-    console.log("📐 onboarding layout:", {
-      profileArea,
-      babyCard,
-      activitySection,
-      contentSection,
-      tabBar,
-      notifIcon,
-    });
+    // ✅ Header elementleri (profileArea, babyCard, notifIcon) SafeAreaView top
+    // içinde olduğundan measureInWindow koordinatları insets.top kadar yukarıda geliyor.
+    // ScrollView içindeki elementler (activitySection, contentSection) zaten doğru.
+    const top = insets.top;
+    const fixHeader = (m) => (m ? { ...m, y: m.y + top } : null);
 
-    return {
-      profileArea,
-      babyCard,
-      activitySection,
-      contentSection,
-      tabBar,
-      notifIcon,
+    const TAB_H = verticalScale(52);
+    const tabBar = {
+      x: 0,
+      y: height - insets.bottom - TAB_H,
+      width: width,
+      height: TAB_H,
     };
-  }, []);
+
+    const result = {
+      profileArea: fixHeader(profileArea),
+      babyCard: fixHeader(babyCard),
+      activitySection,
+      contentSection,
+      tabBar,
+      notifIcon: fixHeader(notifIcon),
+    };
+
+    console.log("📐 insets:", { top, bottom: insets.bottom });
+    console.log("📐 onboarding layout:", result);
+
+    return result;
+  }, [width, height, insets.top, insets.bottom]);
 
   // ── Onboarding tetikleme ─────────────────────────────────────────────────
   const triggerOnboarding = React.useCallback(async () => {
@@ -807,13 +806,6 @@ const HomeScreen = () => {
         onStepChange={handleOnboardingStepChange}
       />
 
-      <View
-        ref={tabBarAnchorRef}
-        collapsable={false}
-        style={styles.tabBarAnchor}
-        pointerEvents="none"
-      />
-
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>
   );
@@ -828,13 +820,7 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: palette.background50 || "#F5F5F5",
   },
-  tabBarAnchor: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: scale(52),
-  },
+
   scrollContainer: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing["2xs"] },
   headerWrapper: { position: "relative" },

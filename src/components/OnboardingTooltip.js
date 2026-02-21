@@ -1,8 +1,7 @@
 // components/OnboardingTooltip.js
-// ✅ v8: Tooltip yüksekliği onLayout ile gerçek zamanlı ölçülüyor
-// estH tahmini yok — tooltip her zaman highlight'a tam yapışık konumlanır
+// ✅ v10: Basit ve güvenilir — sabit adım listesi, doğru tooltip konumlama
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -41,7 +40,6 @@ const ARROW_POSITION = {
   BOTTOM_RIGHT: "bottom-right",
 };
 
-// ─── GradientText ─────────────────────────────────────────────────────────────
 const GradientText = ({ text, style }) => (
   <MaskedView
     maskElement={
@@ -58,7 +56,6 @@ const GradientText = ({ text, style }) => (
   </MaskedView>
 );
 
-// ─── SVG Overlay ─────────────────────────────────────────────────────────────
 const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
   <Svg
     width={screenWidth}
@@ -113,7 +110,6 @@ const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
   </Svg>
 );
 
-// ─── Arrow ────────────────────────────────────────────────────────────────────
 const Arrow = ({ position, offset }) => {
   const W = scale(16),
     H = scale(8);
@@ -143,7 +139,6 @@ const Arrow = ({ position, offset }) => {
   );
 };
 
-// ─── hl helper ────────────────────────────────────────────────────────────────
 const makeHl = (m, pad = 4, r = scale(10)) =>
   m
     ? {
@@ -155,84 +150,8 @@ const makeHl = (m, pad = 4, r = scale(10)) =>
       }
     : null;
 
-// ─── STEP DEFINITIONS ─────────────────────────────────────────────────────────
-const STEP_DEFS = [
-  {
-    key: "profileArea",
-    text: "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
-    arrow: ARROW_POSITION.TOP_LEFT,
-    arrowOffset: scale(32),
-    placement: "below",
-    hlPad: 4,
-    hlR: scale(8),
-  },
-  {
-    key: "babyCard",
-    text: "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
-    arrow: ARROW_POSITION.TOP_CENTER,
-    arrowOffset: null,
-    placement: "below",
-    hlPad: 4,
-    hlR: scale(12),
-  },
-  {
-    key: "addBtn",
-    text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
-    arrow: ARROW_POSITION.TOP_RIGHT,
-    arrowOffset: scale(28),
-    placement: "below",
-    hlPad: 6,
-    hlR: scale(20),
-  },
-  {
-    key: "dots",
-    text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
-    arrow: ARROW_POSITION.TOP_CENTER,
-    arrowOffset: null,
-    placement: "below",
-    hlPad: 0,
-    hlR: scale(7),
-  },
-  {
-    key: "activitySection",
-    text: "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
-    arrow: ARROW_POSITION.TOP_CENTER,
-    arrowOffset: null,
-    placement: "below",
-    hlPad: 4,
-    hlR: scale(8),
-  },
-  {
-    key: "contentSection",
-    text: "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
-    arrow: ARROW_POSITION.BOTTOM_CENTER,
-    arrowOffset: null,
-    placement: "above",
-    hlPad: 4,
-    hlR: scale(12),
-  },
-  {
-    key: "tabCalendar",
-    text: "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
-    arrow: ARROW_POSITION.BOTTOM_RIGHT,
-    arrowOffset: scale(32),
-    placement: "above",
-    hlPad: 4,
-    hlR: scale(8),
-  },
-  {
-    key: "notifIcon",
-    text: "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
-    arrow: ARROW_POSITION.TOP_RIGHT,
-    arrowOffset: scale(16),
-    placement: "below",
-    hlPad: 6,
-    hlR: scale(8),
-  },
-];
-
-// ─── buildHighlights: highlight + meta bilgisi döner, top HENÜz hesaplanmaz ──
-const buildHighlights = (stepIdx, layout, W, H) => {
+// ─── buildAllSteps: layout'tan tüm adımları üret ─────────────────────────────
+const buildAllSteps = (layout, W, H) => {
   const {
     profileArea,
     babyCard,
@@ -241,17 +160,23 @@ const buildHighlights = (stepIdx, layout, W, H) => {
     tabBar,
     notifIcon,
   } = layout;
-  if (!profileArea || !activitySection) return null;
+  if (!profileArea || !activitySection) return [];
+
+  const PAD = scale(14);
+  const TW = W - PAD * 2; // tooltip width
+  const GAP = scale(12);
+  const EST_H = 180; // tahmini tooltip yüksekliği
 
   const tabW = tabBar ? tabBar.width / 4 : W / 4;
   const tabX = tabBar ? tabBar.x : 0;
   const tabY = tabBar ? tabBar.y : H - scale(52);
   const tabH = tabBar ? tabBar.height : scale(52);
-  const tab = (idx) => ({
-    x: tabX + tabW * idx,
+  // ✅ Tab highlight tüm alt alanı kapsar — tabBar.y'den ekran sonuna kadar
+  const tab = (i) => ({
+    x: tabX + tabW * i,
     y: tabY,
     width: tabW,
-    height: tabH,
+    height: H - tabY,
   });
 
   const BTN = scale(36),
@@ -265,56 +190,159 @@ const buildHighlights = (stepIdx, layout, W, H) => {
       }
     : null;
 
-  const dotsMeasure = babyCard
-    ? {
-        x: babyCard.x + babyCard.width / 2 - scale(30),
-        y: babyCard.y + babyCard.height + scale(2),
-        width: scale(60),
-        height: scale(14),
-      }
-    : null;
-
-  const def = STEP_DEFS[stepIdx];
-  if (!def) return null;
-
-  const measureMap = {
-    profileArea,
-    babyCard,
-    addBtn: addBtnM,
-    dots: dotsMeasure,
-    activitySection,
-    contentSection,
-    tabCalendar: tab(3),
-    notifIcon,
+  // tooltip left hesabı
+  const left = (hl) => {
+    let l = hl.x + hl.width / 2 - TW / 2;
+    return Math.max(PAD, Math.min(l, W - PAD - TW));
   };
 
-  const m = measureMap[def.key];
-  if (!m) return null;
-
-  const hlM =
-    def.key === "dots"
-      ? { ...dotsMeasure, r: scale(7) }
-      : makeHl(m, def.hlPad, def.hlR);
-  if (!hlM) return null;
-
-  let extraHl = null;
-  if (def.key === "activitySection") extraHl = makeHl(tab(1), 4, scale(8));
-  if (def.key === "contentSection") extraHl = makeHl(tab(2), 4, scale(8));
-
-  return {
-    hlM, // ana highlight
-    highlights: extraHl ? [hlM, extraHl] : [hlM],
-    def,
+  // tooltip top hesabı — placement + gerçek sınır kontrolü
+  const top = (hl, placement) => {
+    if (placement === "below") {
+      const t = hl.y + hl.height + GAP;
+      // Ekrandan taşarsa üste al
+      if (t + EST_H > H - scale(20)) return hl.y - EST_H - GAP;
+      return t;
+    } else {
+      // above
+      const t = hl.y - EST_H - GAP;
+      if (t < scale(8)) return hl.y + hl.height + GAP;
+      return t;
+    }
   };
-};
 
-// ─── tooltipLeft: yatay konum hesabı ─────────────────────────────────────────
-const calcLeft = (hlM, screenW) => {
-  const PAD = scale(14);
-  const W = screenW - PAD * 2;
-  let left = hlM.x + hlM.width / 2 - W / 2;
-  left = Math.max(PAD, Math.min(left, screenW - PAD - W));
-  return { left, width: W };
+  const steps = [];
+
+  // Adım 1 — Profil
+  if (profileArea) {
+    const hl = makeHl(profileArea, 4, scale(8));
+    steps.push({
+      text: "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.TOP_LEFT,
+      arrowOffset: scale(32),
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 2 — Bebek kartı
+  if (babyCard) {
+    const hl = makeHl(babyCard, 4, scale(12));
+    steps.push({
+      text: "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.TOP_CENTER,
+      arrowOffset: null,
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 3 — Bebek ekle butonu
+  if (addBtnM) {
+    const hl = makeHl(addBtnM, 2, scale(18));
+    steps.push({
+      text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.TOP_RIGHT,
+      arrowOffset: scale(28),
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 4 — Dots
+  if (babyCard) {
+    const hl = {
+      x: babyCard.x + babyCard.width / 2 - scale(24),
+      y: babyCard.y + babyCard.height + scale(4),
+      width: scale(48),
+      height: scale(10),
+      r: scale(5),
+    };
+    steps.push({
+      text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.TOP_CENTER,
+      arrowOffset: null,
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 5 — Aktiviteler + Bebeğim tab
+  if (activitySection) {
+    const hl = makeHl(activitySection, 4, scale(8));
+    const tabHl = makeHl(tab(1), 4, scale(8));
+    steps.push({
+      text: "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
+      highlights: [hl, tabHl],
+      arrow: ARROW_POSITION.TOP_CENTER,
+      arrowOffset: null,
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 6 — İçerikler + İçerikler tab
+  if (contentSection) {
+    const hl = makeHl(contentSection, 4, scale(12));
+    const tabHl = makeHl(tab(2), 4, scale(8));
+    steps.push({
+      text: "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
+      highlights: [hl, tabHl],
+      arrow: ARROW_POSITION.BOTTOM_CENTER,
+      arrowOffset: null,
+      tooltipTop: top(hl, "above"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 7 — Takvim tab
+  {
+    const hl = makeHl(tab(3), 4, scale(8));
+    steps.push({
+      text: "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.BOTTOM_RIGHT,
+      arrowOffset: scale(32),
+      tooltipTop: top(hl, "above"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  // Adım 8 — Bildirim
+  if (notifIcon) {
+    // ✅ notifIcon TouchableOpacity wrapper'ını ölçüyor, ikon padding içinde
+    // y'yi biraz aşağı kaydırıp yüksekliği azaltarak sadece ikonu highlight et
+    const iconOffset = scale(6);
+    const adjustedNotif = {
+      x: notifIcon.x,
+      y: notifIcon.y + iconOffset,
+      width: notifIcon.width,
+      height: notifIcon.height - iconOffset,
+    };
+    const hl = makeHl(adjustedNotif, 4, scale(8));
+    steps.push({
+      text: "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
+      highlights: [hl],
+      arrow: ARROW_POSITION.TOP_RIGHT,
+      arrowOffset: scale(16),
+      tooltipTop: top(hl, "below"),
+      tooltipLeft: left(hl),
+      tooltipWidth: TW,
+    });
+  }
+
+  return steps;
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -326,72 +354,36 @@ const OnboardingTooltip = ({
 }) => {
   const { width: W, height: H } = useWindowDimensions();
   const [step, setStep] = useState(0);
-  const [fadeAnim] = useState(new Animated.Value(0));
-  // Gerçek tooltip yüksekliği — onLayout ile doldurulur
-  const [tooltipHeight, setTooltipHeight] = useState(0);
-  const GAP = scale(12);
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
 
-  const builtData = buildHighlights(step, layout, W, H);
-
-  // ── Tooltip dikey konumu: gerçek yüksekliğe göre ────────────────────────
-  // tooltipHeight > 0 olduğunda doğru konuma geçer; 0 iken opacity:0 ile gizlenir
-  const calcTop = () => {
-    if (!builtData || tooltipHeight === 0) return 0;
-    const { hlM, def } = builtData;
-    if (def.placement === "below") {
-      let top = hlM.y + hlM.height + GAP;
-      // Ekran dışına taşarsa üste al
-      if (top + tooltipHeight > H - scale(20))
-        top = hlM.y - tooltipHeight - GAP;
-      if (top < scale(8)) top = hlM.y + hlM.height + GAP;
-      return top;
-    } else {
-      // above
-      let top = hlM.y - tooltipHeight - GAP;
-      if (top < scale(8)) top = hlM.y + hlM.height + GAP;
-      return top;
-    }
-  };
-
-  const tooltipTop = calcTop();
-  const posStyle = builtData
-    ? calcLeft(builtData.hlM, W)
-    : { left: 0, width: W - scale(28) };
-
-  // Adım veya layout değişince tooltip yüksekliğini sıfırla (yeniden ölçülsün)
-  useEffect(() => {
-    setTooltipHeight(0);
-  }, [step, layout]);
-
-  const total = (() => {
-    let c = 0;
-    for (let i = 0; i < STEP_DEFS.length; i++) {
-      if (buildHighlights(i, layout, W, H)) c++;
-    }
-    return c;
-  })();
-
+  const steps = React.useMemo(
+    () => buildAllSteps(layout, W, H),
+    [layout, W, H],
+  );
+  const total = steps.length;
+  const current = steps[step] ?? null;
   const isLast = step >= total - 1;
 
   useEffect(() => {
     if (visible && total > 0) {
       setStep(0);
-      setTooltipHeight(0);
-      fadeAnim.setValue(0);
-    }
-  }, [visible, total > 0]);
-
-  // tooltipHeight ölçülünce fade in yap
-  useEffect(() => {
-    if (tooltipHeight > 0 && visible) {
       fadeAnim.setValue(0);
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 200,
+        duration: 280,
         useNativeDriver: true,
       }).start();
     }
-  }, [tooltipHeight, visible]);
+  }, [visible, total]);
+
+  const fadeIn = useCallback(() => {
+    fadeAnim.setValue(0);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [fadeAnim]);
 
   const handleNext = useCallback(async () => {
     if (isLast) {
@@ -403,15 +395,14 @@ const OnboardingTooltip = ({
         duration: 140,
         useNativeDriver: true,
       }).start(async () => {
-        setTooltipHeight(0); // yeni adımda yeniden ölç
-        setStep((s) => s + 1);
         await onStepChange?.();
-        // fade in useEffect tooltipHeight>0 olunca tetiklenecek
+        setStep((s) => s + 1);
+        fadeIn();
       });
     }
-  }, [isLast, fadeAnim, onComplete, onStepChange]);
+  }, [isLast, fadeAnim, fadeIn, onComplete, onStepChange]);
 
-  if (!visible || !builtData || total === 0) return null;
+  if (!visible || !current || total === 0) return null;
 
   return (
     <Modal
@@ -423,24 +414,18 @@ const OnboardingTooltip = ({
       <StatusBar style="light" />
       <View style={styles.root}>
         <OverlayWithCutout
-          highlights={builtData.highlights}
+          highlights={current.highlights}
           screenWidth={W}
           screenHeight={H}
         />
-
         <Animated.View
-          onLayout={(e) => {
-            const h = e.nativeEvent.layout.height;
-            if (h > 0) setTooltipHeight(h);
-          }}
           style={[
             styles.tooltip,
             {
-              top: tooltipTop,
-              left: posStyle.left,
-              width: posStyle.width,
-              // tooltipHeight 0 iken görünmez — konumlanmadan flash olmaz
-              opacity: tooltipHeight === 0 ? 0 : fadeAnim,
+              top: current.tooltipTop,
+              left: current.tooltipLeft,
+              width: current.tooltipWidth,
+              opacity: fadeAnim,
             },
           ]}
         >
@@ -450,11 +435,8 @@ const OnboardingTooltip = ({
             end={{ x: 1, y: 1 }}
             style={styles.gradient}
           >
-            <Arrow
-              position={builtData.def.arrow}
-              offset={builtData.def.arrowOffset}
-            />
-            <Text style={styles.text}>{builtData.def.text}</Text>
+            <Arrow position={current.arrow} offset={current.arrowOffset} />
+            <Text style={styles.text}>{current.text}</Text>
             <View style={styles.footer}>
               <View style={styles.counter}>
                 <Text style={styles.cCurrent}>{step + 1}</Text>
@@ -479,7 +461,6 @@ const OnboardingTooltip = ({
   );
 };
 
-// ─── Exports ─────────────────────────────────────────────────────────────────
 export const checkOnboardingStatus = async () => {
   try {
     const v = await AsyncStorage.getItem(HOME_TOOLTIP_KEY);
@@ -501,7 +482,6 @@ export const resetOnboarding = async () => {
 export { ARROW_POSITION };
 export default OnboardingTooltip;
 
-// ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   root: { flex: 1 },
   arrowWrap: { position: "absolute" },

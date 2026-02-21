@@ -1,4 +1,5 @@
 // components/TabBar.js
+// ✅ forwardRef kaldırıldı — normal function component
 import React from "react";
 import {
   StyleSheet,
@@ -9,14 +10,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
+import { scale, verticalScale } from "../utils/responsive";
 
-// Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// SVG Icons
 import HomeFill from "../../assets/icons/HomeFill.svg";
 import HomeEmpty from "../../assets/icons/HomeEmpty.svg";
 import TabBabyFill from "../../assets/icons/TabBabyFill.svg";
@@ -26,42 +23,40 @@ import BookSavedEmpty from "../../assets/icons/BookSavedEmpty.svg";
 import CalendarFill from "../../assets/icons/CalendarFill.svg";
 import CalendarEmpty from "../../assets/icons/CalendarEmpty.svg";
 
-const TabBar = ({ state, descriptors, navigation }) => {
-  const tabData = [
-    {
-      key: "Home",
-      label: "Ana Sayfa",
-      iconFilled: HomeFill,
-      iconEmpty: HomeEmpty,
-    },
-    {
-      key: "Baby",
-      label: "Bebeğim",
-      iconFilled: TabBabyFill,
-      iconEmpty: TabBabyEmpty,
-    },
-    {
-      key: "Saved",
-      label: "İçerikler",
-      iconFilled: BooksavedFill,
-      iconEmpty: BookSavedEmpty,
-    },
-    {
-      key: "Calendar",
-      label: "Takvim",
-      iconFilled: CalendarFill,
-      iconEmpty: CalendarEmpty,
-    },
-  ];
+const tabData = [
+  {
+    key: "Home",
+    label: "Ana Sayfa",
+    iconFilled: HomeFill,
+    iconEmpty: HomeEmpty,
+  },
+  {
+    key: "Baby",
+    label: "Bebeğim",
+    iconFilled: TabBabyFill,
+    iconEmpty: TabBabyEmpty,
+  },
+  {
+    key: "Saved",
+    label: "İçerikler",
+    iconFilled: BooksavedFill,
+    iconEmpty: BookSavedEmpty,
+  },
+  {
+    key: "Calendar",
+    label: "Takvim",
+    iconFilled: CalendarFill,
+    iconEmpty: CalendarEmpty,
+  },
+];
 
+const TabBar = ({ state, descriptors, navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <View style={styles.tabBar}>
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
           const tab = tabData[index];
-
-          // Tab data yoksa render etme
           if (!tab) return null;
 
           const IconComponent = isFocused ? tab.iconFilled : tab.iconEmpty;
@@ -73,17 +68,13 @@ const TabBar = ({ state, descriptors, navigation }) => {
               target: route.key,
               canPreventDefault: true,
             });
-
             if (!isFocused && !event.defaultPrevented) {
               navigation.navigate(route.name);
             }
           };
 
           const onLongPress = () => {
-            navigation.emit({
-              type: "tabLongPress",
-              target: route.key,
-            });
+            navigation.emit({ type: "tabLongPress", target: route.key });
           };
 
           return (
@@ -124,9 +115,7 @@ const TabBar = ({ state, descriptors, navigation }) => {
 export default TabBar;
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: palette.white,
-  },
+  container: { backgroundColor: palette.white },
   tabBar: {
     flexDirection: "row",
     backgroundColor: palette.white,
