@@ -2,6 +2,9 @@
 // FIX 1: handleAddDiaper → optimistic update (setTimeout kaldırıldı, kayıt anında eklendi)
 // FIX 2: renderHistory → "YYYY-MM-DDTHH:mm:ss" string'i lokal parse edildi (1 gün kayma düzeltildi)
 // FIX 3: confirmDelete → optimistic delete (uyku/beslenme ekranlarıyla tutarlı)
+// FIX 4: DatePickerColumn ve TimePickerColumn component dışına taşındı (picker yeniden yükleme sorunu çözüldü)
+// FIX 5: İleri tarihli giriş engellendi
+// FIX 6: toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -108,14 +111,9 @@ const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
 
-// FIX 2: "YYYY-MM-DDTHH:mm:ss" veya "YYYY-MM-DD" string'ini
-// UTC yorumlamadan lokal saat olarak parse eder.
-// Sorun: new Date("2024-01-05") → UTC gece yarısı → Türkiye'de 03:00 olan gün
-//        → getDate() → 5 değil 6 döner (1 gün kayması)
-// Çözüm: split ile parçala, new Date(y, m, d, h, min) lokal constructor kullan
+// FIX 2: "YYYY-MM-DDTHH:mm:ss" veya "YYYY-MM-DD" string'ini UTC yorumlamadan lokal parse eder
 const parseLocalDate = (dateString) => {
   if (!dateString) return new Date();
-  // "2024-01-05T14:30:00" veya "2024-01-05" formatlarını destekle
   const [datePart, timePart] = dateString.split("T");
   const [year, month, day] = datePart.split("-").map(Number);
   if (timePart) {
@@ -123,6 +121,138 @@ const parseLocalDate = (dateString) => {
     return new Date(year, month - 1, day, hour, minute);
   }
   return new Date(year, month - 1, day, 0, 0);
+};
+
+// FIX 4: Component dışına taşındı — picker açıldığında yeniden yüklenme sorunu çözüldü
+const DatePickerColumn = ({
+  data,
+  selectedValue,
+  onValueChange,
+  format,
+  type,
+}) => {
+  const scrollViewRef = useRef(null);
+  useEffect(() => {
+    const index = data.findIndex((item) => item === selectedValue);
+    if (index !== -1 && scrollViewRef.current)
+      setTimeout(
+        () =>
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const handleScroll = (event) => {
+    const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[index] !== undefined && data[index] !== selectedValue)
+      onValueChange(data[index]);
+  };
+  const getTextStyle = (isSelected) => {
+    if (type === "day")
+      return isSelected
+        ? styles.dateDayTextSelected
+        : styles.dateDayTextUnselected;
+    return isSelected
+      ? styles.dateMonthYearTextSelected
+      : styles.dateMonthYearTextUnselected;
+  };
+  return (
+    <View
+      style={[
+        styles.pickerColumn,
+        type === "day" && styles.dayColumn,
+        type === "month" && styles.monthColumn,
+        type === "year" && styles.yearColumn,
+      ]}
+    >
+      <ScrollView
+        ref={scrollViewRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollViewRef.current?.scrollTo({
+                y: index * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text style={getTextStyle(item === selectedValue)}>
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+// FIX 4: Component dışına taşındı
+const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+  const scrollViewRef = useRef(null);
+  useEffect(() => {
+    const index = data.findIndex((item) => item === selectedValue);
+    if (index !== -1 && scrollViewRef.current)
+      setTimeout(
+        () =>
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const handleScroll = (event) => {
+    const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[index] !== undefined && data[index] !== selectedValue)
+      onValueChange(data[index]);
+  };
+  return (
+    <View style={[styles.pickerColumn, styles.timeColumn]}>
+      <ScrollView
+        ref={scrollViewRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollViewRef.current?.scrollTo({
+                y: index * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text
+              style={
+                item === selectedValue
+                  ? styles.timeTextSelected
+                  : styles.timeTextUnselected
+              }
+            >
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
 };
 
 const MyBabyDiaperTrackingEnterDiaperScreen = () => {
@@ -180,8 +310,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       return;
     }
 
-    setIsSaving(true);
-
     const dateTime = new Date(
       selectedDate.year,
       selectedDate.month,
@@ -189,6 +317,15 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       selectedTime.hour,
       selectedTime.minute,
     );
+
+    // FIX 5: İleri tarihli giriş engeli
+    if (dateTime > new Date()) {
+      Alert.alert("Uyarı", "İleri tarihli bez kaydı yapılamaz");
+      return;
+    }
+
+    setIsSaving(true);
+    // FIX 6: toLocalISOString → UTC yerine lokal saat gönder
     const date = toLocalISOString(dateTime);
 
     const result = await addDiaperTracking(babyId, date);
@@ -199,7 +336,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       setSelectedTime(null);
 
       // FIX 1: optimistic update — backend'den dönen kaydı anında listeye ekle
-      // setTimeout(1000) kaldırıldı
       if (result.data) {
         setDiaperRecords((prev) => {
           const exists = prev.some((r) => r.id === result.data.id);
@@ -216,7 +352,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     }
   };
 
-  // FIX: hata durumunda mevcut listeyi sıfırlama
   const fetchDiaperRecords = async () => {
     if (!babyId) return;
     setLoading(true);
@@ -249,17 +384,14 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     if (!recordToDelete) return;
     const recordId = recordToDelete.id;
 
-    // Önce modal'ı kapat ve UI'dan kaldır
     setDeleteModalVisible(false);
     setRecordToDelete(null);
     setDiaperRecords((prev) => prev.filter((r) => r.id !== recordId));
 
     const result = await deleteDiaperTracking(recordId);
     if (result.success) {
-      // Arka planda listeyi yenile (tutarlılık)
       fetchDiaperRecords();
     } else {
-      // Backend hata — kaydı geri getir
       fetchDiaperRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
@@ -344,323 +476,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   // RENDER FUNCTIONS
   // ====================================
 
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    type,
-  }) => {
-    const scrollViewRef = useRef(null);
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current)
-        setTimeout(
-          () =>
-            scrollViewRef.current?.scrollTo({
-              y: index * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const handleScroll = (event) => {
-      const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue)
-        onValueChange(data[index]);
-    };
-    const getTextStyle = (isSelected) => {
-      if (type === "day")
-        return isSelected
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected;
-      return isSelected
-        ? styles.dateMonthYearTextSelected
-        : styles.dateMonthYearTextUnselected;
-    };
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          type === "day" && styles.dayColumn,
-          type === "month" && styles.monthColumn,
-          type === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollViewRef.current?.scrollTo({
-                  y: index * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text style={getTextStyle(item === selectedValue)}>
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
-    const scrollViewRef = useRef(null);
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current)
-        setTimeout(
-          () =>
-            scrollViewRef.current?.scrollTo({
-              y: index * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const handleScroll = (event) => {
-      const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue)
-        onValueChange(data[index]);
-    };
-    return (
-      <View style={[styles.pickerColumn, styles.timeColumn]}>
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollViewRef.current?.scrollTo({
-                  y: index * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text
-                style={
-                  item === selectedValue
-                    ? styles.timeTextSelected
-                    : styles.timeTextUnselected
-                }
-              >
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="diaper_tracking_date_picker_title"
-          accessibilityLabel="diaper_tracking_date_picker_title"
-          style={styles.modalTitle}
-        >
-          Tarih Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.pickersRow}>
-            <DatePickerColumn
-              data={days}
-              selectedValue={tempDay}
-              onValueChange={setTempDay}
-              format={(val) => val.toString().padStart(2, "0")}
-              type="day"
-            />
-            <DatePickerColumn
-              data={generateArray(0, 11)}
-              selectedValue={tempMonth}
-              onValueChange={setTempMonth}
-              format={(val) => months[val]}
-              type="month"
-            />
-            <DatePickerColumn
-              data={years}
-              selectedValue={tempYear}
-              onValueChange={setTempYear}
-              format={(val) => val.toString()}
-              type="year"
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="diaper_tracking_date_picker_save_button"
-          accessibilityLabel="diaper_tracking_date_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="diaper_tracking_time_picker_title"
-          accessibilityLabel="diaper_tracking_time_picker_title"
-          style={styles.modalTitle}
-        >
-          Saat Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.timePickersRow}>
-            <TimePickerColumn
-              data={hours}
-              selectedValue={tempHour}
-              onValueChange={setTempHour}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-            <Text style={styles.timeSeparator}>:</Text>
-            <TimePickerColumn
-              data={minutes}
-              selectedValue={tempMinute}
-              onValueChange={setTempMinute}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="diaper_tracking_time_picker_save_button"
-          accessibilityLabel="diaper_tracking_time_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const DeleteConfirmationModal = () => (
-    <Modal
-      isVisible={isDeleteModalVisible}
-      statusBarTranslucent
-      onBackdropPress={cancelDelete}
-      onBackButtonPress={cancelDelete}
-      style={styles.centerModal}
-      backdropOpacity={0.56}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver
-    >
-      <View style={styles.deleteModalContent}>
-        <WarningIcon size={scale(48)} />
-        <Text
-          testID="diaper_tracking_delete_confirm_title"
-          accessibilityLabel="diaper_tracking_delete_confirm_title"
-          style={styles.deleteModalTitle}
-        >
-          Silmek istediğine emin misin?
-        </Text>
-        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
-        <View style={styles.deleteModalButtons}>
-          <TouchableOpacity
-            testID="diaper_tracking_delete_confirm_button"
-            accessibilityLabel="diaper_tracking_delete_confirm_button"
-            style={styles.deleteModalButtonOutline}
-            onPress={confirmDelete}
-          >
-            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            testID="diaper_tracking_delete_cancel_button"
-            accessibilityLabel="diaper_tracking_delete_cancel_button"
-            style={styles.deleteModalButtonFilled}
-            onPress={cancelDelete}
-          >
-            <LinearGradient
-              colors={palette.gradients.gradient1}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.deleteModalButtonGradient}
-            >
-              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-
-  const SelectorButton = ({
-    icon,
-    placeholder,
-    value,
-    onPress,
-    style,
-    testID,
-  }) => (
-    <TouchableOpacity
-      testID={testID}
-      accessibilityLabel={testID}
-      style={[styles.selectorButton, style]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      {icon}
-      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
-        {value || placeholder}
-      </Text>
-    </TouchableOpacity>
-  );
-
   const renderRightActions = (record, index) => (
     <TouchableOpacity
       testID={`diaper_tracking_delete_button_${index}`}
@@ -698,9 +513,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       .slice()
       .reverse()
       .map((record, index) => {
-        // FIX 2: parseLocalDate → UTC yorumlamadan lokal saat kullan
-        // Eski: new Date(record.date).getHours() → UTC parse → 1 gün kayması
-        // Yeni: parseLocalDate(record.date) → lokal parse → doğru saat
         const date = parseLocalDate(record.date);
         const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
         return (
@@ -776,26 +588,40 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             <View style={styles.inputSection}>
               <Text style={styles.inputLabel}>Bez Değişim Zamanı</Text>
               <View style={styles.selectorRow}>
-                <SelectorButton
+                <TouchableOpacity
                   testID="diaper_tracking_date_button"
                   accessibilityLabel="diaper_tracking_date_button"
-                  icon={
-                    <CalendarIcon size={scale(20)} color={palette.gray300} />
-                  }
-                  placeholder="Tarih Seçin"
-                  value={formatDate(selectedDate)}
+                  style={[styles.selectorButton, styles.halfSelector]}
                   onPress={openDatePicker}
-                  style={styles.halfSelector}
-                />
-                <SelectorButton
+                  activeOpacity={0.7}
+                >
+                  <CalendarIcon size={scale(20)} color={palette.gray300} />
+                  <Text
+                    style={[
+                      styles.selectorText,
+                      formatDate(selectedDate) && styles.selectorTextFilled,
+                    ]}
+                  >
+                    {formatDate(selectedDate) || "Tarih Seçin"}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
                   testID="diaper_tracking_time_button"
                   accessibilityLabel="diaper_tracking_time_button"
-                  icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
-                  placeholder="Saat Seçin"
-                  value={formatTime(selectedTime)}
+                  style={[styles.selectorButton, styles.halfSelector]}
                   onPress={openTimePicker}
-                  style={styles.halfSelector}
-                />
+                  activeOpacity={0.7}
+                >
+                  <ClockIcon size={scale(20)} color={palette.gray300} />
+                  <Text
+                    style={[
+                      styles.selectorText,
+                      formatTime(selectedTime) && styles.selectorTextFilled,
+                    ]}
+                  >
+                    {formatTime(selectedTime) || "Saat Seçin"}
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
             <CustomButton
@@ -816,17 +642,164 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           </View>
         </ScrollView>
 
-        <DatePickerModal
-          visible={isDatePickerVisible}
-          onConfirm={handleConfirmDate}
-          onCancel={() => setDatePickerVisible(false)}
-        />
-        <TimePickerModal
-          visible={isTimePickerVisible}
-          onConfirm={handleConfirmTime}
-          onCancel={() => setTimePickerVisible(false)}
-        />
-        <DeleteConfirmationModal />
+        <Modal
+          isVisible={isDatePickerVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setDatePickerVisible(false)}
+          onBackButtonPress={() => setDatePickerVisible(false)}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text
+              testID="diaper_tracking_date_picker_title"
+              accessibilityLabel="diaper_tracking_date_picker_title"
+              style={styles.modalTitle}
+            >
+              Tarih Seç
+            </Text>
+            <View style={styles.pickerContainer}>
+              <View style={styles.pickerSelector} />
+              <View style={styles.pickersRow}>
+                <DatePickerColumn
+                  data={days}
+                  selectedValue={tempDay}
+                  onValueChange={setTempDay}
+                  format={(val) => val.toString().padStart(2, "0")}
+                  type="day"
+                />
+                <DatePickerColumn
+                  data={generateArray(0, 11)}
+                  selectedValue={tempMonth}
+                  onValueChange={setTempMonth}
+                  format={(val) => months[val]}
+                  type="month"
+                />
+                <DatePickerColumn
+                  data={years}
+                  selectedValue={tempYear}
+                  onValueChange={setTempYear}
+                  format={(val) => val.toString()}
+                  type="year"
+                />
+              </View>
+            </View>
+            <CustomButton
+              testID="diaper_tracking_date_picker_save_button"
+              accessibilityLabel="diaper_tracking_date_picker_save_button"
+              title="Kaydet"
+              variant="active"
+              onPress={handleConfirmDate}
+              style={styles.saveButton}
+              textStyle={styles.saveButtonText}
+            />
+          </View>
+        </Modal>
+        <Modal
+          isVisible={isTimePickerVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setTimePickerVisible(false)}
+          onBackButtonPress={() => setTimePickerVisible(false)}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text
+              testID="diaper_tracking_time_picker_title"
+              accessibilityLabel="diaper_tracking_time_picker_title"
+              style={styles.modalTitle}
+            >
+              Saat Seç
+            </Text>
+            <View style={styles.pickerContainer}>
+              <View style={styles.pickerSelector} />
+              <View style={styles.timePickersRow}>
+                <TimePickerColumn
+                  data={hours}
+                  selectedValue={tempHour}
+                  onValueChange={setTempHour}
+                  format={(val) => val.toString().padStart(2, "0")}
+                />
+                <Text style={styles.timeSeparator}>:</Text>
+                <TimePickerColumn
+                  data={minutes}
+                  selectedValue={tempMinute}
+                  onValueChange={setTempMinute}
+                  format={(val) => val.toString().padStart(2, "0")}
+                />
+              </View>
+            </View>
+            <CustomButton
+              testID="diaper_tracking_time_picker_save_button"
+              accessibilityLabel="diaper_tracking_time_picker_save_button"
+              title="Kaydet"
+              variant="active"
+              onPress={handleConfirmTime}
+              style={styles.saveButton}
+              textStyle={styles.saveButtonText}
+            />
+          </View>
+        </Modal>
+        <Modal
+          isVisible={isDeleteModalVisible}
+          statusBarTranslucent
+          onBackdropPress={cancelDelete}
+          onBackButtonPress={cancelDelete}
+          style={styles.centerModal}
+          backdropOpacity={0.56}
+          animationIn="fadeIn"
+          animationOut="fadeOut"
+          useNativeDriver
+        >
+          <View style={styles.deleteModalContent}>
+            <WarningIcon size={scale(48)} />
+            <Text
+              testID="diaper_tracking_delete_confirm_title"
+              accessibilityLabel="diaper_tracking_delete_confirm_title"
+              style={styles.deleteModalTitle}
+            >
+              Silmek istediğine emin misin?
+            </Text>
+            <Text style={styles.deleteModalSubtitle}>
+              Bu işlem geri alınmaz!
+            </Text>
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                testID="diaper_tracking_delete_confirm_button"
+                accessibilityLabel="diaper_tracking_delete_confirm_button"
+                style={styles.deleteModalButtonOutline}
+                onPress={confirmDelete}
+              >
+                <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="diaper_tracking_delete_cancel_button"
+                accessibilityLabel="diaper_tracking_delete_cancel_button"
+                style={styles.deleteModalButtonFilled}
+                onPress={cancelDelete}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.deleteModalButtonGradient}
+                >
+                  <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <StatusBar
           backgroundColor="transparent"
           barStyle="dark-content"

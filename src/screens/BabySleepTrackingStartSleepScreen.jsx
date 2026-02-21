@@ -1,6 +1,7 @@
 // screens/BabySleepTrackingStartSleepScreen.js
 // FIX 1: handleStopSleep → endSleep response'undan kaydı direkt listeye ekle (setTimeout kaldırıldı)
 // FIX 2: deleteSleepTracking useAuth()'dan destructure edildi (önceden vardı, korundu)
+// FIX 3: handleStartSleep / handleStopSleep → toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -40,6 +41,7 @@ import {
 } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+import { toLocalISOString } from "../utils/dateValidation";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
@@ -108,17 +110,18 @@ const BabySleepTrackingStartSleepScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
+  // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
     if (!babyId) {
       Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
       return;
     }
-    const startTime = new Date().toISOString();
+    const startTime = toLocalISOString(new Date());
     const result = await startSleepTracking(babyId, startTime);
     if (result.success) {
       setCurrentSleepId(result.data.id);
       setIsTimerRunning(true);
-      setTimerStartTime(new Date(startTime).getTime());
+      setTimerStartTime(new Date().getTime());
       await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
       await AsyncStorage.setItem("timerStartTime", startTime);
     } else {
@@ -126,12 +129,10 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
   };
 
-  // FIX: endSleep response'undaki kaydı direkt listeye ekle
-  // Önceki kod: setTimeout 1500ms → fetchSleepRecords() → gecikme
-  // Yeni kod: result.data içindeki tamamlanmış kaydı anında listeye ekle
-  //           arka planda da fetchSleepRecords() çağır (tutarlılık için)
+  // FIX 1: endSleep response'undaki kaydı direkt listeye ekle
+  // FIX 3: toLocalISOString → lokal saat gönder
   const handleStopSleep = async () => {
-    const endTime = new Date().toISOString();
+    const endTime = toLocalISOString(new Date());
     const result = await endSleepTracking(currentSleepId, endTime);
     if (result.success) {
       setIsTimerRunning(false);
@@ -140,10 +141,9 @@ const BabySleepTrackingStartSleepScreen = () => {
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
 
-      // FIX: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
+      // FIX 1: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
       if (result.data) {
         setSleepRecords((prev) => {
-          // aynı id varsa ekleme (duplicate önlemi)
           const exists = prev.some((r) => r.id === result.data.id);
           if (exists) return prev;
           return [...prev, result.data];
@@ -189,7 +189,6 @@ const BabySleepTrackingStartSleepScreen = () => {
     if (!recordToDelete) return;
 
     const recordId = recordToDelete.id;
-    console.log("🗑️ Uyku kaydı siliniyor:", recordId);
 
     // Optimistic: önce UI'dan kaldır
     setSleepRecords((prev) => prev.filter((r) => r.id !== recordId));
@@ -199,10 +198,8 @@ const BabySleepTrackingStartSleepScreen = () => {
     const result = await deleteSleepTracking(recordId);
 
     if (result.success) {
-      console.log("✅ Uyku kaydı silindi");
       await fetchSleepRecords();
     } else {
-      console.error("❌ Silme hatası:", result.error);
       await fetchSleepRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }

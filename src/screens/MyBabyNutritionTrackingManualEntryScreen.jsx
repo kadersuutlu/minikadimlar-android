@@ -1,4 +1,8 @@
 // screens/MyBabyNutritionTrackingManualEntryScreen.js
+// FIX 1: DatePickerColumn ve TimePickerColumn component dışına taşındı (picker yeniden yükleme sorunu çözüldü)
+// FIX 2: İleri tarihli giriş engellendi
+// FIX 3: toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -26,6 +30,7 @@ import {
 } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+import { toLocalISOString } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -65,6 +70,138 @@ const ClockIcon = ({ size = 20, color = "#868C91" }) => (
 
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
+
+// FIX 1: Component dışına taşındı — picker açıldığında yeniden yüklenme sorunu çözüldü
+const DatePickerColumn = ({
+  data,
+  selectedValue,
+  onValueChange,
+  format,
+  type,
+}) => {
+  const scrollViewRef = useRef(null);
+  useEffect(() => {
+    const index = data.findIndex((item) => item === selectedValue);
+    if (index !== -1 && scrollViewRef.current)
+      setTimeout(
+        () =>
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const handleScroll = (event) => {
+    const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[index] !== undefined && data[index] !== selectedValue)
+      onValueChange(data[index]);
+  };
+  const getTextStyle = (isSelected) => {
+    if (type === "day")
+      return isSelected
+        ? styles.dateDayTextSelected
+        : styles.dateDayTextUnselected;
+    return isSelected
+      ? styles.dateMonthYearTextSelected
+      : styles.dateMonthYearTextUnselected;
+  };
+  return (
+    <View
+      style={[
+        styles.pickerColumn,
+        type === "day" && styles.dayColumn,
+        type === "month" && styles.monthColumn,
+        type === "year" && styles.yearColumn,
+      ]}
+    >
+      <ScrollView
+        ref={scrollViewRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollViewRef.current?.scrollTo({
+                y: index * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text style={getTextStyle(item === selectedValue)}>
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+// FIX 1: Component dışına taşındı
+const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+  const scrollViewRef = useRef(null);
+  useEffect(() => {
+    const index = data.findIndex((item) => item === selectedValue);
+    if (index !== -1 && scrollViewRef.current)
+      setTimeout(
+        () =>
+          scrollViewRef.current?.scrollTo({
+            y: index * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const handleScroll = (event) => {
+    const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[index] !== undefined && data[index] !== selectedValue)
+      onValueChange(data[index]);
+  };
+  return (
+    <View style={[styles.pickerColumn, styles.timeColumn]}>
+      <ScrollView
+        ref={scrollViewRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollViewRef.current?.scrollTo({
+                y: index * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text
+              style={
+                item === selectedValue
+                  ? styles.timeTextSelected
+                  : styles.timeTextUnselected
+              }
+            >
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
 
 const MyBabyNutritionTrackingManualEntryScreen = () => {
   const navigation = useNavigation();
@@ -203,13 +340,26 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     }
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
+    const now = new Date();
+
+    // FIX 2: İleri tarihli giriş engeli
+    if (startDateTime > now) {
+      Alert.alert("Uyarı", "Başlangıç zamanı gelecekte olamaz");
+      return;
+    }
+    if (endDateTime > now) {
+      Alert.alert("Uyarı", "Bitiş zamanı gelecekte olamaz");
+      return;
+    }
+
     if (endDateTime <= startDateTime) {
       Alert.alert("Uyarı", "Bitiş zamanı başlangıç zamanından sonra olmalıdır");
       return;
     }
     setIsSaving(true);
-    const startedAt = startDateTime.toISOString();
-    const endedAt = endDateTime.toISOString();
+    // FIX 3: toLocalISOString → UTC yerine lokal saat gönder
+    const startedAt = toLocalISOString(startDateTime);
+    const endedAt = toLocalISOString(endDateTime);
     const side = selectedSide.toUpperCase();
     const result = await addManualBreastfeeding(
       babyId,
@@ -238,272 +388,6 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   );
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
-
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    type,
-  }) => {
-    const scrollViewRef = useRef(null);
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current)
-        setTimeout(
-          () =>
-            scrollViewRef.current?.scrollTo({
-              y: index * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const handleScroll = (event) => {
-      const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue)
-        onValueChange(data[index]);
-    };
-    const getTextStyle = (isSelected) => {
-      if (type === "day")
-        return isSelected
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected;
-      return isSelected
-        ? styles.dateMonthYearTextSelected
-        : styles.dateMonthYearTextUnselected;
-    };
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          type === "day" && styles.dayColumn,
-          type === "month" && styles.monthColumn,
-          type === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollViewRef.current?.scrollTo({
-                  y: index * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text style={getTextStyle(item === selectedValue)}>
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
-    const scrollViewRef = useRef(null);
-    useEffect(() => {
-      const index = data.findIndex((item) => item === selectedValue);
-      if (index !== -1 && scrollViewRef.current)
-        setTimeout(
-          () =>
-            scrollViewRef.current?.scrollTo({
-              y: index * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const handleScroll = (event) => {
-      const index = Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[index] !== undefined && data[index] !== selectedValue)
-        onValueChange(data[index]);
-    };
-    return (
-      <View style={[styles.pickerColumn, styles.timeColumn]}>
-        <ScrollView
-          ref={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollViewRef.current?.scrollTo({
-                  y: index * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text
-                style={
-                  item === selectedValue
-                    ? styles.timeTextSelected
-                    : styles.timeTextUnselected
-                }
-              >
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="nutrition_manual_date_picker_title"
-          accessibilityLabel="nutrition_manual_date_picker_title"
-          style={styles.modalTitle}
-        >
-          Tarih Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.pickersRow}>
-            <DatePickerColumn
-              data={days}
-              selectedValue={tempDay}
-              onValueChange={setTempDay}
-              format={(val) => val.toString().padStart(2, "0")}
-              type="day"
-            />
-            <DatePickerColumn
-              data={generateArray(0, 11)}
-              selectedValue={tempMonth}
-              onValueChange={setTempMonth}
-              format={(val) => months[val]}
-              type="month"
-            />
-            <DatePickerColumn
-              data={years}
-              selectedValue={tempYear}
-              onValueChange={setTempYear}
-              format={(val) => val.toString()}
-              type="year"
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="nutrition_manual_date_picker_save_button"
-          accessibilityLabel="nutrition_manual_date_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="nutrition_manual_time_picker_title"
-          accessibilityLabel="nutrition_manual_time_picker_title"
-          style={styles.modalTitle}
-        >
-          Saat Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.timePickersRow}>
-            <TimePickerColumn
-              data={hours}
-              selectedValue={tempHour}
-              onValueChange={setTempHour}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-            <Text style={styles.timeSeparator}>:</Text>
-            <TimePickerColumn
-              data={minutes}
-              selectedValue={tempMinute}
-              onValueChange={setTempMinute}
-              format={(val) => val.toString().padStart(2, "0")}
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="nutrition_manual_time_picker_save_button"
-          accessibilityLabel="nutrition_manual_time_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const SelectorButton = ({
-    icon,
-    placeholder,
-    value,
-    onPress,
-    style,
-    testID,
-  }) => (
-    <TouchableOpacity
-      testID={testID}
-      accessibilityLabel={testID}
-      style={[styles.selectorButton, style]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      {icon}
-      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
-        {value || placeholder}
-      </Text>
-    </TouchableOpacity>
-  );
 
   return (
     <View style={styles.container}>
@@ -602,48 +486,80 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           <View style={styles.inputSection}>
             <Text style={styles.inputLabel}>Emzirme Başlangıç Zamanı</Text>
             <View style={styles.selectorRow}>
-              <SelectorButton
+              <TouchableOpacity
                 testID="nutrition_manual_start_date_button"
                 accessibilityLabel="nutrition_manual_start_date_button"
-                icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Tarih Seçin"
-                value={formatDate(startDate)}
+                style={[styles.selectorButton, styles.halfSelector]}
                 onPress={openStartDatePicker}
-                style={styles.halfSelector}
-              />
-              <SelectorButton
+                activeOpacity={0.7}
+              >
+                <CalendarIcon size={scale(20)} color={palette.gray300} />
+                <Text
+                  style={[
+                    styles.selectorText,
+                    formatDate(startDate) && styles.selectorTextFilled,
+                  ]}
+                >
+                  {formatDate(startDate) || "Tarih Seçin"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 testID="nutrition_manual_start_time_button"
                 accessibilityLabel="nutrition_manual_start_time_button"
-                icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Saat Seçin"
-                value={formatTime(startTime)}
+                style={[styles.selectorButton, styles.halfSelector]}
                 onPress={openStartTimePicker}
-                style={styles.halfSelector}
-              />
+                activeOpacity={0.7}
+              >
+                <ClockIcon size={scale(20)} color={palette.gray300} />
+                <Text
+                  style={[
+                    styles.selectorText,
+                    formatTime(startTime) && styles.selectorTextFilled,
+                  ]}
+                >
+                  {formatTime(startTime) || "Saat Seçin"}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
 
           <View style={styles.inputSection}>
             <Text style={styles.inputLabel}>Emzirme Bitiş Zamanı</Text>
             <View style={styles.selectorRow}>
-              <SelectorButton
+              <TouchableOpacity
                 testID="nutrition_manual_end_date_button"
                 accessibilityLabel="nutrition_manual_end_date_button"
-                icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Tarih Seçin"
-                value={formatDate(endDate)}
+                style={[styles.selectorButton, styles.halfSelector]}
                 onPress={openEndDatePicker}
-                style={styles.halfSelector}
-              />
-              <SelectorButton
+                activeOpacity={0.7}
+              >
+                <CalendarIcon size={scale(20)} color={palette.gray300} />
+                <Text
+                  style={[
+                    styles.selectorText,
+                    formatDate(endDate) && styles.selectorTextFilled,
+                  ]}
+                >
+                  {formatDate(endDate) || "Tarih Seçin"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 testID="nutrition_manual_end_time_button"
                 accessibilityLabel="nutrition_manual_end_time_button"
-                icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
-                placeholder="Saat Seçin"
-                value={formatTime(endTime)}
+                style={[styles.selectorButton, styles.halfSelector]}
                 onPress={openEndTimePicker}
-                style={styles.halfSelector}
-              />
+                activeOpacity={0.7}
+              >
+                <ClockIcon size={scale(20)} color={palette.gray300} />
+                <Text
+                  style={[
+                    styles.selectorText,
+                    formatTime(endTime) && styles.selectorTextFilled,
+                  ]}
+                >
+                  {formatTime(endTime) || "Saat Seçin"}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -662,22 +578,126 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
         />
       </View>
 
-      <DatePickerModal
-        visible={isStartDatePickerVisible || isEndDatePickerVisible}
-        onConfirm={handleConfirmDate}
-        onCancel={() => {
+      <Modal
+        isVisible={isStartDatePickerVisible || isEndDatePickerVisible}
+        statusBarTranslucent
+        onBackdropPress={() => {
           setStartDatePickerVisible(false);
           setEndDatePickerVisible(false);
         }}
-      />
-      <TimePickerModal
-        visible={isStartTimePickerVisible || isEndTimePickerVisible}
-        onConfirm={handleConfirmTime}
-        onCancel={() => {
+        onBackButtonPress={() => {
+          setStartDatePickerVisible(false);
+          setEndDatePickerVisible(false);
+        }}
+        style={styles.modal}
+        backdropOpacity={0.56}
+        animationIn="slideInUp"
+        animationOut="slideOutDown"
+        useNativeDriver
+        hideModalContentWhileAnimating
+      >
+        <View style={styles.modalContent}>
+          <View style={styles.modalHandle} />
+          <Text
+            testID="nutrition_manual_date_picker_title"
+            accessibilityLabel="nutrition_manual_date_picker_title"
+            style={styles.modalTitle}
+          >
+            Tarih Seç
+          </Text>
+          <View style={styles.pickerContainer}>
+            <View style={styles.pickerSelector} />
+            <View style={styles.pickersRow}>
+              <DatePickerColumn
+                data={days}
+                selectedValue={tempDay}
+                onValueChange={setTempDay}
+                format={(val) => val.toString().padStart(2, "0")}
+                type="day"
+              />
+              <DatePickerColumn
+                data={generateArray(0, 11)}
+                selectedValue={tempMonth}
+                onValueChange={setTempMonth}
+                format={(val) => months[val]}
+                type="month"
+              />
+              <DatePickerColumn
+                data={years}
+                selectedValue={tempYear}
+                onValueChange={setTempYear}
+                format={(val) => val.toString()}
+                type="year"
+              />
+            </View>
+          </View>
+          <CustomButton
+            testID="nutrition_manual_date_picker_save_button"
+            accessibilityLabel="nutrition_manual_date_picker_save_button"
+            title="Kaydet"
+            variant="active"
+            onPress={handleConfirmDate}
+            style={styles.saveButton}
+            textStyle={styles.saveButtonText}
+          />
+        </View>
+      </Modal>
+      <Modal
+        isVisible={isStartTimePickerVisible || isEndTimePickerVisible}
+        statusBarTranslucent
+        onBackdropPress={() => {
           setStartTimePickerVisible(false);
           setEndTimePickerVisible(false);
         }}
-      />
+        onBackButtonPress={() => {
+          setStartTimePickerVisible(false);
+          setEndTimePickerVisible(false);
+        }}
+        style={styles.modal}
+        backdropOpacity={0.56}
+        animationIn="slideInUp"
+        animationOut="slideOutDown"
+        useNativeDriver
+        hideModalContentWhileAnimating
+      >
+        <View style={styles.modalContent}>
+          <View style={styles.modalHandle} />
+          <Text
+            testID="nutrition_manual_time_picker_title"
+            accessibilityLabel="nutrition_manual_time_picker_title"
+            style={styles.modalTitle}
+          >
+            Saat Seç
+          </Text>
+          <View style={styles.pickerContainer}>
+            <View style={styles.pickerSelector} />
+            <View style={styles.timePickersRow}>
+              <TimePickerColumn
+                data={hours}
+                selectedValue={tempHour}
+                onValueChange={setTempHour}
+                format={(val) => val.toString().padStart(2, "0")}
+              />
+              <Text style={styles.timeSeparator}>:</Text>
+              <TimePickerColumn
+                data={minutes}
+                selectedValue={tempMinute}
+                onValueChange={setTempMinute}
+                format={(val) => val.toString().padStart(2, "0")}
+              />
+            </View>
+          </View>
+          <CustomButton
+            testID="nutrition_manual_time_picker_save_button"
+            accessibilityLabel="nutrition_manual_time_picker_save_button"
+            title="Kaydet"
+            variant="active"
+            onPress={handleConfirmTime}
+            style={styles.saveButton}
+            textStyle={styles.saveButtonText}
+          />
+        </View>
+      </Modal>
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"

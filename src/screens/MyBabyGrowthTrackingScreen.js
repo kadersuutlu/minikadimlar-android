@@ -1,4 +1,7 @@
 // screens/MyBabyGrowthTrackingScreen.js
+// FIX: Tab değiştiğinde valueInput ve selectedDate sıfırlanıyor
+//      Böylece boy sekmesinde girilen veri kilo/baş çevresi sekmesinde görünmüyor
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -40,7 +43,6 @@ import {
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 
-// ✅ FIX: dateValidation import
 import {
   validateTrackingDate,
   getLocalDateString,
@@ -166,13 +168,11 @@ const MyBabyGrowthTrackingScreen = () => {
       return;
     }
 
-    // ✅ FIX: Tarih parse ve validasyon
-    const parts = selectedDate.split(" "); // "28 Ocak 2025"
+    const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
 
-    // ✅ FIX: getLocalDateString kullan (timezone kayması olmaz)
     const localDate = new Date(year, monthIndex, day);
     const dateStr = getLocalDateString(localDate);
 
@@ -370,6 +370,15 @@ const MyBabyGrowthTrackingScreen = () => {
   const handleBackPress = () => navigation.goBack();
   const handleNotificationPress = () => navigation.navigate("Notifications");
 
+  // FIX: Tab değişince formu sıfırla — aynı veri diğer sekmelerde görünmesin
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    setValueInput("");
+    setSelectedDate("");
+    Keyboard.dismiss();
+  };
+
   const handleDateModalOpen = () => {
     if (selectedDate) {
       const parts = selectedDate.split(" ");
@@ -552,6 +561,7 @@ const MyBabyGrowthTrackingScreen = () => {
     );
   };
 
+  // FIX: onPress'e handleTabChange kullanılıyor (eski: setActiveTab)
   const renderTabButton = (key, label, tabTestID) => {
     const isActive = activeTab === key;
     return (
@@ -560,7 +570,7 @@ const MyBabyGrowthTrackingScreen = () => {
         testID={tabTestID}
         accessibilityLabel={tabTestID}
         style={styles.tabWrapper}
-        onPress={() => setActiveTab(key)}
+        onPress={() => handleTabChange(key)}
         activeOpacity={0.8}
       >
         {isActive ? (

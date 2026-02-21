@@ -1,4 +1,7 @@
 // screens/MyBabyKeepingUpFirstsMainScreen.js
+// FIX: handleSave → İleri tarihli ilk an kaydı engellendi
+//      Seçilen tarih bugünden büyükse Alert ile uyarı verilir
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -28,7 +31,6 @@ import {
 } from "react-native-gesture-handler";
 import Svg, { Path, Circle } from "react-native-svg";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
@@ -38,16 +40,12 @@ import {
   Gap,
 } from "../constants/Spacing";
 
-// Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
-// Context
 import { useAuth } from "../context/AuthContext";
 
-// Components
 import CustomButton from "../components/CustomButton";
 
-// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -84,6 +82,82 @@ const WarningIcon = ({ size = 48 }) => (
 const DEVELOPER_MODE = false;
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
+
+const DatePickerColumn = ({
+  data,
+  selectedValue,
+  onValueChange,
+  format,
+  colType,
+}) => {
+  const scrollRef = useRef(null);
+  React.useEffect(() => {
+    const idx = data.findIndex((i) => i === selectedValue);
+    if (idx !== -1 && scrollRef.current)
+      setTimeout(
+        () =>
+          scrollRef.current?.scrollTo({
+            y: idx * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+
+  const onScroll = (e) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[idx] !== undefined && data[idx] !== selectedValue)
+      onValueChange(data[idx]);
+  };
+
+  const getTextStyle = (isSelected) => {
+    if (colType === "day")
+      return isSelected
+        ? styles.dateDayTextSelected
+        : styles.dateDayTextUnselected;
+    return isSelected
+      ? styles.dateMonthYearTextSelected
+      : styles.dateMonthYearTextUnselected;
+  };
+
+  return (
+    <View
+      style={[
+        styles.pickerColumn,
+        colType === "day" && styles.dayColumn,
+        colType === "month" && styles.monthColumn,
+        colType === "year" && styles.yearColumn,
+      ]}
+    >
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollRef.current?.scrollTo({
+                y: i * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text style={getTextStyle(item === selectedValue)}>
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
 
 const MyBabyKeepingUpFirstsMainScreen = () => {
   const navigation = useNavigation();
@@ -192,14 +266,29 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       return;
     }
 
-    const isEditing = editingMoment && editingMoment.id;
-
-    setIsSaving(true);
-
+    // FIX: İleri tarihli kayıt engeli
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
+
+    const selectedDateObj = new Date(year, monthIndex, day);
+    const today = new Date();
+    const todayDateOnly = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+    );
+
+    if (selectedDateObj > todayDateOnly) {
+      Alert.alert("Uyarı", "İleri tarihli ilk an kaydı yapılamaz");
+      return;
+    }
+
+    const isEditing = editingMoment && editingMoment.id;
+
+    setIsSaving(true);
+
     const mm = String(monthIndex + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
     const date = `${year}-${mm}-${dd}T00:00:00.000Z`;
@@ -414,82 +503,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   // ====================================
   // RENDER FUNCTIONS
   // ====================================
-
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    colType,
-  }) => {
-    const scrollRef = useRef(null);
-    React.useEffect(() => {
-      const idx = data.findIndex((i) => i === selectedValue);
-      if (idx !== -1 && scrollRef.current)
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({
-              y: idx * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-
-    const onScroll = (e) => {
-      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[idx] !== undefined && data[idx] !== selectedValue)
-        onValueChange(data[idx]);
-    };
-
-    const getTextStyle = (isSelected) => {
-      if (colType === "day")
-        return isSelected
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected;
-      return isSelected
-        ? styles.dateMonthYearTextSelected
-        : styles.dateMonthYearTextUnselected;
-    };
-
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          colType === "day" && styles.dayColumn,
-          colType === "month" && styles.monthColumn,
-          colType === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollRef.current?.scrollTo({
-                  y: i * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text style={getTextStyle(item === selectedValue)}>
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
 
   const renderRightActions = (record, index) => (
     <TouchableOpacity
@@ -918,7 +931,6 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         {/* Delete Confirmation Modal */}
         <DeleteConfirmationModal />
 
-        {/* Developer Mode Badge */}
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
             <Text style={styles.devModeBadgeText}>DEV MODE</Text>
