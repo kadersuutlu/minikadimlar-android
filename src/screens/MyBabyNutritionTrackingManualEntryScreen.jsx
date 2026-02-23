@@ -2,6 +2,7 @@
 // FIX 1: DatePickerColumn ve TimePickerColumn component dışına taşındı (picker yeniden yükleme sorunu çözüldü)
 // FIX 2: İleri tarihli giriş engellendi
 // FIX 3: toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
+// FIX 4: Figma spesifikasyonlarına göre side button tasarımı güncellendi
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -439,42 +440,54 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           <Text style={styles.pageTitle}>Geçmiş Emzirme Girişi</Text>
           <BreastfeedingIconEmpty width={scale(105)} height={scale(105)} />
 
+          {/* FIX 4: Figma spesine göre "Hangi Göğüs?" label + Sol/Sağ butonları */}
           <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Emzirme Tarafı</Text>
+            <Text style={styles.inputLabel}>Hangi Göğüs?</Text>
             <View style={styles.sideSelectionRow}>
+              {/* SOL — Aktif durumu: fill #768CEF, stroke içten #CCD6FF 2px, shadow, text beyaz */}
               <TouchableOpacity
                 testID="nutrition_manual_side_left_button"
                 accessibilityLabel="nutrition_manual_side_left_button"
                 style={[
                   styles.sideButton,
-                  selectedSide === "left" && styles.sideButtonActive,
+                  selectedSide === "left"
+                    ? styles.sideButtonActive
+                    : styles.sideButtonInactive,
                 ]}
                 onPress={() => setSelectedSide("left")}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <Text
                   style={[
                     styles.sideButtonText,
-                    selectedSide === "left" && styles.sideButtonTextActive,
+                    selectedSide === "left"
+                      ? styles.sideButtonTextActive
+                      : styles.sideButtonTextInactive,
                   ]}
                 >
                   Sol
                 </Text>
               </TouchableOpacity>
+
+              {/* SAĞ — Pasif durumu: bg #F0F3FF, text #363F48, stroke/shadow yok */}
               <TouchableOpacity
                 testID="nutrition_manual_side_right_button"
                 accessibilityLabel="nutrition_manual_side_right_button"
                 style={[
                   styles.sideButton,
-                  selectedSide === "right" && styles.sideButtonActive,
+                  selectedSide === "right"
+                    ? styles.sideButtonActive
+                    : styles.sideButtonInactive,
                 ]}
                 onPress={() => setSelectedSide("right")}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <Text
                   style={[
                     styles.sideButtonText,
-                    selectedSide === "right" && styles.sideButtonTextActive,
+                    selectedSide === "right"
+                      ? styles.sideButtonTextActive
+                      : styles.sideButtonTextInactive,
                   ]}
                 >
                   Sağ
@@ -642,6 +655,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           />
         </View>
       </Modal>
+
       <Modal
         isVisible={isStartTimePickerVisible || isEndTimePickerVisible}
         statusBarTranslucent
@@ -698,6 +712,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           />
         </View>
       </Modal>
+
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"
@@ -743,24 +758,63 @@ const styles = StyleSheet.create({
   },
   pageTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
   inputSection: { width: "100%" },
+
+  // FIX 4: Label — h7Medium, gray500 (Figma: "Hangi Göğüs?")
   inputLabel: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     marginBottom: VerticalSpacing.sm,
   },
+
   sideSelectionRow: { flexDirection: "row", gap: Gap.md },
+
+  // Ortak base stil
   sideButton: {
     flex: 1,
-    paddingVertical: VerticalSpacing.sm,
-    borderWidth: 1,
-    borderColor: palette.gray100 || "#E5E7EB",
-    borderRadius: scale(12),
+    height: verticalScale(44),
+    borderRadius: scale(200), // Figma: corner radius 200 (tam yuvarlak)
     alignItems: "center",
-    backgroundColor: palette.white,
+    justifyContent: "center",
   },
-  sideButtonActive: { backgroundColor: "#6781F5", borderColor: "#6781F5" },
-  sideButtonText: { ...TextStyles.bodyMediumMedium, color: palette.gray400 },
-  sideButtonTextActive: { color: palette.white },
+
+  // FIX 4: Aktif buton — fill #768CEF, inside stroke #CCD6FF 2px, drop shadow
+  sideButtonActive: {
+    backgroundColor: "#768CEF",
+    borderWidth: 2,
+    borderColor: "#CCD6FF",
+    // React Native'de "inside" stroke olmadığı için borderWidth kullanıyoruz.
+    // Drop shadow (iOS + Android):
+    shadowColor: "#9198D4",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16, // Figma blur:32 → RN shadowRadius ≈ blur/2
+    elevation: 6, // Android
+  },
+
+  // FIX 4: Pasif buton — bg #F0F3FF, stroke #CCD6FF inside 2px (Figma spesi)
+  sideButtonInactive: {
+    backgroundColor: "#F0F3FF",
+    borderWidth: 2,
+    borderColor: "#CCD6FF",
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+
+  // Ortak text stili
+  sideButtonText: {
+    ...TextStyles.h6Medium,
+  },
+
+  // FIX 4: Aktif text — beyaz
+  sideButtonTextActive: {
+    color: "#FFFFFF",
+  },
+
+  // FIX 4: Pasif text — #363F48 (gray500)
+  sideButtonTextInactive: {
+    color: "#363F48",
+  },
+
   selectorRow: { flexDirection: "row", gap: Gap.md },
   selectorButton: {
     flexDirection: "row",

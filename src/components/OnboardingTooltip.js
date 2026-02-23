@@ -1,5 +1,5 @@
 // components/OnboardingTooltip.js
-// ✅ v10: Basit ve güvenilir — sabit adım listesi, doğru tooltip konumlama
+// ✅ v11: addBtnM ve dots highlight kayması düzeltildi
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
@@ -27,7 +27,7 @@ import { StatusBar } from "expo-status-bar";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
-import { scale, moderateScale } from "../utils/responsive";
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
 const HOME_TOOLTIP_KEY = "homeTooltipCompleted";
 
@@ -150,7 +150,7 @@ const makeHl = (m, pad = 4, r = scale(10)) =>
       }
     : null;
 
-// ─── buildAllSteps: layout'tan tüm adımları üret ─────────────────────────────
+// ─── buildAllSteps ─────────────────────────────────────────────────────────────
 const buildAllSteps = (layout, W, H) => {
   const {
     profileArea,
@@ -159,19 +159,22 @@ const buildAllSteps = (layout, W, H) => {
     contentSection,
     tabBar,
     notifIcon,
+    // FIX: addBtn ve dotsArea doğrudan layout'tan alınıyor
+    // HomeScreen'de bu iki öğenin measure'ını da iletmen gerekiyor
+    addBtn, // + butonunun onLayout/measure değeri {x, y, width, height}
+    dotsArea, // dots container'ının measure değeri {x, y, width, height}
   } = layout;
+
   if (!profileArea || !activitySection) return [];
 
   const PAD = scale(14);
-  const TW = W - PAD * 2; // tooltip width
+  const TW = W - PAD * 2;
   const GAP = scale(12);
-  const EST_H = 180; // tahmini tooltip yüksekliği
+  const EST_H = 180;
 
   const tabW = tabBar ? tabBar.width / 4 : W / 4;
   const tabX = tabBar ? tabBar.x : 0;
   const tabY = tabBar ? tabBar.y : H - scale(52);
-  const tabH = tabBar ? tabBar.height : scale(52);
-  // ✅ Tab highlight tüm alt alanı kapsar — tabBar.y'den ekran sonuna kadar
   const tab = (i) => ({
     x: tabX + tabW * i,
     y: tabY,
@@ -179,32 +182,19 @@ const buildAllSteps = (layout, W, H) => {
     height: H - tabY,
   });
 
-  const BTN = scale(36),
-    BTN_PAD = scale(16);
-  const addBtnM = babyCard
-    ? {
-        x: babyCard.x + babyCard.width - BTN - BTN_PAD,
-        y: babyCard.y + babyCard.height - BTN - BTN_PAD,
-        width: BTN,
-        height: BTN,
-      }
-    : null;
-
-  // tooltip left hesabı
+  // tooltip left: highlight merkezinde, ekran sınırlarına saygılı
   const left = (hl) => {
     let l = hl.x + hl.width / 2 - TW / 2;
     return Math.max(PAD, Math.min(l, W - PAD - TW));
   };
 
-  // tooltip top hesabı — placement + gerçek sınır kontrolü
+  // tooltip top: placement + sınır kontrolü
   const top = (hl, placement) => {
     if (placement === "below") {
       const t = hl.y + hl.height + GAP;
-      // Ekrandan taşarsa üste al
       if (t + EST_H > H - scale(20)) return hl.y - EST_H - GAP;
       return t;
     } else {
-      // above
       const t = hl.y - EST_H - GAP;
       if (t < scale(8)) return hl.y + hl.height + GAP;
       return t;
@@ -242,27 +232,58 @@ const buildAllSteps = (layout, W, H) => {
   }
 
   // Adım 3 — Bebek ekle butonu
-  if (addBtnM) {
-    const hl = makeHl(addBtnM, 2, scale(18));
+  if (babyCard) {
+    const BTN = scale(36);
+    const BTN_PAD = scale(16);
+
+    let addBtnM;
+    if (addBtn && addBtn.width > 0 && addBtn.height > 0) {
+      addBtnM = addBtn;
+    } else {
+      // Güvenilir fallback: babyCard sağ-alt köşesi
+      addBtnM = {
+        x: babyCard.x + babyCard.width - BTN - BTN_PAD,
+        y: babyCard.y + babyCard.height - BTN - BTN_PAD,
+        width: BTN,
+        height: BTN,
+      };
+    }
+
+    const hl = makeHl(addBtnM, 6, scale(20));
     steps.push({
       text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
       highlights: [hl],
       arrow: ARROW_POSITION.TOP_RIGHT,
-      arrowOffset: scale(28),
+      arrowOffset: scale(20),
       tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
+      tooltipLeft: Math.max(
+        PAD,
+        Math.min(W - PAD - TW, hl.x + hl.width / 2 - TW / 2),
+      ),
       tooltipWidth: TW,
     });
   }
 
   // Adım 4 — Dots
-  if (babyCard) {
+  // Tek bebek varsa dots render edilmez → bu adımı tamamen atla
+  if (babyCard && dotsArea && dotsArea.width > 0 && dotsArea.height > 0) {
+    // dotsArea tüm container genişliğini ölçüyor.
+    // Gerçek dots genişliği: her dot scale(8), aralarında Gap.sm (~scale(4))
+    // 2 dot için: 2*8 + 1*4 = 20px → scale(20) + biraz padding
+    const DOT_SIZE = scale(8);
+    const DOT_GAP = scale(4);
+    // Kaç dot olduğunu bilemiyoruz ama dotsArea.height'tan anlayabiliriz
+    // En güvenli: sabit küçük genişlik, merkeze hizalı
+    const hlW = scale(48); // 2-3 dot için yeterli
+    const hlH = dotsArea.height + scale(8);
+    const hlX = dotsArea.x + dotsArea.width / 2 - hlW / 2;
+    const hlY = dotsArea.y - scale(4);
     const hl = {
-      x: babyCard.x + babyCard.width / 2 - scale(24),
-      y: babyCard.y + babyCard.height + scale(4),
-      width: scale(48),
-      height: scale(10),
-      r: scale(5),
+      x: hlX,
+      y: hlY,
+      width: hlW,
+      height: hlH,
+      r: scale(8),
     };
     steps.push({
       text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
@@ -321,8 +342,6 @@ const buildAllSteps = (layout, W, H) => {
 
   // Adım 8 — Bildirim
   if (notifIcon) {
-    // ✅ notifIcon TouchableOpacity wrapper'ını ölçüyor, ikon padding içinde
-    // y'yi biraz aşağı kaydırıp yüksekliği azaltarak sadece ikonu highlight et
     const iconOffset = scale(6);
     const adjustedNotif = {
       x: notifIcon.x,

@@ -1,7 +1,5 @@
 // screens/HomeScreen.js
-// ✅ FIX-ONBOARDING v6: StatusBar offset düzeltmesi eklendi
-//    measureInWindow Android'de StatusBar yüksekliğini dahil eder.
-//    Modal statusBarTranslucent=true olduğunda bu offset'i düşmek gerekir.
+// ✅ FIX-ONBOARDING v7: addBtnRef ve dotsAreaRef eklendi — OnboardingTooltip için
 import {
   StyleSheet,
   Text,
@@ -78,6 +76,9 @@ const HomeScreen = () => {
   const activitySectionRef = React.useRef(null);
   const contentSectionRef = React.useRef(null);
   const notifIconRef = React.useRef(null);
+  // FIX v7: Yeni ref'ler — addBtn ve dotsArea için
+  const addBtnRef = React.useRef(null);
+  const dotsAreaRef = React.useRef(null);
 
   const clearStorage = async () => {
     Alert.alert("Temizle", "Tüm veriler silinecek. Emin misiniz?", [
@@ -129,18 +130,25 @@ const HomeScreen = () => {
         });
       });
 
-    const [profileArea, babyCard, activitySection, contentSection, notifIcon] =
-      await Promise.all([
-        measure(profileAreaRef),
-        measure(babyCardRef),
-        measure(activitySectionRef),
-        measure(contentSectionRef),
-        measure(notifIconRef),
-      ]);
+    const [
+      profileArea,
+      babyCard,
+      activitySection,
+      contentSection,
+      notifIcon,
+      // FIX v7: addBtn ve dotsArea da ölçülüyor
+      addBtn,
+      dotsArea,
+    ] = await Promise.all([
+      measure(profileAreaRef),
+      measure(babyCardRef),
+      measure(activitySectionRef),
+      measure(contentSectionRef),
+      measure(notifIconRef),
+      measure(addBtnRef),
+      measure(dotsAreaRef),
+    ]);
 
-    // ✅ Header elementleri (profileArea, babyCard, notifIcon) SafeAreaView top
-    // içinde olduğundan measureInWindow koordinatları insets.top kadar yukarıda geliyor.
-    // ScrollView içindeki elementler (activitySection, contentSection) zaten doğru.
     const top = insets.top;
     const fixHeader = (m) => (m ? { ...m, y: m.y + top } : null);
 
@@ -159,6 +167,10 @@ const HomeScreen = () => {
       contentSection,
       tabBar,
       notifIcon: fixHeader(notifIcon),
+      // FIX v7: addBtn header içinde olduğu için fixHeader uygulanıyor
+      addBtn: fixHeader(addBtn),
+      // dotsArea da headerContainer içinde — fixHeader uygulanıyor
+      dotsArea: fixHeader(dotsArea),
     };
 
     console.log("📐 insets:", { top, bottom: insets.bottom });
@@ -438,7 +450,10 @@ const HomeScreen = () => {
                 )}
               </View>
             </View>
+            {/* FIX v7: addBtnRef — ilk bebek kartında measure alınır */}
             <TouchableOpacity
+              ref={baby === babies[0] ? addBtnRef : null}
+              collapsable={false}
               testID="home_baby_card_add_icon"
               accessibilityLabel="home_baby_card_add_icon"
               style={styles.babyCardButton}
@@ -502,7 +517,8 @@ const HomeScreen = () => {
     if (babies.length <= 1) return null;
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      <View style={styles.dotsContainer}>
+      // FIX v7: dotsAreaRef eklendi — OnboardingTooltip adım 4 için doğru koordinat
+      <View ref={dotsAreaRef} collapsable={false} style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
             testID="home_baby_card_page_dots"
@@ -820,7 +836,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: palette.background50 || "#F5F5F5",
   },
-
   scrollContainer: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing["2xs"] },
   headerWrapper: { position: "relative" },
