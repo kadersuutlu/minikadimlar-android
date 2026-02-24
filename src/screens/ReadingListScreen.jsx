@@ -4,6 +4,7 @@
 // ✅ FIX 3: togglingId — çift tıklama önlendi, loading indicator eklendi
 // ✅ FIX 4: fetchReadingList — bookmarks backend'den senkronize edilir
 // ✅ FIX 5: refreshControl — pull-to-refresh eklendi
+// ✅ FIX 6: Dynamic bookmark testIDs added
 
 import {
   StyleSheet,
@@ -87,10 +88,8 @@ const ReadingListScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // ✅ FIX 3: Çift tıklama önleme
   const [togglingId, setTogglingId] = useState(null);
 
-  // Modal state
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedContent, setSelectedContent] = useState(null);
 
@@ -100,15 +99,12 @@ const ReadingListScreen = () => {
     }
   }, [route.params?.activeTab]);
 
-  // ✅ FIX 2: Ekrana her dönüşte yenile
   useFocusEffect(
     useCallback(() => {
       loadContent(activeTab, false);
     }, [activeTab]),
   );
 
-  // ✅ FIX 1: bookmarks değişince listeyi yeniden render et
-  // (contents state aynı kalır, isBookmarked() zaten güncel bookmarks'ı okur)
   useEffect(() => {
     // bookmarks değişince renderContentCard yeniden çalışır
   }, [bookmarks]);
@@ -118,7 +114,6 @@ const ReadingListScreen = () => {
     else setLoading(true);
 
     try {
-      // ✅ FIX 4: Hem içerik hem bookmark'ları backend'den çek
       const [contentResult] = await Promise.all([
         fetchContentByCategory(category),
         fetchReadingList(category),
@@ -151,12 +146,10 @@ const ReadingListScreen = () => {
     loadContent(tab, false);
   };
 
-  // ✅ FIX 5: Pull-to-refresh
   const handleRefresh = () => {
     loadContent(activeTab, true);
   };
 
-  // ✅ FIX 1 + FIX 3: Optimistic update + çift tıklama koruması
   const handleToggleBookmark = async (contentId) => {
     if (!contentId) {
       console.error("❌ contentId yok!");
@@ -169,8 +162,6 @@ const ReadingListScreen = () => {
 
     try {
       const result = await toggleBookmark(contentId);
-      // AuthContext optimistic update yaptı — bookmarks state değişti
-      // useEffect bunu yakalar ve yeniden render tetiklenir
       if (!result.success) {
         console.error("❌ Bookmark hatası:", result.error);
         Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
@@ -203,7 +194,6 @@ const ReadingListScreen = () => {
     setSelectedContent(null);
   };
 
-  // Background colors for cards
   const backgroundColors = [
     "#EDE9E8",
     "#F2E7F4",
@@ -257,7 +247,6 @@ const ReadingListScreen = () => {
         <View style={styles.contentInfo}>
           <View style={styles.contentHeader}>
             <View style={styles.contentTextContainer}>
-              {/* ✅ FIX 2 (tasarım 1'den): numberOfLines=2 — uzun başlık taşmaz */}
               <Text
                 style={styles.contentTitle}
                 numberOfLines={2}
@@ -265,7 +254,6 @@ const ReadingListScreen = () => {
               >
                 {item.title}
               </Text>
-              {/* ✅ FIX 2 (tasarım 1'den): numberOfLines=3 — açıklama taşmaz */}
               <Text
                 style={styles.contentDescription}
                 numberOfLines={3}
@@ -275,10 +263,18 @@ const ReadingListScreen = () => {
               </Text>
             </View>
 
-            {/* ✅ FIX 3: Loading indicator while toggling */}
+            {/* ✅ Dynamic bookmark testID based on bookmark state */}
             <TouchableOpacity
-              testID={`content_item_reading_list_icon_${index}`}
-              accessibilityLabel={`content_item_reading_list_icon_${index}`}
+              testID={
+                bookmarked
+                  ? `content_item_reading_list_icon_${index}_filled`
+                  : `content_item_reading_list_icon_${index}_empty`
+              }
+              accessibilityLabel={
+                bookmarked
+                  ? `content_item_reading_list_icon_${index}_filled`
+                  : `content_item_reading_list_icon_${index}_empty`
+              }
               style={styles.bookmarkIcon}
               onPress={() => handleToggleBookmark(item.id)}
               activeOpacity={0.7}
@@ -422,7 +418,6 @@ const ReadingListScreen = () => {
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        // ✅ FIX 5: Pull-to-refresh
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -460,7 +455,6 @@ const ReadingListScreen = () => {
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
 
-      {/* Content Card Modal */}
       <ContentCardModal
         visible={modalVisible}
         onClose={handleCloseModal}
@@ -489,8 +483,6 @@ const styles = StyleSheet.create({
     flex: 0,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -524,8 +516,6 @@ const styles = StyleSheet.create({
   headerIcon: {
     tintColor: palette.gray500,
   },
-
-  // Tab Navigation
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
@@ -558,8 +548,6 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: palette.gray100,
   },
-
-  // Search
   searchContainer: {
     paddingHorizontal: HorizontalSpacing.md,
   },
@@ -594,8 +582,6 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 0,
   },
-
-  // Content
   scrollContainer: {
     flex: 1,
   },
@@ -659,8 +645,6 @@ const styles = StyleSheet.create({
     marginTop: -VerticalSpacing["2xs"],
     marginRight: -HorizontalSpacing["2xs"],
   },
-
-  // Empty & Loading
   emptyState: {
     alignItems: "center",
     justifyContent: "center",

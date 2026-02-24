@@ -692,6 +692,16 @@ const HomeScreen = () => {
                       style={styles.storyImage}
                     />
                     <TouchableOpacity
+                      testID={
+                        isBookmarked(content.id)
+                          ? `home_baby_content_reading_list_icon_${index}_filled`
+                          : `home_baby_content_reading_list_icon_${index}_empty`
+                      }
+                      accessibilityLabel={
+                        isBookmarked(content.id)
+                          ? `home_baby_content_reading_list_icon_${index}_filled`
+                          : `home_baby_content_reading_list_icon_${index}_empty`
+                      }
                       style={styles.bookmarkIcon}
                       onPress={() =>
                         content.id && handleToggleBookmark(content.id)
@@ -762,6 +772,16 @@ const HomeScreen = () => {
                       style={styles.parentContentImage}
                     />
                     <TouchableOpacity
+                      testID={
+                        isBookmarked(content.id)
+                          ? `home_parent_content_reading_list_icon_${index}_filled`
+                          : `home_parent_content_reading_list_icon_${index}_empty`
+                      }
+                      accessibilityLabel={
+                        isBookmarked(content.id)
+                          ? `home_parent_content_reading_list_icon_${index}_filled`
+                          : `home_parent_content_reading_list_icon_${index}_empty`
+                      }
                       style={styles.parentBookmarkIcon}
                       onPress={() =>
                         content.id && handleToggleBookmark(content.id)

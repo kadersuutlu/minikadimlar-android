@@ -1,7 +1,7 @@
 // components/OnboardingTooltip.js
-// ✅ v11: addBtnM ve dots highlight kayması düzeltildi
+// ✅ v16: StatusBar offset kaldırıldı, ok hizalaması düzeltildi, tab highlight fix
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -40,6 +40,7 @@ const ARROW_POSITION = {
   BOTTOM_RIGHT: "bottom-right",
 };
 
+// ─── GradientText ──────────────────────────────────────────────────────────
 const GradientText = ({ text, style }) => (
   <MaskedView
     maskElement={
@@ -56,6 +57,7 @@ const GradientText = ({ text, style }) => (
   </MaskedView>
 );
 
+// ─── OverlayWithCutout ─────────────────────────────────────────────────────
 const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
   <Svg
     width={screenWidth}
@@ -63,7 +65,7 @@ const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
     style={StyleSheet.absoluteFill}
   >
     <Defs>
-      <Mask id="mask">
+      <Mask id="cutoutMask">
         <Rect
           x="0"
           y="0"
@@ -91,7 +93,7 @@ const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
       width={screenWidth}
       height={screenHeight}
       fill="rgba(0,0,0,0.76)"
-      mask="url(#mask)"
+      mask="url(#cutoutMask)"
     />
     {highlights.filter(Boolean).map((h, i) => (
       <Rect
@@ -110,23 +112,37 @@ const OverlayWithCutout = ({ highlights, screenWidth, screenHeight }) => (
   </Svg>
 );
 
+// ─── Arrow ─────────────────────────────────────────────────────────────────
+// "top-*"    → ok tooltip'in ÜSTÜNDE → yukarı bakan üçgen (▲)
+// "bottom-*" → ok tooltip'in ALTINDA → aşağı bakan üçgen (▼)
 const Arrow = ({ position, offset }) => {
-  const W = scale(16),
-    H = scale(8);
-  const isTop = position.includes("top");
-  const isBottom = position.includes("bottom");
-  const hStyle = position.includes("left")
-    ? { left: offset ?? scale(36) }
-    : position.includes("right")
-      ? { right: offset ?? scale(36) }
-      : { alignSelf: "center" };
-  const path = isTop ? "M12 0L24 12H0L12 0Z" : "M12 12L0 0H24L12 12Z";
-  const vPos = isTop ? { top: -H } : isBottom ? { bottom: -H } : null;
-  if (!vPos) return null;
-  const gradId = `ag_${position}`;
+  const AW = scale(16);
+  const AH = scale(8);
+
+  const isTop = position.startsWith("top");
+  const isLeft = position.endsWith("left");
+  const isRight = position.endsWith("right");
+
+  // Yukarı bakan: M0 12 L12 0 L24 12 Z
+  // Aşağı bakan: M0 0 L24 0 L12 12 Z
+  const path = isTop ? "M0 12 L12 0 L24 12 Z" : "M0 0 L24 0 L12 12 Z";
+
+  const vPos = isTop ? { top: -AH + 1 } : { bottom: -AH + 1 };
+
+  let hStyle;
+  if (isLeft) {
+    hStyle = { left: offset ?? scale(20) };
+  } else if (isRight) {
+    hStyle = { right: offset ?? scale(20) };
+  } else {
+    hStyle = { alignSelf: "center" };
+  }
+
+  const gradId = `ag_${position.replace(/-/g, "_")}`;
+
   return (
     <View style={[styles.arrowWrap, vPos, hStyle]}>
-      <Svg width={W} height={H} viewBox="0 0 24 12">
+      <Svg width={AW} height={AH} viewBox="0 0 24 12">
         <Defs>
           <SvgLinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor={palette.gradients.gradient1[0]} />
@@ -139,18 +155,33 @@ const Arrow = ({ position, offset }) => {
   );
 };
 
-const makeHl = (m, pad = 4, r = scale(10)) =>
-  m
-    ? {
-        x: m.x - pad,
-        y: m.y - pad,
-        width: m.width + pad * 2,
-        height: m.height + pad * 2,
-        r,
-      }
-    : null;
+// ─── calcArrow ─────────────────────────────────────────────────────────────
+const calcArrow = (hl, placement, tooltipLeft, TW) => {
+  const hlCx = hl.x + hl.width / 2;
+  const rel = hlCx - tooltipLeft;
+  const ARROW_W = scale(16);
+  const ARROW_H = ARROW_W / 2;
+  const MIN_OFF = scale(12);
+  const MAX_OFF = TW - scale(28);
 
-// ─── buildAllSteps ─────────────────────────────────────────────────────────────
+  let hPos, offset;
+
+  if (rel <= TW * 0.3) {
+    hPos = "left";
+    offset = Math.min(Math.max(rel - ARROW_H, MIN_OFF), MAX_OFF);
+  } else if (rel >= TW * 0.7) {
+    hPos = "right";
+    offset = Math.min(Math.max(TW - rel - ARROW_H, MIN_OFF), MAX_OFF);
+  } else {
+    hPos = "center";
+    offset = null;
+  }
+
+  const vPos = placement === "below" ? "top" : "bottom";
+  return { arrow: `${vPos}-${hPos}`, arrowOffset: offset };
+};
+
+// ─── buildAllSteps ─────────────────────────────────────────────────────────
 const buildAllSteps = (layout, W, H) => {
   const {
     profileArea,
@@ -159,206 +190,260 @@ const buildAllSteps = (layout, W, H) => {
     contentSection,
     tabBar,
     notifIcon,
-    // FIX: addBtn ve dotsArea doğrudan layout'tan alınıyor
-    // HomeScreen'de bu iki öğenin measure'ını da iletmen gerekiyor
-    addBtn, // + butonunun onLayout/measure değeri {x, y, width, height}
-    dotsArea, // dots container'ının measure değeri {x, y, width, height}
+    addBtn,
+    dotsArea,
   } = layout;
 
   if (!profileArea || !activitySection) return [];
 
-  const PAD = scale(14);
-  const TW = W - PAD * 2;
-  const GAP = scale(12);
-  const EST_H = 180;
+  const PAD = scale(16);
+  const GAP = scale(10);
+  const TW = Math.round(W * 0.72);
 
-  const tabW = tabBar ? tabBar.width / 4 : W / 4;
+  // Tab geometrisi — tabBar.y koordinatı onLayout'tan geliyor,
+  // ekranın üst köşesine (statusBar dahil) göre hesaplanmış olmalı.
+  const tabCount = 4;
+  const tabW = tabBar ? tabBar.width / tabCount : W / tabCount;
   const tabX = tabBar ? tabBar.x : 0;
-  const tabY = tabBar ? tabBar.y : H - scale(52);
+  const tabY = tabBar ? tabBar.y : H - verticalScale(56);
+  const tabHVal = tabBar ? tabBar.height : verticalScale(56);
+
   const tab = (i) => ({
     x: tabX + tabW * i,
     y: tabY,
     width: tabW,
-    height: H - tabY,
+    height: tabHVal,
   });
 
-  // tooltip left: highlight merkezinde, ekran sınırlarına saygılı
-  const left = (hl) => {
-    let l = hl.x + hl.width / 2 - TW / 2;
-    return Math.max(PAD, Math.min(l, W - PAD - TW));
+  const tLeft = PAD;
+  const tRight = W - PAD - TW;
+
+  const mkHl = (m, pad, r) => ({
+    x: m.x - pad,
+    y: m.y - pad,
+    width: m.width + pad * 2,
+    height: m.height + pad * 2,
+    r,
+  });
+
+  const TOOLTIP_EST_H = verticalScale(155);
+  const SAFE_TOP = scale(8);
+  const SAFE_BOTTOM = H - scale(8);
+
+  const tTop = (hl, placement) => {
+    if (placement === "below") {
+      const preferred = hl.y + hl.height + GAP;
+      if (preferred + TOOLTIP_EST_H > SAFE_BOTTOM) {
+        return Math.max(SAFE_TOP, hl.y - TOOLTIP_EST_H - GAP);
+      }
+      return preferred;
+    } else {
+      const preferred = hl.y - TOOLTIP_EST_H - GAP;
+      if (preferred < SAFE_TOP) {
+        return Math.min(SAFE_BOTTOM - TOOLTIP_EST_H, hl.y + hl.height + GAP);
+      }
+      return preferred;
+    }
   };
 
-  // tooltip top: placement + sınır kontrolü
-  const top = (hl, placement) => {
-    if (placement === "below") {
-      const t = hl.y + hl.height + GAP;
-      if (t + EST_H > H - scale(20)) return hl.y - EST_H - GAP;
-      return t;
-    } else {
-      const t = hl.y - EST_H - GAP;
-      if (t < scale(8)) return hl.y + hl.height + GAP;
-      return t;
-    }
+  const push = (
+    text,
+    hl,
+    placement,
+    tooltipLeft,
+    tooltipWidth,
+    extraHls = [],
+  ) => {
+    const { arrow, arrowOffset } = calcArrow(
+      hl,
+      placement,
+      tooltipLeft,
+      tooltipWidth,
+    );
+    return {
+      text,
+      highlights: [hl, ...extraHls].filter(Boolean),
+      arrow,
+      arrowOffset,
+      tooltipTop: tTop(hl, placement),
+      tooltipLeft,
+      tooltipWidth,
+    };
   };
 
   const steps = [];
 
   // Adım 1 — Profil
   if (profileArea) {
-    const hl = makeHl(profileArea, 4, scale(8));
-    steps.push({
-      text: "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.TOP_LEFT,
-      arrowOffset: scale(32),
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
+    const h = mkHl(profileArea, scale(4), scale(8));
+    steps.push(
+      push(
+        "Profiline, bebeklerine ve okuma listelerine buradan ulaşabilir; kişisel bilgilerini de dilediğinde kolayca güncelleyebilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+      ),
+    );
   }
 
   // Adım 2 — Bebek kartı
   if (babyCard) {
-    const hl = makeHl(babyCard, 4, scale(12));
-    steps.push({
-      text: "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.TOP_CENTER,
-      arrowOffset: null,
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
+    const h = mkHl(babyCard, scale(4), scale(12));
+    steps.push(
+      push(
+        "Bebeğinin temel bilgilerini buradan görüntüleyebilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+      ),
+    );
   }
 
-  // Adım 3 — Bebek ekle butonu
-  if (babyCard) {
-    const BTN = scale(36);
-    const BTN_PAD = scale(16);
-
-    let addBtnM;
-    if (addBtn && addBtn.width > 0 && addBtn.height > 0) {
-      addBtnM = addBtn;
-    } else {
-      // Güvenilir fallback: babyCard sağ-alt köşesi
-      addBtnM = {
-        x: babyCard.x + babyCard.width - BTN - BTN_PAD,
-        y: babyCard.y + babyCard.height - BTN - BTN_PAD,
-        width: BTN,
-        height: BTN,
-      };
-    }
-
-    const hl = makeHl(addBtnM, 6, scale(20));
-    steps.push({
-      text: "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.TOP_RIGHT,
-      arrowOffset: scale(20),
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: Math.max(
-        PAD,
-        Math.min(W - PAD - TW, hl.x + hl.width / 2 - TW / 2),
+  // Adım 3 — + butonu
+  const addBtnSrc =
+    addBtn && addBtn.width > 0
+      ? addBtn
+      : babyCard
+        ? {
+            x: babyCard.x + babyCard.width - scale(36) - scale(14),
+            y: babyCard.y + babyCard.height - scale(36) - scale(14),
+            width: scale(36),
+            height: scale(36),
+          }
+        : null;
+  if (addBtnSrc) {
+    const h = mkHl(addBtnSrc, scale(4), scale(22));
+    steps.push(
+      push(
+        "Yeni bebek ekleyip tüm bebeklerini tek bir uygulamadan takip edebilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
       ),
-      tooltipWidth: TW,
-    });
+    );
   }
 
   // Adım 4 — Dots
-  // Tek bebek varsa dots render edilmez → bu adımı tamamen atla
-  if (babyCard && dotsArea && dotsArea.width > 0 && dotsArea.height > 0) {
-    // dotsArea tüm container genişliğini ölçüyor.
-    // Gerçek dots genişliği: her dot scale(8), aralarında Gap.sm (~scale(4))
-    // 2 dot için: 2*8 + 1*4 = 20px → scale(20) + biraz padding
-    const DOT_SIZE = scale(8);
-    const DOT_GAP = scale(4);
-    // Kaç dot olduğunu bilemiyoruz ama dotsArea.height'tan anlayabiliriz
-    // En güvenli: sabit küçük genişlik, merkeze hizalı
-    const hlW = scale(48); // 2-3 dot için yeterli
-    const hlH = dotsArea.height + scale(8);
-    const hlX = dotsArea.x + dotsArea.width / 2 - hlW / 2;
-    const hlY = dotsArea.y - scale(4);
-    const hl = {
-      x: hlX,
-      y: hlY,
-      width: hlW,
-      height: hlH,
-      r: scale(8),
+  if (dotsArea && dotsArea.width > 0) {
+    const h = {
+      x: dotsArea.x + dotsArea.width / 2 - scale(22),
+      y: dotsArea.y - scale(4),
+      width: scale(44),
+      height: dotsArea.height + scale(8),
+      r: scale(6),
     };
-    steps.push({
-      text: "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.TOP_CENTER,
-      arrowOffset: null,
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
+    steps.push(
+      push(
+        "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+      ),
+    );
+  } else if (babyCard) {
+    const h = {
+      x: babyCard.x + babyCard.width / 2 - scale(22),
+      y: babyCard.y + babyCard.height + scale(2),
+      width: scale(44),
+      height: scale(12),
+      r: scale(6),
+    };
+    steps.push(
+      push(
+        "Tüm bebek profillerinin arasında buradan kolayca geçiş yapabilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+      ),
+    );
   }
 
   // Adım 5 — Aktiviteler + Bebeğim tab
   if (activitySection) {
-    const hl = makeHl(activitySection, 4, scale(8));
-    const tabHl = makeHl(tab(1), 4, scale(8));
-    steps.push({
-      text: "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
-      highlights: [hl, tabHl],
-      arrow: ARROW_POSITION.TOP_CENTER,
-      arrowOffset: null,
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
+    const h = mkHl(activitySection, scale(4), scale(10));
+    const t1 = tab(1);
+    const tabHl = {
+      x: t1.x + scale(4),
+      y: t1.y + scale(4),
+      width: t1.width - scale(8),
+      height: t1.height - scale(4),
+      r: scale(10),
+    };
+    steps.push(
+      push(
+        "Bebeğinin günlük aktivitelerini ve semptomlarını kaydederek beslenme, gelişim ve uyku takibi yapabilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+        [tabHl],
+      ),
+    );
   }
 
   // Adım 6 — İçerikler + İçerikler tab
   if (contentSection) {
-    const hl = makeHl(contentSection, 4, scale(12));
-    const tabHl = makeHl(tab(2), 4, scale(8));
-    steps.push({
-      text: "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
-      highlights: [hl, tabHl],
-      arrow: ARROW_POSITION.BOTTOM_CENTER,
-      arrowOffset: null,
-      tooltipTop: top(hl, "above"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
-  }
-
-  // Adım 7 — Takvim tab
-  {
-    const hl = makeHl(tab(3), 4, scale(8));
-    steps.push({
-      text: "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.BOTTOM_RIGHT,
-      arrowOffset: scale(32),
-      tooltipTop: top(hl, "above"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
-  }
-
-  // Adım 8 — Bildirim
-  if (notifIcon) {
-    const iconOffset = scale(6);
-    const adjustedNotif = {
-      x: notifIcon.x,
-      y: notifIcon.y + iconOffset,
-      width: notifIcon.width,
-      height: notifIcon.height - iconOffset,
+    const BABY_H = contentSection.height * 0.5;
+    const cs = { ...contentSection, height: BABY_H };
+    const h = mkHl(cs, scale(4), scale(12));
+    const t2 = tab(2);
+    const tabHl = {
+      x: t2.x + scale(4),
+      y: t2.y + scale(4),
+      width: t2.width - scale(8),
+      height: t2.height - scale(4),
+      r: scale(10),
     };
-    const hl = makeHl(adjustedNotif, 4, scale(8));
-    steps.push({
-      text: "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
-      highlights: [hl],
-      arrow: ARROW_POSITION.TOP_RIGHT,
-      arrowOffset: scale(16),
-      tooltipTop: top(hl, "below"),
-      tooltipLeft: left(hl),
-      tooltipWidth: TW,
-    });
+    steps.push(
+      push(
+        "Özenle hazırlanmış içeriklerimizi okuyup bilgi edinebilir ve bebeğinle masal keyfi yapabilirsin. İstediğin içerikleri de kaydedebilirsin.",
+        h,
+        "above",
+        tLeft,
+        TW,
+        [tabHl],
+      ),
+    );
+  }
+
+  // Adım 7 — Takvim tab (sağa hizalı tooltip)
+  {
+    const t3 = tab(3);
+    const h = {
+      x: t3.x + scale(4),
+      y: t3.y + scale(4),
+      width: t3.width - scale(8),
+      height: t3.height - scale(4),
+      r: scale(10),
+    };
+    steps.push(
+      push(
+        "Bebeğinin gelişim serüvenindeki tüm aktiviteleri, semptomları, dönüm noktaları ve randevularını tek bir takvimde kolayca bulabilirsin.",
+        h,
+        "above",
+        tRight,
+        TW,
+      ),
+    );
+  }
+
+  // Adım 8 — Bildirim ikonu
+  if (notifIcon) {
+    const h = mkHl(notifIcon, scale(4), scale(10));
+    steps.push(
+      push(
+        "Bildirimler sayesinde önemli hatırlatmalara ve güncellemelere anında ulaşabilirsin.",
+        h,
+        "below",
+        tLeft,
+        TW,
+      ),
+    );
   }
 
   return steps;
@@ -373,7 +458,7 @@ const OnboardingTooltip = ({
 }) => {
   const { width: W, height: H } = useWindowDimensions();
   const [step, setStep] = useState(0);
-  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const steps = React.useMemo(
     () => buildAllSteps(layout, W, H),

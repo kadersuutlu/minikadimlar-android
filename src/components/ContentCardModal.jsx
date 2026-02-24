@@ -135,8 +135,8 @@ const ContentCardModal = ({
 
   if (!content) return null;
 
-  // Resim yüksekliği = sabit yükseklik + safe area top (notch dahil)
   const totalImageHeight = IMAGE_HEIGHT + insets.top;
+  const bookmarked = isBookmarked(content.id);
 
   return (
     <Modal
@@ -167,26 +167,39 @@ const ContentCardModal = ({
               resizeMode="cover"
             />
 
-            {/* Gradient karartma — butonların okunabilirliği için */}
             <LinearGradient
               colors={["rgba(0,0,0,0.28)", "transparent"]}
               style={[styles.imageGradient, { height: insets.top + scale(72) }]}
             />
 
-            {/* Butonlar resmin üzerinde absolute */}
             <View style={[styles.buttonRow, { top: insets.top + scale(8) }]}>
-              <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
+              <TouchableOpacity
+                testID="content_card_back_button"
+                accessibilityLabel="content_card_back_button"
+                onPress={handleClose}
+                activeOpacity={0.7}
+              >
                 <View style={styles.iconCircle}>
                   <ArrowLeftFill width={24} height={24} />
                 </View>
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID={
+                  bookmarked
+                    ? "content_card_reading_list_icon_filled"
+                    : "content_card_reading_list_icon_empty"
+                }
+                accessibilityLabel={
+                  bookmarked
+                    ? "content_card_reading_list_icon_filled"
+                    : "content_card_reading_list_icon_empty"
+                }
                 onPress={handleToggleBookmark}
                 activeOpacity={0.7}
               >
                 <View style={styles.iconCircle}>
-                  {isBookmarked(content.id) ? (
+                  {bookmarked ? (
                     <BookmarksFull width={24} height={24} />
                   ) : (
                     <BookmarksEmpty width={24} height={24} />
@@ -201,7 +214,11 @@ const ContentCardModal = ({
             {/* Okuma süresi */}
             <View style={styles.readingTimeBadgeContainer}>
               <View style={styles.readingTimeBadge}>
-                <Text style={styles.readingTimeText}>
+                <Text
+                  testID="content_card_reading_time"
+                  accessibilityLabel="content_card_reading_time"
+                  style={styles.readingTimeText}
+                >
                   {content.readingTime || 2} dk okuma
                 </Text>
               </View>
@@ -213,7 +230,13 @@ const ContentCardModal = ({
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.mainTitle}>{content.title}</Text>
+              <Text
+                testID="content_card_title"
+                accessibilityLabel="content_card_title"
+                style={styles.mainTitle}
+              >
+                {content.title}
+              </Text>
 
               {(content.subtitle || content.description) && (
                 <Text style={styles.subtitle}>
@@ -222,12 +245,17 @@ const ContentCardModal = ({
               )}
 
               {content.fullContent && (
-                <Text style={styles.bodyText}>{content.fullContent}</Text>
+                <Text
+                  testID="content_card_content"
+                  accessibilityLabel="content_card_content"
+                  style={styles.bodyText}
+                >
+                  {content.fullContent}
+                </Text>
               )}
             </ScrollView>
           </View>
 
-          {/* Bottom Safe Area */}
           <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea} />
         </Animated.View>
       </Animated.View>
@@ -246,8 +274,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
-
-  // ── Resim alanı ──
   imageContainer: {
     width: "100%",
     backgroundColor: "#E8D5ED",
@@ -256,14 +282,12 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  // Üst gradient — butonlar karanlık zeminde daha iyi görünsün
   imageGradient: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
   },
-  // Buton satırı — resmin üzerinde absolute
   buttonRow: {
     position: "absolute",
     left: HorizontalSpacing.md,
@@ -285,8 +309,6 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
-
-  // ── İçerik kartı ──
   contentContainer: {
     flex: 1,
     backgroundColor: palette.white || "#FFFFFF",
@@ -295,8 +317,6 @@ const styles = StyleSheet.create({
     marginTop: -scale(24),
     paddingHorizontal: HorizontalSpacing.md,
   },
-
-  // Okuma süresi rozeti
   readingTimeBadgeContainer: {
     alignItems: "flex-end",
     marginTop: verticalScale(16),
@@ -314,16 +334,12 @@ const styles = StyleSheet.create({
     ...TextStyles.labelXSmallMedium,
     color: palette.blue500 || "#3B82F6",
   },
-
-  // Kaydırma
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     paddingBottom: VerticalSpacing["2xl"],
   },
-
-  // Tipografi
   mainTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
@@ -339,8 +355,6 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     lineHeight: moderateScale(22),
   },
-
-  // Alt safe area
   bottomSafeArea: {
     backgroundColor: palette.white || "#FFFFFF",
   },

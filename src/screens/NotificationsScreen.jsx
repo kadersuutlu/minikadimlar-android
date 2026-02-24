@@ -106,9 +106,6 @@ const NotificationsScreen = () => {
   const { notifications, markNotificationAsRead, fetchNotifications } =
     useAuth();
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Sadece backend notifications çek
-  // ============================================
   useFocusEffect(
     useCallback(() => {
       const loadNotifications = async () => {
@@ -121,7 +118,6 @@ const NotificationsScreen = () => {
     }, []),
   );
 
-  // Bildirimleri tarihe göre sırala (en yeni en üstte)
   const sortedNotifications = useMemo(() => {
     if (!notifications || notifications.length === 0) return [];
     return [...notifications].sort(
@@ -132,12 +128,10 @@ const NotificationsScreen = () => {
   const handleBackPress = () => navigation.goBack();
 
   const handleNotificationPress = (notification) => {
-    // Bildirimi okundu olarak işaretle
     if (!notification.read) {
       markNotificationAsRead(notification.id);
     }
 
-    // Bildirim tipine göre yönlendirme
     if (
       notification.type === "APPOINTMENT" ||
       notification.type === "REMINDER"
@@ -146,7 +140,6 @@ const NotificationsScreen = () => {
     }
   };
 
-  // Zaman formatlama
   const formatTimeAgo = (dateString) => {
     const now = new Date();
     const date = new Date(dateString);
@@ -162,12 +155,11 @@ const NotificationsScreen = () => {
     return `${Math.floor(diffDays / 7)} hafta önce`;
   };
 
-  // ============================================
-  // ✅ DÜZELTİLDİ: Backend notification formatı
-  // ============================================
-  const renderNotificationItem = ({ item }) => {
+  const renderNotificationItem = ({ item, index }) => {
     return (
       <TouchableOpacity
+        testID={`notifications_item_${index}`}
+        accessibilityLabel={`notifications_item_${index}`}
         style={styles.notificationItem}
         activeOpacity={0.7}
         onPress={() => handleNotificationPress(item)}
@@ -175,7 +167,6 @@ const NotificationsScreen = () => {
         <NotificationIconWithCircle size={40} />
 
         <View style={styles.contentContainer}>
-          {/* Backend'den gelen title ve body */}
           <Text style={styles.notificationText}>
             {item.title}
             {item.body && (
@@ -186,18 +177,22 @@ const NotificationsScreen = () => {
           <Text style={styles.timeText}>{formatTimeAgo(item.createdAt)}</Text>
         </View>
 
-        {/* Unread Indicator */}
         {!item.read && <View style={styles.unreadDot} />}
       </TouchableOpacity>
     );
   };
 
-  // Empty State
   const renderEmptyState = () => (
     <View style={styles.emptyStateContainer}>
       <EmptyStateNotificationIcon />
 
-      <Text style={styles.emptyTitle}>Yeni bir bildirim yok</Text>
+      <Text
+        testID="notifications_empty_text"
+        accessibilityLabel="notifications_empty_text"
+        style={styles.emptyTitle}
+      >
+        Yeni bir bildirim yok
+      </Text>
 
       <Text style={styles.emptyDescription}>
         Şu anda gösterilecek bir bildirim yok. Bebeğinle ilgili önemli
@@ -216,7 +211,6 @@ const NotificationsScreen = () => {
         barStyle="dark-content"
       />
 
-      {/* Header with Gradient */}
       <LinearGradient
         colors={palette.gradients.gradient4}
         style={styles.gradientContainer}
@@ -233,14 +227,19 @@ const NotificationsScreen = () => {
               <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
 
-            <Text style={styles.headerTitle}>Bildirimler</Text>
+            <Text
+              testID="notifications_title"
+              accessibilityLabel="notifications_title"
+              style={styles.headerTitle}
+            >
+              Bildirimler
+            </Text>
 
             <View style={styles.placeholder} />
           </View>
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Content */}
       <View style={styles.content}>
         {hasNotifications ? (
           <FlatList
@@ -294,8 +293,6 @@ const styles = StyleSheet.create({
   placeholder: {
     width: scale(32),
   },
-
-  // Content
   content: {
     flex: 1,
     backgroundColor: palette.white,
@@ -304,8 +301,6 @@ const styles = StyleSheet.create({
     paddingTop: VerticalSpacing.md,
     paddingBottom: VerticalSpacing.xl,
   },
-
-  // Notification Item
   notificationItem: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -349,8 +344,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray50,
     marginHorizontal: HorizontalSpacing.md,
   },
-
-  // Empty State
   emptyStateContainer: {
     flex: 1,
     justifyContent: "center",

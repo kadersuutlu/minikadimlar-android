@@ -128,7 +128,13 @@ const MagicLinkScreen = () => {
             </View>
 
             {/* ── Yazı ── */}
-            <Text style={styles.label}>Uygulamaya yönlendiriliyorsunuz</Text>
+            <Text
+              testID="magic_link_redirect_text"
+              accessibilityLabel="magic_link_redirect_text"
+              style={styles.label}
+            >
+              Uygulamaya yönlendiriliyorsunuz
+            </Text>
 
             {/* ── 3 Nokta Loading ── */}
             <AnimatedDots />
