@@ -4,6 +4,7 @@
 // ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
 // ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
 // ✅ FIX 5: Geçmiş tarih seçilince uyarı verilir, modal kapanmaz
+// ✅ FIX 6: Saat seçilmeden kayıt yapılamaz — timeDisplayed zorunlu alan olarak kontrol edilir
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -217,6 +218,18 @@ const AddEventModal = ({
       return;
     }
 
+    // ✅ FIX 6: Tarih seçilmeden kayıt engeli
+    if (!dateDisplayed) {
+      Alert.alert("Uyarı", "Lütfen tarih seçiniz");
+      return;
+    }
+
+    // ✅ FIX 6: Saat seçilmeden kayıt engeli — modal kapanmaz, uyarı verilir
+    if (!timeDisplayed) {
+      Alert.alert("Uyarı", "Lütfen saat seçiniz");
+      return;
+    }
+
     // ✅ FIX 5: Geçmiş tarih kontrolü — sadece yeni etkinlik eklerken
     if (!editData) {
       const today = new Date();
@@ -286,7 +299,8 @@ const AddEventModal = ({
     return `${hours}:${minutes}`;
   };
 
-  const isFormValid = title.trim().length > 0;
+  // ✅ FIX 6: isFormValid artık timeDisplayed ve dateDisplayed kontrolünü de içeriyor
+  const isFormValid = title.trim().length > 0 && dateDisplayed && timeDisplayed;
   const getTitleVariant = () => (title.length > 0 ? "filled" : "empty");
 
   const handleDateTimePress = (type) => {

@@ -1,5 +1,6 @@
 // components/EventDetailModal.js
 // ✅ FIX: subtitleLines array desteği — GROWTH, SLEEP, NUTRITION, DIAPER, HEALTH, FIRST_MOMENT
+// ✅ FIX: Başlık gösterimi — "Hatırlatma - Başlık" yerine kategori etiketi + başlık ayrı satırda
 
 import React from "react";
 import {
@@ -66,11 +67,11 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
     return colors[event.type] || event.color || "#DFE9FF";
   };
 
+  // FIX: "Kategori - Başlık" formatında tek satırda göster
   const getEventTitle = () => {
-    const t = event.title || "";
-    if (event.type === "hatirlatma") {
-      return t.startsWith("Hatırlatma") ? t : `Hatırlatma - ${t}`;
-    }
+    const t = (event.title || "").replace(/^Hatırlatma - /, "");
+    if (event.type === "hatirlatma") return "Hatırlatma - " + t;
+    if (event.type === "randevu") return "Randevu - " + t;
     return t;
   };
 
@@ -93,7 +94,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
   const detailPrefix =
     event.type === "hatirlatma" ? "reminder_detail" : "event_detail";
   const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
-
   return (
     <>
       {visible && <StatusBar style="light" />}
@@ -158,7 +158,7 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
                   </>
                 )}
 
-                {/* Tracking kategorileri: subtitleLines (her satır ayrı <Text>) */}
+                {/* Tracking kategorileri: subtitleLines */}
                 {!isReminderOrAppointment &&
                   subtitleLines.map((line, idx) => (
                     <Text
@@ -171,7 +171,7 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
                     </Text>
                   ))}
 
-                {/* Geriye dönük uyumluluk: eski subtitle string */}
+                {/* Geriye dönük uyumluluk */}
                 {!isReminderOrAppointment &&
                   !subtitleLines.length &&
                   event.subtitle && (
@@ -180,7 +180,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
               </View>
             </View>
 
-            {/* Düzenle butonu — sadece REMINDER/APPOINTMENT */}
             {isReminderOrAppointment && (
               <TouchableOpacity
                 testID={`${detailPrefix}_edit_button`}
@@ -244,9 +243,9 @@ const styles = StyleSheet.create({
   },
   eventContent: { flex: 1 },
   titleText: {
-    ...TextStyles.bodyLargeMedium,
-    fontSize: isSmallDevice ? moderateScale(15) : moderateScale(16),
-    lineHeight: moderateScale(24),
+    ...TextStyles.bodyMediumMedium,
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
+    lineHeight: moderateScale(20),
     color: palette.gray500,
     marginBottom: VerticalSpacing["2xs"],
   },

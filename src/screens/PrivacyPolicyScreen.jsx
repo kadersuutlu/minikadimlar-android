@@ -1,4 +1,6 @@
 // screens/PrivacyPolicyScreen.js
+// FIX: Bildirim ikonuna tıklayınca Notifications ekranına yönlendirme eklendi
+
 import React from "react";
 import {
   StyleSheet,
@@ -39,6 +41,17 @@ const PrivacyPolicyScreen = () => {
     navigation.goBack();
   };
 
+  // FIX: Bildirim ikonuna tıklayınca Notifications ekranına yönlendir
+  // getParent() ile modal/nested stack'ten root stack'e çıkıp navigate et
+  const handleNotificationPress = () => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.navigate("Notifications");
+    } else {
+      navigation.navigate("Notifications");
+    }
+  };
+
   const privacyPolicyContent = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
 
 Donec consequat vulputate porta. Donec et velit in dolor facilisis aliquet sit amet ut dolor. Donec et accumsan arcu. Morbi id hendrerit lorem, eu elementum mi. Mauris eu tellus ex. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Proin molestie interdum viverra. Sed in faucibus nunc. Quisque vel turpis suscipit massa fermentum congue vel nec velit. Nunc pretium lacinia dui, non finibus sapien.
@@ -61,13 +74,17 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
               Gizlilik Sözleşmesi
             </Text>
           </View>
-          <View>
+          {/* FIX: TouchableOpacity ile sarıldı, onPress eklendi */}
+          <TouchableOpacity
+            onPress={handleNotificationPress}
+            activeOpacity={0.7}
+          >
             <Notification
               width={36}
               height={36}
               style={styles.notificationIcon}
             />
-          </View>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
 

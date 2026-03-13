@@ -1,6 +1,9 @@
 // screens/MyBabyNutritionTrackingBreastfeedingLoginScreen.js
 // FIX 1: confirmDelete → optimistic update (önce UI'dan kaldır, sonra API çağır)
 // FIX 2: fetchNutritionRecords → hata durumunda mevcut listeyi sıfırlama
+// FIX 3: DatePickerColumn, TimePickerColumn, AmountPickerColumn component dışına taşındı (picker yeniden yükleme sorunu çözüldü)
+// FIX 4: Biberon kaydında toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
+// FIX 5: Biberon kaydında gelecek tarihli giriş engellendi
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -39,6 +42,7 @@ import {
   VerticalGap,
 } from "../constants/Spacing";
 import { useAuth } from "../context/AuthContext";
+import { toLocalISOString } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -108,6 +112,196 @@ const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
 
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
+
+// FIX 3: Tüm picker column'ları component dışına taşındı
+// Önceki kod: render fonksiyonu içinde tanımlıydı → her render'da unmount/mount oluyordu
+// Yeni kod: modül seviyesinde tanımlı → picker açıldığında yeniden yüklenmiyor
+
+const DatePickerColumn = ({
+  data,
+  selectedValue,
+  onValueChange,
+  format,
+  type,
+}) => {
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const idx = data.findIndex((i) => i === selectedValue);
+    if (idx !== -1 && scrollRef.current)
+      setTimeout(
+        () =>
+          scrollRef.current?.scrollTo({
+            y: idx * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const onScroll = (e) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[idx] !== undefined && data[idx] !== selectedValue)
+      onValueChange(data[idx]);
+  };
+  const getStyle = (sel) =>
+    type === "day"
+      ? sel
+        ? styles.dateDayTextSelected
+        : styles.dateDayTextUnselected
+      : sel
+        ? styles.dateMonthYearTextSelected
+        : styles.dateMonthYearTextUnselected;
+  return (
+    <View
+      style={[
+        styles.pickerColumn,
+        type === "day" && styles.dayColumn,
+        type === "month" && styles.monthColumn,
+        type === "year" && styles.yearColumn,
+      ]}
+    >
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollRef.current?.scrollTo({
+                y: i * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text style={getStyle(item === selectedValue)}>
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const idx = data.findIndex((i) => i === selectedValue);
+    if (idx !== -1 && scrollRef.current)
+      setTimeout(
+        () =>
+          scrollRef.current?.scrollTo({
+            y: idx * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const onScroll = (e) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[idx] !== undefined && data[idx] !== selectedValue)
+      onValueChange(data[idx]);
+  };
+  return (
+    <View style={[styles.pickerColumn, styles.timeColumn]}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollRef.current?.scrollTo({
+                y: i * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text
+              style={
+                item === selectedValue
+                  ? styles.timeTextSelected
+                  : styles.timeTextUnselected
+              }
+            >
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+const AmountPickerColumn = ({ data, selectedValue, onValueChange }) => {
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const idx = data.findIndex((i) => i === selectedValue);
+    if (idx !== -1 && scrollRef.current)
+      setTimeout(
+        () =>
+          scrollRef.current?.scrollTo({
+            y: idx * ITEM_HEIGHT,
+            animated: false,
+          }),
+        100,
+      );
+  }, [data, selectedValue]);
+  const onScroll = (e) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
+    if (data[idx] !== undefined && data[idx] !== selectedValue)
+      onValueChange(data[idx]);
+  };
+  return (
+    <View style={styles.amountPickerColumn}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onScroll}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.pickerItem}
+            onPress={() => {
+              onValueChange(item);
+              scrollRef.current?.scrollTo({
+                y: i * ITEM_HEIGHT,
+                animated: true,
+              });
+            }}
+          >
+            <Text
+              style={
+                item === selectedValue
+                  ? styles.amountTextSelected
+                  : styles.amountTextUnselected
+              }
+            >
+              {item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
 
 const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const navigation = useNavigation();
@@ -200,11 +394,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setActiveSide("LEFT");
         setIsLeftActive(true);
         leftStartTimeRef.current = Date.now();
-
         leftIntervalRef.current = setInterval(() => {
           setLeftElapsedTime(Date.now() - leftStartTimeRef.current);
         }, 1000);
-
         await AsyncStorage.setItem(
           "currentNutritionId",
           result.data.id.toString(),
@@ -224,12 +416,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setCurrentNutritionId(null);
         setActiveSide(null);
         setLeftElapsedTime(0);
-
         await AsyncStorage.removeItem("currentNutritionId");
         await AsyncStorage.removeItem("nutritionStartTime");
         await AsyncStorage.removeItem("nutritionSide");
 
-        // FIX 1: tamamlanan kaydı anında listeye ekle
         if (result.data) {
           setNutritionRecords((prev) => {
             const exists = prev.some((r) => r.id === result.data.id);
@@ -237,7 +427,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             return [...prev, result.data];
           });
         }
-        // Arka planda gerçek veriyi de çek
         fetchNutritionRecords();
       } else {
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
@@ -260,11 +449,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setActiveSide("RIGHT");
         setIsRightActive(true);
         rightStartTimeRef.current = Date.now();
-
         rightIntervalRef.current = setInterval(() => {
           setRightElapsedTime(Date.now() - rightStartTimeRef.current);
         }, 1000);
-
         await AsyncStorage.setItem(
           "currentNutritionId",
           result.data.id.toString(),
@@ -284,12 +471,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setCurrentNutritionId(null);
         setActiveSide(null);
         setRightElapsedTime(0);
-
         await AsyncStorage.removeItem("currentNutritionId");
         await AsyncStorage.removeItem("nutritionStartTime");
         await AsyncStorage.removeItem("nutritionSide");
 
-        // FIX 1: tamamlanan kaydı anında listeye ekle
         if (result.data) {
           setNutritionRecords((prev) => {
             const exists = prev.some((r) => r.id === result.data.id);
@@ -297,7 +482,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             return [...prev, result.data];
           });
         }
-        // Arka planda gerçek veriyi de çek
         fetchNutritionRecords();
       } else {
         Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
@@ -305,6 +489,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
   };
 
+  // FIX 4 & FIX 5: toLocalISOString + gelecek tarih engeli
   const handleBottleEntry = async () => {
     if (!bottleAmount || !bottleDate || !bottleTime || !babyId) {
       Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
@@ -319,7 +504,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       bottleTime.minute,
     );
 
-    const startedAt = dateTime.toISOString();
+    // FIX 5: Gelecek tarihli giriş engeli
+    const now = new Date();
+    if (dateTime > now) {
+      Alert.alert("Uyarı", "Gelecek tarihli kayıt eklenemez");
+      return;
+    }
+
+    // FIX 4: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
+    const startedAt = toLocalISOString(dateTime);
     const result = await addBottleFeeding(babyId, startedAt, bottleAmount);
 
     if (result.success) {
@@ -334,8 +527,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   };
 
   // FIX 2: hata durumunda mevcut listeyi silme
-  // Önceki kod: hata olunca setNutritionRecords([]) yapıyordu
-  // Yeni kod: sadece başarılı fetch'te listeyi güncelle, hata varsa sessizce geç
   const fetchNutritionRecords = async () => {
     if (!babyId) return;
 
@@ -345,7 +536,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
     if (result.success) {
       let records = [];
-
       if (Array.isArray(result.records) && result.records.length > 0) {
         if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
           records = result.records[0].data;
@@ -353,10 +543,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           records = result.records;
         }
       }
-
       setNutritionRecords(records);
     }
-    // FIX: hata durumunda mevcut listeye dokunma (önceden setNutritionRecords([]) vardı)
+    // FIX 2: hata durumunda mevcut listeye dokunma
 
     setLoading(false);
   };
@@ -367,15 +556,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
 
-  // FIX 2: optimistic delete — önce UI'dan kaldır, sonra API'yi çağır
-  // Önceki kod: API yanıtını bekleyip sonra fetch yapıyordu → silinen kayıt ekranda kalıyordu
-  // Yeni kod: modal kapanır, kayıt anında listeden çıkar, arka planda API çağrılır
+  // FIX 1: optimistic delete
   const confirmDelete = async () => {
     if (!recordToDelete) return;
 
     const recordId = recordToDelete.id;
-
-    // Optimistic: modal kapat, anında UI'dan kaldır
     setDeleteModalVisible(false);
     setRecordToDelete(null);
     setNutritionRecords((prev) => prev.filter((r) => r.id !== recordId));
@@ -383,10 +568,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     const result = await deleteNutritionTracking(recordId);
 
     if (result.success) {
-      // Arka planda gerçek veriyi çek (tutarlılık)
       fetchNutritionRecords();
     } else {
-      // Backend hata verdi — kaydı geri koy, hata göster
       fetchNutritionRecords();
       Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
@@ -416,10 +599,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       (isRightActive ? rightElapsedTime : 0);
     const total = totalMs + activeMs;
 
-    const hours = Math.floor(total / 3600000);
-    const minutes = Math.floor((total % 3600000) / 60000);
-
-    return { hours, minutes };
+    return {
+      hours: Math.floor(total / 3600000),
+      minutes: Math.floor((total % 3600000) / 60000),
+    };
   };
 
   const totalFeeding = calculateTotalFeeding();
@@ -429,9 +612,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // ====================================
 
   useEffect(() => {
-    if (babyId) {
-      fetchNutritionRecords();
-    }
+    if (babyId) fetchNutritionRecords();
   }, [babyId, selectedDate]);
 
   useEffect(() => {
@@ -444,20 +625,17 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       if (savedNutritionId && savedStartTime && savedSide && token) {
         setCurrentNutritionId(savedNutritionId);
         setActiveSide(savedSide);
-
         const startTime = new Date(savedStartTime).getTime();
 
         if (savedSide === "LEFT") {
           setIsLeftActive(true);
           leftStartTimeRef.current = startTime;
-
           leftIntervalRef.current = setInterval(() => {
             setLeftElapsedTime(Date.now() - startTime);
           }, 1000);
         } else if (savedSide === "RIGHT") {
           setIsRightActive(true);
           rightStartTimeRef.current = startTime;
-
           rightIntervalRef.current = setInterval(() => {
             setRightElapsedTime(Date.now() - startTime);
           }, 1000);
@@ -479,9 +657,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   useFocusEffect(
     React.useCallback(() => {
-      if (babyId) {
-        fetchNutritionRecords();
-      }
+      if (babyId) fetchNutritionRecords();
     }, [babyId]),
   );
 
@@ -556,436 +732,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // ====================================
   // RENDER FUNCTIONS
   // ====================================
-
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    type,
-  }) => {
-    const scrollRef = useRef(null);
-    useEffect(() => {
-      const idx = data.findIndex((i) => i === selectedValue);
-      if (idx !== -1 && scrollRef.current)
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({
-              y: idx * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const onScroll = (e) => {
-      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[idx] !== undefined && data[idx] !== selectedValue)
-        onValueChange(data[idx]);
-    };
-    const getStyle = (sel) =>
-      type === "day"
-        ? sel
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected
-        : sel
-          ? styles.dateMonthYearTextSelected
-          : styles.dateMonthYearTextUnselected;
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          type === "day" && styles.dayColumn,
-          type === "month" && styles.monthColumn,
-          type === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollRef.current?.scrollTo({
-                  y: i * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text style={getStyle(item === selectedValue)}>
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const TimePickerColumn = ({ data, selectedValue, onValueChange, format }) => {
-    const scrollRef = useRef(null);
-    useEffect(() => {
-      const idx = data.findIndex((i) => i === selectedValue);
-      if (idx !== -1 && scrollRef.current)
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({
-              y: idx * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const onScroll = (e) => {
-      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[idx] !== undefined && data[idx] !== selectedValue)
-        onValueChange(data[idx]);
-    };
-    return (
-      <View style={[styles.pickerColumn, styles.timeColumn]}>
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollRef.current?.scrollTo({
-                  y: i * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text
-                style={
-                  item === selectedValue
-                    ? styles.timeTextSelected
-                    : styles.timeTextUnselected
-                }
-              >
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const AmountPickerColumn = ({ data, selectedValue, onValueChange }) => {
-    const scrollRef = useRef(null);
-    useEffect(() => {
-      const idx = data.findIndex((i) => i === selectedValue);
-      if (idx !== -1 && scrollRef.current)
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({
-              y: idx * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const onScroll = (e) => {
-      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[idx] !== undefined && data[idx] !== selectedValue)
-        onValueChange(data[idx]);
-    };
-    return (
-      <View style={styles.amountPickerColumn}>
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollRef.current?.scrollTo({
-                  y: i * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text
-                style={
-                  item === selectedValue
-                    ? styles.amountTextSelected
-                    : styles.amountTextUnselected
-                }
-              >
-                {item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
-
-  const DatePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="nutrition_tracking_date_picker_title"
-          accessibilityLabel="nutrition_tracking_date_picker_title"
-          style={styles.modalTitle}
-        >
-          Tarih Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.pickersRow}>
-            <DatePickerColumn
-              data={days}
-              selectedValue={tempDay}
-              onValueChange={setTempDay}
-              format={(v) => v.toString().padStart(2, "0")}
-              type="day"
-            />
-            <DatePickerColumn
-              data={generateArray(0, 11)}
-              selectedValue={tempMonth}
-              onValueChange={setTempMonth}
-              format={(v) => months[v]}
-              type="month"
-            />
-            <DatePickerColumn
-              data={years}
-              selectedValue={tempYear}
-              onValueChange={setTempYear}
-              format={(v) => v.toString()}
-              type="year"
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="nutrition_tracking_date_picker_save_button"
-          accessibilityLabel="nutrition_tracking_date_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const TimePickerModal = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="nutrition_tracking_time_picker_title"
-          accessibilityLabel="nutrition_tracking_time_picker_title"
-          style={styles.modalTitle}
-        >
-          Saat Seç
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerSelector} />
-          <View style={styles.timePickersRow}>
-            <TimePickerColumn
-              data={hoursArr}
-              selectedValue={tempHour}
-              onValueChange={setTempHour}
-              format={(v) => v.toString().padStart(2, "0")}
-            />
-            <Text style={styles.timeSeparator}>:</Text>
-            <TimePickerColumn
-              data={minutesArr}
-              selectedValue={tempMinute}
-              onValueChange={setTempMinute}
-              format={(v) => v.toString().padStart(2, "0")}
-            />
-          </View>
-        </View>
-        <CustomButton
-          testID="nutrition_tracking_time_picker_save_button"
-          accessibilityLabel="nutrition_tracking_time_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const AmountPicker = ({ visible, onConfirm, onCancel }) => (
-    <Modal
-      isVisible={visible}
-      statusBarTranslucent
-      onBackdropPress={onCancel}
-      onBackButtonPress={onCancel}
-      style={styles.modal}
-      backdropOpacity={0.56}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      useNativeDriver
-      hideModalContentWhileAnimating
-    >
-      <View style={styles.modalContent}>
-        <View style={styles.modalHandle} />
-        <Text
-          testID="nutrition_tracking_amount_picker_title"
-          accessibilityLabel="nutrition_tracking_amount_picker_title"
-          style={styles.modalTitle}
-        >
-          Beslenme Miktarı
-        </Text>
-        <View style={styles.pickerContainer}>
-          <View style={styles.amountPickerSelector} />
-          <View style={styles.amountPickerRow}>
-            <AmountPickerColumn
-              data={digitsArr}
-              selectedValue={tempHundreds}
-              onValueChange={setTempHundreds}
-            />
-            <AmountPickerColumn
-              data={digitsArr}
-              selectedValue={tempTens}
-              onValueChange={setTempTens}
-            />
-            <AmountPickerColumn
-              data={digitsArr}
-              selectedValue={tempOnes}
-              onValueChange={setTempOnes}
-            />
-            <View style={styles.mlContainer}>
-              <Text style={styles.mlText}>ml</Text>
-            </View>
-          </View>
-        </View>
-        <CustomButton
-          testID="nutrition_tracking_amount_picker_save_button"
-          title="Kaydet"
-          variant="active"
-          onPress={onConfirm}
-          style={styles.saveButton}
-          textStyle={styles.saveButtonText}
-        />
-      </View>
-    </Modal>
-  );
-
-  const DeleteConfirmationModal = () => (
-    <Modal
-      isVisible={isDeleteModalVisible}
-      statusBarTranslucent
-      onBackdropPress={cancelDelete}
-      onBackButtonPress={cancelDelete}
-      style={styles.centerModal}
-      backdropOpacity={0.56}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver
-    >
-      <View style={styles.deleteModalContent}>
-        <WarningIcon size={scale(48)} />
-        <Text
-          testID="nutrition_tracking_delete_confirm_title"
-          accessibilityLabel="nutrition_tracking_delete_confirm_title"
-          style={styles.deleteModalTitle}
-        >
-          Silmek istediğine emin misin?
-        </Text>
-        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
-        <View style={styles.deleteModalButtons}>
-          <TouchableOpacity
-            testID="nutrition_tracking_delete_confirm_button"
-            accessibilityLabel="nutrition_tracking_delete_confirm_button"
-            style={styles.deleteModalButtonOutline}
-            onPress={confirmDelete}
-          >
-            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            testID="nutrition_tracking_delete_cancel_button"
-            accessibilityLabel="nutrition_tracking_delete_cancel_button"
-            style={styles.deleteModalButtonFilled}
-            onPress={cancelDelete}
-          >
-            <LinearGradient
-              colors={palette.gradients.gradient1}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.deleteModalButtonGradient}
-            >
-              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-
-  const SelectorButton = ({
-    icon,
-    placeholder,
-    value,
-    onPress,
-    style,
-    testID,
-  }) => (
-    <TouchableOpacity
-      testID={testID}
-      accessibilityLabel={testID}
-      style={[styles.selectorButton, style]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      {icon}
-      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
-        {value || placeholder}
-      </Text>
-    </TouchableOpacity>
-  );
 
   const renderRightActions = (record, index) => (
     <TouchableOpacity
@@ -1064,6 +810,28 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         </Swipeable>
       ));
   };
+
+  const SelectorButton = ({
+    icon,
+    placeholder,
+    value,
+    onPress,
+    style,
+    testID,
+  }) => (
+    <TouchableOpacity
+      testID={testID}
+      accessibilityLabel={testID}
+      style={[styles.selectorButton, style]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      {icon}
+      <Text style={[styles.selectorText, value && styles.selectorTextFilled]}>
+        {value || placeholder}
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -1302,7 +1070,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   <View style={styles.selectorRow}>
                     <SelectorButton
                       testID="nutrition_tracking_bottle_date_button"
-                      accessibilityLabel="nutrition_tracking_bottle_date_button"
                       icon={
                         <CalendarIcon
                           size={scale(20)}
@@ -1316,7 +1083,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     />
                     <SelectorButton
                       testID="nutrition_tracking_bottle_time_button"
-                      accessibilityLabel="nutrition_tracking_bottle_time_button"
                       icon={
                         <ClockIcon size={scale(20)} color={palette.gray300} />
                       }
@@ -1360,25 +1126,226 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           </View>
         </ScrollView>
 
-        <DatePickerModal
-          visible={isBottleDatePickerVisible}
-          onConfirm={handleConfirmBottleDate}
-          onCancel={() => setBottleDatePickerVisible(false)}
-        />
-        <TimePickerModal
-          visible={isBottleTimePickerVisible}
-          onConfirm={handleConfirmBottleTime}
-          onCancel={() => setBottleTimePickerVisible(false)}
-        />
-        <AmountPicker
-          visible={isBottleAmountModalVisible}
-          onConfirm={() => {
-            setBottleAmount(tempHundreds * 100 + tempTens * 10 + tempOnes);
-            setBottleAmountModalVisible(false);
-          }}
-          onCancel={() => setBottleAmountModalVisible(false)}
-        />
-        <DeleteConfirmationModal />
+        {/* FIX 3: Artık dışarıda tanımlı DatePickerColumn kullanılıyor */}
+        <Modal
+          isVisible={isBottleDatePickerVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setBottleDatePickerVisible(false)}
+          onBackButtonPress={() => setBottleDatePickerVisible(false)}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text
+              testID="nutrition_tracking_date_picker_title"
+              accessibilityLabel="nutrition_tracking_date_picker_title"
+              style={styles.modalTitle}
+            >
+              Tarih Seç
+            </Text>
+            <View style={styles.pickerContainer}>
+              <View style={styles.pickerSelector} />
+              <View style={styles.pickersRow}>
+                <DatePickerColumn
+                  data={days}
+                  selectedValue={tempDay}
+                  onValueChange={setTempDay}
+                  format={(v) => v.toString().padStart(2, "0")}
+                  type="day"
+                />
+                <DatePickerColumn
+                  data={generateArray(0, 11)}
+                  selectedValue={tempMonth}
+                  onValueChange={setTempMonth}
+                  format={(v) => months[v]}
+                  type="month"
+                />
+                <DatePickerColumn
+                  data={years}
+                  selectedValue={tempYear}
+                  onValueChange={setTempYear}
+                  format={(v) => v.toString()}
+                  type="year"
+                />
+              </View>
+            </View>
+            <CustomButton
+              testID="nutrition_tracking_date_picker_save_button"
+              accessibilityLabel="nutrition_tracking_date_picker_save_button"
+              title="Kaydet"
+              variant="active"
+              onPress={handleConfirmBottleDate}
+              style={styles.saveButton}
+              textStyle={styles.saveButtonText}
+            />
+          </View>
+        </Modal>
+
+        <Modal
+          isVisible={isBottleTimePickerVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setBottleTimePickerVisible(false)}
+          onBackButtonPress={() => setBottleTimePickerVisible(false)}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text
+              testID="nutrition_tracking_time_picker_title"
+              accessibilityLabel="nutrition_tracking_time_picker_title"
+              style={styles.modalTitle}
+            >
+              Saat Seç
+            </Text>
+            <View style={styles.pickerContainer}>
+              <View style={styles.pickerSelector} />
+              <View style={styles.timePickersRow}>
+                <TimePickerColumn
+                  data={hoursArr}
+                  selectedValue={tempHour}
+                  onValueChange={setTempHour}
+                  format={(v) => v.toString().padStart(2, "0")}
+                />
+                <Text style={styles.timeSeparator}>:</Text>
+                <TimePickerColumn
+                  data={minutesArr}
+                  selectedValue={tempMinute}
+                  onValueChange={setTempMinute}
+                  format={(v) => v.toString().padStart(2, "0")}
+                />
+              </View>
+            </View>
+            <CustomButton
+              testID="nutrition_tracking_time_picker_save_button"
+              accessibilityLabel="nutrition_tracking_time_picker_save_button"
+              title="Kaydet"
+              variant="active"
+              onPress={handleConfirmBottleTime}
+              style={styles.saveButton}
+              textStyle={styles.saveButtonText}
+            />
+          </View>
+        </Modal>
+
+        <Modal
+          isVisible={isBottleAmountModalVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setBottleAmountModalVisible(false)}
+          onBackButtonPress={() => setBottleAmountModalVisible(false)}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text
+              testID="nutrition_tracking_amount_picker_title"
+              accessibilityLabel="nutrition_tracking_amount_picker_title"
+              style={styles.modalTitle}
+            >
+              Beslenme Miktarı
+            </Text>
+            <View style={styles.pickerContainer}>
+              <View style={styles.amountPickerSelector} />
+              <View style={styles.amountPickerRow}>
+                <AmountPickerColumn
+                  data={digitsArr}
+                  selectedValue={tempHundreds}
+                  onValueChange={setTempHundreds}
+                />
+                <AmountPickerColumn
+                  data={digitsArr}
+                  selectedValue={tempTens}
+                  onValueChange={setTempTens}
+                />
+                <AmountPickerColumn
+                  data={digitsArr}
+                  selectedValue={tempOnes}
+                  onValueChange={setTempOnes}
+                />
+                <View style={styles.mlContainer}>
+                  <Text style={styles.mlText}>ml</Text>
+                </View>
+              </View>
+            </View>
+            <CustomButton
+              testID="nutrition_tracking_amount_picker_save_button"
+              title="Kaydet"
+              variant="active"
+              onPress={() => {
+                setBottleAmount(tempHundreds * 100 + tempTens * 10 + tempOnes);
+                setBottleAmountModalVisible(false);
+              }}
+              style={styles.saveButton}
+              textStyle={styles.saveButtonText}
+            />
+          </View>
+        </Modal>
+
+        <Modal
+          isVisible={isDeleteModalVisible}
+          statusBarTranslucent
+          onBackdropPress={cancelDelete}
+          onBackButtonPress={cancelDelete}
+          style={styles.centerModal}
+          backdropOpacity={0.56}
+          animationIn="fadeIn"
+          animationOut="fadeOut"
+          useNativeDriver
+        >
+          <View style={styles.deleteModalContent}>
+            <WarningIcon size={scale(48)} />
+            <Text
+              testID="nutrition_tracking_delete_confirm_title"
+              accessibilityLabel="nutrition_tracking_delete_confirm_title"
+              style={styles.deleteModalTitle}
+            >
+              Silmek istediğine emin misin?
+            </Text>
+            <Text style={styles.deleteModalSubtitle}>
+              Bu işlem geri alınmaz!
+            </Text>
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                testID="nutrition_tracking_delete_confirm_button"
+                accessibilityLabel="nutrition_tracking_delete_confirm_button"
+                style={styles.deleteModalButtonOutline}
+                onPress={confirmDelete}
+              >
+                <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="nutrition_tracking_delete_cancel_button"
+                accessibilityLabel="nutrition_tracking_delete_cancel_button"
+                style={styles.deleteModalButtonFilled}
+                onPress={cancelDelete}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.deleteModalButtonGradient}
+                >
+                  <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
         <StatusBar
           backgroundColor="transparent"
           barStyle="dark-content"

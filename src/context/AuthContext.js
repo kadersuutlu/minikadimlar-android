@@ -1494,9 +1494,7 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.updateEvent(eventId, {
         title: updatedData.title,
         date: `${updatedData.date}T${timeFormatted}`,
-        time: timeFormatted,
-        note: noteValue,
-        notes: noteValue,
+        ...(noteValue ? { notes: noteValue } : {}),
       });
 
       if (result.success) {

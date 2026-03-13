@@ -3,6 +3,7 @@
 // FIX: refreshAccessToken direkt fetch kullanir
 // FIX: healthAPI.addHealthRecord — category lowercase, trackingDate UTC Z formatı
 // ✅ FIX: 400 "No records found" → console.error susturuldu (beklenen durum, hata değil)
+// ✅ FIX: register null body — Content-Type header'dan bağımsız body parse eklendi
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readAsStringAsync } from "expo-file-system/legacy";
@@ -91,8 +92,6 @@ export const tokenManager = {
 let isRefreshing = false;
 let refreshPromise = null;
 
-// ✅ FIX: Backend kayıt yoksa 400 dönüyor (tasarım hatası ama değiştirilemiyor)
-// Bu pattern'ler beklenen "boş veri" durumu — ERROR log basılmaz
 const EXPECTED_EMPTY_PATTERNS = [
   "No weight records found",
   "No height records found",
@@ -104,6 +103,26 @@ const EXPECTED_EMPTY_PATTERNS = [
 const isExpectedEmpty = (detail) => {
   if (!detail) return false;
   return EXPECTED_EMPTY_PATTERNS.some((p) => detail.includes(p));
+};
+
+// ✅ FIX: Content-Type'tan bağımsız body okuma
+// Önceki kod: sadece content-type "application/json" ise parse ediyordu
+// → register gibi endpoint'lerde backend farklı content-type dönebilir
+// → data null kalıyor, hata mesajı "Bir hata olustu" oluyor
+// Yeni kod: her zaman text oku, JSON parse dene, başarısız olursa text olarak kullan
+const parseResponseBody = async (response) => {
+  try {
+    const text = await response.text();
+    if (!text || text.trim() === "") return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      // JSON değil — plain text hata mesajı olabilir
+      return { detail: text.trim() };
+    }
+  } catch {
+    return null;
+  }
 };
 
 const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
@@ -124,19 +143,8 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       return { success: true, data: null };
     }
 
-    const contentType = response.headers.get("content-type");
-    let data = null;
-    if (contentType && contentType.includes("application/json")) {
-      const text = await response.text();
-      if (text && text.trim() !== "") {
-        try {
-          data = JSON.parse(text);
-        } catch (parseError) {
-          console.error("JSON Parse hatasi:", parseError);
-          throw new Error("Sunucudan gecersiz yanit alindi");
-        }
-      }
-    }
+    // ✅ FIX: Content-Type'tan bağımsız parse
+    const data = await parseResponseBody(response);
 
     if (response.ok) {
       console.log(`API Basarili: ${endpoint}`, data || "No body");
@@ -145,12 +153,13 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
 
     if (response.status === 400) {
       const detail = data?.detail || "";
-      // ✅ FIX: "No records found" — beklenen boş durum, sessiz geç
       if (isExpectedEmpty(detail)) {
         return { success: false, error: detail };
       }
-      // Gerçek 400 hatası
-      console.error("400 HATA DETAYI:", JSON.stringify(data));
+      console.error(
+        `400 HATA [${endpoint}] status=${response.status}:`,
+        JSON.stringify(data),
+      );
       return {
         success: false,
         error: detail || data?.message || "Bad Request",
@@ -183,12 +192,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
           headers: retryHeaders,
         });
         if (retryResponse.status === 204) return { success: true, data: null };
-        let retryData = null;
-        try {
-          const retryText = await retryResponse.text();
-          if (retryText && retryText.trim() !== "")
-            retryData = JSON.parse(retryText);
-        } catch (parseErr) {}
+        const retryData = await parseResponseBody(retryResponse);
         if (retryResponse.ok) return { success: true, data: retryData };
         return {
           success: false,
@@ -204,7 +208,11 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       }
     }
 
-    console.error(`API Hatasi: ${endpoint}`, data);
+    // ✅ FIX: Daha detaylı hata logu — null yerine status + body göster
+    console.error(
+      `API Hatasi [${endpoint}] status=${response.status}:`,
+      JSON.stringify(data),
+    );
     return {
       success: false,
       error: data?.detail || data?.message || "Bir hata olustu",
@@ -634,8 +642,6 @@ export const trackingAPI = {
   addDiaperTracking: async (babyId, date) => {
     let dateFixed = date;
     try {
-      // ✅ FIX UTC: toISOString() UTC'ye çevirir → UTC+3'te 1 gün geri gider
-      // YYYY-MM-DD → YYYY-MM-DDT00:00:00.000Z (UTC midnight, gün kayması yok)
       const dateOnly = String(date).split("T")[0];
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
         dateFixed = `${dateOnly}T00:00:00.000Z`;
@@ -691,8 +697,6 @@ export const trackingAPI = {
       true,
     ),
 
-  // ✅ getHeights/getWeights/getHeadCircumferences:
-  // isExpectedEmpty → sessiz boş döndür, ERROR log yok
   getHeights: async (babyId) => {
     try {
       const result = await apiRequest(
@@ -764,7 +768,6 @@ export const healthAPI = {
     const categoryFixed = category ? category.toLowerCase() : category;
     let trackingDateFixed = trackingDate;
     try {
-      // ✅ FIX UTC: toISOString() UTC'ye çevirir → UTC+3'te 1 gün geri gider
       const dateOnly = String(trackingDate).split("T")[0];
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
         trackingDateFixed = `${dateOnly}T00:00:00.000Z`;
@@ -820,7 +823,6 @@ export const firstMomentsAPI = {
         date,
       });
 
-      // Fotoğraf yoksa sadece JSON gönder
       if (!uri || !uri.startsWith("file://")) {
         const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestBody}\r\n--${boundary}--\r\n`;
         const response = await fetch(`${BASE_URL}/api/first-moments`, {
@@ -933,7 +935,6 @@ export const firstMomentsAPI = {
         return arr;
       };
 
-      // photo: string (file:// uri) veya { uri } object — ikisini de handle et
       const photoUri =
         typeof updateData.photo === "string" &&
         updateData.photo.startsWith("file://")
@@ -941,7 +942,6 @@ export const firstMomentsAPI = {
           : updateData.photo?.uri || null;
 
       if (photoUri) {
-        // Fotoğraflı: FormData yerine raw multipart — Android'de Authorization header korunur
         const filename = photoUri.split("/").pop();
         const ext = filename.split(".").pop().toLowerCase();
         const mimeType = `image/${ext === "jpg" ? "jpeg" : ext}`;
@@ -1001,7 +1001,6 @@ export const firstMomentsAPI = {
         };
       }
 
-      // Fotoğrafsız: string body yeterli
       const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestJson}\r\n--${boundary}--\r\n`;
       const response = await fetch(
         `${BASE_URL}/api/first-moments/${momentId}`,

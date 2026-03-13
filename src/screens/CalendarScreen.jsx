@@ -3,6 +3,7 @@
 // ✅ FIX: parseSleepLine — "Total X h Y min slept" formatı desteklendi
 // ✅ FIX: parseGrowthLine — YENİ, "Weight/Height/Head circumference" → Türkçe
 // ✅ FIX: GROWTH subtitleLines → parseGrowthLine ile işlendi
+// ✅ FIX: handleSaveEvent — notes boşsa payload'a ekleme (backend "must not be blank" hatası)
 
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import {
@@ -156,16 +157,12 @@ const formatTimeFromISO = (isoString) => {
   }
 };
 
-// ✅ FIX: İngilizce backend formatını destekle
 const parseNutritionLine = (line) => {
   if (!line) return line;
-  // "Total 6 minutes breastfed" / "Total 6 minutes breast'ed"
   const breastMatch = line.match(/Total\s+(\d+)\s+minutes?\s+breast/i);
   if (breastMatch) return `Toplam ${breastMatch[1]} dakika emzirildi`;
-  // "Total 70 ml bottle fed"
   const bottleMatch = line.match(/Total\s+(\d+(?:[.,]\d+)?)\s*ml\s+bottle/i);
   if (bottleMatch) return `Toplam ${bottleMatch[1]} ml biberonla beslendi`;
-  // Eski Türkçe format (fallback)
   const breastTrMatch = line.match(/Emzirme:\s*(\d+)\s*(dk|dak|min)/i);
   if (breastTrMatch) return `Toplam ${breastTrMatch[1]} dakika emzirildi`;
   const bottleTrMatch = line.match(/Biberon:\s*(\d+)\s*ml/i);
@@ -173,28 +170,22 @@ const parseNutritionLine = (line) => {
   return line;
 };
 
-// ✅ FIX: "Total 3 h 2 min slept" formatını destekle
 const parseSleepLine = (line) => {
   if (!line) return line;
-  // "Total 3 h 2 min slept" veya "3 h 2 min slept"
   const sleepMatch = line.match(/(\d+)\s*h\s*(\d+)?\s*min(?:\s+slept)?/i);
   if (sleepMatch) {
     const hours = sleepMatch[1];
     const mins = sleepMatch[2] || "0";
     return `Toplam ${hours} saat ${mins} dakika uyudu`;
   }
-  // Sadece saat: "2 h slept"
   const hoursOnlyMatch = line.match(/(\d+)\s*h(?:\s+slept)?/i);
   if (hoursOnlyMatch) return `Toplam ${hoursOnlyMatch[1]} saat uyudu`;
-  // Sadece dakika: "45 min slept"
   const minsOnlyMatch = line.match(/(\d+)\s*min(?:\s+slept)?/i);
   if (minsOnlyMatch) return `Toplam ${minsOnlyMatch[1]} dakika uyudu`;
-  // Eski format: "Toplam: X"
   const cleaned = line.replace(/^Toplam:\s*/i, "").trim();
   return cleaned ? `Toplam ${cleaned} uyudu` : line;
 };
 
-// ✅ YENİ: Büyüme satırlarını Türkçe'ye çevir
 const parseGrowthLine = (line) => {
   if (!line) return line;
   const weightMatch = line.match(/Weight:\s*([\d.,]+)\s*kg/i);
@@ -399,8 +390,6 @@ const CalendarScreen = ({ navigation }) => {
       if (!item?.category) return;
       const { category, lines = [], events = [] } = item;
 
-      // ✅ DEBUG: Sil sonra
-      console.log(`📋 CATEGORY: ${category}`, JSON.stringify(lines));
       if (category === "REMINDER" || category === "APPOINTMENT") {
         events.forEach((ev) => {
           if (!ev?.id) return;
@@ -414,7 +403,7 @@ const CalendarScreen = ({ navigation }) => {
             title:
               category === "REMINDER"
                 ? `Hatırlatma - ${ev.title || ""}`
-                : ev.title || "Randevu",
+                : `Randevu - ${ev.title || "Randevu"}`,
             time,
             note: ev.note || ev.notes || "",
             color: CATEGORY_COLORS[category],
@@ -422,7 +411,6 @@ const CalendarScreen = ({ navigation }) => {
           });
         });
       } else if (category === "GROWTH") {
-        // ✅ FIX: parseGrowthLine ile İngilizce satırları Türkçe'ye çevir
         items.push({
           id: `GROWTH_${selectedDate}`,
           category,
@@ -586,6 +574,9 @@ const CalendarScreen = ({ navigation }) => {
     [selectedDate],
   );
 
+  // ✅ FIX: notes boşsa payload'a ekleme — backend "must not be blank" hatası
+  // Önceki kod: her zaman note: "" gönderiyordu
+  // Yeni kod: note doluysa ekle, boşsa hiç gönderme
   const handleSaveEvent = useCallback(
     async (eventData) => {
       try {
@@ -593,6 +584,8 @@ const CalendarScreen = ({ navigation }) => {
           const [hh = "00", mm = "00"] = (eventData.time || "00:00").split(":");
           const timeFormatted = `${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:00`;
           const noteValue = eventData.note?.trim() || "";
+
+          // ✅ FIX: notes boşsa payload'a ekleme
           const payload = {
             title: eventData.title || "",
             date: `${eventData.date}T${timeFormatted}`,
@@ -603,13 +596,17 @@ const CalendarScreen = ({ navigation }) => {
             console.error("❌ Güncelleme hatası:", result.error);
         } else {
           const babyId = babies?.[0]?.id;
+          const noteValue = eventData.note?.trim() || "";
+
+          // ✅ FIX: notes boşsa payload'a ekleme
           const payload = {
             title: eventData.title,
-            note: eventData.note || "",
             date: eventData.date,
             time: eventData.time,
             babyId,
+            ...(noteValue ? { note: noteValue } : {}),
           };
+
           if (selectedEventType === "randevu") await addAppointment(payload);
           else if (selectedEventType === "hatirlatma")
             await addReminder(payload);
@@ -885,7 +882,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     elevation: 8,
   },
-  // styles'a ekle:
   notificationBadge: {
     position: "absolute",
     top: scale(6),
