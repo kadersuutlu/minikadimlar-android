@@ -14,7 +14,6 @@ import {
   Platform,
   StatusBar,
   ScrollView,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -380,10 +379,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // ====================================
 
   const handleLeftPress = async () => {
-    if (!babyId) {
-      Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
-      return;
-    }
+    if (!babyId) return;
 
     if (!isLeftActive && !isRightActive) {
       const startTime = new Date().toISOString();
@@ -404,7 +400,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.setItem("nutritionStartTime", startTime);
         await AsyncStorage.setItem("nutritionSide", "LEFT");
       } else {
-        Alert.alert("Hata", result.error || "Emzirme takibi başlatılamadı");
       }
     } else if (isLeftActive) {
       const endTime = new Date().toISOString();
@@ -429,17 +424,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         }
         fetchNutritionRecords();
       } else {
-        Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
     }
   };
 
   const handleRightPress = async () => {
-    if (!babyId) {
-      Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
-      return;
-    }
-
+    if (!babyId) return;
     if (!isLeftActive && !isRightActive) {
       const startTime = new Date().toISOString();
       const result = await startBreastfeeding(babyId, startTime, "RIGHT");
@@ -459,7 +449,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         await AsyncStorage.setItem("nutritionStartTime", startTime);
         await AsyncStorage.setItem("nutritionSide", "RIGHT");
       } else {
-        Alert.alert("Hata", result.error || "Emzirme takibi başlatılamadı");
       }
     } else if (isRightActive) {
       const endTime = new Date().toISOString();
@@ -484,17 +473,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         }
         fetchNutritionRecords();
       } else {
-        Alert.alert("Hata", result.error || "Emzirme takibi sonlandırılamadı");
       }
     }
   };
 
   // FIX 4 & FIX 5: toLocalISOString + gelecek tarih engeli
   const handleBottleEntry = async () => {
-    if (!bottleAmount || !bottleDate || !bottleTime || !babyId) {
-      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
-      return;
-    }
+    if (!bottleAmount || !bottleDate || !bottleTime || !babyId) return;
 
     const dateTime = new Date(
       bottleDate.year,
@@ -507,7 +492,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     // FIX 5: Gelecek tarihli giriş engeli
     const now = new Date();
     if (dateTime > now) {
-      Alert.alert("Uyarı", "Gelecek tarihli kayıt eklenemez");
       return;
     }
 
@@ -516,13 +500,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     const result = await addBottleFeeding(babyId, startedAt, bottleAmount);
 
     if (result.success) {
-      Alert.alert("Başarılı", "Biberon kaydı eklendi");
       setBottleAmount(null);
       setBottleDate(null);
       setBottleTime(null);
       await fetchNutritionRecords();
     } else {
-      Alert.alert("Hata", result.error || "Biberon kaydı eklenemedi");
     }
   };
 
@@ -571,7 +553,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       fetchNutritionRecords();
     } else {
       fetchNutritionRecords();
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
   };
 

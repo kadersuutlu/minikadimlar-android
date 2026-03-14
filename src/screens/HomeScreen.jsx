@@ -1,5 +1,7 @@
 // screens/HomeScreen.js
-// ✅ FIX-ONBOARDING v7: addBtnRef ve dotsAreaRef eklendi — OnboardingTooltip için
+// ✅ FIX-ONBOARDING v8: Onboarding her girişte değil sadece ilk kez açılsın
+//    Sorun: onboardingChecked.current component remount'ta sıfırlanıyor
+//    Fix: global module-level flag kullan → remount'tan etkilenmez
 import {
   StyleSheet,
   Text,
@@ -55,9 +57,13 @@ import HomeRectangle from "../../assets/icons/Rectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
-import { Alert } from "react-native";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// ✅ FIX v8: Module-level flag — component remount olsa bile sıfırlanmaz
+// Önceki kod: onboardingChecked = useRef(false) → her remount'ta false oluyordu
+// Yeni kod: modül seviyesinde değişken → uygulama yaşam döngüsü boyunca korunur
+let _onboardingTriggered = false;
 
 const HomeScreen = () => {
   const navigation = useNavigation();
@@ -68,7 +74,6 @@ const HomeScreen = () => {
 
   const [layout, setLayout] = React.useState({});
   const [showOnboarding, setShowOnboarding] = React.useState(false);
-  const onboardingChecked = React.useRef(false);
 
   // Ref'ler
   const profileAreaRef = React.useRef(null);
@@ -76,22 +81,13 @@ const HomeScreen = () => {
   const activitySectionRef = React.useRef(null);
   const contentSectionRef = React.useRef(null);
   const notifIconRef = React.useRef(null);
-  // FIX v7: Yeni ref'ler — addBtn ve dotsArea için
   const addBtnRef = React.useRef(null);
   const dotsAreaRef = React.useRef(null);
 
   const clearStorage = async () => {
-    Alert.alert("Temizle", "Tüm veriler silinecek. Emin misiniz?", [
-      { text: "İptal", style: "cancel" },
-      {
-        text: "Temizle",
-        onPress: async () => {
-          await AsyncStorage.clear();
-          alert("Veriler temizlendi! Uygulamayı yeniden başlatın.");
-        },
-        style: "destructive",
-      },
-    ]);
+    await AsyncStorage.clear();
+    // ✅ FIX v8: Storage temizlenince flag'i de sıfırla
+    _onboardingTriggered = false;
   };
 
   const {
@@ -136,7 +132,6 @@ const HomeScreen = () => {
       activitySection,
       contentSection,
       notifIcon,
-      // FIX v7: addBtn ve dotsArea da ölçülüyor
       addBtn,
       dotsArea,
     ] = await Promise.all([
@@ -149,42 +144,47 @@ const HomeScreen = () => {
       measure(dotsAreaRef),
     ]);
 
-    const top = insets.top;
-    const fixHeader = (m) => (m ? { ...m, y: m.y + top } : null);
+    // ✅ FIX v18: Android'de measureInWindow statusBar yüksekliğini saymıyor
+    // ama Modal statusBarTranslucent=true ile render edildiğinde tüm ekranı kullanıyor.
+    // Bu yüzden Android'de statusBar offset eklenmeli.
+    const { Platform, StatusBar: RNStatusBar } = require("react-native");
+    // Android: measureInWindow statusBar yüksekliğini saymıyor
+    // Modal statusBarTranslucent=true olduğunda tüm ekranı kullanıyor → offset lazım
+    const statusBarOffset =
+      Platform.OS === "android" ? RNStatusBar.currentHeight || 24 : 0;
 
-    const TAB_H = verticalScale(52);
+    const fix = (m) => (m ? { ...m, y: m.y + statusBarOffset } : null);
+
+    const TAB_H = verticalScale(56);
     const tabBar = {
       x: 0,
       y: height - insets.bottom - TAB_H,
       width: width,
-      height: TAB_H,
+      height: TAB_H + insets.bottom,
     };
 
     const result = {
-      profileArea: fixHeader(profileArea),
-      babyCard: fixHeader(babyCard),
-      activitySection,
-      contentSection,
+      profileArea: fix(profileArea),
+      babyCard: fix(babyCard),
+      activitySection: fix(activitySection),
+      contentSection: fix(contentSection),
       tabBar,
-      notifIcon: fixHeader(notifIcon),
-      // FIX v7: addBtn header içinde olduğu için fixHeader uygulanıyor
-      addBtn: fixHeader(addBtn),
-      // dotsArea da headerContainer içinde — fixHeader uygulanıyor
-      dotsArea: fixHeader(dotsArea),
+      notifIcon: fix(notifIcon),
+      addBtn: fix(addBtn),
+      dotsArea: fix(dotsArea),
     };
-
-    console.log("📐 insets:", { top, bottom: insets.bottom });
-    console.log("📐 onboarding layout:", result);
 
     return result;
   }, [width, height, insets.top, insets.bottom]);
 
   // ── Onboarding tetikleme ─────────────────────────────────────────────────
+  // ✅ FIX v8: _onboardingTriggered module-level flag ile guard
+  // Böylece tab geçişi veya remount'ta tekrar tetiklenmez
   const triggerOnboarding = React.useCallback(async () => {
-    if (onboardingChecked.current) return;
+    if (_onboardingTriggered) return;
     const should = await checkOnboardingStatus();
     if (!should) return;
-    onboardingChecked.current = true;
+    _onboardingTriggered = true;
 
     await new Promise((r) => setTimeout(r, 400));
 
@@ -339,9 +339,7 @@ const HomeScreen = () => {
   const handleToggleBookmark = React.useCallback(
     async (contentId) => {
       if (!contentId) return;
-      const result = await authToggleBookmark(contentId);
-      if (!result.success)
-        Alert.alert("Bookmark Hatası", result.error || "İşlem başarısız");
+      await authToggleBookmark(contentId);
     },
     [authToggleBookmark],
   );
@@ -450,7 +448,6 @@ const HomeScreen = () => {
                 )}
               </View>
             </View>
-            {/* FIX v7: addBtnRef — ilk bebek kartında measure alınır */}
             <TouchableOpacity
               ref={baby === babies[0] ? addBtnRef : null}
               collapsable={false}
@@ -517,7 +514,6 @@ const HomeScreen = () => {
     if (babies.length <= 1) return null;
     const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      // FIX v7: dotsAreaRef eklendi — OnboardingTooltip adım 4 için doğru koordinat
       <View ref={dotsAreaRef} collapsable={false} style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity

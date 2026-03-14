@@ -2,7 +2,7 @@
 // FIX 1: handleSave → doğum tarihinden önceki tarih seçimi engellendi (frontend validasyon)
 // FIX 2: parseLocalDate helper eklendi — tarih gösteriminde UTC kayması düzeltildi
 // FIX 3: İLERİ TARİH/SAAT ENGELİ — tüm tipler için ileri tarih, medicine için ileri saat engellendi
-// NOT: toLocalISOString korundu (timezone fix için hâlâ gerekli)
+// FIX 4: Alert'ler kaldırıldı
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -16,7 +16,6 @@ import {
   Platform,
   Keyboard,
   StatusBar,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -300,15 +299,11 @@ const MyBabyHealthTrackingDetailScreen = () => {
   // ====================================
 
   const handleSave = async () => {
-    if (!isFormValid()) {
-      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
-      return;
-    }
+    if (!isFormValid()) return;
 
-    // Seçilen tarihi oluştur
     const dateStr = `${selectedDate.year}-${String(selectedDate.month + 1).padStart(2, "0")}-${String(selectedDate.day).padStart(2, "0")}`;
 
-    // FIX 3: İleri tarih kontrolü — tüm tipler
+    // FIX 3: İleri tarih/saat kontrolü — sessizce engelle
     const today = new Date();
     const selectedDateObj = new Date(
       selectedDate.year,
@@ -319,13 +314,8 @@ const MyBabyHealthTrackingDetailScreen = () => {
     );
 
     if (isMedicineType) {
-      // Medicine: tam tarih+saat karşılaştır
-      if (selectedDateObj > today) {
-        Alert.alert("Uyarı", "İleri tarihli veya saatli ilaç kaydı yapılamaz");
-        return;
-      }
+      if (selectedDateObj > today) return;
     } else {
-      // Diğer tipler: sadece gün karşılaştır
       const todayDateOnly = new Date(
         today.getFullYear(),
         today.getMonth(),
@@ -336,22 +326,15 @@ const MyBabyHealthTrackingDetailScreen = () => {
         selectedDate.month,
         selectedDate.day,
       );
-      if (selectedDateOnly > todayDateOnly) {
-        Alert.alert("Uyarı", "İleri tarihli sağlık kaydı yapılamaz");
-        return;
-      }
+      if (selectedDateOnly > todayDateOnly) return;
     }
 
-    // FIX 1: Doğum tarihinden önceki kayıt engeli
+    // FIX 1: Doğum tarihinden önce kayıt engeli — sessizce engelle
     const validationError = validateTrackingDate(
       dateStr,
       currentBaby?.birthDate,
     );
-
-    if (validationError) {
-      Alert.alert("Geçersiz Tarih", validationError);
-      return;
-    }
+    if (validationError) return;
 
     setIsSaving(true);
 
@@ -364,7 +347,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
     );
 
     const trackingDate = toLocalISOString(dateObj);
-
     const result = await addHealthRecord(
       babyId,
       type,
@@ -374,11 +356,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
     setIsSaving(false);
 
     if (result.success) {
-      Alert.alert("Başarılı", "Sağlık kaydı eklendi", [
-        { text: "Tamam", onPress: () => navigation.goBack() },
-      ]);
-    } else {
-      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
+      navigation.goBack();
     }
   };
 
@@ -461,7 +439,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const minutesArr = generateArray(0, 59);
 
   // ====================================
-  // RENDER FUNCTIONS
+  // RENDER
   // ====================================
 
   return (
@@ -707,6 +685,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
           </TouchableOpacity>
         </View>
       </Modal>
+
       {isMedicineType && (
         <Modal
           isVisible={isTimePickerVisible}

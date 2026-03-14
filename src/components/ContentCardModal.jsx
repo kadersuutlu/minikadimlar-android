@@ -12,7 +12,6 @@ import {
   StatusBar as RNStatusBar,
   Dimensions,
   Platform,
-  Alert,
 } from "react-native";
 import {
   SafeAreaView,
@@ -119,7 +118,7 @@ const ContentCardModal = ({
   const handleToggleBookmark = async () => {
     if (!content?.id) {
       console.error("❌ ContentCardModal: content.id yok!", content);
-      Alert.alert("Hata", "İçerik bilgisi eksik");
+
       return;
     }
 
@@ -129,7 +128,6 @@ const ContentCardModal = ({
 
     if (!result.success) {
       console.error("❌ Bookmark hatası:", result.error);
-      Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
     }
   };
 

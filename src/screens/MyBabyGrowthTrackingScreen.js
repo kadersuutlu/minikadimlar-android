@@ -158,13 +158,11 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const handleSave = async () => {
     if (!valueInput || !selectedDate || !selectedBabyId) {
-      if (!selectedBabyId) Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
       return;
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
     if (isNaN(numericValue) || numericValue <= 0) {
-      Alert.alert("Hata", "Lütfen geçerli bir değer girin");
       return;
     }
 
@@ -179,7 +177,6 @@ const MyBabyGrowthTrackingScreen = () => {
     const baby = babies.find((b) => b.id === selectedBabyId) ?? babies[0];
     const dateError = validateTrackingDate(dateStr, baby?.birthDate);
     if (dateError) {
-      Alert.alert("Geçersiz Tarih", dateError);
       return;
     }
 
@@ -214,13 +211,11 @@ const MyBabyGrowthTrackingScreen = () => {
     setIsSaving(false);
 
     if (result.success) {
-      Alert.alert("Başarılı", "Ölçüm kaydedildi");
       setValueInput("");
       setSelectedDate("");
       await fetchRecordsForActiveTab();
       Keyboard.dismiss();
     } else {
-      Alert.alert("Hata", result.error || "Kayıt eklenemedi");
     }
   };
 
@@ -295,7 +290,6 @@ const MyBabyGrowthTrackingScreen = () => {
       delete swipeableRefs.current[recordToDelete.id];
       await fetchRecordsForActiveTab();
     } else {
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
     setDeleteModalVisible(false);
     setRecordToDelete(null);
@@ -409,7 +403,6 @@ const MyBabyGrowthTrackingScreen = () => {
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
     if (newCount >= 5) {
-      Alert.alert("Dev Mode", "Temizleme özelliği devre dışı");
       setLongPressCount(0);
     }
   };

@@ -13,7 +13,6 @@ import {
   StatusBar,
   Platform,
   useWindowDimensions,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -113,7 +112,6 @@ const BabySleepTrackingStartSleepScreen = () => {
   // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
     if (!babyId) {
-      Alert.alert("Hata", "Lütfen önce bir bebek ekleyin");
       return;
     }
     const startTime = toLocalISOString(new Date());
@@ -125,7 +123,6 @@ const BabySleepTrackingStartSleepScreen = () => {
       await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
       await AsyncStorage.setItem("timerStartTime", startTime);
     } else {
-      Alert.alert("Hata", result.error || "Uyku takibi başlatılamadı");
     }
   };
 
@@ -153,7 +150,6 @@ const BabySleepTrackingStartSleepScreen = () => {
       // Arka planda gerçek veriyi de çek (tutarlılık)
       fetchSleepRecords();
     } else {
-      Alert.alert("Hata", result.error || "Uyku takibi sonlandırılamadı");
     }
   };
 
@@ -201,7 +197,6 @@ const BabySleepTrackingStartSleepScreen = () => {
       await fetchSleepRecords();
     } else {
       await fetchSleepRecords();
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
   };
 

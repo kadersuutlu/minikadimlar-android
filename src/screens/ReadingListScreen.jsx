@@ -19,7 +19,6 @@ import {
   useWindowDimensions,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -164,7 +163,6 @@ const ReadingListScreen = () => {
       const result = await toggleBookmark(contentId);
       if (!result.success) {
         console.error("❌ Bookmark hatası:", result.error);
-        Alert.alert("Hata", result.error || "Bookmark işlemi başarısız");
       }
     } catch (error) {
       console.error("❌ Bookmark toggle hatası:", error);

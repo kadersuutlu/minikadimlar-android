@@ -252,7 +252,6 @@ const SignUpScreen = () => {
       !userAgreement ||
       !privacyPolicy
     ) {
-      alert("Lütfen formdaki hataları düzeltin.");
       return;
     }
 
@@ -270,7 +269,6 @@ const SignUpScreen = () => {
       console.log("Kayıt başarılı:", result.user);
       navigation.navigate("SignIn");
     } else {
-      alert(result.error || "Kayıt sırasında bir hata oluştu.");
     }
   };
   // Dynamic styles

@@ -1,6 +1,6 @@
 // utils/imagePickerHelper.js
 import * as ImagePicker from "expo-image-picker";
-import { Platform, Alert } from "react-native";
+import { Platform } from "react-native";
 
 /**
  * Kamera iznini kontrol et ve iste
@@ -9,14 +9,8 @@ export const requestCameraPermission = async () => {
   try {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
-    if (status !== "granted") {
-      Alert.alert(
-        "Kamera İzni Gerekli",
-        "Fotoğraf çekebilmek için kamera iznine ihtiyacımız var.",
-        [{ text: "Tamam" }],
-      );
-      return false;
-    }
+    if (status !== "granted") return false;
+
     return true;
   } catch (error) {
     console.error("Kamera izni hatası:", error);
@@ -31,14 +25,8 @@ export const requestMediaLibraryPermission = async () => {
   try {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (status !== "granted") {
-      Alert.alert(
-        "Galeri İzni Gerekli",
-        "Galeriden fotoğraf seçebilmek için izin gerekli.",
-        [{ text: "Tamam" }],
-      );
-      return false;
-    }
+    if (status !== "granted") return false;
+
     return true;
   } catch (error) {
     console.error("Galeri izni hatası:", error);
@@ -73,7 +61,7 @@ export const takePhoto = async () => {
     return result.assets[0].uri;
   } catch (error) {
     console.error("Fotoğraf çekme hatası:", error);
-    Alert.alert("Hata", "Fotoğraf çekilirken bir hata oluştu.");
+
     return null;
   }
 };
@@ -105,7 +93,7 @@ export const pickImage = async () => {
     return result.assets[0].uri;
   } catch (error) {
     console.error("Fotoğraf seçme hatası:", error);
-    Alert.alert("Hata", "Fotoğraf seçilirken bir hata oluştu.");
+
     return null;
   }
 };
@@ -124,13 +112,7 @@ export const validateImage = async (uri) => {
     const response = await fetch(uri);
     const blob = await response.blob();
 
-    if (blob.size > MAX_SIZE) {
-      Alert.alert(
-        "Dosya Çok Büyük",
-        "Lütfen 5MB'dan küçük bir fotoğraf seçin.",
-      );
-      return false;
-    }
+    if (blob.size > MAX_SIZE) return false;
 
     return true;
   } catch (error) {

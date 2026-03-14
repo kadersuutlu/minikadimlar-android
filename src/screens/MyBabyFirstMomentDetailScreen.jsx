@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   Image,
   Platform,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -35,39 +34,21 @@ const MyBabyFirstMomentDetailScreen = () => {
   const route = useRoute();
   const { record, babyId } = route.params;
 
-  // ✅ BURAYI EKLE
-  console.log("═══════════════════════════════════════");
-  console.log("📸 DETAIL SCREEN - RECORD DATA:");
-  console.log("  record.id:", record?.id);
-  console.log("  record.title:", record?.title);
-  console.log("  record.photo:", record?.photo);
-  console.log("  record.date:", record?.date);
-  console.log("═══════════════════════════════════════");
-
-  // ✅ Backend fonksiyonları
   const { updateFirstMoment, deleteFirstMoment, getUnreadNotificationCount } =
     useAuth();
 
   const handleBackPress = () => navigation.goBack();
+
   const handleNotificationPress = () => {
     navigation.navigate("Notifications");
   };
-  // MyBabyFirstMomentDetailScreen.js
 
+  // ✅ FIX: Alert kaldırıldı, direkt düzenleme ekranına yönlendir
   const handleEditPress = () => {
-    Alert.alert("Düzenle", "Bu anı düzenlemek istiyor musunuz?", [
-      { text: "İptal", style: "cancel" },
-      {
-        text: "Düzenle",
-        onPress: () => {
-          // ✅ Doğru route name (navigation stack'inde nasıl tanımlıysan o)
-          navigation.navigate("FirstsTracking", {
-            babyId: babyId,
-            editingMoment: record,
-          });
-        },
-      },
-    ]);
+    navigation.navigate("FirstsTracking", {
+      babyId: babyId,
+      editingMoment: record,
+    });
   };
 
   const months = [
@@ -145,12 +126,6 @@ const MyBabyFirstMomentDetailScreen = () => {
                 accessibilityLabel="firsts_detail_photo"
                 source={{ uri: record.photo }}
                 style={styles.mainImage}
-                onError={(error) => {
-                  console.error(
-                    "❌ First moment image load error:",
-                    error.nativeEvent.error,
-                  );
-                }}
               />
             )}
 
@@ -207,8 +182,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,8 +203,6 @@ const styles = StyleSheet.create({
     width: scale(40),
     alignItems: "flex-end",
   },
-
-  // Content
   scrollView: {
     flex: 1,
   },
@@ -242,8 +213,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.xl,
   },
-
-  // White Container
   whiteContainer: {
     backgroundColor: palette.white,
     borderRadius: scale(16),

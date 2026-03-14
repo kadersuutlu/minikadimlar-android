@@ -12,7 +12,6 @@ import {
   TouchableOpacity,
   Image,
   StatusBar as RNStatusBar,
-  Alert,
 } from "react-native";
 import React, { useState, useCallback, useRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -107,11 +106,9 @@ const ReadingListSavedScreen = () => {
         const result = await toggleBookmark(contentId);
         if (!result?.success) {
           await loadBookmarkedContents();
-          Alert.alert("Hata", result?.error || "Bookmark işlemi başarısız");
         }
       } catch {
         await loadBookmarkedContents();
-        Alert.alert("Hata", "Bir sorun oluştu, lütfen tekrar deneyin.");
       } finally {
         deletingIds.current.delete(contentId);
       }

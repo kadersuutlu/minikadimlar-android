@@ -15,7 +15,6 @@ import {
   ScrollView,
   StatusBar,
   Platform,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -306,7 +305,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
   const handleAddDiaper = async () => {
     if (!selectedDate || !selectedTime || !babyId) {
-      Alert.alert("Uyarı", "Lütfen tarih ve saat seçin");
       return;
     }
 
@@ -320,7 +318,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
     // FIX 5: İleri tarihli giriş engeli
     if (dateTime > new Date()) {
-      Alert.alert("Uyarı", "İleri tarihli bez kaydı yapılamaz");
       return;
     }
 
@@ -345,10 +342,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       }
       // Arka planda gerçek veriyi çek (tutarlılık için)
       fetchDiaperRecords();
-
-      Alert.alert("Başarılı", "Bez değişimi kaydedildi");
     } else {
-      Alert.alert("Hata", result.error || "Bez kaydı eklenemedi");
     }
   };
 
@@ -393,7 +387,6 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       fetchDiaperRecords();
     } else {
       fetchDiaperRecords();
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
   };
 

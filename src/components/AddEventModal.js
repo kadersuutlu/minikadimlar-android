@@ -20,7 +20,6 @@ import {
   TextInput,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
-  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -213,22 +212,13 @@ const AddEventModal = ({
   };
 
   const handleSave = async () => {
-    if (!title.trim()) {
-      Alert.alert("Uyarı", "Lütfen başlık giriniz");
-      return;
-    }
+    if (!title.trim()) return;
 
     // ✅ FIX 6: Tarih seçilmeden kayıt engeli
-    if (!dateDisplayed) {
-      Alert.alert("Uyarı", "Lütfen tarih seçiniz");
-      return;
-    }
+    if (!dateDisplayed) return;
 
     // ✅ FIX 6: Saat seçilmeden kayıt engeli — modal kapanmaz, uyarı verilir
-    if (!timeDisplayed) {
-      Alert.alert("Uyarı", "Lütfen saat seçiniz");
-      return;
-    }
+    if (!timeDisplayed) return;
 
     // ✅ FIX 5: Geçmiş tarih kontrolü — sadece yeni etkinlik eklerken
     if (!editData) {
@@ -239,13 +229,7 @@ const AddEventModal = ({
         selectedDate.getMonth(),
         selectedDate.getDate(),
       );
-      if (selected < today) {
-        Alert.alert(
-          "Geçmiş Tarih",
-          "Geçmiş bir tarih için etkinlik ekleyemezsiniz. Lütfen bugün veya ileri bir tarih seçin.",
-        );
-        return; // ✅ Modal kapanmıyor, kullanıcı tarih değiştirebilir
-      }
+      if (selected < today) return; // ✅ Modal kapanmıyor, kullanıcı tarih değiştirebilir
     }
 
     try {
@@ -268,7 +252,7 @@ const AddEventModal = ({
       handleClose(); // ✅ Sadece başarılı olunca kapat
     } catch (error) {
       console.error("❌ Etkinlik kaydedilemedi:", error);
-      Alert.alert("Hata", "Etkinlik kaydedilemedi. Lütfen tekrar deneyin.");
+
       // ✅ FIX 5: Hata durumunda modal kapanmıyor
     } finally {
       setIsSaving(false);

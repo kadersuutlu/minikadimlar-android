@@ -179,7 +179,7 @@ const CreateNewPasswordScreen = () => {
         console.log("✅ Şifre başarıyla sıfırlandı");
 
         // Başarı mesajı göster ve login'e yönlendir
-        alert("Şifreniz başarıyla değiştirildi! Giriş yapabilirsiniz.");
+
         navigation.navigate("SignIn");
       } else {
         console.error("❌ Şifre sıfırlama hatası:", result.error);

@@ -331,9 +331,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     } catch (error) {
       console.error("❌ Bebek kaydetme hatası:", error);
       if (error.message && error.message.includes("Unauthorized")) {
-        alert("Yetkilendirme hatası. Lütfen tekrar giriş yapın.");
       } else {
-        alert("Bebek kaydedilirken hata oluştu. Lütfen tekrar deneyin.");
       }
     } finally {
       setLoading(false);

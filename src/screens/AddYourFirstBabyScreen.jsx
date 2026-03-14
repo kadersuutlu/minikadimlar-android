@@ -211,11 +211,9 @@ const AddYourFirstBabyScreen = () => {
         });
       } else {
         console.error("❌ Bebek ekleme hatası:", result.error);
-        alert(result.error || "Bebek eklenirken bir hata oluştu");
       }
     } catch (error) {
       console.error("❌ Bebek ekleme hatası:", error);
-      alert("Beklenmeyen bir hata oluştu");
     } finally {
       setLoading(false);
     }

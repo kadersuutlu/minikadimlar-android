@@ -13,7 +13,6 @@ import {
   StatusBar,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -368,33 +367,20 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const isFormValid = startDate && startTime && endDate && endTime && babyId;
 
   const handleManualEntry = async () => {
-    if (!isFormValid) {
-      Alert.alert("Uyarı", "Lütfen tüm alanları doldurun");
-      return;
-    }
-    if (!babyId) {
-      Alert.alert("Hata", "Bebek seçilmedi");
-      return;
-    }
+    if (!isFormValid) return;
+
+    if (!babyId) return;
 
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
     const now = new Date();
 
     // FIX 3: İleri tarihli giriş engeli
-    if (startDateTime > now) {
-      Alert.alert("Uyarı", "Başlangıç zamanı gelecekte olamaz");
-      return;
-    }
-    if (endDateTime > now) {
-      Alert.alert("Uyarı", "Bitiş zamanı gelecekte olamaz");
-      return;
-    }
+    if (startDateTime > now) return;
 
-    if (endDateTime <= startDateTime) {
-      Alert.alert("Uyarı", "Bitiş zamanı başlangıç zamanından sonra olmalıdır");
-      return;
-    }
+    if (endDateTime > now) return;
+
+    if (endDateTime <= startDateTime) return;
 
     // FIX 1: sleepRecords artık startDate'in kayıtlarını içeriyor
     const hasOverlap = sleepRecords.some((record) => {
@@ -406,13 +392,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return newStart < existEnd && newEnd > existStart;
     });
 
-    if (hasOverlap) {
-      Alert.alert(
-        "Çakışan Kayıt",
-        "Bu zaman aralığında zaten bir uyku kaydı mevcut.",
-      );
-      return;
-    }
+    if (hasOverlap) return;
 
     setIsSaving(true);
     // FIX 4: toLocalISOString → UTC yerine lokal saat gönder
@@ -423,11 +403,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     setIsSaving(false);
 
     if (result.success) {
-      Alert.alert("Başarılı", "Uyku kaydı eklendi", [
-        { text: "Tamam", onPress: () => navigation.goBack() },
-      ]);
-    } else {
-      Alert.alert("Hata", result.error || "Uyku kaydı eklenemedi");
+      navigation.goBack();
     }
   };
 

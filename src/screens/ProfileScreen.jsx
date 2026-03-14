@@ -10,7 +10,6 @@ import {
   ScrollView,
   Modal,
   useWindowDimensions,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -86,12 +85,12 @@ const ProfileScreen = () => {
         });
       } else {
         console.error("❌ Logout hatası:", result.error);
-        Alert.alert("Hata", "Çıkış yapılırken bir hata oluştu.");
+
         setIsLoggingOut(false);
       }
     } catch (error) {
       console.error("❌ Logout catch hatası:", error);
-      Alert.alert("Hata", "Çıkış yapılırken bir hata oluştu.");
+
       setShowLogoutModal(false);
       setIsLoggingOut(false);
     }

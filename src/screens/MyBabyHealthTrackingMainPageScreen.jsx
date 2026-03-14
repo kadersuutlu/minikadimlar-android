@@ -179,7 +179,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     } else {
       // Backend hata — kaydı geri getir
       fetchHealthRecords();
-      Alert.alert("Hata", result.error || "Kayıt silinemedi");
     }
   };
 
@@ -314,7 +313,6 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
     if (newCount >= 5) {
-      Alert.alert("Dev Mode", "Temizleme özelliği devre dışı");
       setLongPressCount(0);
     }
   };

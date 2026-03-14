@@ -150,11 +150,8 @@ const BabiesScreen = () => {
         await fetchBabies();
         handleCloseModal();
       } else {
-        alert(result.error || "Bebek kaydedilirken bir hata oluştu");
       }
-    } catch (error) {
-      alert("Beklenmeyen bir hata oluştu");
-    }
+    } catch (error) {}
   };
 
   const handleAddBaby = () => {
