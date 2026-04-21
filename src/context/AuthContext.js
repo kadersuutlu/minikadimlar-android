@@ -27,6 +27,7 @@ import {
   setExternalUserId,
   clearExternalUserId,
 } from "../services/oneSignalService";
+import { toLocalISOString } from "../utils/dateValidation";
 
 const initialState = {
   user: null,
@@ -1411,18 +1412,53 @@ export const AuthProvider = ({ children }) => {
   // CALENDAR/EVENT FUNCTIONS
   // ============================================
 
+  // Helper: "2026-03-05" + "14:30"  →  "2026-03-05T11:30:00.000Z"
+  // Kullanıcının LOCAL saatini UTC Instant'a çevirir (backend ISO-8601 Z bekliyor)
+  const buildEventIsoDate = (dateStr, timeStr) => {
+    try {
+      const [y, m, d] = dateStr.split("-").map((n) => parseInt(n, 10));
+      const [hh = "00", mm = "00"] = (timeStr || "00:00").split(":");
+      const local = new Date(
+        y,
+        m - 1,
+        d,
+        parseInt(hh, 10),
+        parseInt(mm, 10),
+        0,
+        0,
+      );
+      if (isNaN(local.getTime())) return null;
+      return local.toISOString(); // UTC "Z" formatında döner
+    } catch {
+      return null;
+    }
+  };
+
   const addReminder = async (reminderData) => {
     try {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
+      // dateIso varsa onu kullan (CalendarScreen'den gelen +03:00 suffix'li ISO)
+      // yoksa eski mantıkla birleştir (geriye dönük uyumluluk)
+      let isoDate = reminderData.dateIso;
+      if (!isoDate && reminderData.date && reminderData.time) {
+        // fallback: eski çağrılar için
+        isoDate = `${reminderData.date}T${reminderData.time}:00`;
+        console.warn("⚠️ addReminder: dateIso yok, eski format kullanılıyor");
+      }
+      if (!isoDate) return { success: false, error: "Geçersiz tarih/saat" };
+
       const notesValue = reminderData.note?.trim();
-      const result = await eventsAPI.createReminder({
+      const payload = {
         babyId,
         title: reminderData.title,
-        ...(notesValue ? { notes: notesValue } : {}), // ← boşsa field gönderilmez
-        date: `${reminderData.date}T${reminderData.time}:00`,
-      });
+        date: isoDate,
+        ...(notesValue ? { notes: notesValue } : {}),
+      };
+
+      console.log("📅 addReminder payload:", payload);
+      const result = await eventsAPI.createReminder(payload);
 
       if (result.success) {
         dispatch({
@@ -1434,16 +1470,18 @@ export const AuthProvider = ({ children }) => {
               type: "hatirlatma",
               title: result.data.title,
               note: result.data.notes,
-              date: reminderData.date,
-              time: reminderData.time,
+              date: reminderData.date, // local YYYY-MM-DD (UI için)
+              time: reminderData.time, // local HH:mm (UI için)
               createdAt: new Date().toISOString(),
             },
           },
         });
         return { success: true, reminder: result.data };
       }
+      console.error("❌ addReminder başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
+      console.error("❌ addReminder exception:", error);
       return { success: false, error: error.message };
     }
   };
@@ -1453,13 +1491,29 @@ export const AuthProvider = ({ children }) => {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
+      // dateIso varsa onu kullan (CalendarScreen'den gelen +03:00 suffix'li ISO)
+      // yoksa eski mantıkla birleştir (geriye dönük uyumluluk)
+      let isoDate = appointmentData.dateIso;
+      if (!isoDate && appointmentData.date && appointmentData.time) {
+        // fallback: eski çağrılar için
+        isoDate = `${appointmentData.date}T${appointmentData.time}:00`;
+        console.warn(
+          "⚠️ addAppointment: dateIso yok, eski format kullanılıyor",
+        );
+      }
+      if (!isoDate) return { success: false, error: "Geçersiz tarih/saat" };
+
       const notesValue = appointmentData.note?.trim();
-      const result = await eventsAPI.createAppointment({
+      const payload = {
         babyId,
         title: appointmentData.title,
-        ...(notesValue ? { notes: notesValue } : {}), // ← boşsa field gönderilmez
-        date: `${appointmentData.date}T${appointmentData.time}:00`,
-      });
+        date: isoDate,
+        ...(notesValue ? { notes: notesValue } : {}),
+      };
+
+      console.log("📅 addAppointment payload:", payload);
+      const result = await eventsAPI.createAppointment(payload);
+
       if (result.success) {
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
@@ -1470,32 +1524,52 @@ export const AuthProvider = ({ children }) => {
               type: "randevu",
               title: result.data.title,
               note: result.data.notes,
-              date: appointmentData.date,
-              time: appointmentData.time,
+              date: appointmentData.date, // local YYYY-MM-DD (UI için)
+              time: appointmentData.time, // local HH:mm (UI için)
               createdAt: new Date().toISOString(),
             },
           },
         });
         return { success: true, appointment: result.data };
       }
+      console.error("❌ addAppointment başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
+      console.error("❌ addAppointment exception:", error);
       return { success: false, error: error.message };
     }
   };
-
   const updateCalendarEvent = async (eventType, eventId, updatedData) => {
     try {
-      const [hh = "00", mm = "00"] = (updatedData.time || "00:00").split(":");
-      const timeFormatted = `${hh}:${mm}:00`;
-      const noteValue =
-        updatedData.note != null ? String(updatedData.note) : "";
+      // dateIso varsa onu kullan, yoksa date+time'dan üret
+      let isoDate = updatedData.dateIso;
+      if (!isoDate && updatedData.date && updatedData.time) {
+        const [y, m, d] = updatedData.date
+          .split("-")
+          .map((n) => parseInt(n, 10));
+        const [hh = "00", mm = "00"] = updatedData.time.split(":");
+        const localDt = new Date(
+          y,
+          m - 1,
+          d,
+          parseInt(hh, 10),
+          parseInt(mm, 10),
+          0,
+          0,
+        );
+        isoDate = toLocalISOString(localDt); // ✅ "+03:00" suffix'li
+      }
+      if (!isoDate) return { success: false, error: "Geçersiz tarih/saat" };
 
-      const result = await eventsAPI.updateEvent(eventId, {
+      const noteValue = updatedData.note?.trim();
+      const payload = {
         title: updatedData.title,
-        date: `${updatedData.date}T${timeFormatted}`,
+        date: isoDate,
         ...(noteValue ? { notes: noteValue } : {}),
-      });
+      };
+
+      console.log("📅 updateCalendarEvent payload:", payload);
+      const result = await eventsAPI.updateEvent(eventId, payload);
 
       if (result.success) {
         dispatch({
@@ -1513,8 +1587,10 @@ export const AuthProvider = ({ children }) => {
         });
         return { success: true };
       }
+      console.error("❌ updateCalendarEvent başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
+      console.error("❌ updateCalendarEvent exception:", error);
       return { success: false, error: error.message };
     }
   };

@@ -27,6 +27,7 @@ import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
 import { calendarAPI, eventsAPI } from "../services/api";
+import { toLocalISOString } from "../utils/dateValidation";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
@@ -574,43 +575,65 @@ const CalendarScreen = ({ navigation }) => {
     [selectedDate],
   );
 
-  // ✅ FIX: notes boşsa payload'a ekleme — backend "must not be blank" hatası
-  // Önceki kod: her zaman note: "" gönderiyordu
-  // Yeni kod: note doluysa ekle, boşsa hiç gönderme
   const handleSaveEvent = useCallback(
     async (eventData) => {
       try {
-        if (eventData.isEdit && eventData.id) {
-          const [hh = "00", mm = "00"] = (eventData.time || "00:00").split(":");
-          const timeFormatted = `${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:00`;
-          const noteValue = eventData.note?.trim() || "";
+        let result;
 
-          // ✅ FIX: notes boşsa payload'a ekleme
+        // eventData.date = "2026-03-05", eventData.time = "14:30"
+        // Bunları LOCAL Date objesine çevir, sonra toLocalISOString ile
+        // "+03:00" suffix'li ISO string'e dönüştür
+        const [y, m, d] = eventData.date.split("-").map((n) => parseInt(n, 10));
+        const [hh = "00", mm = "00"] = (eventData.time || "00:00").split(":");
+        const localDt = new Date(
+          y,
+          m - 1,
+          d,
+          parseInt(hh, 10),
+          parseInt(mm, 10),
+          0,
+          0,
+        );
+        const isoWithOffset = toLocalISOString(localDt);
+        // → "2026-03-05T14:30:00+03:00"
+
+        if (eventData.isEdit && eventData.id) {
+          const noteValue = eventData.note?.trim() || "";
           const payload = {
             title: eventData.title || "",
-            date: `${eventData.date}T${timeFormatted}`,
+            date: isoWithOffset, // ✅ +03:00 suffix ile
             ...(noteValue ? { notes: noteValue } : {}),
           };
-          const result = await eventsAPI.updateEvent(eventData.id, payload);
-          if (!result.success)
+          result = await eventsAPI.updateEvent(eventData.id, payload);
+          if (!result.success) {
             console.error("❌ Güncelleme hatası:", result.error);
+            return;
+          }
         } else {
           const babyId = babies?.[0]?.id;
           const noteValue = eventData.note?.trim() || "";
 
-          // ✅ FIX: notes boşsa payload'a ekleme
+          // Artık date+time birleştirmeye gerek yok, isoWithOffset hazır
+          // AuthContext helper'ına string olarak gönder
           const payload = {
             title: eventData.title,
-            date: eventData.date,
-            time: eventData.time,
+            dateIso: isoWithOffset, // ✅ hazır ISO, AuthContext yeniden birleştirmesin
             babyId,
             ...(noteValue ? { note: noteValue } : {}),
           };
 
-          if (selectedEventType === "randevu") await addAppointment(payload);
-          else if (selectedEventType === "hatirlatma")
-            await addReminder(payload);
+          if (selectedEventType === "randevu") {
+            result = await addAppointment(payload);
+          } else if (selectedEventType === "hatirlatma") {
+            result = await addReminder(payload);
+          }
+
+          if (!result || !result.success) {
+            console.error("❌ Kayıt hatası:", result?.error);
+            return;
+          }
         }
+
         setCalendarCache((prev) => {
           const n = { ...prev };
           delete n[eventData.date];
@@ -620,7 +643,7 @@ const CalendarScreen = ({ navigation }) => {
         setRefreshKey((p) => p + 1);
         setEditEventData(null);
       } catch (e) {
-        console.error("handleSaveEvent error:", e);
+        console.error("handleSaveEvent exception:", e);
       }
     },
     [selectedEventType, addAppointment, addReminder, babies],

@@ -380,9 +380,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   const handleLeftPress = async () => {
     if (!babyId) return;
-
     if (!isLeftActive && !isRightActive) {
-      const startTime = new Date().toISOString();
+      const startTime = toLocalISOString(new Date());
       const result = await startBreastfeeding(babyId, startTime, "LEFT");
 
       if (result.success) {
@@ -402,7 +401,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       } else {
       }
     } else if (isLeftActive) {
-      const endTime = new Date().toISOString();
+      const endTime = toLocalISOString(new Date());
       const result = await endBreastfeeding(currentNutritionId, endTime);
 
       if (result.success) {
@@ -431,7 +430,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const handleRightPress = async () => {
     if (!babyId) return;
     if (!isLeftActive && !isRightActive) {
-      const startTime = new Date().toISOString();
+      const startTime = toLocalISOString(new Date());
       const result = await startBreastfeeding(babyId, startTime, "RIGHT");
 
       if (result.success) {
@@ -451,7 +450,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       } else {
       }
     } else if (isRightActive) {
-      const endTime = new Date().toISOString();
+      const endTime = toLocalISOString(new Date());
       const result = await endBreastfeeding(currentNutritionId, endTime);
 
       if (result.success) {
