@@ -108,7 +108,10 @@ const HomeScreen = () => {
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
   const [showContentModal, setShowContentModal] = React.useState(false);
   const [selectedContent, setSelectedContent] = React.useState(null);
+
+  // ✅ Quarterly Recap kontrolü — 3 ayını dolduran bebek için Recap ekranını açar
   useQuarterlyRecapCheck(babies, currentBabyIndex);
+
   const [babyContents, setBabyContents] = React.useState([]);
   const [parentContents, setParentContents] = React.useState([]);
   const [contentsLoading, setContentsLoading] = React.useState(true);

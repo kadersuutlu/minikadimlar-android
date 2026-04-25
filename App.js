@@ -11,7 +11,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-// import * as Linking from "expo-linking";
+
 // OneSignal Service Import
 import {
   initializeOneSignal,
@@ -43,6 +43,7 @@ import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingSt
 import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import CalendarScreen from "./src/screens/CalendarScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
+import RecapScreen from "./src/screens/RecapScreen.jsx";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -56,7 +57,6 @@ import MyBabyHealthTrackingMainPageScreen from "./src/screens/MyBabyHealthTracki
 import MyBabyHealthTrackingDetailScreen from "./src/screens/MyBabyHealthTrackingDetailScreen";
 import MyBabyKeepingUpFirstsMainScreen from "./src/screens/MyBabyKeepingUpFirstsMainScreen";
 import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetailScreen";
-import QuarterlyRecapScreen from "./src/screens/QuarterlyRecapScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -68,6 +68,7 @@ const AppTheme = {
     background: "#F5F5F5",
   },
 };
+
 const linking = {
   prefixes: [
     "minikadimlar://",
@@ -87,6 +88,7 @@ const linking = {
     },
   },
 };
+
 // ============================================
 // NAVIGATION STACKS
 // ============================================
@@ -264,21 +266,21 @@ function InitialRouteChecker() {
           headerShown: false,
         }}
       />
-      {/* ↓ YENİ EKLE ↓ */}
       <Stack.Screen
         name="MagicLinkScreen"
         component={MagicLinkScreen}
         options={{
           presentation: "card",
           headerShown: false,
-          gestureEnabled: false, // geri swipe kapatılıyor (token flow bozulmasın)
+          gestureEnabled: false,
           animation: "fade",
         }}
       />
-      {/* Quarterly Recap Modal */}
+
+      {/* ✅ Quarterly Recap - Tam ekran modal, geri swipe kapalı */}
       <Stack.Screen
-        name="QuarterlyRecap"
-        component={QuarterlyRecapScreen}
+        name="Recap"
+        component={RecapScreen}
         options={{
           presentation: "fullScreenModal",
           headerShown: false,
@@ -286,6 +288,7 @@ function InitialRouteChecker() {
           animation: "fade",
         }}
       />
+
       {/* Auth Screens */}
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
@@ -296,7 +299,8 @@ function InitialRouteChecker() {
         name="EmailSentSuccessMessage"
         component={EmailSentSuccessMessage}
       />
-      {/* ✅ AddYourFirstBaby - Resimde gördüğün ekran */}
+
+      {/* ✅ AddYourFirstBaby */}
       <Stack.Screen
         name="AddYourFirstBaby"
         component={AddYourFirstBabyScreen}
@@ -306,8 +310,10 @@ function InitialRouteChecker() {
           gestureEnabled: true,
         }}
       />
+
       {/* Main Tab Navigator */}
       <Stack.Screen name="Main" component={TabNavigator} />
+
       {/* Add Baby Modal */}
       <Stack.Screen
         name="AddYourFirstBabyModal"
@@ -318,8 +324,10 @@ function InitialRouteChecker() {
           gestureEnabled: true,
         }}
       />
+
       {/* Notifications */}
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
+
       {/* Modal/Full Screen Pages */}
       <Stack.Screen
         name="Profile"
@@ -336,6 +344,7 @@ function InitialRouteChecker() {
         component={ReadingListSavedScreen}
       />
       <Stack.Screen name="Restore" component={RestoreComponent} />
+
       {/* Baby Tracking Screens */}
       <Stack.Screen
         name="MyBabySleepTrackingLoginSleep"
@@ -361,7 +370,6 @@ function InitialRouteChecker() {
         name="HealthTracking"
         component={MyBabyHealthTrackingMainPageScreen}
       />
-      {/* ✅ YENİ: Health Tracking Detail ekranı */}
       <Stack.Screen
         name="MyBabyHealthTrackingDetail"
         component={MyBabyHealthTrackingDetailScreen}
@@ -380,9 +388,6 @@ function InitialRouteChecker() {
 
 // ============================================
 // MAIN APP COMPONENT
-// ============================================
-// ============================================
-// MAIN APP COMPONENT - GÜNCELLENMIŞ
 // ============================================
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -403,6 +408,9 @@ export default function App() {
         "Montserrat-Black": require("./assets/fonts/Montserrat-Black.ttf"),
         "Gloria Hallelujah": require("./assets/fonts/GloriaHallelujah-Regular.ttf"),
         "Courgette-Regular": require("./assets/fonts/Courgette-Regular.ttf"),
+        "Wittgenstein-Bold": require("./assets/fonts/Wittgenstein-Bold.ttf"),
+        "Inter-SemiBold": require("./assets/fonts/Inter-SemiBold.ttf"),
+        "Inter-Regular": require("./assets/fonts/Inter-Regular.ttf"),
       });
       setFontsLoaded(true);
       console.log("✅ Fontlar yüklendi");
@@ -424,16 +432,14 @@ export default function App() {
     }
   }, [fontsLoaded]);
 
-  // ✅ YENİ: Deep Link Handler
+  // ✅ Deep Link Handler
   useEffect(() => {
     if (!isNavigationReady) return;
     const handleDeepLink = async (event) => {
       const url = event.url;
       console.log("🔗 Deep Link alındı:", url);
 
-      // ✅ reset-password içeren her URL'i yakala
       if (url.includes("reset-password")) {
-        // Token'ı çıkar
         const tokenMatch = url.match(/[?&]token=([^&]+)/);
         const token = tokenMatch ? tokenMatch[1] : null;
 
@@ -445,7 +451,6 @@ export default function App() {
       }
     };
 
-    // Initial URL (uygulama kapalıyken açıldıysa)
     Linking.getInitialURL().then((url) => {
       if (url) {
         console.log("📲 Initial URL:", url);
@@ -453,7 +458,6 @@ export default function App() {
       }
     });
 
-    // URL değişikliklerini dinle (uygulama açıkken link gelirse)
     const subscription = Linking.addEventListener("url", handleDeepLink);
 
     return () => subscription.remove();
@@ -521,34 +525,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-// ```
-
-// ---
-
-// ## 🎯 Akış Tablosu (Instagram Mantığı)
-
-// | Durum | Login? | Baby? | Akış |
-// |-------|--------|-------|------|
-// | **Eski Kullanıcı (Baby var)** | ✅ | ✅ | `Splash` → **`Main`** ✅ |
-// | **Login var, Baby yok** | ✅ | ❌ | `Splash` → `AddYourFirstBaby` → `Main` |
-// | **İlk açılış** | ❌ | ❌ | `Splash` → `Onboarding` → `SignUpSignIn` → `SignUp` → `SignIn` → `AddYourFirstBaby` → `Main` |
-// | **Onboarding gördü, login yok** | ❌ | ❌ | `Splash` → `SignUpSignIn` |
-
-// ---
-
-// ## 🔍 Konsol Logları (Debug için)
-// ```
-// 🔍 ========== INITIAL ROUTE KONTROLÜ ==========
-// 🔐 isAuthenticated: true
-// ✅ Kullanıcı login, baby kontrolü yapılıyor...
-// 👶 Baby var mı? true
-// 📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)
-// ```
-
-// veya
-// ```
-// 🔍 ========== INITIAL ROUTE KONTROLÜ ==========
-// 🔐 isAuthenticated: true
-// ✅ Kullanıcı login, baby kontrolü yapılıyor...
-// 👶 Baby var mı? false
-// 📌 Yönlendirme: AddYourFirstBaby (Login var, Baby yok)

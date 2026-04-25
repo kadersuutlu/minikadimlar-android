@@ -5,6 +5,8 @@
 // ✅ FIX 4: fetchBabies, fetchAllContent, fetchContentByCategory, startSleepTracking,
 //           deleteSleepTracking, addHealthRecord, getHealthRecordsByBaby,
 //           getHealthRecordsByCategory, deleteHealthRecord — comment'ten çıkarıldı
+// ✅ FIX 5: Quarterly Recap fonksiyonları eklendi (checkRecapEligibility,
+//           markRecapAsShown, fetchQuarterlyRecap) — duplicate'ler kaldırıldı
 
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -21,6 +23,7 @@ import {
   usersAPI,
   eventsAPI,
   calendarAPI,
+  recapAPI,
 } from "../services/api";
 import {
   getOneSignalPlayerId,
@@ -603,8 +606,7 @@ export const AuthProvider = ({ children }) => {
           dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
 
           setTimeout(async () => {
-            // Şunu ekle:
-            await fetchUserProfile(); // ← kayıt sonrası gerçek adı çek
+            await fetchUserProfile();
             await registerDeviceToken();
             await fetchReadingList("baby");
             await fetchReadingList("parent");
@@ -699,8 +701,7 @@ export const AuthProvider = ({ children }) => {
 
           setTimeout(async () => {
             console.log("🚀 Backend veriler çekiliyor...");
-            // Şunu ekle (en başa):
-            await fetchUserProfile(); // ← kullanıcı adını backend'den çek
+            await fetchUserProfile();
             await registerDeviceToken();
 
             const babiesResult = await fetchBabies();
@@ -921,7 +922,6 @@ export const AuthProvider = ({ children }) => {
 
       console.log("📞 fetchBabies API çağrısı yapılıyor, userId:", user.id);
       const result = await babyAPI.getBabiesByUser(user.id);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) {
         const currentBabies = state.babies || [];
@@ -1124,7 +1124,6 @@ export const AuthProvider = ({ children }) => {
       console.log(`🔍 fetchContentByCategory çağrıldı: ${audience}`);
 
       const result = await contentAPI.getContentByAudience(audience);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success && result.data) {
         let rawContents = [];
@@ -1412,8 +1411,6 @@ export const AuthProvider = ({ children }) => {
   // CALENDAR/EVENT FUNCTIONS
   // ============================================
 
-  // Helper: "2026-03-05" + "14:30"  →  "2026-03-05T11:30:00.000Z"
-  // Kullanıcının LOCAL saatini UTC Instant'a çevirir (backend ISO-8601 Z bekliyor)
   const buildEventIsoDate = (dateStr, timeStr) => {
     try {
       const [y, m, d] = dateStr.split("-").map((n) => parseInt(n, 10));
@@ -1428,7 +1425,7 @@ export const AuthProvider = ({ children }) => {
         0,
       );
       if (isNaN(local.getTime())) return null;
-      return local.toISOString(); // UTC "Z" formatında döner
+      return local.toISOString();
     } catch {
       return null;
     }
@@ -1439,11 +1436,8 @@ export const AuthProvider = ({ children }) => {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
-      // dateIso varsa onu kullan (CalendarScreen'den gelen +03:00 suffix'li ISO)
-      // yoksa eski mantıkla birleştir (geriye dönük uyumluluk)
       let isoDate = reminderData.dateIso;
       if (!isoDate && reminderData.date && reminderData.time) {
-        // fallback: eski çağrılar için
         isoDate = `${reminderData.date}T${reminderData.time}:00`;
         console.warn("⚠️ addReminder: dateIso yok, eski format kullanılıyor");
       }
@@ -1470,8 +1464,8 @@ export const AuthProvider = ({ children }) => {
               type: "hatirlatma",
               title: result.data.title,
               note: result.data.notes,
-              date: reminderData.date, // local YYYY-MM-DD (UI için)
-              time: reminderData.time, // local HH:mm (UI için)
+              date: reminderData.date,
+              time: reminderData.time,
               createdAt: new Date().toISOString(),
             },
           },
@@ -1491,11 +1485,8 @@ export const AuthProvider = ({ children }) => {
       const babyId = state.babies[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
-      // dateIso varsa onu kullan (CalendarScreen'den gelen +03:00 suffix'li ISO)
-      // yoksa eski mantıkla birleştir (geriye dönük uyumluluk)
       let isoDate = appointmentData.dateIso;
       if (!isoDate && appointmentData.date && appointmentData.time) {
-        // fallback: eski çağrılar için
         isoDate = `${appointmentData.date}T${appointmentData.time}:00`;
         console.warn(
           "⚠️ addAppointment: dateIso yok, eski format kullanılıyor",
@@ -1524,8 +1515,8 @@ export const AuthProvider = ({ children }) => {
               type: "randevu",
               title: result.data.title,
               note: result.data.notes,
-              date: appointmentData.date, // local YYYY-MM-DD (UI için)
-              time: appointmentData.time, // local HH:mm (UI için)
+              date: appointmentData.date,
+              time: appointmentData.time,
               createdAt: new Date().toISOString(),
             },
           },
@@ -1539,9 +1530,9 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+
   const updateCalendarEvent = async (eventType, eventId, updatedData) => {
     try {
-      // dateIso varsa onu kullan, yoksa date+time'dan üret
       let isoDate = updatedData.dateIso;
       if (!isoDate && updatedData.date && updatedData.time) {
         const [y, m, d] = updatedData.date
@@ -1557,7 +1548,7 @@ export const AuthProvider = ({ children }) => {
           0,
           0,
         );
-        isoDate = toLocalISOString(localDt); // ✅ "+03:00" suffix'li
+        isoDate = toLocalISOString(localDt);
       }
       if (!isoDate) return { success: false, error: "Geçersiz tarih/saat" };
 
@@ -1636,7 +1627,6 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log("💤 Starting sleep tracking:", { babyId, startedAt });
       const result = await trackingAPI.startSleep(babyId, startedAt);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) {
         const sleepId = String(result.data.id);
@@ -1704,7 +1694,6 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log("🛌 Deleting sleep tracking:", sleepId);
       const result = await trackingAPI.deleteSleepTracking(sleepId);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) console.log("✅ Sleep tracking deleted");
       return result;
@@ -2062,7 +2051,6 @@ export const AuthProvider = ({ children }) => {
         trackingDate,
         notes,
       );
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) {
         console.log("✅ Sağlık kaydı eklendi:", result.data);
@@ -2077,7 +2065,6 @@ export const AuthProvider = ({ children }) => {
   const getHealthRecordsByBaby = async (babyId) => {
     try {
       const result = await healthAPI.getHealthRecordsByBaby(babyId);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) return { success: true, records: result.data };
       return { success: false, error: result.error };
@@ -2092,7 +2079,6 @@ export const AuthProvider = ({ children }) => {
         babyId,
         category,
       );
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) return { success: true, records: result.data };
       return { success: false, error: result.error };
@@ -2104,7 +2090,6 @@ export const AuthProvider = ({ children }) => {
   const deleteHealthRecord = async (recordId) => {
     try {
       const result = await healthAPI.deleteHealthRecord(recordId);
-      // ✅ handleUnauthorizedError YOK — api.js hallediyor
 
       if (result.success) return { success: true };
       return { success: false, error: result.error };
@@ -2267,6 +2252,103 @@ export const AuthProvider = ({ children }) => {
         headChange: getGrowthChange(growthRecords.bas),
       },
     };
+  };
+
+  // ============================================
+  // QUARTERLY RECAP FUNCTIONS
+  // ============================================
+
+  // Helper: iki tarih arası kaç tam ay geçtiğini döndürür
+  const monthsBetween = (fromDate, toDate) => {
+    const years = toDate.getFullYear() - fromDate.getFullYear();
+    const months = toDate.getMonth() - fromDate.getMonth();
+    let total = years * 12 + months;
+    // Gün ayarı: 14 Ocak doğan, 14 Nisan'da TAM 3 ayını doldurur
+    if (toDate.getDate() < fromDate.getDate()) total -= 1;
+    return total;
+  };
+
+  /**
+   * Bir bebeğin recap görmeye hak kazanıp kazanmadığını kontrol eder.
+   * Kural:
+   *  - Bebek en az 3 aylık olmuş olmalı
+   *  - Daha önce hiç gösterilmemiş VEYA son gösterimden bu yana 3 ay geçmiş olmalı
+   *
+   * Birden fazla bebek hak kazanırsa: ilk hak kazanan bebeği döndürür (kuyruk mantığı,
+   * diğeri bir sonraki Home açılışında değerlendirilir).
+   *
+   * @returns {Object|null} { babyId, babyName } veya null
+   */
+  const checkRecapEligibility = async () => {
+    try {
+      if (!state.babies || state.babies.length === 0) return null;
+
+      const now = new Date();
+
+      for (const baby of state.babies) {
+        if (!baby.birthDate) continue;
+
+        const birth = new Date(baby.birthDate);
+        if (isNaN(birth.getTime())) continue;
+
+        const ageInMonths = monthsBetween(birth, now);
+        if (ageInMonths < 3) continue;
+
+        const lastShownStr = await AsyncStorage.getItem(
+          `lastRecapShown_${baby.id}`,
+        );
+
+        if (!lastShownStr) {
+          return { babyId: baby.id, babyName: baby.name };
+        }
+
+        const lastShown = new Date(lastShownStr);
+        if (isNaN(lastShown.getTime())) {
+          return { babyId: baby.id, babyName: baby.name };
+        }
+
+        const monthsSinceLastShown = monthsBetween(lastShown, now);
+        if (monthsSinceLastShown >= 3) {
+          return { babyId: baby.id, babyName: baby.name };
+        }
+      }
+
+      return null;
+    } catch (error) {
+      console.error("❌ checkRecapEligibility hatası:", error);
+      return null;
+    }
+  };
+
+  /**
+   * Recap gösterildikten sonra çağrılır — bir sonraki 3 ay için tarih atar.
+   */
+  const markRecapAsShown = async (babyId) => {
+    try {
+      await AsyncStorage.setItem(
+        `lastRecapShown_${babyId}`,
+        new Date().toISOString(),
+      );
+      return { success: true };
+    } catch (error) {
+      console.error("❌ markRecapAsShown hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  /**
+   * Backend'den quarterly recap verilerini çeker.
+   */
+  const fetchQuarterlyRecap = async (babyId, months = 3) => {
+    try {
+      const result = await recapAPI.getQuarterlyRecap(babyId, months);
+      if (result.success) {
+        return { success: true, data: result.data };
+      }
+      return { success: false, error: result.error };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
   };
 
   const getMockContents = () => [
@@ -2480,6 +2562,10 @@ export const AuthProvider = ({ children }) => {
     checkHasBabies,
     fetchGrowthRecords,
     getGrowthRecordsByBaby,
+    // ✅ Quarterly Recap
+    checkRecapEligibility,
+    markRecapAsShown,
+    fetchQuarterlyRecap,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -12,6 +12,10 @@ export const FontFamily = {
   semiBold: "Montserrat-SemiBold",
   bold: "Montserrat-Bold",
   courgette: "Courgette-Regular",
+   // ✅ YENİ: Recap ekranı için
+  wittgensteinBold: "Wittgenstein-Bold",
+  interSemiBold: "Inter-SemiBold",
+  interRegular: "Inter-Regular",
 };
 
 // Font boyutları - cihaza göre ayarlanmış (daha belirgin fark)
@@ -385,4 +389,40 @@ export const TextStyles = {
     ...courgetteBase,
     fontFamily: FontFamily.courgette,
   },
+ 
 };
+ // ✅ YENİ: Recap ekranı stilleri
+export const RecapTextStyles = {
+  // Slide başlıkları (Azra'nın 3 Aylık Gelişimi)
+  slideTitle: {
+    fontFamily: FontFamily.wittgensteinBold,
+    fontSize: fontScale(34),
+    lineHeight: fontScale(40),
+    letterSpacing: 0,
+  },
+  // Slide alt metni (Toplam 45 gün uyuyarak geçirdi)
+  slideBody: {
+    fontFamily: FontFamily.interSemiBold,
+    fontSize: fontScale(26),
+    lineHeight: fontScale(32),
+    letterSpacing: 0,
+    color: "#FFFFFF",
+    textAlign: "center",
+  },
+  // Özet slide başlığı (Azra son 3 ayda;)
+  summaryTitle: {
+    fontFamily: FontFamily.wittgensteinBold,
+    fontSize: fontScale(28),
+    lineHeight: fontScale(34),
+    letterSpacing: 0,
+    color: "#FFFFFF",
+  },
+  // Özet slide madde metinleri
+  summaryItem: {
+    fontFamily: FontFamily.interRegular,
+    fontSize: fontScale(20),
+    lineHeight: fontScale(26),
+    letterSpacing: 0,
+    color: "#FFFFFF",
+  },
+}

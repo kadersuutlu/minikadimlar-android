@@ -1,101 +1,73 @@
-// hooks/useQuarterlyRecapCheck.js
-import { useEffect, useCallback } from "react";
-import { useNavigation } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+// src/hooks/useQuarterlyRecapCheck.js
+// 🐛 DEBUG VERSİYONU — Console'a tüm adımları yazdırır
 
-/**
- * Calculate the baby's age in months from birth date
- */
-const calculateAgeInMonths = (birthDate) => {
-  const birth = new Date(birthDate);
-  const now = new Date();
+import { useCallback, useRef } from "react";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { useAuth } from "../context/AuthContext";
 
-  let months = (now.getFullYear() - birth.getFullYear()) * 12;
-  months += now.getMonth() - birth.getMonth();
-
-  if (now.getDate() < birth.getDate()) {
-    months--;
-  }
-
-  return Math.max(0, months);
-};
-
-/**
- * Check if today is the exact day of a quarter milestone
- */
-const isQuarterMilestoneDay = (birthDate) => {
-  const birth = new Date(birthDate);
-  const now = new Date();
-
-  if (now.getDate() !== birth.getDate()) {
-    return null;
-  }
-
-  const ageInMonths = calculateAgeInMonths(birthDate);
-
-  if (ageInMonths > 0 && ageInMonths % 3 === 0) {
-    return ageInMonths;
-  }
-
-  return null;
-};
-
-/**
- * Custom hook to check and navigate to quarterly recap if needed
- */
-const useQuarterlyRecapCheck = (babies, currentBabyIndex) => {
+const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
   const navigation = useNavigation();
+  const { checkRecapEligibility } = useAuth();
+  const triggeredRef = useRef(false);
 
-  const checkAndShowRecap = useCallback(async () => {
-    // Safety checks - don't run if no babies
-    if (!babies || babies.length === 0) {
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-    const baby = babies[currentBabyIndex];
+      const run = async () => {
+        console.log("🔍 ========== RECAP KONTROL BAŞLADI ==========");
+        console.log("👶 babies.length:", babies?.length);
+        console.log("👶 babies:", JSON.stringify(babies, null, 2));
+        console.log("🎯 triggeredRef.current:", triggeredRef.current);
 
-    if (!baby || !baby.birthDate || !baby.id) {
-      return;
-    }
+        if (!babies || babies.length === 0) {
+          console.log("⚠️ Bebek yok veya henüz yüklenmedi, çıkıyor");
+          return;
+        }
 
-    const quarterMonth = isQuarterMilestoneDay(baby.birthDate);
+        if (triggeredRef.current) {
+          console.log("⚠️ Zaten tetiklenmiş, çıkıyor");
+          return;
+        }
 
-    if (!quarterMonth) {
-      return;
-    }
+        console.log("📞 checkRecapEligibility çağrılıyor...");
+        const eligibility = await checkRecapEligibility();
+        console.log("📊 Eligibility sonucu:", eligibility);
 
-    const key = `quarterly_recap_shown_${baby.id}_${quarterMonth}`;
+        if (!isActive) {
+          console.log("⚠️ Component unmount oldu, çıkıyor");
+          return;
+        }
 
-    try {
-      const alreadyShown = await AsyncStorage.getItem(key);
+        if (!eligibility?.babyId) {
+          console.log("❌ Hak kazanan bebek yok, recap gösterilmeyecek");
+          return;
+        }
 
-      if (alreadyShown === "true") {
-        return;
-      }
+        console.log(
+          "✅ Recap gösterilecek! Bebek:",
+          eligibility.babyName,
+          "ID:",
+          eligibility.babyId,
+        );
 
-      navigation.navigate("QuarterlyRecap", {
-        babyIndex: currentBabyIndex,
-        quarterMonth: quarterMonth,
-      });
-    } catch (error) {
-      console.error("Error checking quarterly recap:", error);
-    }
-  }, [babies, currentBabyIndex, navigation]);
+        triggeredRef.current = true;
 
-  useEffect(() => {
-    // Only run if babies array is loaded and has items
-    if (!babies || babies.length === 0) {
-      return;
-    }
+        setTimeout(() => {
+          if (isActive) {
+            console.log("🚀 Recap ekranına navigate ediliyor...");
+            navigation.navigate("Recap", { babyId: eligibility.babyId });
+          }
+        }, 600);
+      };
 
-    const timer = setTimeout(() => {
-      checkAndShowRecap();
-    }, 1000);
+      run();
 
-    return () => clearTimeout(timer);
-  }, [checkAndShowRecap, babies]);
-
-  return { checkAndShowRecap };
+      return () => {
+        isActive = false;
+      };
+    }, [babies, checkRecapEligibility, navigation]),
+  );
 };
 
 export default useQuarterlyRecapCheck;
