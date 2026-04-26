@@ -1,383 +1,413 @@
-// screens/QuarterlyRecapScreen.js
-import React, { useEffect, useMemo } from "react";
+// src/screens/RecapScreen.jsx (veya QuarterlyRecapScreen.jsx — App.js'teki import'a göre)
+// ✅ Başlık ortalandı (Figma tasarımına uygun)
+// ✅ Body text dikey ortalandı + boyut/lineHeight uyumlu
+// ✅ Slide 6 SVG'siz (içinde X olduğu için)
+// ✅ Türkçe ek mantığı korundu
+
+import React, { useEffect, useRef, useState } from "react";
 import {
-  StyleSheet,
-  Text,
   View,
+  Text,
+  StyleSheet,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   StatusBar,
-  ScrollView,
-  useWindowDimensions,
-  Platform,
+  ActivityIndicator,
+  Dimensions,
+  PanResponder,
+  BackHandler,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ionicons } from "@expo/vector-icons";
 
-// Constants
-import { palette } from "../constants/Colors";
-import { TextStyles } from "../constants/Typography";
-import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
-
-// Utils
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-
-// Context
 import { useAuth } from "../context/AuthContext";
+import { RecapTextStyles } from "../constants/Typography";
 
-// Icons - Correct file names from assets/icons
-import RecapClosed from "../../assets/icons/RecapClosed.svg";
-import RecapStar from "../../assets/icons/RecapStar.svg";
-import RecapCircle from "../../assets/icons/RecapCircle.svg";
-import RecapSleep from "../../assets/icons/RecapSleep.svg";
-import RecapNutrition from "../../assets/icons/RecapNutrition.svg";
-import RecapWeight from "../../assets/icons/RecapWeight.svg";
-import RecapHeight from "../../assets/icons/RecapHeight.svg";
+import Slide1Bg from "../../assets/recap/slide1-bg.svg";
+import Slide2Bg from "../../assets/recap/slide2-bg.svg";
+import Slide3Bg from "../../assets/recap/slide3-bg.svg";
+import Slide4Bg from "../../assets/recap/slide4-bg.svg";
+import Slide5Bg from "../../assets/recap/slide5-bg.svg";
 
-const QuarterlyRecapScreen = () => {
-  const navigation = useNavigation();
-  const route = useRoute();
-  const { width, height } = useWindowDimensions();
-  const { babies, sleepRecords, nutritionRecords, growthRecords } = useAuth();
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-  // Get baby data from route params or use first baby
-  const babyIndex = route.params?.babyIndex ?? 0;
-  const quarterMonth = route.params?.quarterMonth ?? 3;
-  const baby = babies?.[babyIndex];
+const SLIDE_THEMES = [
+  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide1Bg },
+  { bg: "#BFDDFF", title: "#1A5AC4", BgComp: Slide2Bg },
+  { bg: "#EAE0F5", title: "#6F5495", BgComp: Slide3Bg },
+  { bg: "#DCEAEB", title: "#527663", BgComp: Slide4Bg },
+  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide5Bg },
+  { bg: "#FD978B", title: "#FFFFFF", BgComp: null },
+];
 
-  // If no baby, go back to Home
+const TOTAL_SLIDES = 6;
+
+const buildPossessive = (name) => {
+  if (!name) return "";
+  const lastChar = name[name.length - 1].toLocaleLowerCase("tr-TR");
+  const vowels = "aeıioöuü";
+  let lastVowel = null;
+  for (let i = name.length - 1; i >= 0; i--) {
+    const ch = name[i].toLocaleLowerCase("tr-TR");
+    if (vowels.includes(ch)) {
+      lastVowel = ch;
+      break;
+    }
+  }
+  let suffix;
+  switch (lastVowel) {
+    case "a":
+    case "ı":
+      suffix = "ın";
+      break;
+    case "e":
+    case "i":
+      suffix = "in";
+      break;
+    case "o":
+    case "u":
+      suffix = "un";
+      break;
+    case "ö":
+    case "ü":
+      suffix = "ün";
+      break;
+    default:
+      suffix = "ın";
+  }
+  const isVowelEnding = vowels.includes(lastChar);
+  return isVowelEnding ? `'n${suffix}` : `'${suffix}`;
+};
+
+const RecapScreen = ({ route, navigation }) => {
+  const { babyId } = route.params || {};
+  const { babies, fetchQuarterlyRecap, markRecapAsShown } = useAuth();
+
+  const baby = babies.find((b) => b.id === babyId) || babies[0];
+  const babyName = baby?.name || "";
+  const possessive = buildPossessive(babyName);
+
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [recapData, setRecapData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   useEffect(() => {
-    if (!baby && babies !== undefined) {
-      navigation.navigate("Main", { screen: "Home" });
+    if (baby?.id) {
+      markRecapAsShown(baby.id).then(() => {
+        console.log("✅ Recap mark edildi:", baby.id);
+      });
     }
-  }, [baby, babies, navigation]);
+    loadRecap();
+  }, []);
 
-  // Mark recap as shown when screen mounts
   useEffect(() => {
-    const markAsShown = async () => {
-      if (baby?.id && quarterMonth) {
-        const key = `quarterly_recap_shown_${baby.id}_${quarterMonth}`;
-        await AsyncStorage.setItem(key, "true");
-      }
+    const onBackPress = () => {
+      handleClose();
+      return true;
     };
-    markAsShown();
-  }, [baby?.id, quarterMonth]);
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+    return () => sub.remove();
+  }, []);
 
-  // Calculate quarterly stats
-  const quarterlyStats = useMemo(() => {
-    if (!baby)
-      return { sleepDays: 0, nutritionMl: 0, weightGain: 0, heightGain: 0 };
-
-    const birthDate = new Date(baby.birthDate);
-    const quarterStartDate = new Date(birthDate);
-    quarterStartDate.setMonth(quarterStartDate.getMonth() + quarterMonth - 3);
-    const quarterEndDate = new Date(birthDate);
-    quarterEndDate.setMonth(quarterEndDate.getMonth() + quarterMonth);
-
-    // Calculate total sleep in the quarter (convert to days)
-    const quarterSleepRecords = (sleepRecords || []).filter((record) => {
-      const recordDate = new Date(record.startDate);
-      return recordDate >= quarterStartDate && recordDate <= quarterEndDate;
-    });
-
-    const totalSleepMinutes = quarterSleepRecords.reduce((sum, record) => {
-      const start = new Date(record.startDate);
-      const end = new Date(record.endDate);
-      return sum + Math.floor((end - start) / (1000 * 60));
-    }, 0);
-
-    const sleepDays = Math.floor(totalSleepMinutes / (60 * 24));
-
-    // Calculate total nutrition (ml) in the quarter
-    const quarterNutritionRecords = (nutritionRecords || []).filter(
-      (record) => {
-        const recordDate = new Date(record.createdAt);
-        return recordDate >= quarterStartDate && recordDate <= quarterEndDate;
-      }
-    );
-
-    const totalNutritionMl = quarterNutritionRecords.reduce((sum, record) => {
-      if (record.type === "bottle" || record.type === "biberon") {
-        return sum + (record.amount || 0);
-      }
-      return sum;
-    }, 0);
-
-    // Calculate weight gain in the quarter
-    const quarterWeightRecords = (growthRecords?.kilo || [])
-      .filter((record) => {
-        const recordDate = new Date(record.createdAt);
-        return recordDate >= quarterStartDate && recordDate <= quarterEndDate;
-      })
-      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-    let weightGain = 0;
-    if (quarterWeightRecords.length >= 2) {
-      const firstWeight = quarterWeightRecords[0].value;
-      const lastWeight =
-        quarterWeightRecords[quarterWeightRecords.length - 1].value;
-      weightGain = Math.round(((lastWeight - firstWeight) / 1000) * 10) / 10;
-    } else if (quarterWeightRecords.length === 1) {
-      weightGain = Math.round((quarterWeightRecords[0].value / 1000) * 10) / 10;
+  const loadRecap = async () => {
+    if (!baby?.id) {
+      setError("Bebek bulunamadı");
+      setLoading(false);
+      return;
     }
-
-    // Calculate height gain in the quarter
-    const quarterHeightRecords = (growthRecords?.boy || [])
-      .filter((record) => {
-        const recordDate = new Date(record.createdAt);
-        return recordDate >= quarterStartDate && recordDate <= quarterEndDate;
-      })
-      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-    let heightGain = 0;
-    if (quarterHeightRecords.length >= 2) {
-      const firstHeight = quarterHeightRecords[0].value;
-      const lastHeight =
-        quarterHeightRecords[quarterHeightRecords.length - 1].value;
-      heightGain = Math.round((lastHeight - firstHeight) * 10) / 10;
-    } else if (quarterHeightRecords.length === 1) {
-      heightGain = quarterHeightRecords[0].value;
+    setLoading(true);
+    const result = await fetchQuarterlyRecap(baby.id, 3);
+    if (result.success) {
+      setRecapData(result.data);
+      console.log("📊 Recap data:", JSON.stringify(result.data));
+    } else {
+      setError(result.error || "Veriler alınamadı");
     }
+    setLoading(false);
+  };
 
-    return {
-      sleepDays,
-      nutritionMl: totalNutritionMl,
-      weightGain: Math.abs(weightGain),
-      heightGain: Math.abs(heightGain),
-    };
-  }, [baby, sleepRecords, nutritionRecords, growthRecords, quarterMonth]);
+  const goToNext = () => {
+    if (currentSlide < TOTAL_SLIDES - 1) {
+      setCurrentSlide(currentSlide + 1);
+    }
+  };
+
+  const goToPrev = () => {
+    if (currentSlide > 0) {
+      setCurrentSlide(currentSlide - 1);
+    }
+  };
 
   const handleClose = () => {
-    navigation.navigate("Main", { screen: "Home" });
-  };
-
-  const formatNumber = (num) => {
-    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  };
-  // Türkçe iyelik eki helper fonksiyonu
-  const getIyelikEki = (name) => {
-    if (!name) return "'ın";
-
-    const lastChar = name.slice(-1).toLowerCase();
-    const vowels = ["a", "e", "ı", "i", "o", "ö", "u", "ü"];
-    const backVowels = ["a", "ı", "o", "u"];
-
-    // Son harfi bul (sesli mi sessiz mi)
-    const isLastVowel = vowels.includes(lastChar);
-
-    // İsmin son sesli harfini bul (kalın mı ince mi)
-    let lastVowelInName = "";
-    for (let i = name.length - 1; i >= 0; i--) {
-      if (vowels.includes(name[i].toLowerCase())) {
-        lastVowelInName = name[i].toLowerCase();
-        break;
-      }
-    }
-
-    if (isLastVowel) {
-      // Sesli harfle bitiyorsa: 'nın veya 'nin
-      return backVowels.includes(lastVowelInName) ? "'nın" : "'nin";
+    console.log("🚪 Recap kapatılıyor...");
+    if (navigation.canGoBack()) {
+      navigation.goBack();
     } else {
-      // Sessiz harfle bitiyorsa: 'ın, 'in, 'un, 'ün
-      if (backVowels.includes(lastVowelInName)) {
-        return lastVowelInName === "o" || lastVowelInName === "u"
-          ? "'un"
-          : "'ın";
-      } else {
-        return lastVowelInName === "ö" || lastVowelInName === "ü"
-          ? "'ün"
-          : "'in";
-      }
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Main" }],
+      });
     }
   };
-  // If no baby, show nothing (will redirect)
-  if (!baby) {
+
+  const handleTap = (event) => {
+    const { locationX } = event.nativeEvent;
+    if (locationX < SCREEN_WIDTH * 0.33) goToPrev();
+    else goToNext();
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return (
+          Math.abs(gestureState.dx) > 20 &&
+          Math.abs(gestureState.dx) > Math.abs(gestureState.dy)
+        );
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dx < -50) goToNext();
+        else if (gestureState.dx > 50) goToPrev();
+      },
+    }),
+  ).current;
+
+  if (loading) {
     return (
-      <View style={styles.container}>
-        <LinearGradient
-          colors={["#FDE0FF", "#D6E4FF"]}
-          style={styles.gradientBackground}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-        />
-      </View>
+      <SafeAreaView style={[styles.center, { backgroundColor: "#FFEAE0" }]}>
+        <ActivityIndicator size="large" color="#D16C60" />
+      </SafeAreaView>
     );
   }
 
-  const babyName = baby.name || "Bebek";
+  if (error || !recapData) {
+    return (
+      <SafeAreaView style={[styles.center, { backgroundColor: "#FFEAE0" }]}>
+        <Text style={styles.errorText}>{error || "Veri bulunamadı"}</Text>
+        <TouchableOpacity onPress={handleClose} style={styles.errorBtn}>
+          <Text style={styles.errorBtnText}>Kapat</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const theme = SLIDE_THEMES[currentSlide];
+  const BgComp = theme.BgComp;
+
+  const slideTexts = [
+    recapData.sleepText,
+    recapData.totalFedText,
+    recapData.totalFedHourText,
+    recapData.weightGainText,
+    recapData.heightGainText,
+  ];
 
   return (
-    <View style={styles.container}>
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="dark-content"
-        translucent
-      />
+    <View
+      style={[styles.container, { backgroundColor: theme.bg }]}
+      {...panResponder.panHandlers}
+    >
+      <StatusBar barStyle="dark-content" backgroundColor={theme.bg} />
 
-      <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientBackground}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-      >
-        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-          {/* Close Button */}
+      {BgComp && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <BgComp width="100%" height="100%" />
+        </View>
+      )}
+
+      <TouchableWithoutFeedback onPress={handleTap}>
+        <View style={StyleSheet.absoluteFill} />
+      </TouchableWithoutFeedback>
+
+      <SafeAreaView style={styles.safeArea} pointerEvents="box-none">
+        {currentSlide < TOTAL_SLIDES - 1 && (
+          <View style={styles.progressContainer} pointerEvents="none">
+            {Array.from({ length: TOTAL_SLIDES - 1 }).map((_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.progressSegment,
+                  {
+                    backgroundColor:
+                      i <= currentSlide
+                        ? "#FFFFFF"
+                        : "rgba(200, 200, 200, 0.78)",
+                  },
+                ]}
+              />
+            ))}
+          </View>
+        )}
+
+        {currentSlide === TOTAL_SLIDES - 1 && (
           <TouchableOpacity
-            style={styles.closeButton}
+            style={styles.closeBtn}
             onPress={handleClose}
-            activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <RecapClosed width={scale(28)} height={scale(28)} />
+            <Ionicons name="close" size={28} color="#FFFFFF" />
           </TouchableOpacity>
+        )}
 
-          <ScrollView
-            style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-          >
-            {/* Main Title */}
-            <View style={styles.titleContainer}>
-              <Text style={styles.mainTitle}>
+        <View style={styles.content} pointerEvents="box-none">
+          {currentSlide < TOTAL_SLIDES - 1 ? (
+            <>
+              {/* ✅ Başlık ORTALANMIŞ — Figma'daki gibi */}
+              <Text
+                style={[
+                  RecapTextStyles.slideTitle,
+                  styles.titleCentered,
+                  { color: theme.title },
+                ]}
+              >
                 {babyName}
-                {getIyelikEki(babyName)} {quarterMonth} Aylık Gelişimi
+                {possessive}
+                {"\n"}3 Aylık Gelişimi
               </Text>
-            </View>
 
-            {/* Star decoration */}
-            <View style={styles.starContainer}>
-              <RecapStar width={scale(60)} height={scale(60)} />
-            </View>
-
-            {/* Central Recap Circle Image */}
-            <View style={styles.recapContainer}>
-              <RecapCircle width={scale(300)} height={scale(300)} />
-            </View>
-
-            {/* Subtitle */}
-            <Text style={styles.subtitle}>
-              {babyName} Geçtiğimiz {quarterMonth} ay içerisinde
-            </Text>
-
-            {/* Stats Cards - No background color, transparent */}
-            <View style={styles.cardsContainer}>
-              <View style={styles.cardsRow}>
-                <View style={styles.statCard}>
-                  <RecapSleep width={scale(56)} height={scale(56)} />
-                  <Text style={styles.statText}>
-                    {quarterlyStats.sleepDays} gün uyuyarak{"\n"}geçirdi
-                  </Text>
-                </View>
-
-                <View style={styles.statCard}>
-                  <RecapNutrition width={scale(56)} height={scale(56)} />
-                  <Text style={styles.statText}>
-                    Toplam {formatNumber(quarterlyStats.nutritionMl)}ml{"\n"}
-                    beslendi
-                  </Text>
-                </View>
+              {/* ✅ Body text — SVG'deki blob'un merkezine denk gelecek */}
+              <View style={styles.bodyWrapper} pointerEvents="none">
+                <Text style={styles.bodyText}>
+                  {slideTexts[currentSlide] || "Veri yok"}
+                </Text>
               </View>
-
-              <View style={styles.cardsRow}>
-                <View style={styles.statCard}>
-                  <RecapWeight width={scale(56)} height={scale(56)} />
-                  <Text style={styles.statText}>
-                    Toplam {quarterlyStats.weightGain} kg aldı
-                  </Text>
-                </View>
-
-                <View style={styles.statCard}>
-                  <RecapHeight width={scale(56)} height={scale(56)} />
-                  <Text style={styles.statText}>
-                    Toplam {quarterlyStats.heightGain} cm uzadı
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </ScrollView>
-        </SafeAreaView>
-      </LinearGradient>
+            </>
+          ) : (
+            <SummarySlide
+              babyName={babyName}
+              possessive={possessive}
+              recapData={recapData}
+            />
+          )}
+        </View>
+      </SafeAreaView>
     </View>
   );
 };
 
-export default QuarterlyRecapScreen;
+const SummarySlide = ({ babyName, possessive, recapData }) => {
+  const items = [
+    recapData.sleepText,
+    recapData.totalFedText,
+    recapData.weightGainText,
+    recapData.heightGainText,
+  ].filter(Boolean);
+
+  return (
+    <View style={summaryStyles.container}>
+      <Text style={[RecapTextStyles.summaryTitle, { marginBottom: 24 }]}>
+        {babyName} son 3 ayda;
+      </Text>
+
+      <View style={summaryStyles.card}>
+        {items.map((text, i) => (
+          <View key={i} style={summaryStyles.row}>
+            <View style={summaryStyles.bulletOuter}>
+              <View style={summaryStyles.bulletMiddle}>
+                <View style={summaryStyles.bulletInner} />
+              </View>
+            </View>
+            <Text style={summaryStyles.itemText}>{text}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  gradientBackground: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingBottom: VerticalSpacing["2xl"],
-  },
-  closeButton: {
-    position: "absolute",
-    top: Platform.OS === "ios" ? verticalScale(50) : verticalScale(40),
-    right: HorizontalSpacing.md,
-    zIndex: 10,
-    padding: scale(8),
-  },
-  titleContainer: {
-    alignItems: "center",
-    marginTop: verticalScale(30),
-    paddingHorizontal: HorizontalSpacing.md,
-  },
-  mainTitle: {
-    ...TextStyles.h4SemiBold,
-    textAlign: "center",
-    color: "#6481F6",
-  },
-  starContainer: {
-    position: "absolute",
-    top: verticalScale(100),
-    left: HorizontalSpacing.xs,
-    zIndex: 5,
-  },
-  recapContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: verticalScale(5),
-    marginBottom: verticalScale(5),
-  },
-  subtitle: {
-    ...TextStyles.h6Medium,
-    color: palette.gray400,
-    textAlign: "center",
-    marginBottom: VerticalSpacing.lg,
-  },
-  cardsContainer: {
-    gap: Gap.md,
-  },
-  cardsRow: {
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  progressContainer: {
     flexDirection: "row",
-    gap: Gap.md,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    gap: 4,
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.7)",
-    borderRadius: scale(16),
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: verticalScale(140),
-  },
-  statText: {
-    ...TextStyles.bodyMediumMedium,
-    color: "#5D5D5D",
+  progressSegment: { flex: 1, height: 3, borderRadius: 2 },
+  closeBtn: { position: "absolute", top: 16, right: 20, zIndex: 10 },
+  content: { flex: 1, paddingHorizontal: 24 },
+
+  // ✅ Başlık ortalanmış, üst boşluk artırıldı
+  titleCentered: {
     textAlign: "center",
-    marginTop: VerticalSpacing.sm,
-    lineHeight: moderateScale(20),
+    marginTop: 32,
+  },
+
+  // ✅ Body wrapper — ekranın dikey ortasının biraz üstünde
+  // Figma'da text "Toplam 45 gün uyuyarak geçirdi" blob'un üst-orta kısmında
+  bodyWrapper: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+    // Body'i biraz yukarı çek (ay-bebek görselinin üstünde kalsın)
+    marginTop: -SCREEN_HEIGHT * 0.05,
+  },
+
+  bodyText: {
+    fontFamily: "Inter-SemiBold",
+    fontSize: 22,
+    lineHeight: 30,
+    letterSpacing: 0,
+    color: "#FFFFFF",
+    textAlign: "center",
+  },
+
+  errorText: {
+    color: "#D16C60",
+    fontSize: 16,
+    textAlign: "center",
+    marginBottom: 16,
+  },
+  errorBtn: {
+    backgroundColor: "#D16C60",
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+  },
+  errorBtnText: { color: "#FFFFFF", fontSize: 16 },
+});
+
+const summaryStyles = StyleSheet.create({
+  container: { flex: 1, paddingTop: 60 },
+  card: {
+    backgroundColor: "rgba(255, 255, 255, 0.22)",
+    borderRadius: 20,
+    padding: 24,
+    gap: 24,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 14 },
+  bulletOuter: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255, 255, 255, 0.35)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  bulletMiddle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  bulletInner: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+  },
+  itemText: {
+    flex: 1,
+    fontFamily: "Inter-Regular",
+    fontSize: 18,
+    lineHeight: 24,
+    color: "#FFFFFF",
   },
 });
+
+export default RecapScreen;

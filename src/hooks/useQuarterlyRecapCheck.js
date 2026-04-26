@@ -1,72 +1,119 @@
 // src/hooks/useQuarterlyRecapCheck.js
-// 🐛 DEBUG VERSİYONU — Console'a tüm adımları yazdırır
+// ✅ FIX: Unmount loop sorunu çözüldü
+// - babies ve checkRecapEligibility ref ile tutuluyor (stale closure önleme)
+// - useFocusEffect callback dependency'leri boş → her render'da yeniden tetiklenmiyor
+// - Tetiklendi flag global module-level → re-mount'ta da korunuyor
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../context/AuthContext";
+
+const HOME_TOOLTIP_KEY = "homeTooltipCompleted";
+
+// Module-level flag — component remount/unmount'tan etkilenmez
+let _recapTriggeredThisSession = false;
+
+// Session sıfırlama (logout sonrası vs.)
+export const resetRecapTriggerFlag = () => {
+  _recapTriggeredThisSession = false;
+};
 
 const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
   const navigation = useNavigation();
   const { checkRecapEligibility } = useAuth();
-  const triggeredRef = useRef(false);
+
+  // Ref'lerle takip — stale closure önler
+  const babiesRef = useRef(babies);
+  const checkFnRef = useRef(checkRecapEligibility);
+
+  useEffect(() => {
+    babiesRef.current = babies;
+  }, [babies]);
+
+  useEffect(() => {
+    checkFnRef.current = checkRecapEligibility;
+  }, [checkRecapEligibility]);
 
   useFocusEffect(
     useCallback(() => {
-      let isActive = true;
+      // ✅ Boş dependency → useFocusEffect sadece focus/blur'da tetiklenir,
+      // babies değiştiğinde tetiklenmez
+      let cancelled = false;
 
       const run = async () => {
-        console.log("🔍 ========== RECAP KONTROL BAŞLADI ==========");
-        console.log("👶 babies.length:", babies?.length);
-        console.log("👶 babies:", JSON.stringify(babies, null, 2));
-        console.log("🎯 triggeredRef.current:", triggeredRef.current);
-
-        if (!babies || babies.length === 0) {
-          console.log("⚠️ Bebek yok veya henüz yüklenmedi, çıkıyor");
+        // Module-level flag → bir kez tetiklendiyse bir daha tetikleme
+        if (_recapTriggeredThisSession) {
+          console.log("⏸️ Recap bu session'da zaten gösterildi");
           return;
         }
 
-        if (triggeredRef.current) {
-          console.log("⚠️ Zaten tetiklenmiş, çıkıyor");
+        // Bebekler henüz yüklenmemişse, biraz bekle ve tekrar dene
+        // (HomeScreen mount olduğunda babies başlangıçta boş olabilir)
+        let waitedMs = 0;
+        const maxWaitMs = 5000; // max 5 saniye bekle
+        const stepMs = 200;
+
+        while (
+          (!babiesRef.current || babiesRef.current.length === 0) &&
+          waitedMs < maxWaitMs
+        ) {
+          if (cancelled) return;
+          await new Promise((r) => setTimeout(r, stepMs));
+          waitedMs += stepMs;
+        }
+
+        if (cancelled) return;
+
+        if (!babiesRef.current || babiesRef.current.length === 0) {
+          console.log("❌ Bebekler 5 saniye içinde yüklenmedi, recap iptal");
           return;
         }
 
-        console.log("📞 checkRecapEligibility çağrılıyor...");
-        const eligibility = await checkRecapEligibility();
-        console.log("📊 Eligibility sonucu:", eligibility);
+        console.log("");
+        console.log("🔍🔍🔍 ====== RECAP CHECK BAŞLADI ======");
+        console.log("👶 babies.length:", babiesRef.current.length);
 
-        if (!isActive) {
-          console.log("⚠️ Component unmount oldu, çıkıyor");
-          return;
-        }
-
-        if (!eligibility?.babyId) {
-          console.log("❌ Hak kazanan bebek yok, recap gösterilmeyecek");
-          return;
-        }
-
-        console.log(
-          "✅ Recap gösterilecek! Bebek:",
-          eligibility.babyName,
-          "ID:",
-          eligibility.babyId,
-        );
-
-        triggeredRef.current = true;
-
-        setTimeout(() => {
-          if (isActive) {
-            console.log("🚀 Recap ekranına navigate ediliyor...");
-            navigation.navigate("Recap", { babyId: eligibility.babyId });
+        // Tooltip kontrolü
+        try {
+          const tooltipCompleted = await AsyncStorage.getItem(HOME_TOOLTIP_KEY);
+          if (tooltipCompleted !== "true") {
+            console.log("⏸️ Home tooltip henüz tamamlanmamış");
+            return;
           }
-        }, 600);
+        } catch (e) {
+          console.warn("⚠️ Tooltip okuma hatası:", e);
+        }
+
+        if (cancelled) return;
+
+        // Eligibility kontrolü
+        const eligibility = await checkFnRef.current();
+        console.log("📊 Eligibility:", JSON.stringify(eligibility));
+
+        if (cancelled) return;
+        if (!eligibility?.babyId) {
+          console.log("❌ Hak kazanan bebek yok");
+          return;
+        }
+
+        // ✅ Module-level flag SET et — recap navigate edilecek
+        _recapTriggeredThisSession = true;
+
+        console.log("✅ HAK KAZANDI! Bebek:", eligibility.babyName);
+        console.log("🚀 Recap navigate ediliyor...");
+
+        // Direkt navigate — timeout yok, çünkü timeout sırasında focus
+        // değişebilir ve "isActive = false" yapardı
+        navigation.navigate("Recap", { babyId: eligibility.babyId });
       };
 
       run();
 
       return () => {
-        isActive = false;
+        cancelled = true;
       };
-    }, [babies, checkRecapEligibility, navigation]),
+    }, []), // ✅ EMPTY DEPS — sadece focus/blur tetikler
   );
 };
 

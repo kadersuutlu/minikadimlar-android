@@ -43,7 +43,7 @@ import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingSt
 import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import CalendarScreen from "./src/screens/CalendarScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
-import RecapScreen from "./src/screens/RecapScreen.jsx";
+import RecapScreen from "./src/screens/QuarterlyRecapScreen.jsx";
 
 // Components
 import TabBar from "./src/components/TabBar";

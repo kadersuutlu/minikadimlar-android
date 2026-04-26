@@ -11,6 +11,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
+import { resetRecapTriggerFlag } from "../hooks/useQuarterlyRecapCheck";
 import { trackingAPI, firstMomentsAPI } from "../services/api";
 import {
   authAPI,
@@ -755,6 +756,10 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       console.log("🚪 Logout başlatılıyor...");
+
+      // ✅ Recap tetikleme flag'ini sıfırla — sonraki giriş'te recap tekrar gösterilebilsin
+      resetRecapTriggerFlag();
+
       await tokenManager.clearTokens();
       await AsyncStorage.removeItem("userData");
       await AsyncStorage.removeItem("babies");
@@ -2279,40 +2284,103 @@ export const AuthProvider = ({ children }) => {
    *
    * @returns {Object|null} { babyId, babyName } veya null
    */
+  // AuthContext.js içindeki checkRecapEligibility fonksiyonunu BUNUNLA DEĞİŞTİR
+
   const checkRecapEligibility = async () => {
     try {
-      if (!state.babies || state.babies.length === 0) return null;
+      console.log("🔬 [Eligibility] Başladı");
+
+      if (!state.babies || state.babies.length === 0) {
+        console.log("🔬 [Eligibility] state.babies boş, null dönüyor");
+        return null;
+      }
 
       const now = new Date();
+      console.log("🔬 [Eligibility] Bugün:", now.toISOString());
+      console.log("🔬 [Eligibility] state.babies.length:", state.babies.length);
 
       for (const baby of state.babies) {
-        if (!baby.birthDate) continue;
+        console.log("🔬 [Eligibility] === Bebek:", baby.name, "===");
+        console.log("🔬 [Eligibility] baby.id:", baby.id);
+        console.log("🔬 [Eligibility] baby.birthDate (raw):", baby.birthDate);
+        console.log(
+          "🔬 [Eligibility] baby.birthDate (type):",
+          typeof baby.birthDate,
+        );
+
+        if (!baby.birthDate) {
+          console.log("🔬 [Eligibility] birthDate yok, atlanıyor");
+          continue;
+        }
 
         const birth = new Date(baby.birthDate);
-        if (isNaN(birth.getTime())) continue;
+        console.log(
+          "🔬 [Eligibility] Parsed birth:",
+          birth.toISOString(),
+          "isValid:",
+          !isNaN(birth.getTime()),
+        );
+
+        if (isNaN(birth.getTime())) {
+          console.log("🔬 [Eligibility] Geçersiz tarih, atlanıyor");
+          continue;
+        }
 
         const ageInMonths = monthsBetween(birth, now);
-        if (ageInMonths < 3) continue;
+        console.log("🔬 [Eligibility] ageInMonths:", ageInMonths);
+
+        if (ageInMonths < 3) {
+          console.log(
+            "🔬 [Eligibility] ❌ 3 aydan küçük (" +
+              ageInMonths +
+              "), atlanıyor",
+          );
+          continue;
+        }
 
         const lastShownStr = await AsyncStorage.getItem(
           `lastRecapShown_${baby.id}`,
         );
+        console.log(
+          "🔬 [Eligibility] AsyncStorage lastRecapShown_" + baby.id + ":",
+          lastShownStr,
+        );
 
         if (!lastShownStr) {
+          console.log(
+            "🔬 [Eligibility] ✅✅✅ Hiç gösterilmemiş → HAK KAZANDI:",
+            baby.name,
+          );
           return { babyId: baby.id, babyName: baby.name };
         }
 
         const lastShown = new Date(lastShownStr);
         if (isNaN(lastShown.getTime())) {
+          console.log(
+            "🔬 [Eligibility] ✅ Geçersiz lastShown → HAK KAZANDI:",
+            baby.name,
+          );
           return { babyId: baby.id, babyName: baby.name };
         }
 
         const monthsSinceLastShown = monthsBetween(lastShown, now);
+        console.log(
+          "🔬 [Eligibility] monthsSinceLastShown:",
+          monthsSinceLastShown,
+        );
+
         if (monthsSinceLastShown >= 3) {
+          console.log(
+            "🔬 [Eligibility] ✅ 3+ ay geçmiş → HAK KAZANDI:",
+            baby.name,
+          );
           return { babyId: baby.id, babyName: baby.name };
         }
+
+        console.log("🔬 [Eligibility] ❌ Henüz 3 ay olmamış");
       }
 
+      console.log("🔬 [Eligibility] Hiçbiri hak kazanmadı, null dönüyor");
       return null;
     } catch (error) {
       console.error("❌ checkRecapEligibility hatası:", error);
