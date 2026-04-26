@@ -1,8 +1,6 @@
-// src/screens/RecapScreen.jsx (veya QuarterlyRecapScreen.jsx — App.js'teki import'a göre)
-// ✅ Başlık ortalandı (Figma tasarımına uygun)
-// ✅ Body text dikey ortalandı + boyut/lineHeight uyumlu
-// ✅ Slide 6 SVG'siz (içinde X olduğu için)
-// ✅ Türkçe ek mantığı korundu
+// src/screens/RecapScreen.jsx (veya QuarterlyRecapScreen.jsx)
+// ✅ TOPLAM 5 SLIDE — Figma tasarımına uygun
+// ✅ Slide 5 (özet) SVG kullanıyor (içinde X var, üstüne görünmez TouchableOpacity koyduk)
 
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -18,7 +16,6 @@ import {
   BackHandler,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 
 import { useAuth } from "../context/AuthContext";
 import { RecapTextStyles } from "../constants/Typography";
@@ -27,20 +24,20 @@ import Slide1Bg from "../../assets/recap/slide1-bg.svg";
 import Slide2Bg from "../../assets/recap/slide2-bg.svg";
 import Slide3Bg from "../../assets/recap/slide3-bg.svg";
 import Slide4Bg from "../../assets/recap/slide4-bg.svg";
-import Slide5Bg from "../../assets/recap/slide5-bg.svg";
+import Slide5Bg from "../../assets/recap/slide5-bg.svg"; // ✅ Özet slide (içinde X var)
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
+// ✅ 5 SLIDE — sıra: Uyku → Beslenme → Kilo → Boy → Özet
 const SLIDE_THEMES = [
-  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide1Bg },
-  { bg: "#BFDDFF", title: "#1A5AC4", BgComp: Slide2Bg },
-  { bg: "#EAE0F5", title: "#6F5495", BgComp: Slide3Bg },
-  { bg: "#DCEAEB", title: "#527663", BgComp: Slide4Bg },
-  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide5Bg },
-  { bg: "#FD978B", title: "#FFFFFF", BgComp: null },
+  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide1Bg }, // 1. Uyku
+  { bg: "#BFDDFF", title: "#1A5AC4", BgComp: Slide2Bg }, // 2. Beslenme
+  { bg: "#EAE0F5", title: "#6F5495", BgComp: Slide3Bg }, // 3. Kilo
+  { bg: "#DCEAEB", title: "#527663", BgComp: Slide4Bg }, // 4. Boy
+  { bg: "#FD978B", title: "#FFFFFF", BgComp: Slide5Bg }, // 5. Özet (X butonu SVG içinde)
 ];
 
-const TOTAL_SLIDES = 6;
+const TOTAL_SLIDES = 5;
 
 const buildPossessive = (name) => {
   if (!name) return "";
@@ -193,11 +190,11 @@ const RecapScreen = ({ route, navigation }) => {
 
   const theme = SLIDE_THEMES[currentSlide];
   const BgComp = theme.BgComp;
+  const isSummary = currentSlide === TOTAL_SLIDES - 1;
 
   const slideTexts = [
     recapData.sleepText,
-    recapData.totalFedText,
-    recapData.totalFedHourText,
+    buildFeedingText(recapData),
     recapData.weightGainText,
     recapData.heightGainText,
   ];
@@ -209,18 +206,23 @@ const RecapScreen = ({ route, navigation }) => {
     >
       <StatusBar barStyle="dark-content" backgroundColor={theme.bg} />
 
+      {/* SVG arka plan */}
       {BgComp && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <BgComp width="100%" height="100%" />
         </View>
       )}
 
-      <TouchableWithoutFeedback onPress={handleTap}>
-        <View style={StyleSheet.absoluteFill} />
-      </TouchableWithoutFeedback>
+      {/* Tap zonları — özet slide'da yok (X için) */}
+      {!isSummary && (
+        <TouchableWithoutFeedback onPress={handleTap}>
+          <View style={StyleSheet.absoluteFill} />
+        </TouchableWithoutFeedback>
+      )}
 
       <SafeAreaView style={styles.safeArea} pointerEvents="box-none">
-        {currentSlide < TOTAL_SLIDES - 1 && (
+        {/* Progress bar — özet slide'da yok */}
+        {!isSummary && (
           <View style={styles.progressContainer} pointerEvents="none">
             {Array.from({ length: TOTAL_SLIDES - 1 }).map((_, i) => (
               <View
@@ -239,20 +241,18 @@ const RecapScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {currentSlide === TOTAL_SLIDES - 1 && (
+        {/* ✅ Özet slide — SVG'deki X üzerine GÖRÜNMEZ tıklanabilir alan */}
+        {isSummary && (
           <TouchableOpacity
-            style={styles.closeBtn}
+            style={styles.invisibleCloseHitArea}
             onPress={handleClose}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="close" size={28} color="#FFFFFF" />
-          </TouchableOpacity>
+            activeOpacity={0.7}
+          />
         )}
 
         <View style={styles.content} pointerEvents="box-none">
-          {currentSlide < TOTAL_SLIDES - 1 ? (
+          {!isSummary ? (
             <>
-              {/* ✅ Başlık ORTALANMIŞ — Figma'daki gibi */}
               <Text
                 style={[
                   RecapTextStyles.slideTitle,
@@ -265,7 +265,6 @@ const RecapScreen = ({ route, navigation }) => {
                 {"\n"}3 Aylık Gelişimi
               </Text>
 
-              {/* ✅ Body text — SVG'deki blob'un merkezine denk gelecek */}
               <View style={styles.bodyWrapper} pointerEvents="none">
                 <Text style={styles.bodyText}>
                   {slideTexts[currentSlide] || "Veri yok"}
@@ -273,11 +272,7 @@ const RecapScreen = ({ route, navigation }) => {
               </View>
             </>
           ) : (
-            <SummarySlide
-              babyName={babyName}
-              possessive={possessive}
-              recapData={recapData}
-            />
+            <SummarySlide babyName={babyName} recapData={recapData} />
           )}
         </View>
       </SafeAreaView>
@@ -285,7 +280,16 @@ const RecapScreen = ({ route, navigation }) => {
   );
 };
 
-const SummarySlide = ({ babyName, possessive, recapData }) => {
+const buildFeedingText = (recapData) => {
+  const ml = recapData.totalFedText;
+  const hour = recapData.totalFedHourText;
+  if (ml && hour) {
+    return `${ml}\nve\n${hour}`;
+  }
+  return ml || hour || "Veri yok";
+};
+
+const SummarySlide = ({ babyName, recapData }) => {
   const items = [
     recapData.sleepText,
     recapData.totalFedText,
@@ -295,7 +299,7 @@ const SummarySlide = ({ babyName, possessive, recapData }) => {
 
   return (
     <View style={summaryStyles.container}>
-      <Text style={[RecapTextStyles.summaryTitle, { marginBottom: 24 }]}>
+      <Text style={[RecapTextStyles.summaryTitle, summaryStyles.title]}>
         {babyName} son 3 ayda;
       </Text>
 
@@ -326,26 +330,30 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   progressSegment: { flex: 1, height: 3, borderRadius: 2 },
-  closeBtn: { position: "absolute", top: 16, right: 20, zIndex: 10 },
-  content: { flex: 1, paddingHorizontal: 24 },
 
-  // ✅ Başlık ortalanmış, üst boşluk artırıldı
+  // ✅ Görünmez tıklanabilir alan — SVG'deki X butonunun üstünde
+  // SVG'de X sağ üstte yaklaşık (right: 20, top: 16, 28x28 boyutunda)
+  invisibleCloseHitArea: {
+    position: "absolute",
+    top: 8,
+    right: 12,
+    width: 60, // Daha geniş hit area, kullanıcı kolay bassın
+    height: 60,
+    zIndex: 10,
+    // backgroundColor: 'rgba(255,0,0,0.3)', // DEBUG: kırmızı yapıp test edebilirsin
+  },
+
+  content: { flex: 1, paddingHorizontal: 24 },
   titleCentered: {
     textAlign: "center",
     marginTop: 32,
   },
-
-  // ✅ Body wrapper — ekranın dikey ortasının biraz üstünde
-  // Figma'da text "Toplam 45 gün uyuyarak geçirdi" blob'un üst-orta kısmında
   bodyWrapper: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 32,
-    // Body'i biraz yukarı çek (ay-bebek görselinin üstünde kalsın)
-    marginTop: -SCREEN_HEIGHT * 0.05,
   },
-
   bodyText: {
     fontFamily: "Inter-SemiBold",
     fontSize: 22,
@@ -354,7 +362,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     textAlign: "center",
   },
-
   errorText: {
     color: "#D16C60",
     fontSize: 16,
@@ -371,7 +378,14 @@ const styles = StyleSheet.create({
 });
 
 const summaryStyles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 60 },
+  container: {
+    flex: 1,
+    paddingTop: 80,
+    paddingHorizontal: 24,
+  },
+  title: {
+    marginBottom: 32,
+  },
   card: {
     backgroundColor: "rgba(255, 255, 255, 0.22)",
     borderRadius: 20,
