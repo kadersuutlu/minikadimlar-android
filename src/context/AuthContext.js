@@ -757,8 +757,17 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log("🚪 Logout başlatılıyor...");
 
-      // ✅ Recap tetikleme flag'ini sıfırla — sonraki giriş'te recap tekrar gösterilebilsin
+      // ✅ Recap tetikleme flag'ini sıfırla
       resetRecapTriggerFlag();
+
+      // ✅ OneSignal external user ID'yi temizle
+      // Bir sonraki kullanıcı login olduğunda eski kullanıcının bildirimlerini almasın
+      try {
+        await clearExternalUserId();
+      } catch (oneSignalError) {
+        console.warn("⚠️ OneSignal logout hatası:", oneSignalError.message);
+        // OneSignal hatası logout'u durdurmasın
+      }
 
       await tokenManager.clearTokens();
       await AsyncStorage.removeItem("userData");
@@ -768,6 +777,8 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem("currentNutritionId");
       await AsyncStorage.removeItem("nutritionStartTime");
       await AsyncStorage.removeItem("nutritionSide");
+      await AsyncStorage.removeItem("notifications");
+
       console.log("✅ Tüm veriler temizlendi");
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
       console.log("✅ Logout başarılı");
@@ -777,7 +788,6 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
-
   const changePassword = async (currentPassword, newPassword) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
     try {

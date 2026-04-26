@@ -1,4 +1,8 @@
 // App.js - INSTAGRAM MANTIĞI - DOĞRU AKIŞ
+// ✅ FIX: Notification type matching büyük/küçük harf esnek
+// ✅ FIX: data string parse mantığı (parseNotificationData helper kullanılıyor)
+// ✅ FIX: Foreground'da bildirim alınca AppState'i takip eden bir bayrak set edilir
+//        (NotificationsScreen focus olunca otomatik refresh çalışacak — kendi kodunda zaten var)
 
 import { DefaultTheme } from "@react-navigation/native";
 import React, { useState, useEffect } from "react";
@@ -12,11 +16,12 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// OneSignal Service Import
+// ✅ OneSignal Service Import — yeni helper'larla
 import {
   initializeOneSignal,
   setNotificationClickHandler,
   setNotificationReceivedHandler,
+  normalizeNotificationType,
 } from "./src/services/oneSignalService";
 
 // Screens
@@ -76,17 +81,49 @@ const linking = {
   ],
   config: {
     screens: {
-      // reset-password deep link'i artık MagicLinkScreen'e yönleniyor
       MagicLinkScreen: {
         path: "reset-password",
         parse: {
           token: (token) => token,
         },
       },
-      // CreateNewPasswordScreen artık MagicLinkScreen'den navigate ile açılıyor
       CreateNewPasswordScreen: "create-new-password",
     },
   },
+};
+
+// ============================================
+// ✅ NOTIFICATION ROUTING HELPER
+// Backend type'ları büyük harfli (APPOINTMENT, REMINDER) — bunu normalize edip
+// doğru ekrana yönlendiriyoruz
+// ============================================
+const routeNotificationToScreen = (navigationRef, parsedData, notification) => {
+  if (!navigationRef.current) {
+    console.warn("⚠️ Navigation hazır değil, bildirim yönlendirmesi atlandı");
+    return;
+  }
+
+  // Önce parse edilmiş data'dan eventType'ı al, yoksa notification.type'a bak
+  const rawType =
+    parsedData?.eventType || parsedData?.type || notification?.type || "";
+  const type = normalizeNotificationType(rawType);
+
+  console.log("🎯 Bildirim yönlendirmesi — type:", type);
+
+  // Calendar'a yönlendirilecekler: appointment, reminder, event
+  if (type === "appointment" || type === "reminder" || type === "event") {
+    navigationRef.current.navigate("Main", {
+      screen: "Calendar",
+      params: { screen: "CalendarMain" },
+    });
+    return;
+  }
+
+  // Diğer her şey (encouragement, generic, vs.) Home'a
+  navigationRef.current.navigate("Main", {
+    screen: "Home",
+    params: { screen: "HomeMain" },
+  });
 };
 
 // ============================================
@@ -165,39 +202,54 @@ function TabNavigator() {
 }
 
 // ============================================
-// ✅ INITIAL ROUTE CHECKER - INSTAGRAM MANTIĞI
+// ✅ INITIAL ROUTE CHECKER
 // ============================================
 function InitialRouteChecker() {
-  const { isAuthenticated, checkHasBabies, loading } = useAuth();
+  const { isAuthenticated, checkHasBabies, loading, fetchNotifications } =
+    useAuth();
   const [initialRoute, setInitialRoute] = useState(null);
   const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
-    // AuthContext loading bitene kadar bekle
     if (!loading) {
       checkInitialRoute();
     }
   }, [loading, isAuthenticated]);
+
+  // ✅ FOREGROUND BİLDİRİM ALINDIĞINDA notification listesini güncelle
+  // useAuth hook'u bu component içinde olduğu için fetchNotifications burada erişilebilir
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    // Bu listener, oneSignalService'teki "foregroundWillDisplay" event'iyle
+    // tetiklenir. Yeni bildirim gelince listeyi yenileyelim ki kullanıcı
+    // NotificationsScreen'e gidince güncel datayı görsün.
+    const refreshHandler = (notification, parsedData) => {
+      console.log("🔄 Foreground bildirim — liste yenileniyor");
+      fetchNotifications().catch((e) =>
+        console.warn("⚠️ Notification refresh hatası:", e),
+      );
+    };
+
+    setNotificationReceivedHandler(refreshHandler);
+  }, [isAuthenticated, fetchNotifications]);
 
   const checkInitialRoute = async () => {
     try {
       console.log("🔍 ========== INITIAL ROUTE KONTROLÜ ==========");
       console.log("🔐 isAuthenticated:", isAuthenticated);
 
-      // ✅ ÖNCE: Kullanıcı + Baby kontrolü (En önemli!)
       if (isAuthenticated) {
         console.log("✅ Kullanıcı login, baby kontrolü yapılıyor...");
         const hasBabies = await checkHasBabies();
         console.log("👶 Baby var mı?", hasBabies);
 
         if (hasBabies) {
-          // ✅ Login + Baby var → DIREKT MAIN
           console.log("📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)");
           setInitialRoute("Main");
           setIsChecking(false);
           return;
         } else {
-          // Login var ama baby yok → AddYourFirstBaby
           console.log("📌 Yönlendirme: AddYourFirstBaby (Login var, Baby yok)");
           setInitialRoute("AddYourFirstBaby");
           setIsChecking(false);
@@ -205,7 +257,6 @@ function InitialRouteChecker() {
         }
       }
 
-      // ✅ Kullanıcı login DEĞİL - Onboarding kontrolü
       const onboardingCompleted = await AsyncStorage.getItem(
         "onboardingCompleted",
       );
@@ -218,7 +269,6 @@ function InitialRouteChecker() {
         return;
       }
 
-      // Onboarding tamamlanmış ama login yok
       console.log("📌 Yönlendirme: SignUpSignIn (Onboarding tamam, Login yok)");
       setInitialRoute("SignUpSignIn");
       setIsChecking(false);
@@ -229,7 +279,6 @@ function InitialRouteChecker() {
     }
   };
 
-  // Loading ekranı
   if (isChecking || !initialRoute) {
     return (
       <View
@@ -261,10 +310,7 @@ function InitialRouteChecker() {
       <Stack.Screen
         name="CreateNewPasswordScreen"
         component={CreateNewPasswordScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-        }}
+        options={{ presentation: "card", headerShown: false }}
       />
       <Stack.Screen
         name="MagicLinkScreen"
@@ -277,7 +323,6 @@ function InitialRouteChecker() {
         }}
       />
 
-      {/* ✅ Quarterly Recap - Tam ekran modal, geri swipe kapalı */}
       <Stack.Screen
         name="Recap"
         component={RecapScreen}
@@ -289,7 +334,6 @@ function InitialRouteChecker() {
         }}
       />
 
-      {/* Auth Screens */}
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
       <Stack.Screen name="SignUp" component={SignUpScreen} />
@@ -300,7 +344,6 @@ function InitialRouteChecker() {
         component={EmailSentSuccessMessage}
       />
 
-      {/* ✅ AddYourFirstBaby */}
       <Stack.Screen
         name="AddYourFirstBaby"
         component={AddYourFirstBabyScreen}
@@ -311,10 +354,8 @@ function InitialRouteChecker() {
         }}
       />
 
-      {/* Main Tab Navigator */}
       <Stack.Screen name="Main" component={TabNavigator} />
 
-      {/* Add Baby Modal */}
       <Stack.Screen
         name="AddYourFirstBabyModal"
         component={AddYourFirstBabyScreen}
@@ -325,10 +366,8 @@ function InitialRouteChecker() {
         }}
       />
 
-      {/* Notifications */}
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
 
-      {/* Modal/Full Screen Pages */}
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}
@@ -345,7 +384,6 @@ function InitialRouteChecker() {
       />
       <Stack.Screen name="Restore" component={RestoreComponent} />
 
-      {/* Baby Tracking Screens */}
       <Stack.Screen
         name="MyBabySleepTrackingLoginSleep"
         component={MyBabySleepTrackingLoginSleepScreen}
@@ -424,7 +462,6 @@ export default function App() {
     loadFonts();
   }, []);
 
-  // Splash screen timer
   useEffect(() => {
     if (fontsLoaded) {
       const timer = setTimeout(() => setShowSplash(false), 2000);
@@ -432,7 +469,7 @@ export default function App() {
     }
   }, [fontsLoaded]);
 
-  // ✅ Deep Link Handler
+  // Deep Link Handler
   useEffect(() => {
     if (!isNavigationReady) return;
     const handleDeepLink = async (event) => {
@@ -459,44 +496,42 @@ export default function App() {
     });
 
     const subscription = Linking.addEventListener("url", handleDeepLink);
-
     return () => subscription.remove();
   }, [isNavigationReady]);
 
-  // OneSignal initialization
+  // ============================================
+  // ✅ ONESIGNAL INITIALIZATION + HANDLERS
+  // ============================================
   useEffect(() => {
     console.log("🔔 OneSignal başlatılıyor...");
     initializeOneSignal();
 
-    setNotificationClickHandler((notification, data) => {
+    // ✅ Click handler — bildirime tıklandığında (uygulama açık/kapalı fark etmez)
+    setNotificationClickHandler((notification, parsedData) => {
       console.log("🔔 Bildirim tıklandı:", notification);
-      console.log("📦 Bildirim data:", data);
+      console.log("📦 Parse edilmiş data:", parsedData);
 
-      if (data?.type === "appointment" || data?.type === "reminder") {
+      // Navigation hazır değilse biraz bekle, sonra yönlendir
+      // (uygulama tamamen kapalıyken açılırsa, navigation hazır olana
+      //  kadar bekleyelim — kapalı app senaryosu)
+      const tryRoute = (retries = 10) => {
         if (navigationRef.current) {
-          navigationRef.current.navigate("Main", {
-            screen: "Calendar",
-            params: { screen: "CalendarMain" },
-          });
+          routeNotificationToScreen(navigationRef, parsedData, notification);
+        } else if (retries > 0) {
+          setTimeout(() => tryRoute(retries - 1), 500);
+        } else {
+          console.warn(
+            "⚠️ Navigation hazır olmadı, bildirim yönlendirmesi atlandı",
+          );
         }
-      } else if (data?.type === "encouragement") {
-        if (navigationRef.current) {
-          navigationRef.current.navigate("Main", {
-            screen: "Home",
-            params: { screen: "HomeMain" },
-          });
-        }
-      }
-    });
+      };
 
-    setNotificationReceivedHandler((notification) => {
-      console.log("🔔 Bildirim alındı (app açık):", notification);
+      tryRoute();
     });
 
     console.log("✅ OneSignal handlers ayarlandı");
   }, []);
 
-  // Splash screen
   if (showSplash) {
     return (
       <SafeAreaProvider>
@@ -505,7 +540,6 @@ export default function App() {
     );
   }
 
-  // Main App
   return (
     <SafeAreaProvider>
       <AuthProvider>

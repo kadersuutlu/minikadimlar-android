@@ -1,10 +1,11 @@
-// services/oneSignalService.js
-// OneSignal Push Notification Servisi
+// src/services/oneSignalService.js
+// ✅ v5 SDK uyumlu (react-native-onesignal ^5.2.16)
+// ✅ Backend payload format'ına uygun helper eklendi
+// ✅ Permission async, error handling iyileştirildi
 
 import { Platform } from "react-native";
 import { OneSignal } from "react-native-onesignal";
 import Constants from "expo-constants";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // OneSignal App ID
 const ONESIGNAL_APP_ID =
@@ -13,24 +14,18 @@ const ONESIGNAL_APP_ID =
 
 /**
  * OneSignal'i başlat
- * App.js veya başlangıç noktasında çağrılmalı
+ * App.js'in en üstünde (component dışında veya ilk useEffect'te) çağrılmalı
  */
 export const initializeOneSignal = () => {
   try {
-    console.log("🔔 OneSignal başlatılıyor...");
+    console.log("🔔 OneSignal başlatılıyor... App ID:", ONESIGNAL_APP_ID);
 
-    // OneSignal'i başlat
+    // OneSignal'i initialize et
     OneSignal.initialize(ONESIGNAL_APP_ID);
 
-    // iOS için notification izni iste
-    if (Platform.OS === "ios") {
-      OneSignal.Notifications.requestPermission(true);
-    }
-
-    // Android için notification izni iste
-    if (Platform.OS === "android") {
-      OneSignal.Notifications.requestPermission(true);
-    }
+    // Bildirim izni iste (sistem dialog'u çıkar)
+    // Hem iOS hem Android için aynı API
+    OneSignal.Notifications.requestPermission(true);
 
     console.log("✅ OneSignal başlatıldı");
   } catch (error) {
@@ -39,13 +34,14 @@ export const initializeOneSignal = () => {
 };
 
 /**
- * Bildirim izinlerini kontrol et
+ * Bildirim izni durumunu kontrol et
+ * @returns {Promise<boolean>} izin var mı yok mu
  */
 export const checkNotificationPermission = async () => {
   try {
-    const permission = await OneSignal.Notifications.getPermissionAsync();
-    console.log("🔔 Bildirim izni:", permission);
-    return permission;
+    const hasPermission = await OneSignal.Notifications.getPermissionAsync();
+    console.log("🔔 Bildirim izni:", hasPermission);
+    return hasPermission;
   } catch (error) {
     console.error("❌ İzin kontrol hatası:", error);
     return false;
@@ -54,12 +50,13 @@ export const checkNotificationPermission = async () => {
 
 /**
  * Bildirim izni iste
+ * @returns {Promise<boolean>} kullanıcı izin verdi mi
  */
 export const requestNotificationPermission = async () => {
   try {
-    const permission = await OneSignal.Notifications.requestPermission(true);
-    console.log("🔔 İzin sonucu:", permission);
-    return permission;
+    const result = await OneSignal.Notifications.requestPermission(true);
+    console.log("🔔 İzin sonucu:", result);
+    return result;
   } catch (error) {
     console.error("❌ İzin isteme hatası:", error);
     return false;
@@ -67,18 +64,55 @@ export const requestNotificationPermission = async () => {
 };
 
 /**
- * OneSignal Player ID'yi al (backend'e kaydetmek için)
+ * OneSignal Subscription/Player ID'yi al
+ * Backend'e device token register için kullanılır
+ *
+ * v5 SDK'da: OneSignal.User.pushSubscription.getIdAsync()
+ *
+ * @returns {Promise<string|null>}
  */
 export const getOneSignalPlayerId = async () => {
   try {
-    // Subscription ID'yi al
-    const deviceState = await OneSignal.User.pushSubscription.getIdAsync();
-    console.log("🆔 OneSignal Player ID:", deviceState);
-    return deviceState;
+    // v5 SDK — async metod
+    const id = await OneSignal.User.pushSubscription.getIdAsync();
+
+    if (!id) {
+      console.warn(
+        "⚠️ OneSignal Player ID henüz hazır değil (kullanıcı izin vermemiş olabilir)",
+      );
+      return null;
+    }
+
+    console.log("🆔 OneSignal Player ID:", id);
+    return id;
   } catch (error) {
     console.error("❌ Player ID alma hatası:", error);
     return null;
   }
+};
+
+/**
+ * Player ID hazır olana kadar bekle (max retries)
+ * SDK initialize edildikten hemen sonra ID null olabilir, biraz beklemek gerek
+ *
+ * @param {number} maxRetries - max deneme sayısı (default: 5)
+ * @param {number} delayMs - denemeler arası bekleme (default: 1000ms)
+ */
+export const getPlayerIdWithRetry = async (maxRetries = 5, delayMs = 1000) => {
+  for (let i = 0; i < maxRetries; i++) {
+    const id = await getOneSignalPlayerId();
+    if (id) return id;
+
+    if (i < maxRetries - 1) {
+      console.log(
+        `⏳ Player ID henüz hazır değil, ${delayMs}ms bekleniyor... (${i + 1}/${maxRetries})`,
+      );
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+
+  console.warn("⚠️ Player ID alınamadı (timeout)");
+  return null;
 };
 
 /**
@@ -91,8 +125,7 @@ export const setExternalUserId = async (userId) => {
       console.log("⚠️ setExternalUserId: userId yok");
       return;
     }
-
-    await OneSignal.login(String(userId));
+    OneSignal.login(String(userId));
     console.log("✅ OneSignal External User ID set edildi:", userId);
   } catch (error) {
     console.error("❌ External User ID set hatası:", error);
@@ -104,7 +137,7 @@ export const setExternalUserId = async (userId) => {
  */
 export const clearExternalUserId = async () => {
   try {
-    await OneSignal.logout();
+    OneSignal.logout();
     console.log("✅ OneSignal External User ID temizlendi");
   } catch (error) {
     console.error("❌ External User ID temizleme hatası:", error);
@@ -112,21 +145,67 @@ export const clearExternalUserId = async () => {
 };
 
 /**
- * Bildirim tıklama handler'ı ayarla
- * @param {Function} onNotificationClick - Bildirim tıklandığında çağrılacak fonksiyon
+ * Backend'in gönderdiği data alanını parse eder
+ *
+ * Backend formatı (string):
+ *   "{\"sourceType\":\"EVENT\",\"eventId\":1,\"eventType\":\"APPOINTMENT\"}"
+ *
+ * Parse edilmiş hali (object):
+ *   { sourceType: "EVENT", eventId: 1, eventType: "APPOINTMENT" }
+ *
+ * @param {string|object|null|undefined} data - data alanı
+ * @returns {object} - her zaman bir obje döner (boş bile olsa)
+ */
+export const parseNotificationData = (data) => {
+  if (!data) return {};
+
+  // Zaten obje ise direkt dön
+  if (typeof data === "object") return data;
+
+  // String ise parse etmeyi dene
+  if (typeof data === "string") {
+    try {
+      return JSON.parse(data);
+    } catch (e) {
+      console.warn("⚠️ Notification data parse hatası:", e.message);
+      return {};
+    }
+  }
+
+  return {};
+};
+
+/**
+ * Bildirim type'ını normalize eder (büyük/küçük harf esnek)
+ *
+ * @param {string} type - "APPOINTMENT", "appointment", "Appointment" vb.
+ * @returns {string} - lowercase normalized: "appointment", "reminder", "encouragement"
+ */
+export const normalizeNotificationType = (type) => {
+  if (!type) return "";
+  return String(type).toLowerCase().trim();
+};
+
+/**
+ * Bildirim tıklama handler'ını ayarla
+ * App.js'te bir kez çağrılmalı
+ *
+ * @param {Function} onNotificationClick - (notification, parsedData) => void
  */
 export const setNotificationClickHandler = (onNotificationClick) => {
   try {
     OneSignal.Notifications.addEventListener("click", (event) => {
       console.log("🔔 Bildirime tıklandı:", event);
 
-      // Bildirim data'sını al
       const notification = event.notification;
-      const data = notification.additionalData;
+      // additionalData hem string hem object olabilir, parse et
+      const rawData = notification.additionalData;
+      const parsedData = parseNotificationData(rawData);
 
-      // Handler'ı çağır
+      console.log("📦 Parse edilmiş data:", parsedData);
+
       if (onNotificationClick && typeof onNotificationClick === "function") {
-        onNotificationClick(notification, data);
+        onNotificationClick(notification, parsedData);
       }
     });
 
@@ -137,44 +216,48 @@ export const setNotificationClickHandler = (onNotificationClick) => {
 };
 
 /**
- * Bildirim alındığında handler'ı ayarla
- * @param {Function} onNotificationReceived - Bildirim alındığında çağrılacak fonksiyon
+ * Foreground'da (uygulama açıkken) bildirim alındığında handler
+ * Bildirimi göstermek istiyorsak event.preventDefault() yerine display() çağırırız
+ *
+ * @param {Function} onNotificationReceived - (notification, parsedData) => void
  */
 export const setNotificationReceivedHandler = (onNotificationReceived) => {
   try {
     OneSignal.Notifications.addEventListener(
       "foregroundWillDisplay",
       (event) => {
-        console.log("🔔 Bildirim alındı (foreground):", event);
+        console.log("🔔 Foreground bildirim alındı:", event);
 
         const notification = event.notification;
+        const rawData = notification.additionalData;
+        const parsedData = parseNotificationData(rawData);
 
-        // Handler'ı çağır
         if (
           onNotificationReceived &&
           typeof onNotificationReceived === "function"
         ) {
-          onNotificationReceived(notification);
+          onNotificationReceived(notification, parsedData);
         }
 
-        // Bildirimi göster
+        // Bildirimi yine de sistem tepsisinde göster
+        // (event.preventDefault() çağırırsan görünmez)
         event.getNotification().display();
       },
     );
 
-    console.log("✅ Bildirim received handler ayarlandı");
+    console.log("✅ Foreground notification handler ayarlandı");
   } catch (error) {
-    console.error("❌ Received handler ayarlama hatası:", error);
+    console.error("❌ Foreground handler ayarlama hatası:", error);
   }
 };
 
 /**
- * Tag'leri ayarla (kullanıcı segmentasyonu için)
+ * Tag set et (kullanıcı segmentasyonu için)
  * Örnek: { "baby_age": "0-3", "premium": "true" }
  */
 export const setUserTags = async (tags) => {
   try {
-    await OneSignal.User.addTags(tags);
+    OneSignal.User.addTags(tags);
     console.log("✅ OneSignal tags set edildi:", tags);
   } catch (error) {
     console.error("❌ Tags set hatası:", error);
@@ -182,31 +265,16 @@ export const setUserTags = async (tags) => {
 };
 
 /**
- * Bildirim badge sayısını temizle (iOS)
+ * Bildirim badge'ini temizle (iOS)
  */
 export const clearBadge = async () => {
   try {
     if (Platform.OS === "ios") {
-      await OneSignal.Notifications.clearAll();
+      OneSignal.Notifications.clearAll();
       console.log("✅ Badge temizlendi");
     }
   } catch (error) {
     console.error("❌ Badge temizleme hatası:", error);
-  }
-};
-
-/**
- * Test bildirimi gönder (development için)
- */
-export const sendTestNotification = async () => {
-  try {
-    const playerId = await getOneSignalPlayerId();
-    console.log("🔔 Test bildirimi gönderiliyor:", playerId);
-
-    // Test notification - Backend'den göndermek daha iyi
-    console.log("ℹ️ Test bildirimi backend'den gönderilmeli");
-  } catch (error) {
-    console.error("❌ Test notification hatası:", error);
   }
 };
 
@@ -215,11 +283,13 @@ export default {
   checkNotificationPermission,
   requestNotificationPermission,
   getOneSignalPlayerId,
+  getPlayerIdWithRetry,
   setExternalUserId,
   clearExternalUserId,
   setNotificationClickHandler,
   setNotificationReceivedHandler,
+  parseNotificationData,
+  normalizeNotificationType,
   setUserTags,
   clearBadge,
-  sendTestNotification,
 };
