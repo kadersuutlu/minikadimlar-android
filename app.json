@@ -28,6 +28,7 @@
     },
     "android": {
       "versionCode": 5,
+      "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
       "softwareKeyboardLayoutMode": "pan",

@@ -335,12 +335,12 @@ const styles = StyleSheet.create({
   // SVG'de X sağ üstte yaklaşık (right: 20, top: 16, 28x28 boyutunda)
   invisibleCloseHitArea: {
     position: "absolute",
-    top: 8,
+    top: 68,
     right: 12,
     width: 60, // Daha geniş hit area, kullanıcı kolay bassın
     height: 60,
     zIndex: 10,
-    // backgroundColor: 'rgba(255,0,0,0.3)', // DEBUG: kırmızı yapıp test edebilirsin
+    // backgroundColor: "rgba(255,0,0,0.3)", // DEBUG: kırmızı yapıp test edebilirsin
   },
 
   content: { flex: 1, paddingHorizontal: 24 },
@@ -349,8 +349,10 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
   bodyWrapper: {
-    flex: 1,
-    justifyContent: "center",
+    position: "absolute",
+    top: "42%",
+    left: 0,
+    right: 0,
     alignItems: "center",
     paddingHorizontal: 32,
   },

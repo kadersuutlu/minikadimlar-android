@@ -29,6 +29,7 @@ import {
 import {
   getOneSignalPlayerId,
   setExternalUserId,
+  getPlayerIdWithRetry,
   clearExternalUserId,
 } from "../services/oneSignalService";
 import { toLocalISOString } from "../utils/dateValidation";
@@ -1316,27 +1317,63 @@ export const AuthProvider = ({ children }) => {
   // ============================================
 
   const registerDeviceToken = async () => {
+    console.log("📲 ====== registerDeviceToken BAŞLADI ======");
+
     try {
-      if (!state.user || !state.user.id)
+      // ✅ 1. ADIM: User ID'yi AsyncStorage'dan al (stale state sorunu çözülür)
+      const userData = await AsyncStorage.getItem("userData");
+      if (!userData) {
+        console.warn("⚠️ registerDeviceToken: AsyncStorage'da userData yok");
         return { success: false, error: "Kullanıcı bulunamadı" };
+      }
 
-      const playerId = await getOneSignalPlayerId();
-      if (!playerId) return { success: false, error: "Player ID alınamadı" };
+      const user = JSON.parse(userData);
+      if (!user || !user.id) {
+        console.warn("⚠️ registerDeviceToken: User ID yok", user);
+        return { success: false, error: "Kullanıcı ID bulunamadı" };
+      }
 
+      console.log("📲 User ID:", user.id);
+
+      // ✅ 2. ADIM: Player ID'yi RETRY ile al (SDK hazır olana kadar bekle)
+      console.log("📲 Player ID alınıyor (retry ile, max 5 deneme)...");
+      const playerId = await getPlayerIdWithRetry(5, 1500);
+
+      if (!playerId) {
+        console.warn("⚠️ registerDeviceToken: Player ID alınamadı (timeout)");
+        console.warn(
+          "⚠️ Sebepler: bildirim izni reddedildi, OneSignal config hatası, veya FCM eksik",
+        );
+        return { success: false, error: "Player ID alınamadı" };
+      }
+
+      console.log("✅ Player ID alındı:", playerId);
+
+      // ✅ 3. ADIM: Backend'e device token register et
+      console.log("📲 Backend'e device token register ediliyor...");
       const result = await notificationAPI.registerDeviceToken(
         playerId,
         Platform.OS,
       );
+
       if (result.success) {
-        await setExternalUserId(state.user.id);
+        console.log("✅ Device token başarıyla register edildi");
+
+        // ✅ 4. ADIM: External User ID'yi set et (kullanıcı eşleştirme)
+        console.log("📲 External User ID set ediliyor:", user.id);
+        await setExternalUserId(user.id);
+        console.log("✅ ====== registerDeviceToken TAMAMLANDI ======");
+
         return { success: true };
       }
+
+      console.error("❌ Backend register başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
+      console.error("❌ registerDeviceToken exception:", error);
       return { success: false, error: error.message };
     }
   };
-
   const fetchNotifications = async (unreadOnly = false) => {
     try {
       const result = await notificationAPI.getNotifications(unreadOnly);
