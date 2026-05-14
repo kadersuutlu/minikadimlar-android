@@ -1736,4 +1736,18 @@ const styles = StyleSheet.create({
     borderRadius: scale(6),
     elevation: 4,
   },
+  saveBottleButtonContainer: {
+    position: "relative",
+    width: screenWidth - 180, // veya istediğiniz genişlik
+    alignSelf: "center", // Butonu ortala
+    marginTop: 8,
+  },
+  plusIconContainer: {
+    position: "absolute",
+    left: 50,
+    top: "50%",
+    marginTop: -12,
+    zIndex: 1,
+    pointerEvents: "none",
+  },
 });

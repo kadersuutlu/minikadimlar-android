@@ -933,6 +933,7 @@ const styles = StyleSheet.create({
   photoSection: { marginTop: VerticalSpacing.md, alignItems: "center" },
   addPhotoButton: {
     width: "100%",
+    height: moderateScale(180),
     alignItems: "center",
     borderWidth: scale(12),
     borderColor: palette.gray50 || "#FAFAFA",
