@@ -1,3 +1,9 @@
+// screens/BabySleepTrackingStartSleepScreen.js
+// FIX 1: handleStopSleep → endSleep response'undan kaydı direkt listeye ekle (setTimeout kaldırıldı)
+// FIX 2: deleteSleepTracking useAuth()'dan destructure edildi (önceden vardı, korundu)
+// FIX 3: handleStartSleep / handleStopSleep → toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
+
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -5,285 +11,571 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
-  Dimensions,
   Platform,
+  useWindowDimensions,
 } from "react-native";
-import { useState, useEffect, useRef } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import {
+  useNavigation,
+  useFocusEffect,
+  useRoute,
+} from "@react-navigation/native";
+import Modal from "react-native-modal";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { Typography } from "../constants/Typography";
-import { Colors } from "../constants/Colors";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+import { scale, verticalScale } from "../utils/responsive";
+import { useAuth } from "../context/AuthContext";
+import { toLocalISOString } from "../utils/dateValidation";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
 import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
-import { useAuth } from "../context/AuthContext";
-import React from "react";
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+const WarningIcon = ({ size = 48 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
+    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 const BabySleepTrackingStartSleepScreen = () => {
   const navigation = useNavigation();
-  const { getTodaySleepRecords, calculateTotalSleep, addSleepRecord } =
-    useAuth();
+  const route = useRoute();
+  const { width, height } = useWindowDimensions();
 
-  const [isRunning, setIsRunning] = useState(false);
+  const {
+    babies,
+    startSleepTracking,
+    endSleepTracking,
+    getSleepTrackingByDate,
+    deleteSleepTracking,
+    getUnreadNotificationCount,
+  } = useAuth();
+
+  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+
+  const [sleepRecords, setSleepRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [currentSleepId, setCurrentSleepId] = useState(null);
+  const [timerStartTime, setTimerStartTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [startTime, setStartTime] = useState(null);
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const intervalRef = useRef(null);
 
-  const todayRecords = getTodaySleepRecords();
+  const intervalRef = useRef(null);
+  const swipeableRefs = useRef({});
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
+  const handleStartSleep = async () => {
+    if (!babyId) {
+      return;
+    }
+    const startTime = toLocalISOString(new Date());
+    const result = await startSleepTracking(babyId, startTime);
+    if (result.success) {
+      setCurrentSleepId(result.data.id);
+      setIsTimerRunning(true);
+      setTimerStartTime(new Date().getTime());
+      await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
+      await AsyncStorage.setItem("timerStartTime", startTime);
+    } else {
+    }
+  };
+
+  // FIX 1: endSleep response'undaki kaydı direkt listeye ekle
+  // FIX 3: toLocalISOString → lokal saat gönder
+  const handleStopSleep = async () => {
+    const endTime = toLocalISOString(new Date());
+    const result = await endSleepTracking(currentSleepId, endTime);
+    if (result.success) {
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setElapsedTime(0);
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+
+      // FIX 1: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
+      if (result.data) {
+        setSleepRecords((prev) => {
+          const exists = prev.some((r) => r.id === result.data.id);
+          if (exists) return prev;
+          return [...prev, result.data];
+        });
+      }
+
+      // Arka planda gerçek veriyi de çek (tutarlılık)
+      fetchSleepRecords();
+    } else {
+    }
+  };
+
+  const fetchSleepRecords = async () => {
+    if (!babyId) return;
+    setLoading(true);
+    const d = selectedDate;
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const result = await getSleepTrackingByDate(babyId, dateStr);
+    if (result.success) {
+      let records = [];
+      if (Array.isArray(result.records) && result.records.length > 0) {
+        if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
+          records = result.records[0].data;
+        } else {
+          records = result.records;
+        }
+      }
+      setSleepRecords(records);
+    } else {
+      setSleepRecords([]);
+    }
+    setLoading(false);
+  };
+
+  const handleDeletePress = (record) => {
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+
+    const recordId = recordToDelete.id;
+
+    // Optimistic: önce UI'dan kaldır
+    setSleepRecords((prev) => prev.filter((r) => r.id !== recordId));
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+
+    const result = await deleteSleepTracking(recordId);
+
+    if (result.success) {
+      await fetchSleepRecords();
+    } else {
+      await fetchSleepRecords();
+    }
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // HESAPLAMALAR
+  // ====================================
+
+  const calculateTotalSleep = () => {
+    const totalMs = sleepRecords.reduce((acc, record) => {
+      if (!record.startedAt || !record.endedAt) return acc;
+      return acc + (new Date(record.endedAt) - new Date(record.startedAt));
+    }, 0);
+    const activeMs = isTimerRunning ? elapsedTime : 0;
+    const total = totalMs + activeMs;
+    return {
+      hours: Math.floor(total / 3600000),
+      minutes: Math.floor((total % 3600000) / 60000),
+    };
+  };
+
   const totalSleep = calculateTotalSleep();
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  useEffect(() => {
+    if (babyId) fetchSleepRecords();
+  }, [babyId, selectedDate]);
+
+  useEffect(() => {
+    const restoreTimer = async () => {
+      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
+      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+      const token = await AsyncStorage.getItem("accessToken");
+      if (savedSleepId && savedStartTime && token) {
+        setCurrentSleepId(savedSleepId);
+        setTimerStartTime(new Date(savedStartTime).getTime());
+        setIsTimerRunning(true);
+      } else if (savedSleepId && !token) {
+        await AsyncStorage.removeItem("currentSleepId");
+        await AsyncStorage.removeItem("timerStartTime");
+      }
+    };
+    restoreTimer();
+  }, []);
+
+  useEffect(() => {
+    if (isTimerRunning && timerStartTime) {
+      intervalRef.current = setInterval(
+        () => setElapsedTime(Date.now() - timerStartTime),
+        1000,
+      );
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    }
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [isTimerRunning, timerStartTime]);
 
   useFocusEffect(
     React.useCallback(() => {
+      if (babyId) fetchSleepRecords();
       setRefreshKey((prev) => prev + 1);
-    }, [])
+    }, [babyId]),
   );
 
-  useEffect(() => {
-    if (isRunning) {
-      intervalRef.current = setInterval(() => {
-        setElapsedTime(Date.now() - startTime);
-      }, 1000);
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [isRunning, startTime]);
+  // ====================================
+  // HELPERS
+  // ====================================
 
   const formatTime = (ms) => {
     const totalSeconds = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-      2,
-      "0"
-    )}:${String(seconds).padStart(2, "0")}`;
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const handleTimerPress = async () => {
-    if (!isRunning) {
-      const now = Date.now();
-      setStartTime(now);
-      setIsRunning(true);
-    } else {
-      const endTime = Date.now();
-      await addSleepRecord({
-        startDate: new Date(startTime).toISOString(),
-        endDate: new Date(endTime).toISOString(),
-        type: "timer",
-      });
+  const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
-      setIsRunning(false);
-      setElapsedTime(0);
-      setStartTime(null);
-      setRefreshKey((prev) => prev + 1);
-    }
-  };
+  // ====================================
+  // RENDER
+  // ====================================
 
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
+  const renderRightActions = (record, index) => (
+    <TouchableOpacity
+      testID={`sleep_tracking_delete_button_${index}`}
+      accessibilityLabel={`sleep_tracking_delete_button_${index}`}
+      style={styles.deleteAction}
+      onPress={() => handleDeletePress(record)}
+      activeOpacity={0.8}
+    >
+      <DeleteIcon size={scale(24)} color={palette.white} />
+      <Text style={styles.deleteActionText}>Sil</Text>
+    </TouchableOpacity>
+  );
+
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text
+          testID="sleep_tracking_delete_confirm_title"
+          accessibilityLabel="sleep_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+        <View style={styles.deleteModalButtons}>
+          <TouchableOpacity
+            testID="sleep_tracking_delete_confirm_button"
+            accessibilityLabel="sleep_tracking_delete_confirm_button"
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
+          >
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="sleep_tracking_delete_cancel_button"
+            accessibilityLabel="sleep_tracking_delete_cancel_button"
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
+            >
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const gradientHeight = height * 0.64;
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={["#D6E4FF", "#FDE0FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-      >
-        <SafeAreaView style={styles.safeArea} edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} />
-            </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              Uyku Takibi
-            </Text>
-            <Notification width={32} height={32} />
-          </View>
-
-          <View style={styles.allContent}>
-            <View style={styles.topSection}>
-              <SleepingBaby width={75} height={75} />
-              <View style={styles.sleepTitle}>
-                <Text style={styles.totalSleepTime}>Toplam Uyku Süresi</Text>
-                <Text style={styles.totalsleeptimeValue}>
-                  {totalSleep.hours} Saat {totalSleep.minutes} Dakika
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.timerSection}>
-              <TouchableOpacity onPress={handleTimerPress} activeOpacity={0.9}>
-                <View style={styles.outherRound}>
-                  <View style={styles.innerRound}>
-                    <Text style={styles.timerLabel}>
-                      {isRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
-                    </Text>
-                    <Text style={styles.timerValue}>
-                      {formatTime(elapsedTime)}
-                    </Text>
-                  </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#D6E4FF", "#FDE0FF"]}
+          style={[styles.gradientContainer, { height: gradientHeight }]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+        >
+          <SafeAreaView style={styles.safeArea} edges={["top"]}>
+            <View style={styles.header}>
+              <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
+                <ArrowLeft width={scale(24)} height={scale(24)} />
+              </TouchableOpacity>
+              <Text
+                testID="sleep_tracking_title"
+                accessibilityLabel="sleep_tracking_title"
+                style={styles.headerTitle}
+              >
+                Uyku Takibi
+              </Text>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress}
+              >
+                <View style={{ position: "relative" }}>
+                  <Notification width={scale(32)} height={scale(32)} />
+                  {getUnreadNotificationCount() > 0 && (
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      style={styles.notificationBadge}
+                    />
+                  )}
                 </View>
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={styles.buttonContainer}
-              onPress={() =>
-                navigation.navigate("MyBabySleepTrackingLoginSleep")
-              }
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={["#6781F5", "#54A2FE"]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={styles.buttonGradient}
-              >
-                <View style={styles.buttonContent}>
-                  <ButtonPlus width={24} height={24} />
-                  <Text style={styles.buttonText}>Uyku Girişi Yap</Text>
+            <View style={styles.allContent}>
+              <View style={styles.topSection}>
+                <SleepingBaby width={scale(75)} height={scale(75)} />
+                <View style={styles.sleepTitle}>
+                  <Text style={styles.totalSleepTime}>Toplam Uyku Süresi</Text>
+                  <Text
+                    testID="sleep_tracking_total_sleep_value"
+                    accessibilityLabel="sleep_tracking_total_sleep_value"
+                    style={styles.totalsleeptimeValue}
+                  >
+                    {totalSleep.hours} Saat {totalSleep.minutes} Dakika
+                  </Text>
                 </View>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+              </View>
 
-      <View style={styles.sleephistoryCard}>
-        <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
-        {todayRecords.length === 0 ? (
-          <View style={styles.sleephistoryContent}>
-            <SleepingBabyEmpty width={60} height={60} />
-            <Text style={styles.sleephistorysubTitle}>
-              Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
-            </Text>
-          </View>
-        ) : (
-          <ScrollView
-            style={styles.recordsList}
-            showsVerticalScrollIndicator={false}
-          >
-            {[...todayRecords].reverse().map((record) => {
-              const start = new Date(record.startDate);
-              const end = new Date(record.endDate);
-              const duration = Math.floor((end - start) / (1000 * 60));
-              const hours = Math.floor(duration / 60);
-              const mins = duration % 60;
-
-              return (
-                <View key={record.id} style={styles.recordItem}>
-                  <SleepingBabyEmptyRectangle width={44} height={44} />
-                  <View style={styles.recordInfo}>
-                    <Text style={styles.recordDuration}>
-                      {hours > 0 ? `${hours} Saat ` : ""}
-                      {mins} Dakika
-                    </Text>
-                    <Text style={styles.recordTime}>
-                      {start.getHours().toString().padStart(2, "0")}:
-                      {start.getMinutes().toString().padStart(2, "0")} -{" "}
-                      {end.getHours().toString().padStart(2, "0")}:
-                      {end.getMinutes().toString().padStart(2, "0")}
-                    </Text>
+              <View style={styles.timerSection}>
+                <TouchableOpacity
+                  testID={
+                    isTimerRunning
+                      ? "sleep_tracking_stop_button"
+                      : "sleep_tracking_start_button"
+                  }
+                  accessibilityLabel={
+                    isTimerRunning
+                      ? "sleep_tracking_stop_button"
+                      : "sleep_tracking_start_button"
+                  }
+                  onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
+                  activeOpacity={0.9}
+                >
+                  <View style={styles.outherRound}>
+                    <View style={styles.innerRound}>
+                      <Text style={styles.timerLabel}>
+                        {isTimerRunning ? "Uykuyu Bitir" : "Uykuyu Başlat"}
+                      </Text>
+                      <Text
+                        testID="sleep_tracking_timer_value"
+                        accessibilityLabel="sleep_tracking_timer_value"
+                        style={styles.timerValue}
+                      >
+                        {formatTime(elapsedTime)}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              );
-            })}
-          </ScrollView>
-        )}
-      </View>
+                </TouchableOpacity>
+              </View>
 
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle="dark-content"
-        translucent
-      />
-    </View>
+              <TouchableOpacity
+                testID="sleep_tracking_manual_entry_button"
+                accessibilityLabel="sleep_tracking_manual_entry_button"
+                style={styles.buttonContainer}
+                onPress={() =>
+                  navigation.navigate("MyBabySleepTrackingLoginSleep", {
+                    babyId,
+                  })
+                }
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.buttonGradient}
+                >
+                  <View style={styles.buttonContent}>
+                    <ButtonPlus width={scale(24)} height={scale(24)} />
+                    <Text style={styles.buttonText}>Uyku Girişi Yap</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+
+        <View style={styles.sleephistoryCard}>
+          <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
+          {loading ? (
+            <View style={styles.sleephistoryContent}>
+              <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
+            </View>
+          ) : sleepRecords.length === 0 ? (
+            <View style={styles.sleephistoryContent}>
+              <SleepingBabyEmpty
+                width={ComponentSpacing.emptyState.iconSize}
+                height={ComponentSpacing.emptyState.iconSize}
+              />
+              <Text
+                testID="sleep_tracking_empty_text"
+                accessibilityLabel="sleep_tracking_empty_text"
+                style={styles.sleephistorysubTitle}
+              >
+                Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              style={styles.recordsList}
+              showsVerticalScrollIndicator={false}
+            >
+              {[...sleepRecords].reverse().map((record, index) => {
+                const start = new Date(record.startedAt);
+                const end = new Date(record.endedAt);
+                const duration = Math.floor((end - start) / (1000 * 60));
+                const hours = Math.floor(duration / 60);
+                const mins = duration % 60;
+                return (
+                  <Swipeable
+                    key={record.id}
+                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                    renderRightActions={() => renderRightActions(record, index)}
+                    rightThreshold={40}
+                    overshootRight={false}
+                  >
+                    <View style={styles.recordItem}>
+                      <SleepingBabyEmptyRectangle
+                        width={scale(44)}
+                        height={scale(44)}
+                      />
+                      <View style={styles.recordInfo}>
+                        <Text style={styles.recordDuration}>
+                          {hours > 0 ? `${hours} Saat ` : ""}
+                          {mins} Dakika
+                        </Text>
+                        <Text style={styles.recordTime}>
+                          {start.getHours().toString().padStart(2, "0")}:
+                          {start.getMinutes().toString().padStart(2, "0")} -{" "}
+                          {end.getHours().toString().padStart(2, "0")}:
+                          {end.getMinutes().toString().padStart(2, "0")}
+                        </Text>
+                      </View>
+                    </View>
+                  </Swipeable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+
+        <DeleteConfirmationModal />
+        <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+        <StatusBar
+          backgroundColor="transparent"
+          barStyle="dark-content"
+          translucent
+        />
+      </View>
+    </GestureHandlerRootView>
   );
 };
 
 export default BabySleepTrackingStartSleepScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FAFAFA",
-  },
-  gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 20,
-  },
-  safeArea: {
-    paddingHorizontal: 16,
-  },
-  bottomSafeArea: {
-    backgroundColor: "#FFFFFF",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  gradientContainer: { width: "100%" },
+  safeArea: { flex: 1, paddingHorizontal: HorizontalSpacing.md },
+  bottomSafeArea: { backgroundColor: palette.white },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 0,
-    paddingVertical: 12,
+    paddingTop: VerticalSpacing.xs,
   },
-  title: {
-    color: "#363F48",
-  },
+  headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  notificationButton: { alignItems: "flex-end" },
   allContent: {
-    paddingTop: 32,
-    paddingHorizontal: 16,
+    flex: 1,
+    paddingTop: VerticalSpacing.xl,
+    paddingHorizontal: HorizontalSpacing.md,
   },
-  topSection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 24,
-    marginBottom: 32,
-  },
-  sleepTitle: {
-    gap: 2,
-  },
-  totalSleepTime: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
-  },
-  totalsleeptimeValue: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
-  },
+  topSection: { flexDirection: "row", alignItems: "center", gap: Gap.xl },
+  sleepTitle: { gap: VerticalGap.xs },
+  totalSleepTime: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+  totalsleeptimeValue: { ...TextStyles.h6Medium, color: palette.gray500 },
   timerSection: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 32,
     width: "100%",
   },
   outherRound: {
-    width: 190,
-    height: 190,
-    borderRadius: 100,
+    width: scale(190),
+    height: scale(190),
+    borderRadius: scale(100),
     backgroundColor: "transparent",
     borderWidth: 0.5,
     borderColor: "#768CEF",
@@ -291,13 +583,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   innerRound: {
-    width: 154,
-    height: 154,
-    borderRadius: 200,
+    width: scale(154),
+    height: scale(154),
+    borderRadius: scale(200),
     backgroundColor: "#768CEF",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: VerticalGap.sm,
     ...Platform.select({
       ios: {
         shadowColor: "#9198D4",
@@ -305,45 +597,35 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.5,
         shadowRadius: 32,
       },
-      android: {
-        elevation: 8,
-      },
+      android: { elevation: 8 },
     }),
   },
-  timerLabel: {
-    ...Typography.styles.h7Medium,
-    color: "#FFFFFF",
-  },
-  timerValue: {
-    ...Typography.styles.h3Medium,
-    color: "#FFFFFF",
-  },
+  timerLabel: { ...TextStyles.h7Medium, color: palette.white },
+  timerValue: { ...TextStyles.h3Medium, color: palette.white },
   buttonGradient: {
-    borderRadius: 32,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    borderRadius: scale(32),
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingVertical: VerticalSpacing.sm,
   },
   buttonContainer: {
     alignSelf: "center",
-    marginBottom: 20,
+    marginBottom: VerticalSpacing["4xl"],
   },
   buttonContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: Gap.sm,
   },
-  buttonText: {
-    ...Typography.styles.h6Medium,
-    color: "white",
-  },
+  buttonText: { ...TextStyles.h6Medium, color: palette.white },
   sleephistoryCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: 16,
-    paddingTop: 24,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    marginTop: -scale(20),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -351,39 +633,36 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 4,
-      },
+      android: { elevation: 4 },
     }),
   },
   sleephistoryTitle: {
-    ...Typography.styles.h6SemiBold,
-    color: "#363F48",
-    paddingLeft: 16,
-    marginBottom: 24,
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    paddingLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
   },
   sleephistoryContent: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    paddingTop: 32,
+    gap: ComponentSpacing.emptyState.gap,
+    paddingTop: VerticalSpacing.lg,
   },
   sleephistorysubTitle: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
     textAlign: "center",
   },
-  recordsList: {
-    flex: 1,
-  },
+  recordsList: { flex: 1 },
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    gap: 12,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: Gap.md,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: palette.gray50 || "#F0F0F0",
+    backgroundColor: palette.white,
   },
   recordInfo: {
     flex: 1,
@@ -391,12 +670,76 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  recordDuration: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+  recordDuration: { ...TextStyles.h6Medium, color: palette.gray500 },
+  recordTime: { ...TextStyles.bodySmallRegular, color: palette.gray300 },
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    marginVertical: VerticalSpacing["2xs"],
   },
-  recordTime: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#868C91",
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: HorizontalSpacing.lg,
+  },
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

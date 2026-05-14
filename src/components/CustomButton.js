@@ -1,167 +1,193 @@
-// CustomButton.jsx - İkon desteği eklendi
+// components/CustomButton.js
 import React from "react";
-import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
+import { TouchableOpacity, Text, View, ActivityIndicator } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+import MaskedView from "@react-native-masked-view/masked-view";
+import {
+  ButtonBaseStyles,
+  ButtonVariants,
+  ButtonHelpers,
+  ButtonSizes,
+  ButtonDimensions,
+} from "../constants/CustomButtonStyles";
 
 const CustomButton = ({
   title,
   onPress,
   variant = "active",
   disabled = false,
+  loading = false,
+  size = "medium",
+  leftIcon,
+  rightIcon,
+  fullWidth = false,
   style,
   textStyle,
-  icon,
-  iconPosition = "left",
+  testID,
+  ...props
 }) => {
-  // Gradientli butonlar (desible, active, variant5)
-  if (variant === "desible" || variant === "active" || variant === "variant5") {
-    let gradientColors;
+  const variantStyle = ButtonHelpers.getVariantStyle(variant, disabled);
+  const sizeStyle = ButtonSizes[size] || ButtonSizes.medium;
 
-    if (variant === "desible") {
-      gradientColors = ["#A3B2F5", "#A3C9F5"];
-    } else if (variant === "active") {
-      gradientColors = ["#6781F5", "#54A2FE"];
-    } else if (variant === "variant5") {
-      gradientColors = ["#5370F4", "#3E96FE"];
-    }
+  // Container stili
+  const containerStyle = [
+    ButtonBaseStyles.container,
+    fullWidth ? { width: "100%" } : { width: sizeStyle.width },
+    {
+      height: sizeStyle.height,
+      paddingHorizontal: sizeStyle.paddingHorizontal,
+      paddingVertical: sizeStyle.paddingVertical,
+      borderRadius: sizeStyle.borderRadius,
+    },
+    style,
+  ];
+
+  // Text stili
+  const buttonTextStyle = [
+    ...ButtonHelpers.getTextStyle(variant, disabled),
+    textStyle,
+  ];
+
+  // Gradient text için component
+  const GradientText = ({ children, colors }) => (
+    <MaskedView
+      maskElement={
+        <Text
+          style={[ButtonBaseStyles.text, { backgroundColor: "transparent" }]}
+        >
+          {children}
+        </Text>
+      }
+    >
+      <LinearGradient
+        colors={colors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+      >
+        <Text style={[ButtonBaseStyles.text, { opacity: 0 }]}>{children}</Text>
+      </LinearGradient>
+    </MaskedView>
+  );
+
+  // Button içeriği
+  const ButtonContent = () => (
+    <>
+      {leftIcon && !loading && leftIcon}
+
+      {loading ? (
+        <ActivityIndicator
+          color={variant === "off" ? variantStyle.textColor : "#FFFFFF"}
+          size="small"
+        />
+      ) : (
+        <>
+          {variant === "variant4" && variantStyle.textGradientColors ? (
+            <GradientText colors={variantStyle.textGradientColors}>
+              {title}
+            </GradientText>
+          ) : (
+            <Text style={buttonTextStyle}>{title}</Text>
+          )}
+        </>
+      )}
+
+      {rightIcon && !loading && rightIcon}
+    </>
+  );
+
+  // Gradient border için wrapper (variant4)
+  if (variant === "variant4" && variantStyle.borderGradientColors) {
+    const borderWidth = variantStyle.borderWidth;
 
     return (
       <TouchableOpacity
-        style={[styles.button, style]}
+        testID={testID}
         onPress={onPress}
-        disabled={disabled}
-        activeOpacity={0.8}
+        disabled={disabled || loading}
+        activeOpacity={0.7}
+        style={[
+          {
+            width: fullWidth ? "100%" : sizeStyle.width,
+            marginBottom: ButtonDimensions.marginBottom,
+          },
+          style,
+        ]}
+        {...props}
       >
         <LinearGradient
-          colors={gradientColors}
+          colors={variantStyle.borderGradientColors}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          style={styles.gradientButton}
+          style={{
+            borderRadius: sizeStyle.borderRadius,
+            padding: borderWidth,
+          }}
         >
-          <View style={styles.buttonContentWithIcon}>
-            {icon && iconPosition === "left" && (
-              <View style={styles.iconLeft}>{icon}</View>
-            )}
-            <Text style={[styles.buttonText, styles.gradientText, textStyle]}>
-              {title}
-            </Text>
-            {icon && iconPosition === "right" && (
-              <View style={styles.iconRight}>{icon}</View>
-            )}
+          <View
+            style={{
+              backgroundColor: variantStyle.backgroundColor,
+              borderRadius: sizeStyle.borderRadius - borderWidth,
+              height: sizeStyle.height - borderWidth * 2,
+              justifyContent: "center",
+              alignItems: "center",
+              flexDirection: "row",
+              gap: ButtonBaseStyles.container.gap,
+            }}
+          >
+            <ButtonContent />
           </View>
         </LinearGradient>
       </TouchableOpacity>
     );
   }
 
-  // Normal beyaz butonlar (off, variant4)
-  const getButtonStyle = () => {
-    switch (variant) {
-      case "off":
-        return [styles.button, styles.offButton];
-      case "variant4":
-        return [styles.button, styles.variant4Button];
-      default:
-        return [styles.button];
-    }
-  };
+  // Off variant - normal button
+  if (variant === "off") {
+    return (
+      <TouchableOpacity
+        testID={testID}
+        style={[
+          containerStyle,
+          {
+            backgroundColor: variantStyle.backgroundColor,
+            borderWidth: variantStyle.borderWidth,
+            borderColor: variantStyle.borderColor,
+            marginBottom: ButtonDimensions.marginBottom,
+          },
+        ]}
+        onPress={onPress}
+        disabled={disabled || loading}
+        activeOpacity={0.7}
+        {...props}
+      >
+        <ButtonContent />
+      </TouchableOpacity>
+    );
+  }
 
-  const getTextStyle = () => {
-    switch (variant) {
-      case "off":
-        return [styles.buttonText, styles.offText];
-      case "variant4":
-        return [styles.buttonText, styles.variant4Text];
-      default:
-        return [styles.buttonText];
-    }
-  };
-
+  // Gradient background buttons (active, disabled, variant5)
   return (
     <TouchableOpacity
-      style={[getButtonStyle(), style]}
+      testID={testID}
       onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.8}
+      disabled={disabled || loading}
+      activeOpacity={0.7}
+      style={{
+        width: fullWidth ? "100%" : sizeStyle.width,
+        marginBottom: ButtonDimensions.marginBottom,
+      }}
+      {...props}
     >
-      <View style={styles.buttonContentWithIcon}>
-        {icon && iconPosition === "left" && (
-          <View style={styles.iconLeft}>{icon}</View>
-        )}
-        <Text style={[getTextStyle(), textStyle]}>{title}</Text>
-        {icon && iconPosition === "right" && (
-          <View style={styles.iconRight}>{icon}</View>
-        )}
-      </View>
+      <LinearGradient
+        colors={variantStyle.gradientColors}
+        start={variantStyle.gradientStart}
+        end={variantStyle.gradientEnd}
+        style={containerStyle}
+      >
+        <ButtonContent />
+      </LinearGradient>
     </TouchableOpacity>
   );
 };
-
-const styles = StyleSheet.create({
-  button: {
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    height: 48,
-    overflow: "hidden",
-  },
-
-  gradientButton: {
-    width: "100%",
-    height: 48,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 24,
-  },
-
-  buttonContentWithIcon: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  iconLeft: {
-    marginRight: 10,
-  },
-
-  iconRight: {
-    marginLeft: 10,
-  },
-
-  offButton: {
-    backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    paddingHorizontal: 10,
-  },
-
-  variant4Button: {
-    backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    paddingHorizontal: 10,
-  },
-
-  buttonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-
-  gradientText: {
-    color: "white",
-  },
-
-  offText: {
-    color: Colors.neutral[500],
-  },
-
-  variant4Text: {
-    color: "#6781F5",
-  },
-});
 
 export default CustomButton;

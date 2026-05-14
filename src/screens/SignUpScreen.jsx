@@ -1,111 +1,147 @@
-import React, { useState } from "react";
+// screens/SignUpScreen.js
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Platform,
   StatusBar,
   Modal,
   TouchableWithoutFeedback,
+  useWindowDimensions,
+  Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import Logo from "../../assets/img/logo.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+
+// Utils
+import {
+  deviceSize,
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomCheckbox from "../components/CustomCheckbox";
 import CustomButton from "../components/CustomButton";
+
+// Context
 import { useAuth } from "../context/AuthContext";
 
-// Responsive helper functions
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Assets
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
+
+// Tam ekran yüksekliği (navigation bar dahil)
+const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
 const SignUpScreen = () => {
   const navigation = useNavigation();
   const { register } = useAuth();
+  const { width, height } = useWindowDimensions();
 
+  // Form states
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [number, setNumber] = useState("");
 
+  // Checkbox states
   const [kvkkAccepted, setKvkkAccepted] = useState(false);
   const [userAgreement, setUserAgreement] = useState(false);
   const [privacyPolicy, setPrivacyPolicy] = useState(false);
 
+  // Validation states
   const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
+  const [touched, setTouched] = useState({
+    name: false,
+    email: false,
+    password: false,
+    number: false,
+  });
 
+  // Modal states
   const [modalVisible, setModalVisible] = useState(false);
   const [modalContent, setModalContent] = useState({ title: "", content: "" });
 
-  const { width, height } = Dimensions.get("window");
-  const openModal = (type) => {
-    let title = "";
-    let content = "";
+  // StatusBar yüksekliği
+  const statusBarHeight = StatusBar.currentHeight || verticalScale(44);
 
-    switch (type) {
-      case "kvkk":
-        title = "Kişisel Verileri Koruma Kanunu";
-        content = ` Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
+  // Bottom padding (navigation bar için)
+  const bottomPadding =
+    Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
 
- Donec consequat vulputate porta. Donec et velit in dolor facilisis aliquet sit amet ut dolor. Donec et accumsan arcu. Morbi id hendrerit lorem, eu elementum mi. Mauris eu tellus ex. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Proin molestie interdum viverra. Sed in faucibus nunc. Quisque vel turpis suscipit massa fermentum congue vel nec velit. Nunc pretium lacinia dui, non finibus sapien.
-Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentesque nunc. Integer vulputate convallis ligula, ac vehicula magna aliquet id. Mauris vitae risus tellus. Maecenas egestas elit id nibh condimentum, a fermentum ipsum pulvinar. Nullam non dapibus sapien, vitae consectetur dolor. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Morbi molestie euismod justo, at interdum urna. Cras non feugiat ipsum.`;
-
-        break;
-      case "userAgreement":
-        title = "Kullanıcı Sözleşmesi";
-        content = ` Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
-
- Donec consequat vulputate porta. Donec et velit in dolor facilisis aliquet sit amet ut dolor. Donec et accumsan arcu. Morbi id hendrerit lorem, eu elementum mi. Mauris eu tellus ex. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Proin molestie interdum viverra. Sed in faucibus nunc. Quisque vel turpis suscipit massa fermentum congue vel nec velit. Nunc pretium lacinia dui, non finibus sapien.
-Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentesque nunc. Integer vulputate convallis ligula, ac vehicula magna aliquet id. Mauris vitae risus tellus. Maecenas egestas elit id nibh condimentum, a fermentum ipsum pulvinar. Nullam non dapibus sapien, vitae consectetur dolor. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Morbi molestie euismod justo, at interdum urna. Cras non feugiat ipsum.`;
-
-        break;
-      case "privacyPolicy":
-        title = "Gizlilik Sözleşmesi";
-        content = ` Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
-
- Donec consequat vulputate porta. Donec et velit in dolor facilisis aliquet sit amet ut dolor. Donec et accumsan arcu. Morbi id hendrerit lorem, eu elementum mi. Mauris eu tellus ex. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Proin molestie interdum viverra. Sed in faucibus nunc. Quisque vel turpis suscipit massa fermentum congue vel nec velit. Nunc pretium lacinia dui, non finibus sapien.
-Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentesque nunc. Integer vulputate convallis ligula, ac vehicula magna aliquet id. Mauris vitae risus tellus. Maecenas egestas elit id nibh condimentum, a fermentum ipsum pulvinar. Nullam non dapibus sapien, vitae consectetur dolor. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Morbi molestie euismod justo, at interdum urna. Cras non feugiat ipsum.`;
-
-        break;
+  // FIX #3: Modal açıldığında StatusBar rengini değiştir
+  useEffect(() => {
+    if (modalVisible) {
+      StatusBar.setBarStyle("light-content");
+      if (Platform.OS === "android") {
+        StatusBar.setBackgroundColor("rgba(0, 0, 0, 0.56)");
+      }
+    } else {
+      StatusBar.setBarStyle("dark-content");
+      if (Platform.OS === "android") {
+        StatusBar.setBackgroundColor("transparent");
+      }
     }
+  }, [modalVisible]);
 
-    setModalContent({ title, content });
+  // Modal içerikleri
+  const openModal = (type) => {
+    const modalData = {
+      kvkk: {
+        title: "Kişisel Verileri Koruma Kanunu",
+        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum.`,
+      },
+      userAgreement: {
+        title: "Kullanıcı Sözleşmesi",
+        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula.`,
+      },
+      privacyPolicy: {
+        title: "Gizlilik Sözleşmesi",
+        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate.`,
+      },
+    };
+
+    setModalContent(modalData[type] || { title: "", content: "" });
     setModalVisible(true);
   };
 
-  // Katı email validation - domain extension en az 2 karakter
+  // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
 
+  // Telefon numarası formatla
   const formatPhoneNumber = (value) => {
-    // Sadece rakamları al
     const numbers = value.replace(/\D/g, "");
-
-    // 90 ile başlıyorsa onu kaldır
     const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
 
-    // Formatla: +90 (5XX) XXX XX XX
     if (cleanNumbers.length >= 10) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
-        6
+        6,
       )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8, 10)}`;
     } else if (cleanNumbers.length >= 6) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
-        6
+        6,
       )} ${cleanNumbers.slice(6)}`;
     } else if (cleanNumbers.length >= 3) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
@@ -115,6 +151,7 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
     return "";
   };
 
+  // Field validation
   const validateField = (field, value) => {
     switch (field) {
       case "email":
@@ -122,434 +159,362 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
         if (!emailRegex.test(value))
           return "Lütfen geçerli bir email adresi girin.";
         return undefined;
-      case "name":
-        if (!value.trim()) return "Ad Soyad boş bırakılamaz.";
-        return undefined;
+
       case "password":
-        if (!value.trim()) return "Şifre boş bırakılamaz."; // Sadece boş kontrolü
+        if (!value.trim()) return "Şifre zorunludur.";
+        if (value.length < 6) return "Şifre en az 6 karakter olmalıdır.";
+        if (value.length > 64) return "Şifre en fazla 64 karakter olabilir.";
+
+        // Güçlü şifre kontrolleri
+        if (!/[A-Z]/.test(value))
+          return "Şifre en az 1 büyük harf içermelidir.";
+        if (!/[a-z]/.test(value))
+          return "Şifre en az 1 küçük harf içermelidir.";
+        if (!/[0-9]/.test(value)) return "Şifre en az 1 rakam içermelidir.";
+
         return undefined;
+
+      case "number":
+        if (value && value.trim()) {
+          const numbers = value.replace(/\D/g, "");
+          const cleanNumbers = numbers.startsWith("90")
+            ? numbers.slice(2)
+            : numbers;
+          if (cleanNumbers.length < 10)
+            return "Telefon numarası 10 haneli olmalıdır.";
+          if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
+        }
+        return undefined;
+
       default:
         return undefined;
     }
   };
 
+  // Handle input change
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
     if (field === "email") setEmail(value);
     if (field === "password") setPassword(value);
     if (field === "number") setNumber(value);
 
-    // Gerçek zamanlı email validasyonu için
-    if (field === "email" && touched.email) {
-      const error = validateField(field, value);
-      setErrors((prev) => ({ ...prev, [field]: error }));
-    } else if (touched[field]) {
+    if (touched[field]) {
       const error = validateField(field, value);
       setErrors((prev) => ({ ...prev, [field]: error }));
     }
   };
 
+  // Handle phone change
   const handlePhoneChange = (value) => {
     const formatted = formatPhoneNumber(value);
     handleChange("number", formatted);
   };
 
+  // Handle blur
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-
-    let value = "";
-    switch (field) {
-      case "name":
-        value = name;
-        break;
-      case "email":
-        value = email;
-        break;
-      case "password":
-        value = password;
-        break;
-      case "number":
-        value = number;
-        break;
-      default:
-        value = "";
-    }
-
-    const error = validateField(field, value);
+    const valueMap = { name, email, password, number };
+    const error = validateField(field, valueMap[field] || "");
     setErrors((prev) => ({ ...prev, [field]: error }));
   };
 
+  // Form validation
   const isFormValid = () => {
-    const nameError = validateField("name", name);
+    const emailError = validateField("email", email);
+    const hasPassword = password.trim().length > 0;
+    const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
+
+    return !emailError && hasPassword && termsAccepted;
+  };
+
+  // Handle submit
+  const handleSubmit = async () => {
+    setTouched({ name: true, email: true, password: true, number: true });
+
+    const nameError = name.trim() ? undefined : "Ad Soyad zorunludur.";
     const emailError = validateField("email", email);
     const passwordError = validateField("password", password);
     const numberError = validateField("number", number);
-    const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
-
-    return (
-      !nameError &&
-      !emailError &&
-      !passwordError &&
-      !numberError &&
-      termsAccepted
-    );
-  };
-  const handleSubmit = async () => {
-    // Tüm alanları touched olarak işaretle
-    setTouched({
-      name: true,
-      email: true,
-      password: true,
-      number: true,
-    });
-
-    // Tüm hataları kontrol et - ÖNCE validation
-    const nameError = validateField("name", name);
-    const emailError = validateField("email", email);
-    const passwordError = validateField("password", password);
-    // Telefon opsiyonel olduğu için number validation yok
 
     setErrors({
       name: nameError,
       email: emailError,
       password: passwordError,
-      number: undefined, // Telefon opsiyonel
+      number: numberError,
     });
 
-    // Form validation - ÖNCE kontrol et
     if (
       nameError ||
       emailError ||
       passwordError ||
+      numberError ||
       !kvkkAccepted ||
       !userAgreement ||
       !privacyPolicy
     ) {
-      alert("Lütfen formdaki hataları düzeltin.");
       return;
     }
 
-    // Validation başarılıysa register çağır
+    // Telefon numarasını temizle
+    const cleanPhone = number.replace(/[\s()]/g, ""); // +905551112233
+
     const result = await register({
       name,
       email,
       password,
-      phone: number || "", // Boşsa boş string gönder
+      phone: cleanPhone || "",
     });
 
     if (result.success) {
       console.log("Kayıt başarılı:", result.user);
       navigation.navigate("SignIn");
     } else {
-      alert(result.error || "Kayıt sırasında bir hata oluştu.");
     }
+  };
+  // Dynamic styles
+  const dynamicStyles = {
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+      {/* StatusBar */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={true}
       />
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
-          </TouchableOpacity>
-          <View style={styles.logoContainer}>
-            <Logo
-              width={moderateScale(width < 360 ? 40 : 60)}
-              height={moderateScale(width < 360 ? 70 : 90)}
-            />
-          </View>
-        </View>
-
-        {/* Content */}
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            {/* Title */}
-            <View style={styles.textContainer}>
-              <Text
-                style={[
-                  Typography.styles.h4Semibold,
-                  {
-                    textAlign: "center",
-                    marginBottom: verticalScale(8),
-                    color: Colors.neutral?.[900] || "#1C1C1C",
-                  },
-                ]}
-              >
-                Kayıt Ol
-              </Text>
-              <Text
-                style={[
-                  Typography.styles.body1,
-                  {
-                    textAlign: "center",
-                    color: Colors.neutral?.[400] || "#5E656D",
-                    lineHeight: moderateScale(22),
-                    paddingHorizontal: moderateScale(20),
-                  },
-                ]}
-              >
-                Hesabınızı oluşturun ve hemen başlayın!
-              </Text>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              testID="signup_back_button"
+              accessibilityLabel="signup_back_button"
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+            </TouchableOpacity>
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
+              />
             </View>
+          </View>
 
-            {/* Form */}
-            <View style={styles.formContainer}>
-              <CustomInput
-                label="Ad Soyad"
-                placeholder="Ad ve Soyadınızı Girin"
-                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
-                value={name}
-                onChangeText={(t) => handleChange("name", t)}
-                onBlur={() => handleBlur("name")}
-                errorMessage={" "}
-                errorTextStyle={[
-                  Typography.styles.labelSmallRegular,
-                  { marginTop: verticalScale(4) },
-                ]}
-                required
-                labelStyle={[Typography.styles.labelMedium]}
-                inputContainerStyle={styles.defaultInputBorder}
-                style={styles.inputSpacing}
-              />
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: bottomPadding },
+            ]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title */}
+              <View style={styles.textContainer}>
+                <Text
+                  testID="signup_title"
+                  accessibilityLabel="signup_title"
+                  style={styles.title}
+                >
+                  Kayıt Ol
+                </Text>
+                <Text
+                  testID="signup_subtitle"
+                  accessibilityLabel="signup_subtitle"
+                  style={styles.subTitle}
+                >
+                  Hesabınızı oluşturun ve hemen başlayın!
+                </Text>
+              </View>
 
-              <CustomInput
-                label="E-Mail"
-                placeholder="E-Mail Adresinizi Girin"
-                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
-                value={email}
-                onChangeText={(t) => handleChange("email", t)}
-                onBlur={() => handleBlur("email")}
-                keyboardType="email-address"
-                errorMessage={
-                  touched.email && errors.email ? errors.email : " "
-                }
-                errorTextStyle={[
-                  Typography.styles.labelSmallRegular,
-                  { marginTop: verticalScale(4) },
-                ]}
-                required
-                labelStyle={[Typography.styles.labelMedium]}
-                inputContainerStyle={{
-                  borderColor:
-                    touched.email && errors.email
-                      ? "#D03E3E"
-                      : Colors.neutral?.[200] || "#CCCCCC",
-                }}
-                style={styles.inputSpacing}
-              />
-              <CustomInput
-                label="Telefon Numarası"
-                placeholder="+90 (5__) ___ __ __"
-                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
-                value={number}
-                onChangeText={handlePhoneChange}
-                keyboardType="numeric"
-                labelStyle={[Typography.styles.labelMedium]}
-                inputContainerStyle={styles.defaultInputBorder}
-                errorMessage={" "}
-                style={styles.inputSpacing}
-              />
+              {/* Form */}
+              <View style={styles.formContainer}>
+                {/* Ad Soyad */}
+                <CustomInput
+                  testID="signup_name_input"
+                  accessibilityLabel="signup_name_input"
+                  variant="filled"
+                  label="Ad Soyad*"
+                  placeholder="Ad ve Soyadınızı Girin"
+                  value={name}
+                  onChangeText={(t) => handleChange("name", t)}
+                  style={styles.inputSpacing}
+                />
 
-              <CustomInput
-                label="Şifre"
-                placeholder="Şifrenizi Belirleyin"
-                value={password}
-                onChangeText={(t) => handleChange("password", t)}
-                onBlur={() => handleBlur("password")}
-                secureTextEntry
-                showPasswordToggle
-                errorMessage={" "}
-                errorTextStyle={[
-                  Typography.styles.labelSmallRegular,
-                  { marginTop: verticalScale(4) },
-                ]}
-                required
-                labelStyle={[Typography.styles.labelMedium]}
-                placeholderTextColor={Colors.neutral?.[300] || "#868C91"}
-                inputContainerStyle={styles.defaultInputBorder}
-                style={styles.inputSpacing}
-              />
+                {/* E-Mail */}
+                <CustomInput
+                  testID="signup_email_input"
+                  accessibilityLabel="signup_email_input"
+                  variant="filled"
+                  label="E-Mail*"
+                  placeholder="E-Mail Adresinizi Girin"
+                  value={email}
+                  onChangeText={(t) => handleChange("email", t)}
+                  onBlur={() => handleBlur("email")}
+                  keyboardType="email-address"
+                  helperText={touched.email && errors.email ? errors.email : ""}
+                  style={styles.inputSpacing}
+                />
 
-              {/* Checkboxlar */}
-              <View
-                style={[
-                  styles.checkboxContainer,
-                  { marginTop: verticalScale(30) },
-                ]}
-              >
-                <CustomCheckbox
-                  checked={kvkkAccepted}
-                  onPress={() => setKvkkAccepted(!kvkkAccepted)}
-                  labelComponent={
-                    <Text style={styles.agreementText}>
-                      <TouchableOpacity onPress={() => openModal("kvkk")}>
+                {/* Telefon Numarası */}
+                <CustomInput
+                  testID="signup_phone_input"
+                  accessibilityLabel="signup_phone_input"
+                  variant="filled"
+                  label="Telefon Numarası"
+                  placeholder="+90 (5__) ___ __ __"
+                  value={number}
+                  onChangeText={handlePhoneChange}
+                  keyboardType="numeric"
+                  style={styles.inputSpacing}
+                />
+
+                {/* Şifre */}
+                <CustomInput
+                  testID="signup_password_input"
+                  accessibilityLabel="signup_password_input"
+                  variant="filled"
+                  label="Şifre*"
+                  placeholder="Şifrenizi Belirleyin"
+                  value={password}
+                  onChangeText={(t) => handleChange("password", t)}
+                  onBlur={() => handleBlur("password")}
+                  secureTextEntry={true}
+                  helperText={
+                    touched.password && errors.password ? errors.password : ""
+                  }
+                  style={styles.inputSpacing}
+                />
+
+                {/* Checkboxes */}
+                <View style={styles.checkboxContainer}>
+                  {/* KVKK */}
+                  <CustomCheckbox
+                    testID="signup_kvkk_checkbox"
+                    accessibilityLabel="signup_kvkk_checkbox"
+                    checked={kvkkAccepted}
+                    onPress={() => setKvkkAccepted(!kvkkAccepted)}
+                    labelComponent={
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
-                          style={[
-                            Typography.styles.bodyMedium,
-                            styles.kvkkUnderlined,
-                          ]}
+                          testID="signup_kvkk_text"
+                          accessibilityLabel="signup_kvkk_text"
+                          style={styles.link}
+                          onPress={() => openModal("kvkk")}
                         >
                           KVKK
                         </Text>
-                      </TouchableOpacity>
-                      <Text style={Typography.styles.bodyMediumRegular}>
-                        {" "}
-                        metnini okudum, onaylıyorum.*
+                        {" metnini okudum, onaylıyorum.*"}
                       </Text>
-                    </Text>
-                  }
-                  useGradient
-                />
+                    }
+                  />
 
-                <CustomCheckbox
-                  checked={userAgreement}
-                  onPress={() => setUserAgreement(!userAgreement)}
-                  labelComponent={
-                    <Text style={styles.agreementText}>
-                      <TouchableOpacity
-                        onPress={() => openModal("userAgreement")}
-                      >
+                  {/* FIX #2: Kullanıcı Sözleşmesi - tek satırda kalacak şekilde düzenlendi */}
+                  <CustomCheckbox
+                    testID="signup_user_agreement_checkbox"
+                    accessibilityLabel="signup_user_agreement_checkbox"
+                    checked={userAgreement}
+                    onPress={() => setUserAgreement(!userAgreement)}
+                    labelComponent={
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
-                          style={[
-                            Typography.styles.bodyMedium,
-                            styles.kvkkUnderlined,
-                          ]}
+                          testID="signup_user_agreement_text"
+                          accessibilityLabel="signup_user_agreement_text"
+                          style={styles.link}
+                          onPress={() => openModal("userAgreement")}
                         >
                           Kullanıcı Sözleşmesi
                         </Text>
-                      </TouchableOpacity>
-                      <Text style={Typography.styles.bodyMediumRegular}>
-                        {" "}
-                        'ni okudum, onaylıyorum.*
+                        {"'ni okudum, onaylıyorum.*"}
                       </Text>
-                    </Text>
-                  }
-                  useGradient
-                />
+                    }
+                  />
 
-                <CustomCheckbox
-                  checked={privacyPolicy}
-                  onPress={() => setPrivacyPolicy(!privacyPolicy)}
-                  labelComponent={
-                    <Text style={styles.agreementText}>
-                      <TouchableOpacity
-                        onPress={() => openModal("privacyPolicy")}
-                      >
+                  {/* Gizlilik Sözleşmesi */}
+                  <CustomCheckbox
+                    testID="signup_privacy_policy_checkbox"
+                    accessibilityLabel="signup_privacy_policy_checkbox"
+                    checked={privacyPolicy}
+                    onPress={() => setPrivacyPolicy(!privacyPolicy)}
+                    labelComponent={
+                      <Text style={styles.checkboxLabel} numberOfLines={1}>
                         <Text
-                          style={[
-                            Typography.styles.bodyMedium,
-                            styles.kvkkUnderlined,
-                          ]}
+                          testID="signup_privacy_policy_text"
+                          accessibilityLabel="signup_privacy_policy_text"
+                          style={styles.link}
+                          onPress={() => openModal("privacyPolicy")}
                         >
                           Gizlilik Sözleşmesi
                         </Text>
-                      </TouchableOpacity>
-                      <Text style={Typography.styles.bodyMediumRegular}>
-                        {" "}
-                        'ni okudum, onaylıyorum.*
-                      </Text>
-                    </Text>
-                  }
-                  useGradient
-                />
-              </View>
-            </View>
-
-            {/* Button & footer */}
-            <View style={styles.bottomButtonContainer}>
-              <CustomButton
-                title="Devam Et"
-                variant={isFormValid() ? "active" : "desible"}
-                onPress={handleSubmit}
-                disabled={!isFormValid()}
-                style={styles.submitButton}
-                textStyle={[
-                  Typography.styles.h5Medium,
-                  {
-                    color: "white",
-                    textAlign: "center",
-                  },
-                ]}
-              />
-              <View style={styles.subContent}>
-                <Text
-                  style={[
-                    Typography.styles.bodyMediumRegular,
-                    {
-                      color: "#4A4849",
-                      fontSize: moderateScale(14),
-                    },
-                  ]}
-                >
-                  Zaten Hesabın Var Mı?
-                </Text>
-
-                <TouchableOpacity onPress={() => navigation.navigate("SignIn")}>
-                  <MaskedView
-                    maskElement={
-                      <Text
-                        style={[
-                          Typography.styles.bodyLargeSemibold,
-                          {
-                            fontSize: moderateScale(14),
-                            textDecorationLine: "underline",
-                            marginLeft: moderateScale(6),
-                          },
-                        ]}
-                      >
-                        Giriş Yap
+                        {"'ni okudum, onaylıyorum.*"}
                       </Text>
                     }
+                  />
+                </View>
+              </View>
+
+              {/* Button & Footer */}
+              <View style={styles.bottomButtonContainer}>
+                <CustomButton
+                  testID="signup_continue_button"
+                  accessibilityLabel="signup_continue_button"
+                  title="Devam Et"
+                  variant={isFormValid() ? "active" : "disabled"}
+                  onPress={handleSubmit}
+                  disabled={!isFormValid()}
+                  style={styles.submitButton}
+                  textStyle={styles.submitButtonText}
+                />
+
+                <View style={styles.subContent}>
+                  <Text style={styles.subContentText}>
+                    Zaten Hesabın Var Mı?
+                  </Text>
+
+                  <TouchableOpacity
+                    testID="signup_go_to_signin_button"
+                    accessibilityLabel="signup_go_to_signin_button"
+                    onPress={() => navigation.navigate("SignIn")}
                   >
-                    <LinearGradient
-                      colors={["#6781F5", "#54A2FE"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
+                    <MaskedView
+                      maskElement={
+                        <Text style={styles.signInLinkMask}>Giriş Yap</Text>
+                      }
                     >
-                      <Text
-                        style={[
-                          Typography.styles.bodyLargeSemibold,
-                          {
-                            fontSize: moderateScale(14),
-                            opacity: 0, // Text görünmez, sadece mask için
-                            textDecorationLine: "underline",
-                            marginLeft: moderateScale(6),
-                          },
-                        ]}
+                      <LinearGradient
+                        colors={palette.gradients.gradient1}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
                       >
-                        Giriş Yap
-                      </Text>
-                    </LinearGradient>
-                  </MaskedView>
-                </TouchableOpacity>
+                        <Text style={[styles.signInLinkMask, { opacity: 0 }]}>
+                          Giriş Yap
+                        </Text>
+                      </LinearGradient>
+                    </MaskedView>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
+
+      {/* Modal */}
       <Modal
         animationType="slide"
         transparent={true}
@@ -557,38 +522,40 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
         onRequestClose={() => setModalVisible(false)}
         statusBarTranslucent={true}
       >
-        <StatusBar
-          backgroundColor="rgba(0, 0, 0, 0.5)"
-          barStyle="light-content"
-          translucent={true}
-        />
-
         <View style={styles.modalOverlay}>
-          {/* Dış alana basınca modal kapanır */}
           <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
             <View style={styles.modalBackdrop} />
           </TouchableWithoutFeedback>
 
-          {/* Modal kutusu */}
-          <View style={styles.modalContainer}>
-            {/* Header */}
+          <View
+            style={[
+              styles.modalContainer,
+              { maxHeight: height * 0.95, minHeight: height * 0.88 },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{modalContent.title}</Text>
             </View>
 
-            {/* Scrollable içerik */}
             <ScrollView
               style={styles.modalScroll}
               contentContainerStyle={styles.modalContentContainer}
               showsVerticalScrollIndicator={true}
               bounces={true}
-              scrollEventThrottle={16}
             >
               <Text style={styles.modalText}>{modalContent.content}</Text>
             </ScrollView>
 
-            {/* Footer */}
-            <View style={styles.modalFooter}>
+            {/* FIX #1: Modal footer'a gradient eklendi */}
+            <LinearGradient
+              colors={
+                palette.gradients.onboarding || [palette.white, "#FCEDF0"]
+              }
+              locations={[0, 1]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.modalFooter}
+            >
               <CustomButton
                 title="Okudum, Onaylıyorum"
                 variant="active"
@@ -596,28 +563,24 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
                 style={styles.modalButton}
                 textStyle={styles.modalButtonText}
               />
-            </View>
+            </LinearGradient>
           </View>
         </View>
       </Modal>
     </View>
   );
 };
-export default SignUpScreen;
+
 const styles = StyleSheet.create({
+  // ==================== Container Styles ====================
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  topSafeArea: {
-    flex: 0,
-    backgroundColor: "#FFFFFF",
-  },
-  bottomSafeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
   },
   gradientContainer: {
+    flex: 1,
+    minHeight: SCREEN_HEIGHT,
+  },
+  safeArea: {
     flex: 1,
   },
   scrollContainer: {
@@ -625,13 +588,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: verticalScale(0),
   },
 
+  // ==================== Header Styles ====================
   header: {
-    paddingHorizontal: moderateScale(16),
-    paddingTop: verticalScale(4),
-    paddingBottom: verticalScale(8),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -645,62 +608,89 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-30),
   },
 
+  // ==================== Content Styles ====================
   content: {
-    paddingHorizontal: moderateScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: verticalScale(24),
-    marginTop: verticalScale(12),
+    marginBottom: VerticalSpacing.xl,
+  },
+  title: {
+    ...TextStyles.h4SemiBold,
+    textAlign: "center",
+    marginBottom: VerticalSpacing.xs,
+    color: palette.gray900,
+  },
+  subTitle: {
+    ...TextStyles.bodyLargeRegular,
+    textAlign: "center",
+    color: palette.gray400,
+  },
+
+  // ==================== Form Styles ====================
+  formContainer: {
+    gap: VerticalGap.sm,
   },
   inputSpacing: {
-    marginBottom: verticalScale(0),
-  },
-  defaultInputBorder: {
-    borderColor: Colors.neutral?.[200] || "#CCCCCC",
+    // Input componentinin kendi spacing'i var
   },
 
+  // ==================== Checkbox Styles ====================
   checkboxContainer: {
-    gap: verticalScale(2),
-    marginTop: verticalScale(16),
+    marginTop: VerticalSpacing.md,
+    gap: VerticalGap["2xs"],
   },
-  agreementText: {
-    flex: 1,
-    fontSize: moderateScale(14),
-    color: "#868C91",
-    lineHeight: moderateScale(20),
-    fontFamily: "Montserrat-Regular",
-    fontWeight: "400",
+  // FIX #2: Checkbox label stili güncellendi - tek satırda kalması için
+  checkboxLabel: {
+    ...TextStyles.bodySmallRegular, // Daha küçük font boyutu
+    color: palette.gray400,
+    flexShrink: 1,
   },
-  kvkkUnderlined: {
+  link: {
+    ...TextStyles.bodySmallMedium, // Daha küçük font boyutu
     textDecorationLine: "underline",
-    textDecorationColor: "#5E656D",
-    fontWeight: "400",
-    color: "#5E656D",
+    color: palette.gray400,
   },
 
+  // ==================== Button Styles ====================
   bottomButtonContainer: {
-    marginTop: verticalScale(24),
+    marginTop: VerticalSpacing.lg,
   },
   submitButton: {
     width: "100%",
+  },
+  submitButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
   subContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(16),
-    marginBottom: 40,
+    marginTop: VerticalSpacing.md,
+    marginBottom: VerticalSpacing["3xl"],
   },
+  subContentText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+  },
+  signInLinkMask: {
+    ...TextStyles.bodyLargeSemiBold,
+    textDecorationLine: "underline",
+    marginLeft: HorizontalSpacing.xs,
+  },
+
+  // ==================== Modal Styles ====================
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -714,71 +704,57 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: "transparent",
   },
-
   modalContainer: {
-    backgroundColor: "white",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    maxHeight: height * 0.95, // max-height kullan, flex yerine
-    minHeight: height * 0.87, // minimum yükseklik
+    backgroundColor: palette.white,
+    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
+    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
     flexDirection: "column",
+    overflow: "hidden", // Gradient'in köşelerde taşmaması için
   },
-
   modalHeader: {
-    paddingHorizontal: 24,
-    paddingBottom: 8,
-    paddingTop: 50, // biraz azalttım
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingBottom: VerticalSpacing.xs,
+    paddingTop: VerticalSpacing["4xl"],
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
   },
-
   modalTitle: {
-    ...Typography.styles.h5Semibold,
+    ...TextStyles.h5SemiBold,
     textAlign: "center",
-    color: "#363F48",
+    color: palette.gray500,
     flex: 1,
   },
-
   modalScroll: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: HorizontalSpacing.xl,
   },
-
   modalContentContainer: {
-    paddingTop: 20,
-    paddingBottom: 20,
-    minHeight: 400, // minimum içerik yüksekliği ekle
+    paddingTop: VerticalSpacing.lg,
+    paddingBottom: VerticalSpacing.lg,
+    minHeight: verticalScale(400),
   },
-
   modalText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#363F48",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
     textAlign: "justify",
-    // Typography'den gelen potansiyel sorunlu stilleri override et
-    flex: undefined,
-    height: undefined,
-    maxHeight: undefined,
-    minHeight: undefined,
-    position: undefined,
   },
-
+  // FIX #1: Modal footer stili güncellendi - gradient destekli
   modalFooter: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 20,
-    backgroundColor: "white",
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.md,
+    paddingBottom: VerticalSpacing.xl,
+    // backgroundColor kaldırıldı, gradient kullanılıyor
   },
-
   modalButton: {
     width: "100%",
-    borderRadius: 24,
+    borderRadius: ComponentSpacing.button.borderRadius,
   },
-
   modalButtonText: {
-    ...Typography.styles.h6Medium,
-    color: "white",
+    ...TextStyles.h6Medium,
+    color: palette.white,
     textAlign: "center",
   },
 });
+
+export default SignUpScreen;

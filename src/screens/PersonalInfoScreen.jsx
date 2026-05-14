@@ -1,139 +1,208 @@
+// screens/PersonalInfoScreen.js
+// ✅ FIX: Email değiştirildiğinde oturum kapatılır
+// ✅ FIX: Alert'ler kaldırıldı
+
 import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   Platform,
   StatusBar,
   TouchableOpacity,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import Notification from "../../assets/icons/Notification.svg";
+
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import { useAuth } from "../context/AuthContext";
-
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Notification from "../../assets/icons/Notification.svg";
 
 const PersonalInfoScreen = () => {
   const navigation = useNavigation();
-  const { user, updateUser } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const {
+    user,
+    updateUserProfile,
+    fetchUserProfile,
+    logout,
+    getUnreadNotificationCount,
+  } = useAuth();
 
-  // State'leri AuthContext'teki user bilgileri ile initialize et
-  const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [number, setNumber] = useState(user?.phone || "");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
-  // user değiştiğinde state'leri güncelle
-  useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      setEmail(user.email || "");
-      setNumber(user.phone || "+90"); // Boşsa +90 default
-    }
-  }, [user]);
+  const [originalName, setOriginalName] = useState("");
+  const [originalEmail, setOriginalEmail] = useState("");
+  const [originalPhone, setOriginalPhone] = useState("");
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const formatPhoneNumber = (value) => {
-    // Sadece rakamları al
     const numbers = value.replace(/\D/g, "");
+    if (numbers.length === 0) return "";
+    if (!value.startsWith("+90")) return `+90${numbers}`;
+    if (numbers.length > 12) return `+90${numbers.slice(2, 12)}`;
+    return value;
+  };
 
-    // +90 ile başlat ve maksimum 13 karakter (90 + 10 digit)
-    if (numbers.length === 0) {
-      return "+90";
+  useEffect(() => {
+    loadUserData();
+  }, []);
+
+  const loadUserData = async () => {
+    try {
+      setInitialLoading(true);
+      const result = await fetchUserProfile();
+      if (result.success && result.user) {
+        const { name: n = "", email: e = "", phone: p = "" } = result.user;
+        setName(n);
+        setEmail(e);
+        setPhone(p);
+        setOriginalName(n);
+        setOriginalEmail(e);
+        setOriginalPhone(p);
+      } else if (user) {
+        const n = user.name || "",
+          e = user.email || "",
+          p = user.phone || "";
+        setName(n);
+        setEmail(e);
+        setPhone(p);
+        setOriginalName(n);
+        setOriginalEmail(e);
+        setOriginalPhone(p);
+      }
+    } catch (error) {
+      if (user) {
+        const n = user.name || "",
+          e = user.email || "",
+          p = user.phone || "";
+        setName(n);
+        setEmail(e);
+        setPhone(p);
+        setOriginalName(n);
+        setOriginalEmail(e);
+        setOriginalPhone(p);
+      }
+    } finally {
+      setInitialLoading(false);
     }
-
-    // +90 ekleme işlemi
-    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
-
-    if (cleanNumbers.length <= 10) {
-      return `+90${cleanNumbers}`;
-    }
-
-    // 10 haneden fazla ise kısalt
-    return `+90${cleanNumbers.slice(0, 10)}`;
   };
 
   const handleChange = (field, value) => {
     if (field === "name") setName(value);
     if (field === "email") setEmail(value);
-    if (field === "number") setNumber(value);
-  };
-
-  const handlePhoneChange = (value) => {
-    const formatted = formatPhoneNumber(value);
-    handleChange("number", formatted);
+    if (field === "phone") setPhone(formatPhoneNumber(value));
   };
 
   const isFormValid = () => {
-    return name.trim() && email.trim() && emailRegex.test(email);
-    // telefon kontrol edilmiyor
+    const nameValid = name.trim() !== "";
+    const emailValid = email.trim() !== "" && emailRegex.test(email);
+    const anyFieldChanged =
+      name !== originalName ||
+      email !== originalEmail ||
+      phone !== originalPhone;
+    return nameValid && emailValid && anyFieldChanged;
   };
-  const handleSubmit = async () => {
-    if (!isFormValid()) {
-      alert("Lütfen formdaki hataları düzeltin.");
-      return;
-    }
 
+  const performUpdate = async (willLogout) => {
+    setLoading(true);
     try {
-      const updatedUser = {
-        ...user,
-        name,
-        email,
-        phone: number,
-        updatedAt: new Date().toISOString(),
-      };
+      const updateData = { name: name.trim(), email: email.trim() };
+      if (phone !== originalPhone) updateData.phone = phone.trim();
 
-      await updateUser(updatedUser);
-      console.log("Güncellenmiş bilgiler:", updatedUser);
-      alert("Bilgileriniz başarıyla güncellendi!");
-      navigation.goBack();
+      const result = await updateUserProfile(updateData);
+
+      if (result.success) {
+        if (willLogout) {
+          await logout();
+          navigation.reset({ index: 0, routes: [{ name: "SignIn" }] });
+        } else {
+          navigation.goBack();
+        }
+      } else {
+        if (willLogout) {
+          await logout();
+          navigation.reset({ index: 0, routes: [{ name: "SignIn" }] });
+        }
+        // Sessizce hata — kullanıcı formu tekrar deneyebilir
+      }
     } catch (error) {
-      console.error("Güncelleme hatası:", error);
-      alert("Bilgiler güncellenirken bir hata oluştu.");
+      // Sessizce hata
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleSubmit = async () => {
+    if (!isFormValid()) return;
+    const emailChanged = email.trim() !== originalEmail;
+    // Email değiştiyse direkt güncelle + logout (onay modal'sız)
+    performUpdate(emailChanged);
   };
 
   const handleBackPress = () => navigation.goBack();
 
+  if (initialLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <Text style={styles.loadingText}>Yükleniyor...</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+        style={[
+          styles.gradientContainer,
+          { height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24) },
+        ]}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
       >
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-              <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
+              <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
             </TouchableOpacity>
             <View>
-              <Text style={[Typography.styles.h5Semibold, styles.title]}>
+              <Text
+                testID="personal_info_title"
+                accessibilityLabel="personal_info_title"
+                style={styles.title}
+              >
                 Kişisel Bilgilerim
               </Text>
             </View>
-            <View>
-              <Notification
-                width={32}
-                height={32}
-                style={styles.notificationfillIcon}
-              />
+            <View style={{ position: "relative" }}>
+              <Notification width={scale(32)} height={scale(32)} />
+              {getUnreadNotificationCount() > 0 && (
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  style={styles.notificationBadge}
+                />
+              )}
             </View>
           </View>
         </SafeAreaView>
@@ -146,69 +215,75 @@ const PersonalInfoScreen = () => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.formContainer}>
-          <View style={styles.inputContainer}>
-            <CustomInput
-              label="Ad Soyad"
-              value={name}
-              onChangeText={(t) => handleChange("name", t)}
-              required
-              labelStyle={[Typography.styles.labelMedium, { color: "#5E656D" }]}
-              inputContainerStyle={styles.defaultInputBorder}
-            />
-          </View>
-
-          <View style={styles.inputContainer}>
-            <CustomInput
-              label="E-Mail"
-              value={email}
-              onChangeText={(t) => handleChange("email", t)}
-              keyboardType="email-address"
-              required
-              labelStyle={[Typography.styles.labelMedium, { color: "#5E656D" }]}
-              inputContainerStyle={[
-                styles.defaultInputBorder,
-                !emailRegex.test(email) &&
-                  email.length > 0 && { borderColor: "#D03E3E" },
-              ]}
-            />
-          </View>
-
-          <View style={styles.inputContainer}>
-            <CustomInput
-              label="Telefon Numarası"
-              value={number}
-              onChangeText={handlePhoneChange}
-              keyboardType="numeric"
-              labelStyle={[Typography.styles.labelMedium, { color: "#5E656D" }]}
-              inputContainerStyle={styles.defaultInputBorder}
-            />
-          </View>
+          <CustomInput
+            testID="personal_info_name_input"
+            accessibilityLabel="personal_info_name_input"
+            variant="clicked"
+            label="Ad Soyad*"
+            value={name}
+            onChangeText={(t) => handleChange("name", t)}
+            style={styles.inputSpacing}
+            editable={!loading}
+          />
+          <CustomInput
+            testID="personal_info_email_input"
+            accessibilityLabel="personal_info_email_input"
+            variant="clicked"
+            label="E-Mail*"
+            value={email}
+            onChangeText={(t) => handleChange("email", t)}
+            keyboardType="email-address"
+            helperText={
+              !emailRegex.test(email) && email.length > 0
+                ? "Geçerli bir e-mail adresi girin."
+                : ""
+            }
+            style={styles.inputSpacing}
+            editable={!loading}
+          />
+          <CustomInput
+            testID="personal_info_phone_input"
+            accessibilityLabel="personal_info_phone_input"
+            variant="clicked"
+            label="Telefon Numarası"
+            placeholder="+90"
+            value={phone}
+            onChangeText={(t) => handleChange("phone", t)}
+            keyboardType="phone-pad"
+            editable={!loading}
+            style={styles.inputSpacing}
+          />
         </View>
       </ScrollView>
 
       <SafeAreaView style={styles.bottomContainer} edges={["bottom"]}>
         <View style={styles.bottomButtonsContainer}>
           <CustomButton
-            title="Kaydet"
-            variant="variant5"
+            testID="personal_info_save_button"
+            accessibilityLabel="personal_info_save_button"
+            title={loading ? "Kaydediliyor..." : "Kaydet"}
+            variant={isFormValid() && !loading ? "active" : "disabled"}
             onPress={handleSubmit}
+            disabled={!isFormValid() || loading}
             style={styles.submitButton}
             textStyle={styles.buttonText}
           />
-
           <View style={styles.gradientBorderWrapper}>
             <LinearGradient
-              colors={["#6781F5", "#54A2FE"]}
+              colors={palette.gradients.gradient1}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.gradientBorder}
             >
               <CustomButton
+                testID="personal_info_cancel_button"
+                accessibilityLabel="personal_info_cancel_button"
                 title="Vazgeç"
                 variant="off"
                 onPress={handleBackPress}
                 style={styles.gradientBorderButton}
-                textStyle={[styles.buttonText, { color: "#469bfcff" }]}
+                textStyle={styles.cancelButtonText}
+                disabled={loading}
               />
             </LinearGradient>
           </View>
@@ -227,85 +302,67 @@ const PersonalInfoScreen = () => {
 export default PersonalInfoScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  loadingContainer: { justifyContent: "center", alignItems: "center" },
+  loadingText: { ...TextStyles.bodyLargeRegular, color: palette.gray400 },
   gradientContainer: {
-    width: screenWidth,
-    height: moderateScale(140) + (Platform.OS === "ios" ? 44 : 24),
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
-  scrollContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: moderateScale(20),
-  },
+  safeArea: { flex: 1, paddingHorizontal: HorizontalSpacing.md },
+  scrollContainer: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing.lg },
   header: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: moderateScale(16),
-    marginTop: moderateScale(-60),
+    marginBottom: VerticalSpacing["2xl"],
   },
-  title: {
-    color: "#3A3A3A",
-  },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
-  },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  title: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  arrowLeftIcon: {
+    fill: palette.gray500,
+    borderColor: palette.gray500,
+    borderWidth: 1.5,
   },
   formContainer: {
-    paddingHorizontal: 16,
-    marginTop: moderateScale(56),
+    paddingHorizontal: HorizontalSpacing.md,
+    marginTop: VerticalSpacing["4xl"],
   },
-  inputContainer: {
-    marginBottom: moderateScale(16),
-  },
-  defaultInputBorder: {
-    borderColor: "#AFB2B6",
-    borderWidth: 0.5,
-    borderRadius: 8,
-    backgroundColor: "white",
-  },
+  inputSpacing: { marginBottom: VerticalSpacing.md },
   bottomContainer: {
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 16,
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingHorizontal: HorizontalSpacing.md,
   },
-  bottomButtonsContainer: {
-    paddingVertical: moderateScale(16),
-    gap: moderateScale(16),
-  },
-  submitButton: {
-    width: "100%",
-  },
+  bottomButtonsContainer: { paddingVertical: VerticalSpacing.md, gap: Gap.md },
+  submitButton: { width: "100%" },
   buttonText: {
-    ...Typography.styles.h5Medium,
-    color: "white",
+    ...TextStyles.h6Medium,
+    color: palette.white,
     textAlign: "center",
   },
-  gradientBorderWrapper: {
-    width: "100%",
-  },
-  gradientBorder: {
-    borderRadius: 24,
-    padding: 0.5, // Border kalınlığı
-  },
+  gradientBorderWrapper: { width: "100%" },
+  gradientBorder: { borderRadius: scale(24), padding: 0.5 },
   gradientBorderButton: {
-    backgroundColor: "white",
-    borderRadius: 23.5, // Ana border'dan 0.5px daha az
+    backgroundColor: palette.white,
+    borderRadius: scale(23.5),
     margin: 0,
-    borderTopWidth: 2,
-    borderBottomWidth: 1,
+    borderWidth: 0.5,
+    borderColor: palette.gradients.gradient1,
+  },
+  cancelButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.blue500,
+    textAlign: "center",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

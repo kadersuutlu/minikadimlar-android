@@ -1,270 +1,371 @@
+// screens/CreateNewPasswordScreen.js
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
-import { useState } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import Logo from "../../assets/img/logo.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+import { useNavigation, useRoute } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+
+// Utils
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 
-// Responsive helper functions
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Assets
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 
 const CreateNewPasswordScreen = () => {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { resetPassword } = useAuth();
+
+  // ✅ Token'ı route'dan al
+  const token = route.params?.token || "";
+  useEffect(() => {
+    if (!token) {
+      setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
+    }
+  }, [token]);
+  // Form states
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [generalError, setGeneralError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState({
+    password: false,
     confirmPassword: false,
   });
 
-  const navigation = useNavigation();
+  // ✅ Token kontrolü
+  useEffect(() => {
+    if (!token) {
+      console.error("❌ Token bulunamadı!");
+      setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
+    } else {
+      console.log("✅ Token alındı:", token.substring(0, 20) + "...");
+    }
+  }, [token]);
 
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
-
-  // Form validation fonksiyonu
+  // Form validation
   const isFormValid = () => {
     return (
+      token &&
       password.trim() !== "" &&
       confirmPassword.trim() !== "" &&
-      password === confirmPassword
+      password === confirmPassword &&
+      password.length >= 6
     );
   };
 
-  // Button variant belirleme
+  // Button variant
   const getButtonVariant = () => {
-    if (isFormValid()) {
-      return "active"; // Koyu mavi - form valid olduğunda
-    }
-    return "desible"; // Açık mavi - form invalid olduğunda
+    return isFormValid() && !loading ? "active" : "disabled";
   };
 
-  // Button title belirleme
-  const getButtonTitle = () => {
-    if (password.trim() !== "" || confirmPassword.trim() !== "") {
-      return "Yeni Şifre Oluştur";
+  // Handle password change
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    setGeneralError("");
+
+    // Eğer confirm password touched ise ve eşleşmiyorsa error göster
+    if (touched.confirmPassword && confirmPassword.trim() !== "") {
+      if (text !== confirmPassword) {
+        setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+      } else {
+        setConfirmPasswordError("");
+      }
+    }
+  };
+
+  // Handle confirm password change
+  const handleConfirmPasswordChange = (text) => {
+    setConfirmPassword(text);
+    setGeneralError("");
+
+    if (touched.confirmPassword) {
+      if (text !== password) {
+        setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+      } else {
+        setConfirmPasswordError("");
+      }
+    }
+  };
+
+  // Handle confirm password blur
+  const handleConfirmPasswordBlur = () => {
+    setTouched((prev) => ({ ...prev, confirmPassword: true }));
+    if (confirmPassword.trim() !== "" && confirmPassword !== password) {
+      setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
     } else {
-      return "Devam Et";
+      setConfirmPasswordError("");
     }
   };
 
-  const handleSubmit = () => {
-    if (isFormValid()) {
-      // Şifre oluşturma işlemi
-      console.log("Yeni şifre oluşturuldu");
-      // Burada API çağrısı yapılabilir
+  // ✅ Backend entegrasyonu
+  const handleSubmit = async () => {
+    // Tüm alanları touched yap
+    setTouched({ password: true, confirmPassword: true });
+
+    // Validasyon kontrolü
+    if (!token) {
+      setGeneralError(
+        "Token bulunamadı. Lütfen email'deki linki tekrar kullanın.",
+      );
+      return;
     }
+
+    if (password.length < 6) {
+      setGeneralError("Şifre en az 6 karakter olmalıdır.");
+      return;
+    }
+
+    if (confirmPassword !== password) {
+      setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
+      return;
+    }
+
+    if (!isFormValid()) {
+      setGeneralError("Lütfen tüm alanları doğru doldurun.");
+      return;
+    }
+
+    setLoading(true);
+    setGeneralError("");
+    setConfirmPasswordError("");
+
+    try {
+      console.log("🔐 Şifre sıfırlanıyor...");
+
+      const result = await resetPassword(token, password, confirmPassword);
+
+      if (result.success) {
+        console.log("✅ Şifre başarıyla sıfırlandı");
+
+        // Başarı mesajı göster ve login'e yönlendir
+
+        navigation.navigate("SignIn");
+      } else {
+        console.error("❌ Şifre sıfırlama hatası:", result.error);
+
+        // Hata mesajlarını kullanıcı dostu hale getir
+        if (
+          result.error?.includes("expired") ||
+          result.error?.includes("geçersiz")
+        ) {
+          setGeneralError(
+            "Token'ın süresi dolmuş. Lütfen şifre sıfırlama işlemini tekrar başlatın.",
+          );
+        } else if (result.error?.includes("invalid")) {
+          setGeneralError(
+            "Geçersiz token. Lütfen email'deki linki tekrar kullanın.",
+          );
+        } else {
+          setGeneralError(
+            result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
+          );
+        }
+      }
+    } catch (error) {
+      console.error("❌ CreateNewPassword error:", error);
+      setGeneralError("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Dynamic styles
+  const dynamicStyles = {
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-
-      {/* Alt SafeArea - transparan (home indicator için) */}
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+      {/* StatusBar */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={Platform.OS === "android"}
       />
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={handleBackPress}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
-          </TouchableOpacity>
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              testID="create_new_password_back_button"
+              accessibilityLabel="create_new_password_back_button"
+              onPress={() => navigation.navigate("SignIn")}
+              style={styles.backButton}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+            </TouchableOpacity>
 
-          <View style={styles.logoContainer}>
-            <Logo
-              width={moderateScale(width < 360 ? 40 : 60)}
-              height={moderateScale(width < 360 ? 70 : 90)}
-            />
-          </View>
-        </View>
-
-        {/* Content */}
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            {/* Title */}
-            <View style={styles.textContainer}>
-              <Text
-                style={[
-                  Typography.styles.h5Medium,
-                  {
-                    marginBottom: verticalScale(8),
-                    color: Colors.neutral[900],
-                  },
-                ]}
-              >
-                Yeni Şifre Oluştur
-              </Text>
-              <Text
-                style={[
-                  Typography.styles.body3,
-                  {
-                    marginBottom: verticalScale(32),
-                    color: "#5E656D",
-                    paddingRight: moderateScale(20),
-                    lineHeight: moderateScale(
-                      Typography.styles.body3.lineHeight
-                    ),
-                  },
-                ]}
-              >
-                Yeni şifrenizi belirleyebilirsiniz.
-              </Text>
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
+              />
             </View>
+          </View>
 
-            {/* Form */}
-            <View style={styles.formContainer}>
-              <CustomInput
-                label="Şifreniz"
-                labelStyle={{
-                  color: Colors.neutral[400],
-                  fontSize: moderateScale(14),
-                }}
-                placeholder="Yeni Şifrenizi Girin"
-                placeholderTextColor={Colors.neutral[300]}
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title */}
+              <View style={styles.textContainer}>
+                <Text
+                  testID="create_new_password_title"
+                  accessibilityLabel="create_new_password_title"
+                  style={styles.title}
+                >
+                  Yeni Şifre Oluştur
+                </Text>
+                <Text
+                  testID="create_new_password_subtitle"
+                  accessibilityLabel="create_new_password_subtitle"
+                  style={styles.subtitle}
+                >
+                  Yeni şifrenizi belirleyebilirsiniz.
+                </Text>
+              </View>
 
-                  // Confirm password kontrolü - sadece şifre eşleşmesi
-                  if (
-                    confirmPassword.trim() !== "" &&
-                    text !== confirmPassword
-                  ) {
-                    setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
-                  } else if (
-                    text === confirmPassword &&
-                    confirmPassword.trim() !== ""
-                  ) {
-                    setConfirmPasswordError("");
-                  }
-                }}
-                secureTextEntry
-                showPasswordToggle
-                required={true}
-                style={{ marginBottom: 32 }} // 🔹 Inputlar arası boşluk 32px
-              />
+              {/* ✅ Token hatası varsa göster */}
+              {!token && (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>
+                    ⚠️ Token bulunamadı. Lütfen email'deki linki kullanın.
+                  </Text>
+                </View>
+              )}
 
-              <CustomInput
-                label="Şifrenizin Tekrarı"
-                labelStyle={{
-                  color: Colors.neutral[400],
-                  fontSize: moderateScale(14),
-                }}
-                placeholder="Lütfen Şifrenizi Tekrar Girin"
-                placeholderTextColor={Colors.neutral[300]}
-                value={confirmPassword}
-                onChangeText={(text) => {
-                  setConfirmPassword(text);
+              {/* ✅ Genel hata mesajı */}
+              {generalError && (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>{generalError}</Text>
+                </View>
+              )}
 
-                  if (touched.confirmPassword) {
-                    if (text !== password) {
-                      setConfirmPasswordError(
-                        "Girdiğiniz şifreler eşleşmiyor."
-                      );
-                    } else {
-                      setConfirmPasswordError("");
-                    }
-                  }
-                }}
-                onBlur={() => {
-                  setTouched((p) => ({ ...p, confirmPassword: true }));
-                  if (confirmPassword !== password) {
-                    setConfirmPasswordError("Girdiğiniz şifreler eşleşmiyor.");
-                  }
-                }}
-                secureTextEntry
-                showPasswordToggle
-                errorMessage={
-                  touched.confirmPassword && confirmPasswordError
-                    ? confirmPasswordError
-                    : ""
-                }
-                errorTextStyle={[
-                  Typography.styles.labelSmallRegular,
-                  {
-                    marginTop: verticalScale(8),
-                    lineHeight: moderateScale(18), // g harfi için
-                  },
-                ]}
-                required={true}
-              />
-
-              <View style={styles.buttonWrapper}>
-                <CustomButton
-                  title={getButtonTitle()}
-                  variant={getButtonVariant()}
-                  onPress={handleSubmit}
-                  disabled={!isFormValid()}
-                  style={{ width: "100%" }}
-                  textStyle={[
-                    Typography.styles.h5Medium,
-                    {
-                      color: "white",
-                      textAlign: "center",
-                    },
-                  ]}
+              {/* Form */}
+              <View style={styles.formContainer}>
+                <CustomInput
+                  testID="create_new_password_input"
+                  accessibilityLabel="create_new_password_input"
+                  variant="filled"
+                  label="Yeni Şifreniz*"
+                  placeholder="Yeni Şifrenizi Girin (Min. 6 karakter)"
+                  value={password}
+                  onChangeText={handlePasswordChange}
+                  secureTextEntry={true}
+                  style={styles.inputSpacing}
+                  editable={!loading && !!token}
                 />
+
+                <CustomInput
+                  testID="create_new_password_confirm_input"
+                  accessibilityLabel="create_new_password_confirm_input"
+                  variant="filled"
+                  label="Şifrenizin Tekrarı*"
+                  placeholder="Lütfen Şifrenizi Tekrar Girin"
+                  value={confirmPassword}
+                  onChangeText={handleConfirmPasswordChange}
+                  onBlur={handleConfirmPasswordBlur}
+                  secureTextEntry={true}
+                  helperText={
+                    touched.confirmPassword &&
+                    confirmPasswordError && (
+                      <Text
+                        testID="create_new_password_error_mismatch"
+                        accessibilityLabel="create_new_password_error_mismatch"
+                        style={styles.errorText}
+                      >
+                        {confirmPasswordError}
+                      </Text>
+                    )
+                  }
+                  editable={!loading && !!token}
+                />
+
+                <View style={styles.buttonWrapper}>
+                  <CustomButton
+                    testID="create_new_password_continue_button"
+                    accessibilityLabel="create_new_password_continue_button"
+                    title={loading ? "Kaydediliyor..." : "Şifreyi Değiştir"}
+                    variant={getButtonVariant()}
+                    onPress={handleSubmit}
+                    disabled={!isFormValid() || loading}
+                    style={styles.submitButton}
+                    textStyle={styles.submitButtonText}
+                  />
+                </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  // Container Styles
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  topSafeArea: {
-    flex: 0,
-    backgroundColor: "#FFFFFF",
-  },
-  // Alt SafeArea - transparan (home indicator)
-  bottomSafeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
+    backgroundColor: palette.white,
   },
   gradientContainer: {
+    flex: 1,
+  },
+  safeArea: {
     flex: 1,
   },
   scrollContainer: {
@@ -272,13 +373,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: verticalScale(40),
+    paddingBottom: VerticalSpacing["3xl"],
   },
 
+  // Header Styles
   header: {
-    paddingHorizontal: moderateScale(24),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -292,39 +394,62 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(16),
-    top: verticalScale(24),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
-  backIcon: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-    flexShrink: 0,
-    tintColor: Colors.neutral[500],
-    marginLeft: 0, // marginLeft kaldırıldı
-  },
-
   logoContainer: {
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
-    paddingLeft: moderateScale(16),
-    marginTop: verticalScale(-30), // önceki -20 idi, biraz daha yukarı
-  },
-  logo: {
-    width: moderateScale(width < 360 ? 40 : 60),
-    height: moderateScale(width < 360 ? 70 : 90),
-    flexShrink: 0,
-    resizeMode: "contain",
-    marginBottom: verticalScale(32), // önceki 42 idi, biraz azaltıldı
-  },
-  content: {
-    paddingHorizontal: moderateScale(16),
-    paddingBottom: verticalScale(40),
-    marginTop: verticalScale(0), // yeni ekleme, içerikleri biraz yukarı çekiyor
   },
 
+  // Content Styles
+  content: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing["3xl"],
+  },
+  textContainer: {
+    marginBottom: VerticalSpacing["2xl"],
+  },
+  title: {
+    ...TextStyles.h5Medium,
+    marginBottom: VerticalSpacing.xs,
+    color: palette.gray500,
+  },
+  subtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+
+  // Error Container
+  errorContainer: {
+    backgroundColor: "#FFE5E5",
+    borderRadius: scale(8),
+    padding: HorizontalSpacing.sm,
+    marginBottom: VerticalSpacing.md,
+  },
+  errorText: {
+    ...TextStyles.bodySmallRegular,
+    color: "#D32F2F",
+    textAlign: "center",
+  },
+
+  // Form Styles
+  formContainer: {},
+  inputSpacing: {
+    marginBottom: VerticalSpacing.md,
+  },
+
+  // Button Styles
   buttonWrapper: {
-    marginTop: verticalScale(68),
+    marginTop: VerticalSpacing["2xl"],
+  },
+  submitButton: {
+    width: "100%",
+  },
+  submitButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
 });
 

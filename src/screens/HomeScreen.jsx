@@ -1,3 +1,7 @@
+// screens/HomeScreen.js
+// ✅ FIX-ONBOARDING v8: Onboarding her girişte değil sadece ilk kez açılsın
+//    Sorun: onboardingChecked.current component remount'ta sıfırlanıyor
+//    Fix: global module-level flag kullan → remount'tan etkilenmez
 import {
   StyleSheet,
   Text,
@@ -5,23 +9,35 @@ import {
   Platform,
   ScrollView,
   StatusBar as RNStatusBar,
-  Dimensions,
   Image,
   TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
 import React from "react";
 import { useNavigation } from "@react-navigation/native";
-
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { Typography } from "../constants/Typography";
-import { Colors } from "../constants/Colors";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import BabyModal from "./BabyModal";
-
-// PNG/SVG Icons
+import ContentCardModal from "../components/ContentCardModal";
+import OnboardingTooltip, {
+  checkOnboardingStatus,
+} from "../components/OnboardingTooltip";
+import { useAuth } from "../context/AuthContext";
+import { useFocusEffect } from "@react-navigation/native";
 import Profil from "../../assets/icons/Profil.svg";
 import Notification from "../../assets/icons/Notification.svg";
-
 import Story1 from "../../assets/icons/Story1.png";
 import Story2 from "../../assets/icons/Story2.png";
 import Story3 from "../../assets/icons/Story3.png";
@@ -37,202 +53,421 @@ import Img4 from "../../assets/icons/Img4.png";
 import Img5 from "../../assets/icons/Img5.png";
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
 import BigHeart from "../../assets/icons/BigHeart.svg";
-import HomeRectangle from "../../assets/icons/HomeRectangle.svg";
+import HomeRectangle from "../../assets/icons/Rectangle.svg";
 import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
-import { useAuth } from "../context/AuthContext";
-import { useFocusEffect } from "@react-navigation/native";
+import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Responsive helpers
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// ✅ FIX v8: Module-level flag — component remount olsa bile sıfırlanmaz
+// Önceki kod: onboardingChecked = useRef(false) → her remount'ta false oluyordu
+// Yeni kod: modül seviyesinde değişken → uygulama yaşam döngüsü boyunca korunur
+let _onboardingTriggered = false;
 
 const HomeScreen = () => {
-  // TÜM HOOK'LARI COMPONENT'İN EN ÜSTÜNDE TANIMLAYIN
   const navigation = useNavigation();
-  const { babies, user, fetchBabies, updateBaby, addBaby } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
-  // Tüm useState hook'ları
+  const babyScrollRef = React.useRef(null);
+
+  const [layout, setLayout] = React.useState({});
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
+
+  // Ref'ler
+  const profileAreaRef = React.useRef(null);
+  const babyCardRef = React.useRef(null);
+  const activitySectionRef = React.useRef(null);
+  const contentSectionRef = React.useRef(null);
+  const notifIconRef = React.useRef(null);
+  const addBtnRef = React.useRef(null);
+  const dotsAreaRef = React.useRef(null);
+
+  const clearStorage = async () => {
+    await AsyncStorage.clear();
+    // ✅ FIX v8: Storage temizlenince flag'i de sıfırla
+    _onboardingTriggered = false;
+  };
+
+  const {
+    babies,
+    user,
+    fetchBabies,
+    addBaby,
+    isBookmarked,
+    toggleBookmark: authToggleBookmark,
+    getHeightMeasurements,
+    getWeightMeasurements,
+    fetchContentByCategory,
+    getUnreadNotificationCount,
+    fetchNotifications,
+  } = useAuth();
+
   const [showBabyModal, setShowBabyModal] = React.useState(false);
-  const [selectedBaby, setSelectedBaby] = React.useState(null);
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
-  const [bookmarks, setBookmarks] = React.useState({
-    story1: true,
-    story2: false,
-    story3: false,
-    img1: true,
-    img2: false,
-    img3: false,
-    img4: false,
-    img5: false,
-  });
+  const [showContentModal, setShowContentModal] = React.useState(false);
+  const [selectedContent, setSelectedContent] = React.useState(null);
 
-  // useFocusEffect - koşulsuz çalışmalı
-  useFocusEffect(
-    React.useCallback(() => {
-      if (user) {
-        fetchBabies();
+  // ✅ Quarterly Recap kontrolü — 3 ayını dolduran bebek için Recap ekranını açar
+  useQuarterlyRecapCheck(babies, currentBabyIndex);
+
+  const [babyContents, setBabyContents] = React.useState([]);
+  const [parentContents, setParentContents] = React.useState([]);
+  const [contentsLoading, setContentsLoading] = React.useState(true);
+  const [growthData, setGrowthData] = React.useState({});
+  const fetchingIds = React.useRef(new Set());
+
+  // ── measureAll ───────────────────────────────────────────────────────────
+  const measureAll = React.useCallback(async () => {
+    const measure = (ref) =>
+      new Promise((resolve) => {
+        if (!ref?.current) return resolve(null);
+        ref.current.measureInWindow((x, y, w, h) => {
+          if (w <= 0 || h <= 0) return resolve(null);
+          resolve({ x, y, width: w, height: h });
+        });
+      });
+
+    const [
+      profileArea,
+      babyCard,
+      activitySection,
+      contentSection,
+      notifIcon,
+      addBtn,
+      dotsArea,
+    ] = await Promise.all([
+      measure(profileAreaRef),
+      measure(babyCardRef),
+      measure(activitySectionRef),
+      measure(contentSectionRef),
+      measure(notifIconRef),
+      measure(addBtnRef),
+      measure(dotsAreaRef),
+    ]);
+
+    // ✅ FIX v18: Android'de measureInWindow statusBar yüksekliğini saymıyor
+    // ama Modal statusBarTranslucent=true ile render edildiğinde tüm ekranı kullanıyor.
+    // Bu yüzden Android'de statusBar offset eklenmeli.
+    const { Platform, StatusBar: RNStatusBar } = require("react-native");
+    // Android: measureInWindow statusBar yüksekliğini saymıyor
+    // Modal statusBarTranslucent=true olduğunda tüm ekranı kullanıyor → offset lazım
+    const statusBarOffset =
+      Platform.OS === "android" ? RNStatusBar.currentHeight || 24 : 0;
+
+    const fix = (m) => (m ? { ...m, y: m.y + statusBarOffset } : null);
+
+    const TAB_H = verticalScale(56);
+    const tabBar = {
+      x: 0,
+      y: height - insets.bottom - TAB_H,
+      width: width,
+      height: TAB_H + insets.bottom,
+    };
+
+    const result = {
+      profileArea: fix(profileArea),
+      babyCard: fix(babyCard),
+      activitySection: fix(activitySection),
+      contentSection: fix(contentSection),
+      tabBar,
+      notifIcon: fix(notifIcon),
+      addBtn: fix(addBtn),
+      dotsArea: fix(dotsArea),
+    };
+
+    return result;
+  }, [width, height, insets.top, insets.bottom]);
+
+  // ── Onboarding tetikleme ─────────────────────────────────────────────────
+  // ✅ FIX v8: _onboardingTriggered module-level flag ile guard
+  // Böylece tab geçişi veya remount'ta tekrar tetiklenmez
+  const triggerOnboarding = React.useCallback(async () => {
+    if (_onboardingTriggered) return;
+    const should = await checkOnboardingStatus();
+    if (!should) return;
+    _onboardingTriggered = true;
+
+    await new Promise((r) => setTimeout(r, 400));
+
+    const newLayout = await measureAll();
+    setLayout(newLayout);
+    setShowOnboarding(true);
+  }, [measureAll]);
+
+  React.useEffect(() => {
+    const t = setTimeout(triggerOnboarding, 800);
+    return () => clearTimeout(t);
+  }, [triggerOnboarding]);
+
+  // ── Her adım geçişinde yeniden ölç ──────────────────────────────────────
+  const handleOnboardingStepChange = React.useCallback(async () => {
+    const newLayout = await measureAll();
+    setLayout(newLayout);
+  }, [measureAll]);
+
+  // ── Growth data ──────────────────────────────────────────────────────────
+  const fetchBabyGrowthData = React.useCallback(
+    async (babyId) => {
+      if (!babyId) return;
+      if (fetchingIds.current.has(babyId)) return;
+      fetchingIds.current.add(babyId);
+      try {
+        const heightResult = await getHeightMeasurements(babyId);
+        let lastHeight;
+        if (heightResult.success && heightResult.records?.length > 0) {
+          const rec0 = heightResult.records[0];
+          const records =
+            rec0?.data && Array.isArray(rec0.data)
+              ? rec0.data
+              : heightResult.records;
+          const lastRec = records[records.length - 1];
+          if (lastRec?.height != null) lastHeight = lastRec.height;
+        }
+        const weightResult = await getWeightMeasurements(babyId);
+        let lastWeightKg;
+        if (weightResult.success && weightResult.records?.length > 0) {
+          const rec0 = weightResult.records[0];
+          const records =
+            rec0?.data && Array.isArray(rec0.data)
+              ? rec0.data
+              : weightResult.records;
+          const valid = records.filter((r) => r.weight != null);
+          if (valid.length > 0)
+            lastWeightKg = (valid[valid.length - 1].weight / 1000).toFixed(1);
+        }
+        setGrowthData((prev) => ({
+          ...prev,
+          [babyId]: { height: lastHeight, weight: lastWeightKg },
+        }));
+      } catch (e) {
+        // sessiz geç
+      } finally {
+        fetchingIds.current.delete(babyId);
       }
-    }, [user, fetchBabies])
+    },
+    [getHeightMeasurements, getWeightMeasurements],
   );
 
-  // useEffect'ler - koşulsuz çalışmalı
+  React.useEffect(() => {
+    const loadContents = async () => {
+      setContentsLoading(true);
+      try {
+        const babyResult = await fetchContentByCategory("baby");
+        setBabyContents(
+          babyResult.success && babyResult.contents ? babyResult.contents : [],
+        );
+        const parentResult = await fetchContentByCategory("parent");
+        setParentContents(
+          parentResult.success && parentResult.contents
+            ? parentResult.contents
+            : [],
+        );
+      } catch {
+        setBabyContents([]);
+        setParentContents([]);
+      } finally {
+        setContentsLoading(false);
+      }
+    };
+    loadContents();
+  }, []);
+
   React.useEffect(() => {
     if (babies.length > 0) {
-      if (currentBabyIndex >= babies.length) {
-        setCurrentBabyIndex(babies.length - 1);
-      }
-    } else {
-      setCurrentBabyIndex(0);
+      babies.forEach((b) => {
+        if (!growthData[b.id]) {
+          fetchBabyGrowthData(b.id);
+        }
+      });
     }
-  }, [babies.length, currentBabyIndex]);
+  }, [babies]);
 
-  // Yeni bebek eklendiğinde son bebeğe git
-  const [previousBabiesLength, setPreviousBabiesLength] = React.useState(0);
+  const getImageSource = (imageUrl) => {
+    if (imageUrl && imageUrl.startsWith("http")) return { uri: imageUrl };
+    const map = { Story1, Story2, Story3, Img1, Img2, Img3, Img4, Img5 };
+    return map[imageUrl] || Story1;
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (user) fetchBabies();
+      fetchNotifications();
+    }, [user]),
+  );
 
   React.useEffect(() => {
-    if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
-      // Yeni bebek eklendi, son bebeğe geç
+    if (babies.length > 0 && currentBabyIndex >= babies.length)
       setCurrentBabyIndex(babies.length - 1);
+    else if (babies.length === 0) setCurrentBabyIndex(0);
+  }, [babies.length, currentBabyIndex]);
+
+  const [previousBabiesLength, setPreviousBabiesLength] = React.useState(0);
+  React.useEffect(() => {
+    if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
+      const newIdx = babies.length - 1;
+      setCurrentBabyIndex(newIdx);
+      setTimeout(() => {
+        babyScrollRef.current?.scrollTo({
+          x: newIdx * (width - HorizontalSpacing.md * 2),
+          animated: true,
+        });
+      }, 100);
     }
     setPreviousBabiesLength(babies.length);
-  }, [babies.length, previousBabiesLength]);
+  }, [babies.length, previousBabiesLength, width]);
 
-  // MODAL HANDLER FONKSIYONLARI - COMPONENT SEVİYESİNDE
-  const handleEditBaby = React.useCallback(() => {
-    const safeIndex = Math.min(
-      Math.max(0, currentBabyIndex),
-      babies.length - 1
-    );
-    const currentBaby = babies[safeIndex];
-
-    if (currentBaby) {
-      setSelectedBaby(currentBaby);
-      setShowBabyModal(true);
-    }
-  }, [babies, currentBabyIndex]);
-
-  const handleAddBaby = React.useCallback(() => {
-    setSelectedBaby(null);
-    setShowBabyModal(true);
-  }, []);
-
-  const handleModalClose = React.useCallback(() => {
-    setShowBabyModal(false);
-    setSelectedBaby(null);
-  }, []);
-
+  const handleAddBaby = React.useCallback(() => setShowBabyModal(true), []);
   const handleBabyModalSave = React.useCallback(
     async (babyData) => {
       try {
-        console.log("Bebek kaydedildi:", babyData);
-
-        let result;
-        if (babyData.id && selectedBaby) {
-          // Güncelleme işlemi
-          result = await updateBaby(babyData);
-        } else {
-          // Yeni bebek ekleme
-          result = await addBaby(babyData);
-        }
-
+        const result = await addBaby(babyData);
         if (result.success) {
-          // İşlem başarılı olduğunda babies'i yenile
           await fetchBabies();
-
-          // Modal'ı kapat
           setShowBabyModal(false);
-          setSelectedBaby(null);
-
-          console.log("Baby saved successfully!");
-        } else {
-          console.error("Baby save failed:", result.error);
-          alert(result.error || "Bebek kaydedilirken bir hata oluştu");
-        }
-      } catch (error) {
-        console.error("Baby save error:", error);
+        } else alert(result.error || "Bebek kaydedilirken bir hata oluştu");
+      } catch {
         alert("Beklenmeyen bir hata oluştu");
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby]
+    [addBaby, fetchBabies],
   );
-  // DİĞER YARDIMCI FONKSIYONLAR
+
+  const handleContentPress = React.useCallback((content) => {
+    setSelectedContent(content);
+    setShowContentModal(true);
+  }, []);
+
+  const handleToggleBookmark = React.useCallback(
+    async (contentId) => {
+      if (!contentId) return;
+      await authToggleBookmark(contentId);
+    },
+    [authToggleBookmark],
+  );
+
   const calculateAge = React.useCallback((birthDate) => {
     if (!birthDate) return "Yaş bilinmiyor";
-
-    const birth = new Date(birthDate);
-    const now = new Date();
-
+    const birth = new Date(birthDate),
+      now = new Date();
     let years = now.getFullYear() - birth.getFullYear();
     let months = now.getMonth() - birth.getMonth();
     let days = now.getDate() - birth.getDate();
-
     if (days < 0) {
       months--;
-      const daysInPreviousMonth = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        0
-      ).getDate();
-      days += daysInPreviousMonth;
+      days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
     }
-
     if (months < 0) {
       years--;
       months += 12;
     }
-
-    if (years > 0) {
-      return `${years} Yıl ${months} Ay ${days} Günlük`;
-    } else if (months > 0) {
-      return `${months} Ay ${days} Günlük`;
-    } else {
-      return `${days} Günlük`;
-    }
-  }, []);
-
-  const formatMeasurement = React.useCallback((measurementString) => {
-    const words = measurementString.split(" ");
-
-    return words.map((word, index) => {
-      const isNumber = /^[\d,\.]+$/.test(word);
-
-      return (
-        <Text
-          key={index}
-          style={isNumber ? styles.measurementNumber : styles.measurementText}
-        >
-          {word}
-          {index < words.length - 1 ? " " : ""}
-        </Text>
-      );
-    });
+    if (years > 0) return `${years} Yıl ${months} Ay ${days} Günlük`;
+    if (months > 0) return `${months} Ay ${days} Günlük`;
+    return `${days} Günlük`;
   }, []);
 
   const formatAge = React.useCallback((ageString) => {
-    const words = ageString.split(" ");
+    return ageString.split(" ").map((word, index, arr) => (
+      <Text
+        key={index}
+        style={/^[\d,\.]+$/.test(word) ? styles.ageNumber : styles.ageText}
+      >
+        {word}
+        {index < arr.length - 1 ? " " : ""}
+      </Text>
+    ));
+  }, []);
 
-    return words.map((word, index) => {
-      const isNumber = /^[\d,\.]+$/.test(word);
+  const renderSingleBabyCard = React.useCallback(
+    (baby) => {
+      if (!baby) return null;
+      const { height: heightValue, weight: weightValueKg } =
+        growthData[baby.id] || {};
+      const hasValidPhoto = baby.photo && baby.photo.startsWith("http");
+      const cardWidth = width - HorizontalSpacing.md * 2;
       return (
-        <Text key={index} style={isNumber ? styles.ageNumber : styles.ageText}>
-          {word}
-          {index < words.length - 1 ? " " : ""}
-        </Text>
+        <LinearGradient
+          key={baby.id}
+          colors={["#6B75C7", "#394396"]}
+          locations={[0, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={[styles.babyCard, { width: cardWidth }]}
+        >
+          <View style={styles.babyCardInner}>
+            <MultyStar
+              width={50}
+              height={47}
+              style={{ position: "absolute", top: 8, left: 200 }}
+            />
+            <SmallHeart
+              width={14}
+              height={14}
+              style={{ position: "absolute", top: 20, right: 20 }}
+            />
+            <BigHeart
+              width={41}
+              height={37}
+              style={{ position: "absolute", bottom: 20, right: 70 }}
+            />
+            <View style={styles.babyInfo}>
+              <View style={styles.babyAvatar}>
+                {hasValidPhoto ? (
+                  <Image
+                    source={{ uri: baby.photo }}
+                    style={styles.babyImage}
+                  />
+                ) : (
+                  <DefaultBabyProfil width={60} height={60} />
+                )}
+              </View>
+              <View style={styles.babyDetails}>
+                <Text style={styles.babyName}>{baby.name}</Text>
+                <Text style={styles.babyAge}>
+                  {formatAge(calculateAge(baby.birthDate))}
+                </Text>
+                {(heightValue != null || weightValueKg != null) && (
+                  <View style={styles.babyStats}>
+                    {heightValue != null && (
+                      <Text style={styles.statContainer}>
+                        <Text style={styles.statLabel}>Boy: </Text>
+                        <Text style={styles.measurementNumber}>
+                          {heightValue}
+                        </Text>
+                        <Text style={styles.measurementText}> cm</Text>
+                      </Text>
+                    )}
+                    {weightValueKg != null && (
+                      <Text style={styles.statContainer}>
+                        <Text style={styles.statLabel}>Kilo: </Text>
+                        <Text style={styles.measurementNumber}>
+                          {weightValueKg}
+                        </Text>
+                        <Text style={styles.measurementText}> kg</Text>
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </View>
+            </View>
+            <TouchableOpacity
+              ref={baby === babies[0] ? addBtnRef : null}
+              collapsable={false}
+              testID="home_baby_card_add_icon"
+              accessibilityLabel="home_baby_card_add_icon"
+              style={styles.babyCardButton}
+              onPress={handleAddBaby}
+              activeOpacity={0.8}
+            >
+              <BabyCardButton width={36} height={36} />
+            </TouchableOpacity>
+          </View>
+        </LinearGradient>
       );
-    });
-  }, []);
-
-  const toggleBookmark = React.useCallback((itemId) => {
-    setBookmarks((prev) => ({
-      ...prev,
-      [itemId]: !prev[itemId],
-    }));
-  }, []);
+    },
+    [babies, calculateAge, formatAge, handleAddBaby, growthData, width],
+  );
 
   const renderBabyCard = React.useCallback(() => {
     if (babies.length === 0) {
@@ -252,405 +487,331 @@ const HomeScreen = () => {
         </TouchableOpacity>
       );
     }
-
-    // Güvenli index kontrolü
-    const safeIndex = Math.min(
-      Math.max(0, currentBabyIndex),
-      babies.length - 1
-    );
-    const currentBaby = babies[safeIndex];
-
-    if (!currentBaby) {
-      return (
-        <View style={styles.babyCard}>
-          <Text style={styles.babyName}>Bebek bilgisi yükleniyor...</Text>
-        </View>
-      );
-    }
-
+    const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      <LinearGradient
-        colors={["#6B75C7", "#394396"]}
-        locations={[0, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.babyCard}
-      >
-        <View style={styles.babyCardInner}>
-          {/* Dekoratif Elementler */}
-          <MultyStar
-            width={50}
-            height={47}
-            style={[
-              styles.decorativeStar,
-              {
-                position: "absolute",
-                top: 8,
-                left: 200,
-                opacity: 1,
-              },
-            ]}
-          />
-
-          <SmallHeart
-            width={14}
-            height={14}
-            style={[
-              styles.decorativeStar,
-              {
-                position: "absolute",
-                top: 20,
-                right: 20,
-                opacity: 1,
-              },
-            ]}
-          />
-
-          <BigHeart
-            width={41}
-            height={37}
-            style={[
-              styles.decorativeStar,
-              {
-                position: "absolute",
-                bottom: 20,
-                right: 70,
-                opacity: 1,
-              },
-            ]}
-          />
-
-          <View style={styles.babyInfo}>
-            <View style={styles.babyAvatar}>
-              {currentBaby.photo ? (
-                <Image
-                  source={{ uri: currentBaby.photo }}
-                  style={styles.babyImage}
-                />
-              ) : (
-                <DefaultBabyProfil
-                  width={60}
-                  height={60}
-                  style={styles.babyImage}
-                />
-              )}
-            </View>
-            <View style={styles.babyDetails}>
-              <Text style={styles.babyName}>{currentBaby.name}</Text>
-              <Text style={styles.babyAge}>
-                {formatAge(calculateAge(currentBaby.birthDate))}
-              </Text>
-              {(currentBaby.height || currentBaby.weight) && (
-                <View style={styles.babyStats}>
-                  {currentBaby.height && (
-                    <Text style={styles.statContainer}>
-                      <Text style={styles.statLabel}>Boy: </Text>
-                      {formatMeasurement(currentBaby.height)}
-                    </Text>
-                  )}
-                  {currentBaby.weight && (
-                    <Text style={styles.statContainer}>
-                      <Text style={styles.statLabel}>Kilo: </Text>
-                      {formatMeasurement(currentBaby.weight)}
-                    </Text>
-                  )}
-                </View>
-              )}
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.babyCardButton}
-            onPress={handleEditBaby}
-            activeOpacity={0.8}
-          >
-            <BabyCardButton width={32} height={32} />
-          </TouchableOpacity>
-        </View>
-      </LinearGradient>
+      <View ref={babyCardRef} collapsable={false}>
+        <ScrollView
+          ref={babyScrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          decelerationRate="fast"
+          snapToInterval={cardWidth}
+          snapToAlignment="start"
+          onMomentumScrollEnd={(e) => {
+            const index = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
+            setCurrentBabyIndex(
+              Math.min(Math.max(0, index), babies.length - 1),
+            );
+          }}
+          style={styles.babyCardScrollView}
+          contentContainerStyle={{ flexGrow: 0 }}
+        >
+          {babies.map((baby) => renderSingleBabyCard(baby))}
+        </ScrollView>
+      </View>
     );
-  }, [
-    babies,
-    currentBabyIndex,
-    calculateAge,
-    formatAge,
-    formatMeasurement,
-    handleAddBaby,
-    handleEditBaby,
-  ]);
+  }, [babies, handleAddBaby, renderSingleBabyCard, width]);
 
   const renderDots = React.useCallback(() => {
     if (babies.length <= 1) return null;
-
+    const cardWidth = width - HorizontalSpacing.md * 2;
     return (
-      <View style={styles.dotsContainer}>
+      <View ref={dotsAreaRef} collapsable={false} style={styles.dotsContainer}>
         {babies.map((_, index) => (
           <TouchableOpacity
+            testID="home_baby_card_page_dots"
             key={`dot-${index}`}
+            accessibilityLabel={`home_baby_card_page_dots_${index}`}
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => {
-              console.log(`Dot ${index} tıklandı`);
               setCurrentBabyIndex(index);
+              babyScrollRef.current?.scrollTo({
+                x: index * cardWidth,
+                animated: true,
+              });
             }}
             activeOpacity={0.7}
           />
         ))}
       </View>
     );
-  }, [babies.length, currentBabyIndex]);
+  }, [babies.length, currentBabyIndex, width]);
 
   return (
     <View style={styles.container}>
       <RNStatusBar
         translucent
         backgroundColor="transparent"
-        barStyle="light-content"
+        barStyle="dark-content"
       />
-
-      {/* Header Section - Sabit */}
-      <View style={styles.headerContainer}>
+      <View style={styles.headerWrapper}>
         <HomeRectangle
-          width={width + 20}
-          height={233}
-          style={styles.waveBackground}
-          preserveAspectRatio="none"
+          width={width}
+          height={verticalScale(280)}
+          style={styles.headerBackground}
+          preserveAspectRatio="xMidYMid slice"
         />
-        <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
+        <View style={styles.headerContainer}>
+          <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
 
-        {/* User Info */}
-        <View style={styles.userInfo}>
-          <View style={styles.userSection}>
-            <TouchableOpacity
-              style={styles.userAvatar}
-              onPress={() => navigation.navigate("Profile")}
+          <View style={styles.userInfo}>
+            <View
+              ref={profileAreaRef}
+              collapsable={false}
+              style={styles.userSection}
             >
-              <Profil width={40} height={40} />
-            </TouchableOpacity>
-
-            <View style={styles.userTextContainer}>
-              <Text
-                style={[Typography.styles.bodyMediumRegular, styles.greeting]}
+              <TouchableOpacity
+                style={styles.userAvatar}
+                onPress={() => navigation.navigate("Profile")}
               >
-                Merhaba
-              </Text>
-              <Text style={[Typography.styles.h7SemiBold, styles.userName]}>
-                {user?.name || "Kullanıcı"}
-              </Text>
+                <Profil width={40} height={40} />
+              </TouchableOpacity>
+              <View style={styles.userTextContainer}>
+                <Text style={styles.greeting}>Merhaba</Text>
+                <Text style={styles.userName}>{user?.name || "Kullanıcı"}</Text>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              {__DEV__ && (
+                <TouchableOpacity
+                  onPress={clearStorage}
+                  style={{
+                    marginRight: 10,
+                    backgroundColor: "red",
+                    padding: 8,
+                    borderRadius: 5,
+                  }}
+                >
+                  <Text style={{ color: "white", fontSize: 10 }}>🗑️</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                ref={notifIconRef}
+                collapsable={false}
+                style={styles.notificationContainer}
+              >
+                <TouchableOpacity
+                  testID="home_notification_icon"
+                  accessibilityLabel="home_notification_icon"
+                  onPress={() => navigation.navigate("Notifications")}
+                  activeOpacity={0.7}
+                >
+                  <Notification
+                    width={32}
+                    height={32}
+                    style={styles.notificationIcon}
+                  />
+                </TouchableOpacity>
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </TouchableOpacity>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.notificationContainer}>
-            <Notification
-              width={32}
-              height={32}
-              style={styles.notificationImage}
-            />
-            <LinearGradient
-              colors={["#6781F5", "#54A2FE"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.notificationBadge}
-            />
-          </TouchableOpacity>
+          {renderBabyCard()}
+          {renderDots()}
         </View>
-
-        {/* Baby Info Card */}
-        {renderBabyCard()}
-
-        {/* Dots Indicator */}
-        {renderDots()}
       </View>
 
-      {/* Scrollable Content */}
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Günlük Aktiviteler Kartı */}
-        <View style={styles.activityCardContainer}>
+        <View
+          ref={activitySectionRef}
+          collapsable={false}
+          testID="home_baby_feeling_card"
+          accessibilityLabel="home_baby_feeling_card"
+          style={styles.activityCardContainer}
+        >
           <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
-          <TouchableOpacity style={styles.activityCard}>
+          <TouchableOpacity
+            style={styles.activityCard}
+            onPress={() =>
+              navigation.navigate("Baby", { screen: "MyBabyMain" })
+            }
+          >
             <View style={styles.activityIcon}>
-              <FluentEmoji width={24} height={24} style={styles.emojiImage} />
+              <FluentEmoji width={28} height={28} />
             </View>
-            <Text style={[Typography.styles.bodyMedium, styles.activityText]}>
-              Bebeğiniz Bugün Nasıl?
-            </Text>
-            <ArrowRight width={24} height={24} style={styles.chevron} />
+            <Text style={styles.activityText}>Bebeğiniz Bugün Nasıl?</Text>
+            <ArrowRight width={24} height={24} />
           </TouchableOpacity>
         </View>
 
-        {/* Birleşik İçerikler Kartı */}
-        <View style={styles.contentCardContainer}>
-          {/* Bebeğiniz İçin İçerikler */}
+        <View
+          ref={contentSectionRef}
+          collapsable={false}
+          style={styles.contentCardContainer}
+        >
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Bebeğiniz İçin İçerikler</Text>
-            <TouchableOpacity>
-              <Text style={[Typography.styles.caption, styles.seeAllText]}>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate("Saved", {
+                  screen: "SavedMain",
+                  params: { activeTab: "baby" },
+                })
+              }
+            >
+              <Text
+                testID="home_baby_content_see_all_text"
+                accessibilityLabel="home_baby_content_see_all_text"
+                style={styles.seeAllText}
+              >
                 Hepsini Gör
               </Text>
             </TouchableOpacity>
           </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScrollContent}
-            style={styles.horizontalScroll}
-          >
-            <TouchableOpacity style={styles.storyCard}>
-              <View style={styles.contentImageContainer}>
-                <Image source={Story1} style={styles.storyImage} />
+          {contentsLoading ? (
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          ) : babyContents.length > 0 ? (
+            <ScrollView
+              pagingEnabled={true}
+              showsHorizontalScrollIndicator={false}
+              horizontal
+              contentContainerStyle={styles.horizontalScrollContent}
+            >
+              {babyContents.map((content, index) => (
                 <TouchableOpacity
-                  style={styles.bookmarkIcon}
-                  onPress={() => toggleBookmark("story1")}
+                  key={content.id || `baby-${index}`}
+                  style={styles.storyCard}
+                  onPress={() => handleContentPress(content)}
                 >
-                  {bookmarks.story1 ? (
-                    <BookmarksFull
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
+                  <View style={styles.contentImageContainer}>
+                    <Image
+                      source={getImageSource(content.image || content.photo)}
+                      style={styles.storyImage}
                     />
-                  ) : (
-                    <BookmarksEmpty
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
+                    <TouchableOpacity
+                      testID={
+                        isBookmarked(content.id)
+                          ? `home_baby_content_reading_list_icon_${index}_filled`
+                          : `home_baby_content_reading_list_icon_${index}_empty`
+                      }
+                      accessibilityLabel={
+                        isBookmarked(content.id)
+                          ? `home_baby_content_reading_list_icon_${index}_filled`
+                          : `home_baby_content_reading_list_icon_${index}_empty`
+                      }
+                      style={styles.bookmarkIcon}
+                      onPress={() =>
+                        content.id && handleToggleBookmark(content.id)
+                      }
+                    >
+                      {isBookmarked(content.id) ? (
+                        <BookmarksFull width={24} height={24} />
+                      ) : (
+                        <BookmarksEmpty width={24} height={24} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                  <View
+                    style={[
+                      index === 0
+                        ? styles.redTextArea
+                        : index === 1
+                          ? styles.purpleTextArea
+                          : styles.blueTextArea,
+                    ]}
+                  >
+                    <Text style={styles.contentTitle}>{content.title}</Text>
+                  </View>
                 </TouchableOpacity>
-              </View>
-              <View style={styles.redTextArea}>
-                <Text style={styles.contentTitle}>Kırmızı Başlıklı Kız</Text>
-              </View>
-            </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>İçerik bulunamadı</Text>
+          )}
 
-            <TouchableOpacity style={styles.storyCard}>
-              <View style={styles.contentImageContainer}>
-                <Image source={Story2} style={styles.storyImage} />
-                <TouchableOpacity
-                  style={styles.bookmarkIcon}
-                  onPress={() => toggleBookmark("story2")}
-                >
-                  {bookmarks.story2 ? (
-                    <BookmarksFull
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.purpleTextArea}>
-                <Text style={styles.contentTitle}>Rapunzel Masalı</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.storyCard}>
-              <View style={styles.contentImageContainer}>
-                <Image source={Story3} style={styles.storyImage} />
-                <TouchableOpacity
-                  style={styles.bookmarkIcon}
-                  onPress={() => toggleBookmark("story3")}
-                >
-                  {bookmarks.story3 ? (
-                    <BookmarksFull
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
-                    />
-                  ) : (
-                    <BookmarksEmpty
-                      width={24}
-                      height={24}
-                      style={styles.bookmarkImage}
-                    />
-                  )}
-                </TouchableOpacity>
-              </View>
-              <View style={styles.blueTextArea}>
-                <Text style={styles.contentTitle}>Çocuk Hikayeleri</Text>
-              </View>
-            </TouchableOpacity>
-          </ScrollView>
-
-          {/* Sizin İçin İçerikler */}
           <View style={styles.parentSectionHeader}>
             <Text style={styles.sectionTitle}>Sizin İçin İçerikler</Text>
-            <TouchableOpacity>
-              <Text style={[Typography.styles.caption, styles.seeAllText]}>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate("Saved", {
+                  screen: "SavedMain",
+                  params: { activeTab: "parent" },
+                })
+              }
+            >
+              <Text
+                testID="home_parent_content_see_all_text"
+                accessibilityLabel="home_parent_content_see_all_text"
+                style={styles.seeAllText}
+              >
                 Hepsini Gör
               </Text>
             </TouchableOpacity>
           </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScrollContent}
-            style={styles.horizontalScroll}
-          >
-            {[
-              { source: Img1, key: "img1", title: "İlk Banyo" },
-              { source: Img2, key: "img2", title: "Bebek Bakımı" },
-              { source: Img3, key: "img3", title: "Uyku Rutini" },
-              { source: Img4, key: "img4", title: "Banyoyu Sevdirme" },
-              { source: Img5, key: "img5", title: "Emzirme Hakkında" },
-            ].map((item) => (
-              <TouchableOpacity key={item.key} style={styles.parentContentCard}>
-                <View style={styles.parentContentImageContainer}>
-                  <Image
-                    source={item.source}
-                    style={styles.parentContentImage}
-                  />
-                  <TouchableOpacity
-                    style={styles.parentBookmarkIcon}
-                    onPress={() => toggleBookmark(item.key)}
-                  >
-                    {bookmarks[item.key] ? (
-                      <BookmarksFull
-                        width={24}
-                        height={24}
-                        style={styles.bookmarkImage}
-                      />
-                    ) : (
-                      <BookmarksEmpty
-                        width={24}
-                        height={24}
-                        style={styles.bookmarkImage}
-                      />
-                    )}
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.parentContentTitleContainer}>
-                  <Text style={styles.parentContentTitle}>{item.title}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          {contentsLoading ? (
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
+          ) : parentContents.length > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled={true}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScrollContent}
+            >
+              {parentContents.map((content, index) => (
+                <TouchableOpacity
+                  key={content.id ? `parent-${content.id}` : `parent-${index}`}
+                  style={styles.parentContentCard}
+                  onPress={() => handleContentPress(content)}
+                >
+                  <View style={styles.parentContentImageContainer}>
+                    <Image
+                      source={getImageSource(content.image || content.photo)}
+                      style={styles.parentContentImage}
+                    />
+                    <TouchableOpacity
+                      testID={
+                        isBookmarked(content.id)
+                          ? `home_parent_content_reading_list_icon_${index}_filled`
+                          : `home_parent_content_reading_list_icon_${index}_empty`
+                      }
+                      accessibilityLabel={
+                        isBookmarked(content.id)
+                          ? `home_parent_content_reading_list_icon_${index}_filled`
+                          : `home_parent_content_reading_list_icon_${index}_empty`
+                      }
+                      style={styles.parentBookmarkIcon}
+                      onPress={() =>
+                        content.id && handleToggleBookmark(content.id)
+                      }
+                    >
+                      {isBookmarked(content.id) ? (
+                        <BookmarksFull width={24} height={24} />
+                      ) : (
+                        <BookmarksEmpty width={24} height={24} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.parentContentTitleContainer}>
+                    <Text style={styles.parentContentTitle}>
+                      {content.title}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>İçerik bulunamadı</Text>
+          )}
         </View>
 
-        {/* İndirim Kartı */}
         <TouchableOpacity style={styles.discountCard}>
           <Image source={Discount} style={styles.discountBackground} />
           <View style={styles.discountOverlay}>
             <View style={styles.discountContent}>
-              <Text style={[Typography.styles.h7Bold, styles.discountTitle]}>
-                %30 İNDİRİM
-              </Text>
-              <Text
-                style={[
-                  Typography.styles.labelXSmallMedium,
-                  styles.discountSubtitle,
-                ]}
-              >
+              <Text style={styles.discountTitle}>%30 İNDİRİM</Text>
+              <Text style={styles.discountSubtitle}>
                 Pişiği Önlemeye Yardımcı
               </Text>
             </View>
@@ -660,9 +821,24 @@ const HomeScreen = () => {
 
       <BabyModal
         visible={showBabyModal}
-        onClose={handleModalClose}
+        onClose={() => setShowBabyModal(false)}
         onSave={handleBabyModalSave}
-        initialData={selectedBaby}
+      />
+      <ContentCardModal
+        visible={showContentModal}
+        onClose={() => {
+          setShowContentModal(false);
+          setSelectedContent(null);
+        }}
+        content={selectedContent}
+        isFromSavedScreen={false}
+      />
+
+      <OnboardingTooltip
+        visible={showOnboarding}
+        onComplete={() => setShowOnboarding(false)}
+        layout={layout}
+        onStepChange={handleOnboardingStepChange}
       />
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
@@ -673,503 +849,297 @@ const HomeScreen = () => {
 export default HomeScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-  },
-
-  // SafeArea Styles
-  safeAreaTop: {
-    flex: 0,
-  },
-
+  container: { flex: 1, backgroundColor: palette.background50 || "#F5F5F5" },
+  safeAreaTop: { flex: 0 },
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: palette.background50 || "#F5F5F5",
   },
-
-  scrollContainer: {
-    flex: 1,
-  },
-
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 4,
-  },
-
-  waveBackground: {
-    position: "absolute",
-    top: 0,
-    left: -10,
-    right: -10,
-    width: width + 20,
-    height: 240,
-    zIndex: 0,
-  },
-
+  scrollContainer: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing["2xs"] },
+  headerWrapper: { position: "relative" },
+  headerBackground: { position: "absolute", top: 0, left: 0, right: 0 },
   headerContainer: {
     position: "relative",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.md,
+    paddingBottom: VerticalSpacing.sm,
+    zIndex: 1,
   },
-
   userInfo: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 16,
+    marginBottom: VerticalSpacing.sm,
     zIndex: 1,
   },
-  userSection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 0,
-  },
-  userAvatar: {
-    width: 52,
-    height: 52,
-    marginLeft: 8,
-  },
-  userTextContainer: {
-    justifyContent: "center",
-    gap: 0,
-  },
+  userSection: { flexDirection: "row", alignItems: "center" },
+  userAvatar: { width: scale(52), height: scale(40) },
+  userTextContainer: { justifyContent: "center" },
   greeting: {
-    color: Colors.neutral[300],
-    marginBottom: 2,
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+    marginBottom: VerticalSpacing["2xs"],
   },
-  userName: {
-    color: Colors.neutral[500],
-  },
-
+  userName: { ...TextStyles.h7SemiBold, color: palette.gray500 },
   notificationContainer: {
-    padding: 4,
-    tintColor: Colors.neutral[500],
+    padding: HorizontalSpacing["2xs"],
     position: "relative",
     justifyContent: "center",
-    marginRight: 11,
   },
-  notificationImage: {
-    width: 24,
-    height: 24,
-  },
+  notificationIcon: {},
   notificationBadge: {
     position: "absolute",
-    top: 6,
-    right: 6,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
     elevation: 4,
   },
-
-  // Baby Card Styles
+  babyCardScrollView: { marginBottom: VerticalSpacing.md },
   babyCard: {
-    borderRadius: 12,
-    marginBottom: 16,
+    borderRadius: scale(12),
     overflow: "hidden",
-    height: 135,
+    height: verticalScale(135),
     zIndex: 1,
-    marginHorizontal: 0,
   },
   babyImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
+    backgroundColor: palette.gray100,
   },
   babyCardInner: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: HorizontalSpacing.md,
+    padding: HorizontalSpacing.lg,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     position: "relative",
     flex: 1,
   },
-
-  babyInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-  },
-  babyAvatar: {
-    marginTop: -32,
-  },
+  babyInfo: { flexDirection: "row", alignItems: "flex-start", flex: 1 },
+  babyAvatar: { marginTop: verticalScale(4) },
   babyDetails: {
     flex: 1,
-    marginLeft: 16,
-    marginTop: -8,
-  },
-  babyNameContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
+    marginLeft: HorizontalSpacing.md,
+    marginTop: verticalScale(4),
   },
   babyName: {
-    ...Typography.styles.h5Semibold,
-    color: "#FFFFFF",
-    marginRight: 8,
+    ...TextStyles.h5SemiBold,
+    color: palette.white,
+    marginRight: HorizontalSpacing.xs,
   },
-
-  babyAge: {
-    marginBottom: 10,
-  },
-
-  ageNumber: {
-    ...Typography.styles.h6SemiBold,
-    color: "#FFFFFF",
-  },
-
-  ageText: {
-    ...Typography.styles.h7Medium,
-    color: "white",
-  },
-
-  statLabel: {
-    ...Typography.styles.labelXSmallRegular,
-    color: "#D7D9DA",
-  },
-
-  measurementNumber: {
-    ...Typography.styles.labelSmallMedium,
-    color: "#FFFFFF",
-  },
-
+  babyAge: { marginBottom: VerticalSpacing.xs },
+  ageNumber: { ...TextStyles.h6SemiBold, color: palette.white },
+  ageText: { ...TextStyles.h7Medium, color: palette.white },
+  statLabel: { ...TextStyles.labelXSmallRegular, color: palette.gray100 },
+  measurementNumber: { ...TextStyles.labelSmallMedium, color: palette.white },
   measurementText: {
-    ...Typography.styles.labelSmallMedium,
-    color: "rgba(255, 255, 255, 0.9)",
+    ...TextStyles.labelSmallMedium,
+    color: "rgba(255,255,255,0.9)",
   },
-
-  babyStats: {
-    flexDirection: "row",
-    gap: 20,
-  },
-
-  statContainer: {
-    flexDirection: "row",
-    alignItems: "baseline",
-  },
-  babyCardButton: {
-    marginBottom: -72,
-  },
-  // Add Baby Card
+  babyStats: { flexDirection: "row", gap: Gap.lg },
+  statContainer: { flexDirection: "row", alignItems: "baseline" },
+  babyCardButton: { alignSelf: "flex-end", marginTop: "auto" },
   addBabyCard: {
-    height: 135,
-    borderRadius: 16,
+    height: verticalScale(135),
+    borderRadius: HorizontalSpacing.md,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.3)",
+    borderColor: "rgba(255,255,255,0.3)",
     borderStyle: "dashed",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 20,
-    marginHorizontal: 0,
+    padding: HorizontalSpacing.lg,
+    marginBottom: VerticalSpacing.md,
   },
-  addBabyContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-  },
+  addBabyContent: { flexDirection: "row", alignItems: "center", flex: 1 },
   addBabyAvatar: {
-    borderRadius: 40,
-    marginRight: 16,
+    borderRadius: scale(40),
+    marginRight: HorizontalSpacing.md,
     justifyContent: "center",
     alignItems: "center",
   },
-  addBabyIcon: {
-    fontSize: 32,
-  },
-  addBabyText: {
-    flex: 1,
-  },
+  addBabyIcon: { fontSize: moderateScale(32) },
+  addBabyText: { flex: 1 },
   addBabyTitle: {
-    fontSize: 20,
+    fontSize: moderateScale(20),
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: palette.white,
   },
   addBabySubtitle: {
-    fontSize: 14,
-    color: "rgba(255, 255, 255, 0.8)",
+    fontSize: moderateScale(14),
+    color: "rgba(255,255,255,0.8)",
   },
-
-  // Dots Indicator
   dotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
+    gap: Gap.sm,
     position: "relative",
     zIndex: 2,
+    marginTop: verticalScale(-32),
+    marginBottom: VerticalSpacing.sm,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
-    marginTop: -36,
+    width: scale(8),
+    height: scale(8),
+    borderRadius: scale(4),
+    backgroundColor: "rgba(255,255,255,0.4)",
   },
-  activeDot: {
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-  },
-
-  // Activity Card Container
+  activeDot: { backgroundColor: "rgba(255,255,255,0.9)" },
   activityCardContainer: {
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
-    marginTop: 0,
-    marginBottom: -4,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    shadowColor: "#7B7B7B",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: palette.white,
+    marginHorizontal: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing["2xs"],
+    borderRadius: HorizontalSpacing.xs,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
+    borderColor: palette.gray50,
+    borderWidth: 1,
   },
-
-  // Content Card Container
-  contentCardContainer: {
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
-    marginTop: 16,
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-
   cardTitle: {
-    ...Typography.styles.h7SemiBold,
-    color: "#2B323A",
-    marginBottom: 8,
-  },
-
-  sectionTitle: {
-    ...Typography.styles.h7SemiBold,
-    marginBottom: -8,
-    color: "#2B323A",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  seeAllText: {
-    color: "#363F48",
+    ...TextStyles.h7SemiBold,
+    color: palette.gray600,
+    marginBottom: VerticalSpacing.xs,
   },
   activityCard: {
     backgroundColor: "#FEF6F7",
     borderWidth: 1,
     borderColor: "#FADEE3",
-    borderRadius: 12,
-    paddingRight: 16,
-    paddingLeft: 8,
-    paddingTop: 8,
-    paddingBottom: 8,
+    borderRadius: HorizontalSpacing.xs,
+    paddingRight: HorizontalSpacing.md,
+    paddingLeft: HorizontalSpacing.xs,
+    paddingVertical: VerticalSpacing.xs,
     height: moderateScale(50),
     flexDirection: "row",
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
   },
-
   activityIcon: {
-    width: 48,
-    height: 48,
-    marginRight: 0,
+    width: HorizontalSpacing["4xl"],
+    height: HorizontalSpacing["4xl"],
     justifyContent: "center",
     alignItems: "center",
   },
-
   activityText: {
+    ...TextStyles.bodyMediumMedium,
     flex: 1,
-    color: Colors.neutral[500],
-    textDecorationLine: "none",
+    color: palette.gray500,
   },
-  chevron: {
-    width: 24,
-    height: 24,
-    color: Colors.neutral[500],
+  contentCardContainer: {
+    backgroundColor: palette.white,
+    marginHorizontal: HorizontalSpacing.md,
+    marginTop: VerticalSpacing.md,
+    borderRadius: HorizontalSpacing.md,
+    padding: HorizontalSpacing.md,
+    borderColor: palette.gray50,
+    borderWidth: 1,
   },
-
-  // Horizontal Scroll Styles
-  horizontalScroll: {
-    marginTop: 8,
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: VerticalSpacing.sm,
   },
-  horizontalScrollContent: {
-    paddingRight: 16,
-    gap: 12,
+  sectionTitle: {
+    ...TextStyles.h7SemiBold,
+    marginBottom: VerticalSpacing.xs,
+    color: palette.gray600,
   },
-
-  // Story Card Styles
+  seeAllText: { ...TextStyles.labelSmallRegular, color: palette.gray500 },
+  horizontalScrollContent: { paddingRight: HorizontalSpacing.md, gap: Gap.md },
   storyCard: {
-    width: 180,
-    height: 160,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    width: scale(180),
+    height: verticalScale(160),
+    borderRadius: HorizontalSpacing.sm,
+    backgroundColor: palette.white,
     overflow: "hidden",
   },
+  contentImageContainer: { position: "relative" },
+  storyImage: {
+    width: "100%",
+    height: verticalScale(120),
+    resizeMode: "cover",
+  },
+  bookmarkIcon: {
+    position: "absolute",
+    top: VerticalSpacing.sm,
+    right: HorizontalSpacing.sm,
+    borderRadius: moderateScale(8),
+    padding: moderateScale(6),
+    zIndex: 10,
+  },
   redTextArea: {
-    ...Typography.styles.bodyMedium,
     backgroundColor: "#E6E0DE",
-    color: "#363F48",
-
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderBottomLeftRadius: 24, // Sol alt köşe
-    borderBottomRightRadius: 24,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing.sm,
+    borderBottomLeftRadius: HorizontalSpacing.sm,
+    borderBottomRightRadius: HorizontalSpacing.sm,
   },
   purpleTextArea: {
     backgroundColor: "#ECDCEF",
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderBottomLeftRadius: 24, // Sol alt köşe
-    borderBottomRightRadius: 24,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing.sm,
+    borderBottomLeftRadius: HorizontalSpacing.sm,
+    borderBottomRightRadius: HorizontalSpacing.sm,
   },
   blueTextArea: {
     backgroundColor: "#E0F2FE",
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderBottomLeftRadius: 24, // Sol alt köşe
-    borderBottomRightRadius: 24,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing.sm,
+    borderBottomLeftRadius: HorizontalSpacing.xl,
+    borderBottomRightRadius: HorizontalSpacing.xl,
   },
-  contentImageContainer: {
-    position: "relative",
-  },
-  storyImage: {
-    width: "100%",
-    height: 120,
-    resizeMode: "cover",
-  },
-
-  // Bookmark Icon
-  bookmarkIcon: {
-    position: "absolute",
-    top: moderateScale(12),
-    right: moderateScale(12),
-
-    borderRadius: moderateScale(8),
-    padding: moderateScale(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
-    zIndex: 10,
-  },
-  bookmarkImage: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-  },
-  contentTitle: {
-    ...Typography.styles.bodyMedium,
-    color: "#363F48",
-    textDecorationLine: "none",
-  },
-
-  // Parent Section Header
+  contentTitle: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
   parentSectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: verticalScale(24),
-    marginBottom: verticalScale(12),
+    marginTop: VerticalSpacing.xl,
+    marginBottom: VerticalSpacing.sm,
   },
-
-  // Parent Content Card Styles
   parentContentCard: {
     width: moderateScale(200),
     height: verticalScale(118),
-    borderRadius: moderateScale(12),
+    borderRadius: HorizontalSpacing.sm,
     overflow: "hidden",
     position: "relative",
-    backgroundColor: "#FFF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    backgroundColor: palette.white,
+    borderWidth: 1,
+    borderColor: palette.gray50,
   },
-  parentContentImageContainer: {
-    position: "relative",
-    flex: 1,
-  },
-  parentContentImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
-
-  // Parent için özel bookmark stili
+  parentContentImageContainer: { position: "relative", flex: 1 },
+  parentContentImage: { width: "100%", height: "100%", resizeMode: "cover" },
   parentBookmarkIcon: {
     position: "absolute",
-    top: moderateScale(12),
-    right: moderateScale(12),
-
+    top: moderateScale(6),
+    right: HorizontalSpacing["2xs"],
     borderRadius: moderateScale(8),
     padding: moderateScale(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
     zIndex: 10,
   },
-
-  // Title container - Beyaz container
   parentContentTitleContainer: {
     position: "absolute",
-    bottom: moderateScale(8),
-    left: moderateScale(8),
-    backgroundColor: "#FFFFFF",
-
-    paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(6),
-    borderRadius: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    bottom: VerticalSpacing.xs,
+    left: HorizontalSpacing.xs,
+    backgroundColor: palette.white,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing["2xs"],
+    borderRadius: HorizontalSpacing.md,
     elevation: 2,
   },
-
   parentContentTitle: {
-    ...Typography.styles.bodySmallSemibold,
+    ...TextStyles.bodySmallSemiBold,
+    color: palette.gray500,
   },
-
-  // Discount Card
   discountCard: {
-    marginHorizontal: moderateScale(16),
-    marginTop: verticalScale(12),
-    borderRadius: moderateScale(16),
+    marginHorizontal: HorizontalSpacing.md,
+    marginTop: VerticalSpacing.sm,
+    borderRadius: HorizontalSpacing.md,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderColor: palette.gray50,
+    borderWidth: 1,
     height: verticalScale(120),
     position: "relative",
   },
@@ -1184,27 +1154,32 @@ const styles = StyleSheet.create({
   },
   discountOverlay: {
     flex: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "rgba(255,255,255,0.1)",
     justifyContent: "center",
-    paddingHorizontal: moderateScale(20),
+    paddingHorizontal: HorizontalSpacing.lg,
   },
-  discountContent: {
-    marginTop: -verticalScale(24),
-    alignItems: "flex-start",
-  },
+  discountContent: { marginTop: VerticalSpacing.xl, alignItems: "flex-start" },
   discountTitle: {
-    ...Typography.styles.h7Bold,
-    marginLeft: verticalScale(30),
-    color: "#363F48",
+    ...TextStyles.h7Bold,
+    marginLeft: VerticalSpacing["2xl"],
+    color: palette.gray500,
   },
   discountSubtitle: {
-    marginLeft: verticalScale(16),
-    marginBottom: verticalScale(16),
-    color: "#363F48",
+    ...TextStyles.labelXSmallMedium,
+    marginLeft: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
+    color: palette.gray500,
   },
-
-  decorativeStar: {
-    color: "rgba(255, 255, 255, 0.7)",
-    zIndex: 1,
+  loadingText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    textAlign: "center",
+    paddingVertical: VerticalSpacing.md,
+  },
+  emptyText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    textAlign: "center",
+    paddingVertical: VerticalSpacing.md,
   },
 });

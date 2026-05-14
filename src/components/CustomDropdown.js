@@ -1,236 +1,288 @@
-// CustomDropdown.jsx
-import React, { useMemo, useState } from "react";
+// components/CustomDropdown.js
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  StyleSheet,
+  Modal,
   ScrollView,
+  TouchableWithoutFeedback,
   Dimensions,
+  StyleSheet,
   Platform,
 } from "react-native";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-import ArrowDown from "../../assets/icons/ArrowDown.svg";
-import ArrowUp from "../../assets/icons/ArrowUp.svg";
+import { scale, verticalScale } from "../utils/responsive";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import ChevronDown from "../../assets/icons/ArrowDown.svg";
+import ChevronUp from "../../assets/icons/ArrowUp.svg";
 
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
-
-const normalizeOption = (opt) =>
-  typeof opt === "object" && opt !== null
-    ? { label: String(opt.label ?? opt.value ?? ""), value: opt.value }
-    : { label: String(opt), value: opt };
-
-const ensureArray = (s) => (Array.isArray(s) ? s : s ? [s] : []);
+const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const CustomDropdown = ({
-  options = [],
-  value = "",
-  onSelect,
-  placeholder = "Seçiniz",
-  showPlaceholder = true,
-  direction = "down",
-  selectedTextStyle,
-  unselectedTextStyle,
-  optionSelectedTextStyle,
-  optionUnselectedTextStyle,
-  placeholderTextStyle,
   label,
-  labelStyle,
   required = false,
+  placeholder = "Seçiniz",
+  value,
+  onValueChange,
+  options = [],
+  disabled = false,
+  style,
+  testID,
+  labelStyle,
+  ...props
 }) => {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [dropdownLayout, setDropdownLayout] = useState({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    pageY: 0,
+  });
+  const dropdownRef = useRef(null);
 
-  // normalize tüm seçenekleri tek biçime al
-  const normalizedOptions = useMemo(
-    () => (options || []).map((o) => normalizeOption(o)),
-    [options]
+  // Seçili option'ı bul
+  const selectedOption = options.find((opt) => opt.value === value);
+
+  // Dropdown'ı aç/kapa
+  const toggleDropdown = () => {
+    if (!disabled) {
+      if (!isOpen && dropdownRef.current) {
+        dropdownRef.current.measure((x, y, width, height, pageX, pageY) => {
+          setDropdownLayout({
+            x: pageX,
+            y: y,
+            width: width,
+            height: height,
+            pageY: pageY,
+          });
+        });
+      }
+      setIsOpen(!isOpen);
+    }
+  };
+
+  // Option seç
+  const selectOption = (option) => {
+    onValueChange(option.value);
+    setIsOpen(false);
+  };
+
+  // Menu yüksekliği hesapla
+  const ITEM_HEIGHT = verticalScale(44);
+  const maxMenuHeight = Math.min(
+    options.length * ITEM_HEIGHT + (options.length - 1) * 0.5,
+    verticalScale(200),
   );
 
-  const hasSelectedValue =
-    value !== "" && normalizedOptions.some((opt) => opt.value === value);
-
-  const buttonTextDefault = hasSelectedValue
-    ? Typography.styles.bodyLargeRegular
-    : Typography.styles.bodyMediumRegular;
-
-  const getButtonStyleArray = () => {
-    const custom = hasSelectedValue ? selectedTextStyle : unselectedTextStyle;
-    const customArr = custom ? ensureArray(custom) : [buttonTextDefault];
-    return [styles.dropdownText, ...customArr];
-  };
-
-  const displayLabel = () => {
-    if (hasSelectedValue) {
-      const found = normalizedOptions.find((o) => o.value === value);
-      return found ? found.label : String(value);
-    }
-    return showPlaceholder ? placeholder : "";
-  };
-
-  const handleSelect = (item) => {
-    const norm = normalizeOption(item);
-    onSelect && onSelect(norm);
-    setOpen(false);
+  // Menü pozisyonunu hesapla
+  const getMenuPosition = () => {
+    const menuTop = dropdownLayout.pageY + dropdownLayout.height;
+    return menuTop;
   };
 
   return (
-    <View style={[styles.wrapper, open && styles.wrapperOpen]}>
+    <View style={[styles.wrapper, style]}>
       {/* Label */}
       {label && (
         <Text
-          style={[
-            styles.label,
-            labelStyle,
-            { marginBottom: verticalScale(4) }, // Label ile dropdown arası 4 birim boşluk
-          ]}
+          testID={testID ? `${testID}_label` : undefined}
+          style={[styles.label, labelStyle]}
         >
           {label}
-          {required && <Text style={styles.required}> *</Text>}
+          {required && <Text style={styles.requiredAsterisk}> *</Text>}
         </Text>
       )}
 
+      {/* Dropdown Container */}
       <TouchableOpacity
-        style={styles.dropdownButton}
-        onPress={() => setOpen((p) => !p)}
-        activeOpacity={0.8}
+        testID={testID}
+        ref={dropdownRef}
+        style={[
+          styles.container,
+          isOpen && styles.containerFocused,
+          disabled && styles.containerDisabled,
+        ]}
+        onPress={toggleDropdown}
+        disabled={disabled}
+        activeOpacity={0.7}
+        {...props}
       >
         <Text
-          style={[
-            getButtonStyleArray(),
-            hasSelectedValue && { marginLeft: moderateScale(4) }, // seçili değer sağa kayar
-          ]}
+          style={[styles.text, !selectedOption && styles.placeholderText]}
+          numberOfLines={1}
         >
-          {displayLabel()}
+          {selectedOption ? selectedOption.label : placeholder}
         </Text>
 
-        {/* ArrowDown/ArrowUp iconları */}
-        {open ? (
-          <ArrowUp width={20} height={20} stroke="#363F48" />
-        ) : (
-          <ArrowDown width={20} height={20} stroke="#363F48" />
-        )}
+        <View style={styles.iconContainer}>
+          {isOpen ? (
+            <ChevronUp
+              width={scale(20)}
+              height={scale(20)}
+              color={palette.gray400}
+            />
+          ) : (
+            <ChevronDown
+              width={scale(20)}
+              height={scale(20)}
+              color={palette.gray400}
+            />
+          )}
+        </View>
       </TouchableOpacity>
 
-      {open && (
-        <View
-          style={[
-            styles.dropdownList,
-            direction === "up" ? { bottom: "100%" } : { top: "100%" },
-          ]}
-        >
-          <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
-            {normalizedOptions.map((item, index) => {
-              const isSelected = item.value === value;
-
-              // Seçili/seçisiz için farklı stiller
-              const optionSelectedFallback =
-                optionSelectedTextStyle ||
-                selectedTextStyle ||
-                Typography.styles.bodyLargeRegular;
-              const optionUnselectedFallback =
-                optionUnselectedTextStyle ||
-                unselectedTextStyle ||
-                Typography.styles.bodyMediumRegular;
-
-              const optionTextStyle = isSelected
-                ? ensureArray(optionSelectedFallback)
-                : ensureArray(optionUnselectedFallback);
-
-              return (
-                <View key={String(item.value)}>
-                  <TouchableOpacity
-                    style={styles.option}
-                    onPress={() => handleSelect(item)}
+      {/* Dropdown Menu - Modal */}
+      <Modal
+        visible={isOpen}
+        transparent={true}
+        animationType="none"
+        statusBarTranslucent={true}
+        onRequestClose={() => setIsOpen(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsOpen(false)}>
+          <View style={styles.modalOverlay}>
+            <View
+              style={[
+                styles.menuContainer,
+                {
+                  position: "absolute",
+                  top: getMenuPosition(),
+                  left: dropdownLayout.x || scale(16),
+                  width:
+                    dropdownLayout.width > 0
+                      ? dropdownLayout.width
+                      : SCREEN_WIDTH - scale(32),
+                  maxHeight: maxMenuHeight,
+                },
+              ]}
+            >
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                nestedScrollEnabled={true}
+                style={{ maxHeight: maxMenuHeight }}
+              >
+                {options.map((option, index) => (
+                  <React.Fragment
+                    key={option.value}
+                    testID={testID ? `${testID}_option_${index}` : undefined}
                   >
-                    <Text style={[styles.optionText, ...optionTextStyle]}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.menuItem,
+                        value === option.value && styles.menuItemSelected,
+                      ]}
+                      onPress={() => selectOption(option)}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        style={[
+                          styles.menuItemText,
+                          value === option.value && styles.menuItemTextSelected,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
 
-                  {index < normalizedOptions.length - 1 && (
-                    <View style={styles.optionSeparator} />
-                  )}
-                </View>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
+                    {/* Separator - son item'da gösterme */}
+                    {index < options.length - 1 && (
+                      <View style={styles.separator} />
+                    )}
+                  </React.Fragment>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   wrapper: {
-    position: "relative",
-    zIndex: 1000,
-    elevation: 1000,
+    marginBottom: verticalScale(8),
+    zIndex: 1,
   },
-
-  // Dropdown açıkken wrapper'a çok yüksek zIndex ver
-  wrapperOpen: {
-    zIndex: 999999,
-    elevation: 999999,
-  },
-
   label: {
-    // Varsayılan label stili
+    ...TextStyles.labelMedium,
+    color: palette.gray400,
+    marginBottom: verticalScale(4),
   },
-
-  required: {
-    color: "#5E656D",
+  requiredAsterisk: {
+    color: "#FF5252",
   },
-  dropdownButton: {
-    borderWidth: 1,
-    borderColor: Colors.neutral?.[200] || "#E6E6E6",
-    borderRadius: moderateScale(8),
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: moderateScale(16),
-    backgroundColor: "#fff",
+  container: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    height: verticalScale(44),
+    justifyContent: "space-between",
+    backgroundColor: palette.white,
+    borderWidth: 0.5,
+    borderColor: palette.gray200,
+    borderRadius: scale(8),
+    height: verticalScale(48),
+    paddingHorizontal: scale(16),
   },
-  dropdownText: {
-    textAlign: "left",
+  containerFocused: {
+    borderColor: palette.gray300,
+    borderWidth: 1,
+  },
+  containerDisabled: {
+    opacity: 0.5,
+    backgroundColor: palette.gray50,
+  },
+  text: {
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray500,
     flex: 1,
   },
-  dropdownList: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: Colors.neutral?.[200] || "#DDD",
-    borderRadius: moderateScale(8),
-    maxHeight: verticalScale(180),
+  placeholderText: {
+    color: palette.gray300,
+  },
+  iconContainer: {
+    width: scale(24),
+    height: scale(24),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+  menuContainer: {
+    backgroundColor: palette.white,
+    borderWidth: 0.5,
+    borderColor: palette.gray200,
+    borderRadius: scale(8),
     shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 999999, // Maksimum elevation
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
     overflow: "hidden",
-    zIndex: 999999, // Maksimum zIndex
   },
-  option: {
-    paddingVertical: verticalScale(12), // 16'dan 12'ye düştü
-    paddingHorizontal: moderateScale(20),
+  menuItem: {
+    height: verticalScale(44),
+    paddingHorizontal: scale(14),
+    justifyContent: "center",
   },
-
-  optionSeparator: {
-    height: 1,
-    backgroundColor: Colors.neutral?.[100] || "#E6E6E6",
-    marginHorizontal: moderateScale(20),
+  menuItemSelected: {
+    // Arka plan rengi yok - sadece text rengi değişecek
   },
-
-  optionText: {
-    textAlign: "left",
+  menuItemText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+  menuItemTextSelected: {
+    color: palette.gray500,
+    fontWeight: "500",
+  },
+  separator: {
+    height: 0.5,
+    backgroundColor: palette.gray100,
   },
 });
 

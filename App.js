@@ -1,12 +1,28 @@
+// App.js - INSTAGRAM MANTIĞI - DOĞRU AKIŞ
+// ✅ FIX: Notification type matching büyük/küçük harf esnek
+// ✅ FIX: data string parse mantığı (parseNotificationData helper kullanılıyor)
+// ✅ FIX: Foreground'da bildirim alınca AppState'i takip eden bir bayrak set edilir
+//        (NotificationsScreen focus olunca otomatik refresh çalışacak — kendi kodunda zaten var)
+
+import { DefaultTheme } from "@react-navigation/native";
 import React, { useState, useEffect } from "react";
-import { View, Text } from "react-native";
+import { View, Text, ActivityIndicator, Linking } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Font from "expo-font";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { AuthProvider } from "./src/context/AuthContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// ✅ OneSignal Service Import — yeni helper'larla
+import {
+  initializeOneSignal,
+  setNotificationClickHandler,
+  setNotificationReceivedHandler,
+  normalizeNotificationType,
+} from "./src/services/oneSignalService";
 
 // Screens
 import SplashScreen from "./src/screens/SplashScreen";
@@ -16,6 +32,7 @@ import SignUpScreen from "./src/screens/SignUpScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
+import MagicLinkScreen from "./src/screens/MagicLinkScreen";
 import CreateNewPasswordScreen from "./src/screens/CreateNewPasswordScreen";
 import AddYourFirstBabyScreen from "./src/screens/AddYourFirstBabyScreen";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -30,6 +47,8 @@ import ReadingListSavedScreen from "./src/screens/ReadingListSavedScreen";
 import BabySleepTrackingStartSleepScreen from "./src/screens/BabySleepTrackingStartSleepScreen";
 import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import CalendarScreen from "./src/screens/CalendarScreen";
+import NotificationsScreen from "./src/screens/NotificationsScreen";
+import RecapScreen from "./src/screens/QuarterlyRecapScreen.jsx";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -47,7 +66,79 @@ import MyBabyFirstMomentDetailScreen from "./src/screens/MyBabyFirstMomentDetail
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// 🧩 Baby Tab Stack Navigator
+const AppTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: "#F5F5F5",
+  },
+};
+
+const linking = {
+  prefixes: [
+    "minikadimlar://",
+    "https://minik-adimlar-backend-1096648943554.europe-west1.run.app",
+  ],
+  config: {
+    screens: {
+      MagicLinkScreen: {
+        path: "reset-password",
+        parse: {
+          token: (token) => token,
+        },
+      },
+      CreateNewPasswordScreen: "create-new-password",
+    },
+  },
+};
+
+// ============================================
+// ✅ NOTIFICATION ROUTING HELPER
+// Backend type'ları büyük harfli (APPOINTMENT, REMINDER) — bunu normalize edip
+// doğru ekrana yönlendiriyoruz
+// ============================================
+const routeNotificationToScreen = (navigationRef, parsedData, notification) => {
+  if (!navigationRef.current) {
+    console.warn("⚠️ Navigation hazır değil, bildirim yönlendirmesi atlandı");
+    return;
+  }
+
+  // Önce parse edilmiş data'dan eventType'ı al, yoksa notification.type'a bak
+  const rawType =
+    parsedData?.eventType || parsedData?.type || notification?.type || "";
+  const type = normalizeNotificationType(rawType);
+
+  console.log("🎯 Bildirim yönlendirmesi — type:", type);
+
+  // Calendar'a yönlendirilecekler: appointment, reminder, event
+  if (type === "appointment" || type === "reminder" || type === "event") {
+    navigationRef.current.navigate("Main", {
+      screen: "Calendar",
+      params: { screen: "CalendarMain" },
+    });
+    return;
+  }
+
+  // Diğer her şey (encouragement, generic, vs.) Home'a
+  navigationRef.current.navigate("Main", {
+    screen: "Home",
+    params: { screen: "HomeMain" },
+  });
+};
+
+// ============================================
+// NAVIGATION STACKS
+// ============================================
+
+function HomeStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function BabyStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -56,48 +147,29 @@ function BabyStack() {
         name="BabySleepTrackingStartSleep"
         component={BabySleepTrackingStartSleepScreen}
       />
-      {/* ✅ AddYourFirstBabyScreen modal olarak tanımlandı */}
-      <Stack.Screen
-        name="AddYourFirstBaby"
-        component={AddYourFirstBabyScreen}
-        options={{
-          presentation: "modal",
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
 
-// Home Tab Stack Navigator
-function HomeStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="HomeMain" component={HomeScreen} />
-    </Stack.Navigator>
-  );
-}
-
-// Saved Tab Stack Navigator
 function SavedStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="SavedMain" component={ReadingListScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
 
-// Calendar Tab Stack Navigator
 function CalendarStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="CalendarMain" component={CalendarScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
 
-// Main Tab Navigator
 function TabNavigator() {
   return (
     <Tab.Navigator
@@ -129,14 +201,241 @@ function TabNavigator() {
   );
 }
 
-// Main App Component
+// ============================================
+// ✅ INITIAL ROUTE CHECKER
+// ============================================
+function InitialRouteChecker() {
+  const { isAuthenticated, checkHasBabies, loading, fetchNotifications } =
+    useAuth();
+  const [initialRoute, setInitialRoute] = useState(null);
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    if (!loading) {
+      checkInitialRoute();
+    }
+  }, [loading, isAuthenticated]);
+
+  // ✅ FOREGROUND BİLDİRİM ALINDIĞINDA notification listesini güncelle
+  // useAuth hook'u bu component içinde olduğu için fetchNotifications burada erişilebilir
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    // Bu listener, oneSignalService'teki "foregroundWillDisplay" event'iyle
+    // tetiklenir. Yeni bildirim gelince listeyi yenileyelim ki kullanıcı
+    // NotificationsScreen'e gidince güncel datayı görsün.
+    const refreshHandler = (notification, parsedData) => {
+      console.log("🔄 Foreground bildirim — liste yenileniyor");
+      fetchNotifications().catch((e) =>
+        console.warn("⚠️ Notification refresh hatası:", e),
+      );
+    };
+
+    setNotificationReceivedHandler(refreshHandler);
+  }, [isAuthenticated, fetchNotifications]);
+
+  const checkInitialRoute = async () => {
+    try {
+      console.log("🔍 ========== INITIAL ROUTE KONTROLÜ ==========");
+      console.log("🔐 isAuthenticated:", isAuthenticated);
+
+      if (isAuthenticated) {
+        console.log("✅ Kullanıcı login, baby kontrolü yapılıyor...");
+        const hasBabies = await checkHasBabies();
+        console.log("👶 Baby var mı?", hasBabies);
+
+        if (hasBabies) {
+          console.log("📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)");
+          setInitialRoute("Main");
+          setIsChecking(false);
+          return;
+        } else {
+          console.log("📌 Yönlendirme: AddYourFirstBaby (Login var, Baby yok)");
+          setInitialRoute("AddYourFirstBaby");
+          setIsChecking(false);
+          return;
+        }
+      }
+
+      const onboardingCompleted = await AsyncStorage.getItem(
+        "onboardingCompleted",
+      );
+      console.log("📋 Onboarding tamamlandı mı?", onboardingCompleted);
+
+      if (!onboardingCompleted) {
+        console.log("📌 Yönlendirme: Onboarding (İlk açılış)");
+        setInitialRoute("Onboarding");
+        setIsChecking(false);
+        return;
+      }
+
+      console.log("📌 Yönlendirme: SignUpSignIn (Onboarding tamam, Login yok)");
+      setInitialRoute("SignUpSignIn");
+      setIsChecking(false);
+    } catch (error) {
+      console.error("❌ Initial route kontrolü hatası:", error);
+      setInitialRoute("Onboarding");
+      setIsChecking(false);
+    }
+  };
+
+  if (isChecking || !initialRoute) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#F5F5F5",
+        }}
+      >
+        <ActivityIndicator size="large" color="#6B75C7" />
+        <Text style={{ marginTop: 16, color: "#666", fontSize: 14 }}>
+          Yükleniyor...
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <Stack.Navigator
+      initialRouteName={initialRoute}
+      screenOptions={{
+        headerShown: false,
+        gestureEnabled: true,
+        animationDuration: 800,
+        contentStyle: { backgroundColor: "#F5F5F5" },
+      }}
+    >
+      <Stack.Screen
+        name="CreateNewPasswordScreen"
+        component={CreateNewPasswordScreen}
+        options={{ presentation: "card", headerShown: false }}
+      />
+      <Stack.Screen
+        name="MagicLinkScreen"
+        component={MagicLinkScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: false,
+          animation: "fade",
+        }}
+      />
+
+      <Stack.Screen
+        name="Recap"
+        component={RecapScreen}
+        options={{
+          presentation: "fullScreenModal",
+          headerShown: false,
+          gestureEnabled: false,
+          animation: "fade",
+        }}
+      />
+
+      <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
+      <Stack.Screen name="SignUp" component={SignUpScreen} />
+      <Stack.Screen name="SignIn" component={SignInScreen} />
+      <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <Stack.Screen
+        name="EmailSentSuccessMessage"
+        component={EmailSentSuccessMessage}
+      />
+
+      <Stack.Screen
+        name="AddYourFirstBaby"
+        component={AddYourFirstBabyScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+
+      <Stack.Screen name="Main" component={TabNavigator} />
+
+      <Stack.Screen
+        name="AddYourFirstBabyModal"
+        component={AddYourFirstBabyScreen}
+        options={{
+          presentation: "modal",
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
+
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ presentation: "modal" }}
+      />
+      <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
+      <Stack.Screen name="Babies" component={BabiesScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      <Stack.Screen name="UserAgreement" component={UserAgreementScreen} />
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+      <Stack.Screen
+        name="ReadingListSaved"
+        component={ReadingListSavedScreen}
+      />
+      <Stack.Screen name="Restore" component={RestoreComponent} />
+
+      <Stack.Screen
+        name="MyBabySleepTrackingLoginSleep"
+        component={MyBabySleepTrackingLoginSleepScreen}
+      />
+      <Stack.Screen
+        name="NutritionTracking"
+        component={MyBabyNutritionTrackingBreastfeedingLoginScreen}
+      />
+      <Stack.Screen
+        name="MyBabyNutritionTrackingManualEntry"
+        component={MyBabyNutritionTrackingManualEntryScreen}
+      />
+      <Stack.Screen
+        name="DiaperTracking"
+        component={MyBabyDiaperTrackingEnterDiaperScreen}
+      />
+      <Stack.Screen
+        name="GrowthTracking"
+        component={MyBabyGrowthTrackingScreen}
+      />
+      <Stack.Screen
+        name="HealthTracking"
+        component={MyBabyHealthTrackingMainPageScreen}
+      />
+      <Stack.Screen
+        name="MyBabyHealthTrackingDetail"
+        component={MyBabyHealthTrackingDetailScreen}
+      />
+      <Stack.Screen
+        name="FirstsTracking"
+        component={MyBabyKeepingUpFirstsMainScreen}
+      />
+      <Stack.Screen
+        name="MyBabyFirstMomentDetail"
+        component={MyBabyFirstMomentDetailScreen}
+      />
+    </Stack.Navigator>
+  );
+}
+
+// ============================================
+// MAIN APP COMPONENT
+// ============================================
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded, setFontsLoaded] = useState(false);
+  const navigationRef = React.useRef(null);
+  const [isNavigationReady, setIsNavigationReady] = useState(false);
 
+  // Font loading
   const loadFonts = async () => {
     try {
-      console.log("Font yükleme başladı...");
       await Font.loadAsync({
         "Montserrat-Regular": require("./assets/fonts/Montserrat-Regular.ttf"),
         "Montserrat-Medium": require("./assets/fonts/Montserrat-Medium.ttf"),
@@ -147,11 +446,14 @@ export default function App() {
         "Montserrat-Black": require("./assets/fonts/Montserrat-Black.ttf"),
         "Gloria Hallelujah": require("./assets/fonts/GloriaHallelujah-Regular.ttf"),
         "Courgette-Regular": require("./assets/fonts/Courgette-Regular.ttf"),
+        "Wittgenstein-Bold": require("./assets/fonts/Wittgenstein-Bold.ttf"),
+        "Inter-SemiBold": require("./assets/fonts/Inter-SemiBold.ttf"),
+        "Inter-Regular": require("./assets/fonts/Inter-Regular.ttf"),
       });
-      console.log("Tüm fontlar başarıyla yüklendi!");
       setFontsLoaded(true);
+      console.log("✅ Fontlar yüklendi");
     } catch (error) {
-      console.log("Font yükleme hatası:", error);
+      console.error("❌ Font yükleme hatası:", error);
       setFontsLoaded(true);
     }
   };
@@ -167,6 +469,69 @@ export default function App() {
     }
   }, [fontsLoaded]);
 
+  // Deep Link Handler
+  useEffect(() => {
+    if (!isNavigationReady) return;
+    const handleDeepLink = async (event) => {
+      const url = event.url;
+      console.log("🔗 Deep Link alındı:", url);
+
+      if (url.includes("reset-password")) {
+        const tokenMatch = url.match(/[?&]token=([^&]+)/);
+        const token = tokenMatch ? tokenMatch[1] : null;
+
+        console.log("🎫 Token:", token);
+
+        if (token && navigationRef.current) {
+          navigationRef.current.navigate("MagicLinkScreen", { token });
+        }
+      }
+    };
+
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        console.log("📲 Initial URL:", url);
+        handleDeepLink({ url });
+      }
+    });
+
+    const subscription = Linking.addEventListener("url", handleDeepLink);
+    return () => subscription.remove();
+  }, [isNavigationReady]);
+
+  // ============================================
+  // ✅ ONESIGNAL INITIALIZATION + HANDLERS
+  // ============================================
+  useEffect(() => {
+    console.log("🔔 OneSignal başlatılıyor...");
+    initializeOneSignal();
+
+    // ✅ Click handler — bildirime tıklandığında (uygulama açık/kapalı fark etmez)
+    setNotificationClickHandler((notification, parsedData) => {
+      console.log("🔔 Bildirim tıklandı:", notification);
+      console.log("📦 Parse edilmiş data:", parsedData);
+
+      // Navigation hazır değilse biraz bekle, sonra yönlendir
+      // (uygulama tamamen kapalıyken açılırsa, navigation hazır olana
+      //  kadar bekleyelim — kapalı app senaryosu)
+      const tryRoute = (retries = 10) => {
+        if (navigationRef.current) {
+          routeNotificationToScreen(navigationRef, parsedData, notification);
+        } else if (retries > 0) {
+          setTimeout(() => tryRoute(retries - 1), 500);
+        } else {
+          console.warn(
+            "⚠️ Navigation hazır olmadı, bildirim yönlendirmesi atlandı",
+          );
+        }
+      };
+
+      tryRoute();
+    });
+
+    console.log("✅ OneSignal handlers ayarlandı");
+  }, []);
+
   if (showSplash) {
     return (
       <SafeAreaProvider>
@@ -179,114 +544,16 @@ export default function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar translucent backgroundColor="transparent" style="dark" />
-        <NavigationContainer>
-          <Stack.Navigator
-            initialRouteName="Main"
-            screenOptions={{
-              headerShown: false,
-              gestureEnabled: true,
-              animationDuration: 800,
-            }}
-          >
-            {/* Auth Screens */}
-            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-            <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
-            <Stack.Screen name="SignUp" component={SignUpScreen} />
-            <Stack.Screen name="SignIn" component={SignInScreen} />
-            <Stack.Screen
-              name="ForgotPassword"
-              component={ForgotPasswordScreen}
-            />
-            <Stack.Screen
-              name="EmailSentSuccessMessage"
-              component={EmailSentSuccessMessage}
-            />
-            <Stack.Screen
-              name="CreateNewPasswordScreen"
-              component={CreateNewPasswordScreen}
-            />
-
-            {/* Main Tab Navigator */}
-            <Stack.Screen name="Main" component={TabNavigator} />
-
-            {/* Modal/Full Screen Pages (TabBar olmadan) */}
-            <Stack.Screen
-              name="Profile"
-              component={ProfileScreen}
-              options={{ presentation: "modal" }}
-            />
-            <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
-            <Stack.Screen name="Babies" component={BabiesScreen} />
-            <Stack.Screen
-              name="ChangePassword"
-              component={ChangePasswordScreen}
-            />
-            <Stack.Screen
-              name="UserAgreement"
-              component={UserAgreementScreen}
-            />
-            <Stack.Screen
-              name="PrivacyPolicy"
-              component={PrivacyPolicyScreen}
-            />
-            <Stack.Screen
-              name="ReadingListSaved"
-              component={ReadingListSavedScreen}
-            />
-            <Stack.Screen name="Restore" component={RestoreComponent} />
-            <Stack.Screen
-              name="MyBabySleepTrackingLoginSleep"
-              component={MyBabySleepTrackingLoginSleepScreen}
-            />
-            <Stack.Screen
-              name="NutritionTracking"
-              component={MyBabyNutritionTrackingBreastfeedingLoginScreen}
-            />
-            <Stack.Screen
-              name="MyBabyNutritionTrackingManualEntry"
-              component={MyBabyNutritionTrackingManualEntryScreen}
-            />
-            <Stack.Screen
-              name="DiaperTracking"
-              component={MyBabyDiaperTrackingEnterDiaperScreen}
-            />
-            <Stack.Screen
-              name="GrowthTracking"
-              component={MyBabyGrowthTrackingScreen}
-            />
-            <Stack.Screen
-              name="HealthTracking"
-              component={MyBabyHealthTrackingMainPageScreen}
-            />
-            <Stack.Screen
-              name="MyBabyToothTracking"
-              component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="MyBabyFeverTracking"
-              component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="MyBabyVaccineTracking"
-              component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="MyBabyMedicineTracking"
-              component={MyBabyHealthTrackingDetailScreen}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="FirstsTracking"
-              component={MyBabyKeepingUpFirstsMainScreen}
-            />
-            <Stack.Screen
-              name="MyBabyFirstMomentDetail"
-              component={MyBabyFirstMomentDetailScreen}
-            />
-          </Stack.Navigator>
+        <NavigationContainer
+          theme={AppTheme}
+          ref={navigationRef}
+          linking={linking}
+          onReady={() => {
+            console.log("✅ Navigation hazır");
+            setIsNavigationReady(true);
+          }}
+        >
+          <InitialRouteChecker />
         </NavigationContainer>
       </AuthProvider>
     </SafeAreaProvider>

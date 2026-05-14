@@ -1,25 +1,27 @@
+// components/SuccessNotification.js
 import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Animated,
-  Dimensions,
   TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
-import { Typography } from "../constants/Typography";
 
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Icons
 import SuccessTick from "../../assets/icons/SuccessTick.svg";
 import SuccessStar1 from "../../assets/icons/SuccessStar1.svg";
 import SuccessStar2 from "../../assets/icons/SuccessStar2.svg";
 import SuccessStar3 from "../../assets/icons/SuccessStar3.svg";
 import SuccessStar4 from "../../assets/icons/SuccessStar4.svg";
-
-const { width } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (size * width) / 375;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const SuccessNotification = ({
   visible,
@@ -27,6 +29,7 @@ const SuccessNotification = ({
   onHide,
   duration = 5000,
 }) => {
+  const { width } = useWindowDimensions();
   const [fadeAnim] = useState(new Animated.Value(0));
   const [slideAnim] = useState(new Animated.Value(100));
 
@@ -77,10 +80,23 @@ const SuccessNotification = ({
     return null;
   }
 
+  // Dynamic styles based on screen width
+  const dynamicStyles = {
+    container: {
+      paddingHorizontal: scale(16),
+      bottom: verticalScale(30),
+    },
+    notification: {
+      minWidth: width - scale(32),
+      maxWidth: width - scale(32),
+    },
+  };
+
   return (
     <Animated.View
       style={[
         styles.container,
+        dynamicStyles.container,
         {
           opacity: fadeAnim,
           transform: [{ translateY: slideAnim }],
@@ -88,30 +104,30 @@ const SuccessNotification = ({
       ]}
     >
       <TouchableOpacity
-        style={styles.notification}
+        style={[styles.notification, dynamicStyles.notification]}
         onPress={hideNotification}
         activeOpacity={0.9}
       >
-        {/* Dekoratif yıldızlar - sol tarafa odaklanmış */}
+        {/* Dekoratif yıldızlar */}
         <View style={styles.decorativeStars}>
           {/* Sol üst yıldız */}
           <View style={styles.starTopLeft}>
-            <SuccessStar1 width={12} height={12} />
+            <SuccessStar1 width={scale(12)} height={scale(12)} />
           </View>
 
           {/* Sol orta yıldız */}
           <View style={styles.starMiddleLeft}>
-            <SuccessStar3 width={7} height={7} />
+            <SuccessStar3 width={scale(7)} height={scale(7)} />
           </View>
 
           {/* Sol alt yıldız */}
           <View style={styles.starBottomLeft}>
-            <SuccessStar2 width={8} height={8} />
+            <SuccessStar2 width={scale(8)} height={scale(8)} />
           </View>
 
-          {/* Sağ alt tek yıldız */}
+          {/* Sağ üst yıldız */}
           <View style={styles.starTopRight}>
-            <SuccessStar4 width={10} height={10} />
+            <SuccessStar4 width={scale(10)} height={scale(10)} />
           </View>
         </View>
 
@@ -119,10 +135,10 @@ const SuccessNotification = ({
         <View style={styles.content}>
           {/* Başarı ikonu */}
           <View style={styles.iconContainer}>
-            <SuccessTick width={32} height={32} />
+            <SuccessTick width={scale(32)} height={scale(32)} />
           </View>
 
-          {/* Mesaj - sola hizalı */}
+          {/* Mesaj */}
           <Text style={styles.message}>
             {message.replace("başarı ile", "başarı ile\n")}
           </Text>
@@ -137,20 +153,18 @@ export default SuccessNotification;
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    bottom: verticalScale(30),
     left: 0,
     right: 0,
     alignItems: "center",
     zIndex: 12000,
     elevation: 30,
-    paddingHorizontal: moderateScale(16),
   },
   notification: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: palette.success || "#4CAF50",
     borderRadius: moderateScale(16),
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(18),
-    marginBottom: 8,
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(18),
+    marginBottom: verticalScale(8),
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -161,8 +175,7 @@ const styles = StyleSheet.create({
     elevation: 8,
     position: "relative",
     overflow: "hidden",
-    minWidth: moderateScale(360),
-    minHeight: moderateScale(93),
+    minHeight: verticalScale(93),
   },
   decorativeStars: {
     position: "absolute",
@@ -173,40 +186,39 @@ const styles = StyleSheet.create({
   },
   starTopLeft: {
     position: "absolute",
-    top: moderateScale(12),
-    left: moderateScale(12),
+    top: verticalScale(12),
+    left: scale(12),
   },
   starMiddleLeft: {
     position: "absolute",
-    top: moderateScale(72),
-    left: moderateScale(48),
+    top: verticalScale(72),
+    left: scale(48),
   },
   starBottomLeft: {
     position: "absolute",
-    bottom: moderateScale(24),
-    left: moderateScale(16),
+    bottom: verticalScale(24),
+    left: scale(16),
   },
   starTopRight: {
     position: "absolute",
-    top: moderateScale(20),
-    left: moderateScale(48), // Sola kaydırdık
+    top: verticalScale(20),
+    left: scale(48),
   },
   content: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start", // Sola hizalama
+    justifyContent: "flex-start",
     zIndex: 1,
   },
   iconContainer: {
-    marginRight: moderateScale(12),
+    marginRight: scale(12),
   },
   message: {
-    ...Typography.styles.bodyLargeMedium,
-    color: "#FFFFFF",
-    textAlign: "left", // Metin sola hizalı
+    ...TextStyles.bodyLargeMedium,
+    color: palette.white,
+    textAlign: "left",
     lineHeight: moderateScale(24),
     flex: 1,
-    flexWrap: "wrap", // Bu satırı ekle
-    minWidth: moderateScale(400), // Genişliği sınırla
+    flexWrap: "wrap",
   },
 });

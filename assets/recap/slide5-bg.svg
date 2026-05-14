@@ -1,0 +1,22 @@
+<svg width="375" height="812" viewBox="0 0 375 812" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_3729_22656)">
+<rect width="375" height="812" fill="#FD978B"/>
+<circle cx="55.5" cy="714.5" r="65.5" fill="#FDA59B"/>
+<circle cx="119.887" cy="720.113" r="40.8867" fill="#67ABFE"/>
+<circle cx="120.276" cy="720.503" r="31.1518" fill="#9AC7FE"/>
+<circle cx="35" cy="780" r="58" fill="white"/>
+<circle cx="161" cy="804" r="86" fill="#FDA59B"/>
+<circle cx="161.5" cy="804.5" r="65.5" fill="#FEB6AE"/>
+<circle cx="13.5" cy="361.5" r="65.5" fill="#FD9D91"/>
+<circle cx="385.5" cy="213.5" r="65.5" fill="#FEA196"/>
+<circle cx="394" cy="772" r="86" fill="white"/>
+<circle cx="317.152" cy="802.152" r="31.1518" fill="#FEB6AE"/>
+<path d="M340 81L354 67" stroke="#292D32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M354 81L340 67" stroke="#292D32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_3729_22656">
+<rect width="375" height="812" fill="white"/>
+</clipPath>
+</defs>
+</svg>

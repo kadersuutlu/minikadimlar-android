@@ -1,34 +1,81 @@
+// screens/MyBabyFirstMomentDetailScreen.js
+import React from "react";
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   Image,
+  Platform,
 } from "react-native";
-import React from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles, FontFamily } from "../constants/Typography";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
+
+// Utils
+import { scale, verticalScale, fontScale } from "../utils/responsive";
+
+// Context
+import { useAuth } from "../context/AuthContext";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import EditIcon from "../../assets/icons/Edit.svg";
-import { Typography } from "../constants/Typography";
-
-const { width: screenWidth } = Dimensions.get("window");
 
 const MyBabyFirstMomentDetailScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { record } = route.params;
+  const { record, babyId } = route.params;
+
+  const { updateFirstMoment, deleteFirstMoment, getUnreadNotificationCount } =
+    useAuth();
 
   const handleBackPress = () => navigation.goBack();
+
+  const handleNotificationPress = () => {
+    navigation.navigate("Notifications");
+  };
+
+  // ✅ FIX: Alert kaldırıldı, direkt düzenleme ekranına yönlendir
+  const handleEditPress = () => {
+    navigation.navigate("FirstsTracking", {
+      babyId: babyId,
+      editingMoment: record,
+    });
+  };
+
+  const months = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+  ];
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+  };
 
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
+        colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
         start={{ x: 0.84, y: 0 }}
         end={{ x: 0.61, y: 1 }}
@@ -39,13 +86,28 @@ const MyBabyFirstMomentDetailScreen = () => {
               onPress={handleBackPress}
               style={styles.backButton}
             >
-              <ArrowLeft width={24} height={24} />
+              <ArrowLeft width={scale(24)} height={scale(24)} />
             </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
+            <Text
+              testID="firsts_detail_title"
+              accessibilityLabel="firsts_detail_title"
+              style={styles.title}
+            >
               İlklerin Takibi
             </Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={handleNotificationPress}
+            >
+              <View style={{ position: "relative" }}>
+                <Notification width={scale(32)} height={scale(32)} />
+                {getUnreadNotificationCount() > 0 && (
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    style={styles.notificationBadge}
+                  />
+                )}
+              </View>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -59,14 +121,46 @@ const MyBabyFirstMomentDetailScreen = () => {
         <View style={styles.content}>
           <View style={styles.whiteContainer}>
             {record.photo && (
-              <Image source={{ uri: record.photo }} style={styles.mainImage} />
+              <Image
+                testID="firsts_detail_photo"
+                accessibilityLabel="firsts_detail_photo"
+                source={{ uri: record.photo }}
+                style={styles.mainImage}
+              />
             )}
 
-            <Text style={styles.momentTitle}>{record.title}</Text>
-            <Text style={styles.momentNotes}>{record.notes}</Text>
+            <Text
+              testID="firsts_detail_moment_title"
+              accessibilityLabel="firsts_detail_moment_title"
+              style={styles.momentTitle}
+            >
+              {record.title}
+            </Text>
+            <Text
+              testID="firsts_detail_moment_date"
+              accessibilityLabel="firsts_detail_moment_date"
+              style={styles.momentDate}
+            >
+              {formatDate(record.date)}
+            </Text>
+            {record.notes ? (
+              <Text
+                testID="firsts_detail_moment_notes"
+                accessibilityLabel="firsts_detail_moment_notes"
+                style={styles.momentNotes}
+              >
+                {record.notes}
+              </Text>
+            ) : null}
 
-            <TouchableOpacity style={styles.editButton}>
-              <EditIcon width={24} height={24} />
+            <TouchableOpacity
+              testID="firsts_detail_edit_button"
+              accessibilityLabel="firsts_detail_edit_button"
+              style={styles.editButton}
+              onPress={handleEditPress}
+              activeOpacity={0.7}
+            >
+              <EditIcon width={scale(48)} height={scale(24)} />
             </TouchableOpacity>
           </View>
         </View>
@@ -80,79 +174,103 @@ export default MyBabyFirstMomentDetailScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    paddingBottom: VerticalSpacing.xl,
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
   backButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-start",
   },
   title: {
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
   notificationButton: {
-    width: 40,
+    width: scale(40),
     alignItems: "flex-end",
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: VerticalSpacing["3xl"],
   },
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
   },
   whiteContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    padding: HorizontalSpacing.md,
     position: "relative",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
   mainImage: {
     width: "100%",
-    height: 250,
-    borderRadius: 12,
-    marginBottom: 24,
+    height: verticalScale(250),
+    borderRadius: scale(12),
+    marginBottom: VerticalSpacing.xl,
+    backgroundColor: palette.gray100,
   },
   momentTitle: {
-    ...Typography.styles.courgetteRegular20,
-    color: "#363F48",
-    marginBottom: 12,
+    fontFamily: FontFamily.courgette,
+    fontSize: fontScale(20),
+    lineHeight: fontScale(20),
+    letterSpacing: -0.02 * fontScale(20),
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+  },
+  momentDate: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.md,
   },
   momentNotes: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#5E656D",
-    marginBottom: 60, // Edit butonu için boşluk
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing["4xl"],
   },
   editButton: {
     position: "absolute",
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
+    bottom: HorizontalSpacing.md,
+    right: HorizontalSpacing.md,
+    width: scale(56),
+    height: scale(56),
+    borderRadius: scale(28),
+    overflow: "hidden",
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

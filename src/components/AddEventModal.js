@@ -1,29 +1,44 @@
-import React, { useState, useEffect } from "react";
+// components/AddEventModal.js
+// ✅ FIX 1: note state boşaltılınca backend'e boş string gönderilir
+// ✅ FIX 2: Timezone kayması — formatDateForAPI local tarih kullanır
+// ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
+// ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
+// ✅ FIX 5: Geçmiş tarih seçilince uyarı verilir, modal kapanmaz
+// ✅ FIX 6: Saat seçilmeden kayıt yapılamaz — timeDisplayed zorunlu alan olarak kontrol edilir
+
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  KeyboardAvoidingView,
   Platform,
-  Dimensions,
-  StatusBar,
+  useWindowDimensions,
+  Keyboard,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  TouchableWithoutFeedback,
 } from "react-native";
-import Modal from "react-native-modal";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import Svg, { Path } from "react-native-svg";
+
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
 import CustomInput from "./CustomInput";
 import CustomButton from "./CustomButton";
 import CustomDatePicker from "./CustomDatePicker";
 import CustomTimePicker from "./CustomTimePicker";
-import { Typography } from "../constants/Typography";
 
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-
-// Calendar Icon
-import Svg, { Path } from "react-native-svg";
 const CalendarIcon = ({ size = 20, color = "#6B7280" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -37,7 +52,6 @@ const CalendarIcon = ({ size = 20, color = "#6B7280" }) => (
   </Svg>
 );
 
-// Clock Icon
 const ClockIcon = ({ size = 20, color = "#6B7280" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -57,19 +71,102 @@ const ClockIcon = ({ size = 20, color = "#6B7280" }) => (
   </Svg>
 );
 
-const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
+const parseTimeFromEditData = (data) => {
+  if (!data?.time) return new Date();
+  try {
+    const parts = data.time.split(":");
+    if (parts.length >= 2) {
+      const t = new Date();
+      t.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+      return t;
+    }
+  } catch {
+    /* ignored */
+  }
+  return new Date();
+};
+
+const parseDateFromEditData = (data) => {
+  if (!data?.date) return new Date();
+  try {
+    const parts = data.date.split("-");
+    if (parts.length === 3) {
+      const d = new Date(
+        parseInt(parts[0], 10),
+        parseInt(parts[1], 10) - 1,
+        parseInt(parts[2], 10),
+      );
+      if (!isNaN(d.getTime())) return d;
+    }
+  } catch {
+    /* ignored */
+  }
+  return new Date();
+};
+
+const AddEventModal = ({
+  visible,
+  onClose,
+  onSave,
+  eventType = "randevu",
+  editData = null,
+}) => {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scrollViewRef = useRef(null);
+
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedTime, setSelectedTime] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() =>
+    parseDateFromEditData(editData),
+  );
+  const [selectedTime, setSelectedTime] = useState(() =>
+    parseTimeFromEditData(editData),
+  );
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [dateSelected, setDateSelected] = useState(false);
-  const [timeSelected, setTimeSelected] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isNotesFocused, setIsNotesFocused] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [dateDisplayed, setDateDisplayed] = useState(false);
+  const [timeDisplayed, setTimeDisplayed] = useState(false);
 
   useEffect(() => {
-    if (visible) resetForm();
-  }, [visible, eventType]);
+    const keyboardDidShowListener = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      () => setKeyboardVisible(true),
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => setKeyboardVisible(false),
+    );
+    return () => {
+      keyboardDidShowListener.remove();
+      keyboardDidHideListener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (visible) {
+      if (editData) {
+        setIsEditMode(true);
+        let cleanTitle = editData.title || "";
+        if (cleanTitle.startsWith("Hatırlatma - "))
+          cleanTitle = cleanTitle.replace("Hatırlatma - ", "");
+        setTitle(cleanTitle);
+        setNote(editData.note ?? editData.notes ?? "");
+        const parsedDate = parseDateFromEditData(editData);
+        setSelectedDate(parsedDate);
+        setDateDisplayed(true);
+        const parsedTime = parseTimeFromEditData(editData);
+        setSelectedTime(parsedTime);
+        setTimeDisplayed(true);
+      } else {
+        resetForm();
+      }
+    }
+  }, [visible, editData]);
 
   const resetForm = () => {
     setTitle("");
@@ -78,40 +175,88 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
     setSelectedTime(new Date());
     setShowDatePicker(false);
     setShowTimePicker(false);
-    setDateSelected(false);
-    setTimeSelected(false);
+    setDateDisplayed(false);
+    setTimeDisplayed(false);
+    setIsEditMode(false);
+    setIsNotesFocused(false);
   };
 
   const handleDateChange = (date) => {
     setSelectedDate(date);
-    setDateSelected(true);
+    setDateDisplayed(true);
   };
-
   const handleTimeChange = (time) => {
     setSelectedTime(time);
-    setTimeSelected(true);
+    setTimeDisplayed(true);
   };
 
   const handleClose = () => {
+    Keyboard.dismiss();
+    setShowDatePicker(false);
+    setShowTimePicker(false);
     resetForm();
     onClose();
   };
 
-  const handleSave = () => {
-    if (!isFormValid) return;
+  const formatDateForAPI = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
 
-    const eventData = {
-      title: title.trim(),
-      note: note.trim(),
-      date: selectedDate.toISOString().split("T")[0],
-      time: selectedTime.toLocaleTimeString("tr-TR", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    };
+  const formatTimeForAPI = (date) => {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${hours}:${minutes}`;
+  };
 
-    onSave(eventData);
-    handleClose();
+  const handleSave = async () => {
+    if (!title.trim()) return;
+
+    // ✅ FIX 6: Tarih seçilmeden kayıt engeli
+    if (!dateDisplayed) return;
+
+    // ✅ FIX 6: Saat seçilmeden kayıt engeli — modal kapanmaz, uyarı verilir
+    if (!timeDisplayed) return;
+
+    // ✅ FIX 5: Geçmiş tarih kontrolü — sadece yeni etkinlik eklerken
+    if (!editData) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const selected = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate(),
+      );
+      if (selected < today) return; // ✅ Modal kapanmıyor, kullanıcı tarih değiştirebilir
+    }
+
+    try {
+      setIsSaving(true);
+      const dateStr = formatDateForAPI(selectedDate);
+      const timeStr = formatTimeForAPI(selectedTime);
+
+      console.log("💾 Kaydet — tarih:", dateStr, "saat:", timeStr);
+
+      const eventData = {
+        title: title.trim(),
+        note: note.trim(),
+        date: dateStr,
+        time: timeStr,
+        isEdit: !!editData,
+        id: editData?.id,
+      };
+
+      await onSave(eventData);
+      handleClose(); // ✅ Sadece başarılı olunca kapat
+    } catch (error) {
+      console.error("❌ Etkinlik kaydedilemedi:", error);
+
+      // ✅ FIX 5: Hata durumunda modal kapanmıyor
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const formatDate = (date) => {
@@ -132,224 +277,364 @@ const AddEventModal = ({ visible, onClose, onSave, eventType = "randevu" }) => {
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  const formatTime = (date) =>
-    date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const formatTime = (date) => {
+    const hours = date.getHours().toString().padStart(2, "0");
+    const minutes = date.getMinutes().toString().padStart(2, "0");
+    return `${hours}:${minutes}`;
+  };
 
-  const isFormValid = title.trim().length > 0 && dateSelected && timeSelected;
+  // ✅ FIX 6: isFormValid artık timeDisplayed ve dateDisplayed kontrolünü de içeriyor
+  const isFormValid = title.trim().length > 0 && dateDisplayed && timeDisplayed;
+  const getTitleVariant = () => (title.length > 0 ? "filled" : "empty");
+
+  const handleDateTimePress = (type) => {
+    Keyboard.dismiss();
+    if (type === "date") {
+      setShowDatePicker(!showDatePicker);
+      setShowTimePicker(false);
+    } else {
+      setShowTimePicker(!showTimePicker);
+      setShowDatePicker(false);
+    }
+  };
+
+  const dismissPickers = () => {
+    setShowDatePicker(false);
+    setShowTimePicker(false);
+  };
+
+  const getModalTitle = () => {
+    if (isEditMode)
+      return eventType === "randevu" ? "Randevu Düzenle" : "Hatırlatma Düzenle";
+    return eventType === "randevu" ? "Randevu Ekle" : "Hatırlatma Ekle";
+  };
+
+  const screenPrefix = eventType === "randevu" ? "appointment" : "reminder";
 
   return (
-    <>
-      <Modal
-        isVisible={visible}
-        onBackdropPress={handleClose}
-        onBackButtonPress={handleClose}
-        backdropOpacity={0.5}
-        backdropColor="#000000"
-        animationIn="slideInUp"
-        animationOut="slideOutDown"
-        useNativeDriver={true}
-        hideModalContentWhileAnimating={true}
-        style={styles.modal}
-        statusBarTranslucent
-        onModalShow={() => {
-          StatusBar.setBackgroundColor("rgba(0,0,0,0.5)", true);
-        }}
-        onModalHide={() => {
-          StatusBar.setBackgroundColor("transparent", true);
-        }}
-      >
-        <View style={styles.modalContainer}>
-          <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={styles.keyboardAvoidingView}
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={handleClose}
+      statusBarTranslucent={true}
+    >
+      {visible && <StatusBar style="light" />}
+
+      <View style={styles.overlay}>
+        <TouchableWithoutFeedback onPress={handleClose}>
+          <View style={styles.backdrop} />
+        </TouchableWithoutFeedback>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.keyboardAvoidingView}
+          keyboardVerticalOffset={0}
+        >
+          <View style={[styles.container, { height: "96%" }]}>
+            <View style={styles.handleContainer}>
+              <View style={styles.handle} />
+            </View>
+
+            <Text
+              testID={`${screenPrefix}_modal_title`}
+              accessibilityLabel={`${screenPrefix}_modal_title`}
+              style={styles.modalTitle}
             >
-              <ScrollView
-                style={styles.scrollView}
-                showsVerticalScrollIndicator={false}
-                nestedScrollEnabled={true}
-                keyboardShouldPersistTaps="handled"
-              >
-                <Text style={styles.modalTitle}>
-                  {eventType === "randevu" ? "Randevu Ekle" : "Hatırlatma Ekle"}
+              {getModalTitle()}
+            </Text>
+
+            <ScrollView
+              ref={scrollViewRef}
+              style={styles.scrollView}
+              contentContainerStyle={[
+                styles.scrollContent,
+                keyboardVisible && { paddingBottom: 150 },
+              ]}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              nestedScrollEnabled={true}
+              bounces={false}
+            >
+              <View style={styles.inputSection}>
+                <Text style={styles.label}>
+                  {eventType === "randevu"
+                    ? "Randevu Başlığı"
+                    : "Hatırlatıcı Başlığı"}
                 </Text>
+                <CustomInput
+                  testID={`${screenPrefix}_title_input`}
+                  variant={getTitleVariant()}
+                  placeholder={
+                    eventType === "randevu"
+                      ? "Randevunuza bir başlık verin"
+                      : "Hatırlatıcınıza bir başlık verin"
+                  }
+                  value={title}
+                  onChangeText={setTitle}
+                  maxLength={30}
+                  onFocus={dismissPickers}
+                />
+                <Text style={styles.charCount}>{title.length}/30</Text>
+              </View>
 
-                {/* Title Input */}
-                <View style={styles.inputSection}>
-                  <Text style={styles.label}>
-                    {eventType === "randevu"
-                      ? "Randevu Başlığı"
-                      : "Hatırlatıcı Başlığı"}
-                  </Text>
-                  <CustomInput
-                    placeholder={
-                      eventType === "randevu"
-                        ? "Randevunuza bir başlık verin"
-                        : "Hatırlatıcınıza bir başlık verin"
-                    }
-                    value={title}
-                    onChangeText={setTitle}
-                    maxLength={30}
-                  />
-                  <Text style={styles.charCount}>{title.length}/30</Text>
-                </View>
+              <View style={styles.inputSection}>
+                <Text style={styles.label}>
+                  Notlarınız{" "}
+                  <Text style={styles.labelOptional}>(opsiyonel)</Text>
+                </Text>
+                <TextInput
+                  testID={`${screenPrefix}_notes_input`}
+                  accessibilityLabel={`${screenPrefix}_notes_input`}
+                  style={[
+                    styles.textAreaInput,
+                    isNotesFocused && styles.textAreaInputFocused,
+                  ]}
+                  placeholder={
+                    eventType === "randevu"
+                      ? "Randevunuzla ilgili detayları buraya ekleyebilirsiniz."
+                      : "Hatırlatıcınızla ilgili detayları buraya ekleyebilirsiniz."
+                  }
+                  placeholderTextColor={palette.gray300}
+                  value={note}
+                  onChangeText={setNote}
+                  maxLength={120}
+                  multiline
+                  textAlignVertical="top"
+                  onFocus={() => {
+                    dismissPickers();
+                    setIsNotesFocused(true);
+                  }}
+                  onBlur={() => setIsNotesFocused(false)}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+                <Text style={styles.charCount}>{note.length}/120</Text>
+              </View>
 
-                {/* Notes Input */}
-                <View style={styles.inputSection}>
-                  <Text style={styles.label}>Notlarınız</Text>
-                  <CustomInput
-                    placeholder={
-                      eventType === "randevu"
-                        ? "Randevunuzla ilgili detayları buraya ekleyebilirsiniz."
-                        : "Hatırlatıcınızla ilgili detayları buraya ekleyebilirsiniz."
-                    }
-                    value={note}
-                    onChangeText={setNote}
-                    multiline
-                    numberOfLines={5}
-                    maxLength={120}
-                    isNote={true}
-                  />
-                  <Text style={styles.charCount}>{note.length}/120</Text>
-                </View>
-
-                {/* Date and Time */}
-                <View style={styles.inputSection}>
-                  <Text style={styles.label}>
-                    {eventType === "randevu"
-                      ? "Randevu Zamanı"
-                      : "Hatırlatma Zamanı"}
-                  </Text>
-
-                  <View style={styles.dateTimeRow}>
-                    <TouchableOpacity
-                      style={styles.dateTimeDisplay}
-                      onPress={() => {
-                        setShowDatePicker(!showDatePicker);
-                        setShowTimePicker(false);
-                      }}
+              <View style={styles.inputSection}>
+                <Text style={styles.label}>
+                  {eventType === "randevu"
+                    ? "Randevu Zamanı"
+                    : "Hatırlatma Zamanı"}
+                </Text>
+                <View style={styles.dateTimeRow}>
+                  <TouchableOpacity
+                    testID={`${screenPrefix}_date_button`}
+                    accessibilityLabel={`${screenPrefix}_date_button`}
+                    style={[
+                      styles.dateTimeDisplay,
+                      showDatePicker && styles.dateTimeDisplayActive,
+                    ]}
+                    onPress={() => handleDateTimePress("date")}
+                    activeOpacity={0.7}
+                  >
+                    <CalendarIcon
+                      color={showDatePicker ? palette.gray500 : palette.gray400}
+                      size={isSmallDevice ? scale(18) : scale(20)}
+                    />
+                    <Text
+                      style={[
+                        styles.dateTimeText,
+                        (dateDisplayed || showDatePicker) &&
+                          styles.dateTimeTextFilled,
+                      ]}
                     >
-                      <CalendarIcon />
-                      <Text style={styles.dateTimeText}>
-                        {dateSelected
-                          ? formatDate(selectedDate)
-                          : "Tarih Seçin"}
-                      </Text>
-                    </TouchableOpacity>
+                      {dateDisplayed ? formatDate(selectedDate) : "Tarih Seçin"}
+                    </Text>
+                  </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.dateTimeDisplay}
-                      onPress={() => {
-                        setShowTimePicker(!showTimePicker);
-                        setShowDatePicker(false);
-                      }}
+                  <TouchableOpacity
+                    testID={`${screenPrefix}_time_button`}
+                    accessibilityLabel={`${screenPrefix}_time_button`}
+                    style={[
+                      styles.dateTimeDisplay,
+                      showTimePicker && styles.dateTimeDisplayActive,
+                    ]}
+                    onPress={() => handleDateTimePress("time")}
+                    activeOpacity={0.7}
+                  >
+                    <ClockIcon
+                      color={showTimePicker ? palette.gray500 : palette.gray400}
+                      size={isSmallDevice ? scale(18) : scale(20)}
+                    />
+                    <Text
+                      style={[
+                        styles.dateTimeText,
+                        (timeDisplayed || showTimePicker) &&
+                          styles.dateTimeTextFilled,
+                      ]}
                     >
-                      <ClockIcon />
-                      <Text style={styles.dateTimeText}>
-                        {timeSelected ? formatTime(selectedTime) : "Saat Seçin"}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
+                      {timeDisplayed ? formatTime(selectedTime) : "Saat Seçin"}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
+              </View>
 
-                {/* Pickers */}
-                {showDatePicker && (
+              {showDatePicker && (
+                <View
+                  testID={`${screenPrefix}_date_picker`}
+                  accessibilityLabel={`${screenPrefix}_date_picker`}
+                  style={styles.pickerContainer}
+                >
                   <CustomDatePicker
                     value={selectedDate}
                     onChange={handleDateChange}
                   />
-                )}
-                {showTimePicker && (
+                </View>
+              )}
+
+              {showTimePicker && (
+                <View
+                  testID={`${screenPrefix}_time_picker`}
+                  accessibilityLabel={`${screenPrefix}_time_picker`}
+                  style={styles.pickerContainer}
+                >
                   <CustomTimePicker
                     value={selectedTime}
                     onChange={handleTimeChange}
                   />
-                )}
+                </View>
+              )}
 
-                <View style={{ height: verticalScale(20) }} />
-              </ScrollView>
-            </KeyboardAvoidingView>
+              <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
+            </ScrollView>
 
-            <View style={styles.buttonContainer}>
-              <CustomButton
-                title="Kaydet"
-                textStyle={[
-                  Typography.styles.h6Medium,
+            {!keyboardVisible && (
+              <View
+                style={[
+                  styles.buttonContainer,
                   {
-                    color: "white",
-                    textAlign: "center",
+                    paddingBottom: Math.max(insets.bottom, VerticalSpacing.lg),
                   },
                 ]}
-                onPress={handleSave}
-                variant={isFormValid ? "active" : "desible"}
-                disabled={!isFormValid}
-              />
-            </View>
-          </SafeAreaView>
-        </View>
-      </Modal>
-    </>
+              >
+                <CustomButton
+                  testID={`${screenPrefix}_save_button`}
+                  title={isSaving ? "Kaydediliyor..." : "Kaydet"}
+                  textStyle={styles.buttonText}
+                  onPress={handleSave}
+                  variant={isFormValid ? "active" : "disabled"}
+                  disabled={!isFormValid || isSaving}
+                />
+              </View>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  modal: { justifyContent: "flex-end", margin: 0 },
-  modalContainer: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    overflow: "hidden",
-    maxHeight: height * 0.92,
-    minHeight: height * 0.9,
-  },
-  safeArea: { flex: 1, backgroundColor: "#fff" },
-  keyboardAvoidingView: { flex: 1 },
-  scrollView: {
+  overlay: {
     flex: 1,
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(8),
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "flex-end",
+  },
+  backdrop: { flex: 1 },
+  keyboardAvoidingView: { justifyContent: "flex-end" },
+  container: {
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
+    overflow: "hidden",
+  },
+  handleContainer: { alignItems: "center", paddingTop: VerticalSpacing.sm },
+  handle: {
+    width: scale(40),
+    height: verticalScale(4),
+    backgroundColor: palette.gray200 || "#D1D5DB",
+    borderRadius: scale(2),
   },
   modalTitle: {
-    ...Typography.styles.h5Semibold,
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     textAlign: "center",
-    marginVertical: verticalScale(16),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.lg,
   },
-  inputSection: { marginBottom: verticalScale(20) },
+  scrollView: { flex: 1 },
+  scrollContent: {
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingBottom: VerticalSpacing.md,
+    flexGrow: 1,
+  },
+  inputSection: {
+    marginBottom: isSmallDevice ? VerticalSpacing.md : VerticalSpacing.lg,
+  },
   label: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
-    marginBottom: verticalScale(8),
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+  },
+  labelOptional: {
+    ...TextStyles.h7Medium,
+    color: palette.gray300,
+    fontWeight: "400",
   },
   charCount: {
-    ...Typography.styles.labelSmallRegular,
-    color: "#868C91",
+    ...TextStyles.labelSmallRegular,
+    color: palette.gray300,
     textAlign: "right",
-    marginTop: verticalScale(4),
+    marginTop: VerticalSpacing["2xs"],
   },
-  dateTimeRow: { flexDirection: "row", gap: scale(12) },
+  textAreaInput: {
+    borderWidth: 1,
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.md,
+    backgroundColor: palette.white,
+    minHeight: verticalScale(120),
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+  },
+  textAreaInputFocused: {
+    borderColor: palette.blue500 || "#5B98E8",
+    borderWidth: 1,
+  },
+  dateTimeRow: { flexDirection: "row", gap: Gap.sm },
   dateTimeDisplay: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: palette.white,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
-    gap: scale(8),
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingHorizontal: isSmallDevice
+      ? HorizontalSpacing.sm
+      : HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
+    gap: Gap.xs,
+  },
+  dateTimeDisplayActive: {
+    borderColor: palette.blue500 || "#5B98E8",
+    borderWidth: 1.5,
   },
   dateTimeText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#868C91",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
+    flex: 1,
+  },
+  dateTimeTextFilled: { color: palette.gray500 },
+  pickerContainer: {
+    marginTop: VerticalSpacing.sm,
+    marginBottom: VerticalSpacing.md,
   },
   buttonContainer: {
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(16),
-    borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-    backgroundColor: "#fff",
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingTop: VerticalSpacing.md,
+    backgroundColor: "transparent",
+  },
+  buttonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
 });
 

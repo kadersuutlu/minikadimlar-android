@@ -2,49 +2,75 @@ import {
   View,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  LayoutSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+
+// Utils
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+  isTablet,
+} from "../utils/responsive";
+
+// Components
+import CustomButton from "../components/CustomButton";
+
+// Assets
 import Logo from "../../assets/img/logo.svg";
 import Star from "../../assets/img/star.svg";
 import StarFull from "../../assets/img/StarFull.svg";
-import CustomButton from "../components/CustomButton";
-
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const SignUpSignInScreen = ({ navigation }) => {
+  // Dinamik boyutlar için hooks
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  // Navigation handlers
   const handleSignUp = () => navigation.navigate("SignUp");
   const handleSignIn = () => navigation.navigate("SignIn");
 
+  // Dinamik değerler
+  const dynamicStyles = {
+    logoWidth: isTablet ? moderateScale(240) : moderateScale(200),
+    logoHeight: isTablet ? moderateScale(312) : moderateScale(260),
+    buttonBottomPadding: verticalScale(24), // Sabit değer
+  };
+
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
-      <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
-        barStyle="dark-content"
-      />
+      {/* StatusBar - iOS ve Android uyumlu */}
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
         {/* Decorative Elements - Yıldızlar */}
-        <View style={styles.decorativeContainer}>
+        <View style={styles.decorativeContainer} pointerEvents="none">
           <View style={styles.starLeftContainer}>
             <Star width={moderateScale(70)} height={moderateScale(68)} />
           </View>
@@ -54,129 +80,130 @@ const SignUpSignInScreen = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={styles.content}>
-          {/* Logo - SVG prop'ları ile */}
-          <View style={styles.logoContainer}>
-            <Logo width={moderateScale(200)} height={moderateScale(260)} />
-          </View>
-
-          {/* Gradient Title */}
-          <View style={styles.textContainer}>
-            <MaskedView
-              style={styles.maskedViewContainer}
-              maskElement={
-                <Text style={[Typography.styles.h1Semibold, styles.maskText]}>
-                  Hoş Geldiniz
-                </Text>
-              }
-            >
-              <LinearGradient
-                colors={["#6481F6", "#EA7589"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.gradientFill}
+        {/* Main Content */}
+        <SafeAreaView style={styles.safeContent} edges={["top", "bottom"]}>
+          <View style={styles.content}>
+            {/* Logo */}
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
               />
-            </MaskedView>
+            </View>
 
-            <Text
+            {/* Text Content */}
+            <View style={styles.textContainer}>
+              {/* Gradient Title */}
+              <MaskedView
+                style={styles.maskedViewContainer}
+                maskElement={<Text style={styles.titleMask}>Hoş Geldiniz</Text>}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient2}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.gradientFill}
+                />
+              </MaskedView>
+
+              {/* Subtitle */}
+              <Text style={styles.subtitle}>
+                Bebeğiniz büyürken, biz de sizin yol arkadaşınız olalım
+              </Text>
+            </View>
+
+            {/* Buttons */}
+            <View
               style={[
-                Typography.styles.bodyLargeRegular,
-                {
-                  textAlign: "center",
-                  paddingHorizontal: moderateScale(width < 360 ? 16 : 20),
-                  color: "#4D4D4D",
-                },
+                styles.buttonsContainer,
+                { paddingBottom: dynamicStyles.buttonBottomPadding },
               ]}
             >
-              Bebeğiniz büyürken, biz de sizin yol arkadaşınız olalım
-            </Text>
-          </View>
+              {/* Kayıt Ol Button */}
+              <CustomButton
+                testID="auth_choice_signup_button"
+                title="Kayıt Ol"
+                accessibilityLabel="auth_choice_signup_button"
+                variant="active"
+                onPress={handleSignUp}
+                fullWidth={true}
+                style={styles.signUpButton}
+                textStyle={styles.buttonText}
+                activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+              />
 
-          {/* Buttons */}
-          <View style={styles.buttonsContainer}>
-            <CustomButton
-              title="Kayıt Ol"
-              variant="active"
-              onPress={handleSignUp}
-              style={styles.signUpButton}
-              textStyle={[Typography.styles.h5Medium, { color: "white" }]}
-            />
-
-            {/* Gradient Border Button */}
-            <View style={styles.gradientBorderContainer}>
-              <LinearGradient
-                colors={["#6781F5", "#54A2FE"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.gradientBorder}
-              >
-                <TouchableOpacity
-                  style={styles.innerButton}
-                  onPress={handleSignIn}
-                  activeOpacity={0.8}
-                >
-                  <MaskedView
-                    style={styles.maskedViewButton}
-                    maskElement={
-                      <Text
-                        style={[Typography.styles.h5Medium, styles.maskedText]}
-                      >
-                        Giriş Yap
-                      </Text>
-                    }
-                  >
-                    <LinearGradient
-                      colors={["#6781F5", "#54A2FE"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.maskedGradient}
-                    />
-                  </MaskedView>
-                </TouchableOpacity>
-              </LinearGradient>
+              {/* Giriş Yap Button - Gradient Border */}
+              <CustomButton
+                testID="auth_choice_signin_button"
+                title="Giriş Yap"
+                accessibilityLabel="auth_choice_signin_button"
+                variant="variant4"
+                onPress={handleSignIn}
+                fullWidth={true}
+              />
             </View>
           </View>
-        </View>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  topSafeArea: {
-    flex: 0,
-    backgroundColor: "#FFFFFF",
-  },
-  bottomSafeArea: {
-    flex: 0,
+  // ==================== Container Styles ====================
+  container: {
+    flex: 1,
     backgroundColor: "transparent",
   },
-  gradientContainer: { flex: 1 },
+  gradientContainer: {
+    flex: 1,
+  },
+  safeContent: {
+    flex: 1,
+  },
+
+  // ==================== Decorative Elements ====================
   decorativeContainer: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
+    ...StyleSheet.absoluteFillObject,
     zIndex: 1,
   },
+  starLeftContainer: {
+    position: "absolute",
+    bottom: verticalScale(200),
+    left: scale(30),
+  },
+  starRightContainer: {
+    position: "absolute",
+    top: verticalScale(280),
+    right: scale(18),
+  },
+
+  // ==================== Content Styles ====================
   content: {
     flex: 1,
     zIndex: 2,
     justifyContent: "space-between",
-    paddingHorizontal: moderateScale(24),
-    paddingVertical: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["3xl"],
   },
-  logoContainer: { alignItems: "center" },
-  // logo style'ı kaldırıldı - artık gerek yok
-  textContainer: { alignItems: "center" },
+  logoContainer: {
+    alignItems: "center",
+  },
+
+  // ==================== Text Styles ====================
+  textContainer: {
+    paddingBottom: VerticalSpacing["6xl"],
+    alignItems: "center",
+  },
   maskedViewContainer: {
     width: "100%",
     height: moderateScale(60),
     justifyContent: "center",
     alignItems: "center",
   },
-  maskText: {
-    color: "#000",
+  titleMask: {
+    ...TextStyles.h1SemiBold,
+    color: palette.black,
     textAlign: "center",
     backgroundColor: "transparent",
   },
@@ -185,48 +212,25 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  buttonsContainer: { width: "100%", marginBottom: verticalScale(20) },
-  signUpButton: { width: "100%", marginBottom: verticalScale(16) },
-  gradientBorderContainer: { width: "100%" },
-  gradientBorder: { borderRadius: moderateScale(24), padding: 1 },
-  innerButton: {
-    backgroundColor: "#FFF",
-    borderRadius: moderateScale(22),
-    paddingVertical: 0,
-    justifyContent: "center",
-    height: moderateScale(48),
-  },
-  maskedViewButton: {
-    flex: 1,
-    height: "100%",
-    justifyContent: "center",
-  },
-  maskedText: {
-    color: "black",
+  subtitle: {
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray600,
     textAlign: "center",
-    backgroundColor: "transparent",
-    lineHeight: moderateScale(40),
-  },
-  maskedGradient: {
-    flex: 1,
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
+    paddingHorizontal: HorizontalSpacing.md, // scale(isSmallDevice ? 16 : 20) → sabit md
+    marginTop: VerticalSpacing.xs, // verticalScale(8) → xs
   },
 
-  // Yıldız pozisyonları
-  starLeftContainer: {
-    position: "absolute",
-    bottom: verticalScale(200),
-    left: scale(30),
-    zIndex: 1,
+  // ==================== Button Styles ====================
+  buttonsContainer: {
+    width: "100%",
+    paddingBottom: VerticalSpacing.xl,
   },
-  starRightContainer: {
-    position: "absolute",
-    top: verticalScale(280),
-    right: scale(18),
-
-    zIndex: 1,
+  signUpButton: {
+    marginBottom: VerticalSpacing.md,
+  },
+  buttonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
   },
 });
 

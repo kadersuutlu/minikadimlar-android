@@ -1,88 +1,105 @@
+// screens/SplashScreen.js
 import {
   View,
   StyleSheet,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
+// Constants
+import { palette } from "../constants/Colors";
+
+// Utils
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+  isLargeDevice,
+  isTablet,
+} from "../utils/responsive";
+
+// Assets
 import Logo from "../../assets/img/logo.svg";
-// Ekran boyutlarını al
-const { width, height } = Dimensions.get("window");
 
-// Responsive helper fonksiyonları
-const scale = (size) => (width / 375) * size; // iPhone X base width
-const verticalScale = (size) => (height / 812) * size; // iPhone X base height
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+const SplashScreen = () => {
+  // Dinamik boyutlar için hooks
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
-// Platform spesifik değerler
-const getLogoSize = () => {
-  const baseWidth = 200;
-  const baseHeight = 260;
+  // Logo boyutunu cihaza göre hesapla
+  const getLogoSize = () => {
+    const baseWidth = 200;
+    const baseHeight = 260;
 
-  // Farklı ekran boyutlarına göre logo boyutunu ayarla
-  if (width < 375) {
-    // Küçük ekranlar (iPhone SE, küçük Android'ler)
-    return {
-      width: moderateScale(baseWidth * 0.8),
-      height: moderateScale(baseHeight * 0.8),
-    };
-  } else if (width > 414) {
-    // Büyük ekranlar (iPhone Pro Max, büyük Android'ler)
-    return {
-      width: moderateScale(baseWidth * 1.1),
-      height: moderateScale(baseHeight * 1.1),
-    };
-  } else {
-    // Standart ekranlar
+    if (isSmallDevice) {
+      return {
+        width: moderateScale(baseWidth * 0.85),
+        height: moderateScale(baseHeight * 0.85),
+      };
+    } else if (isTablet) {
+      return {
+        width: moderateScale(baseWidth * 1.3),
+        height: moderateScale(baseHeight * 1.3),
+      };
+    } else if (isLargeDevice) {
+      return {
+        width: moderateScale(baseWidth * 1.1),
+        height: moderateScale(baseHeight * 1.1),
+      };
+    }
     return {
       width: moderateScale(baseWidth),
       height: moderateScale(baseHeight),
     };
-  }
-};
+  };
 
-const SplashScreen = () => {
   const logoSize = getLogoSize();
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Status Bar ayarları */}
+    <View style={styles.container}>
+      {/* StatusBar - iOS ve Android uyumlu */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#ffffff" : "transparent"}
         barStyle="dark-content"
+        backgroundColor="transparent"
         translucent={Platform.OS === "android"}
       />
 
-      <View style={styles.contentContainer}>
-        <Logo
-          width={logoSize.width}
-          height={logoSize.height}
-          style={styles.img}
-        />
-      </View>
-    </SafeAreaView>
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+        <View style={styles.contentContainer}>
+          <Logo
+            testID="splash_logo"
+            accessibilityLabel="splash_logo"
+            width={logoSize.width}
+            height={logoSize.height}
+            style={styles.logo}
+          />
+        </View>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: palette.white,
+  },
+  safeArea: {
+    flex: 1,
   },
   contentContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: moderateScale(20),
-    // Platform spesifik padding
-    paddingTop: Platform.select({
-      ios: verticalScale(0),
-      android: verticalScale(StatusBar.currentHeight || 0),
-    }),
+    paddingHorizontal: scale(20),
   },
-  img: {
+  logo: {
     resizeMode: "contain",
   },
 });

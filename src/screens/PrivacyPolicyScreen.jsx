@@ -1,35 +1,55 @@
+// screens/PrivacyPolicyScreen.js
+// FIX: Bildirim ikonuna tıklayınca Notifications ekranına yönlendirme eklendi
+
 import React from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Dimensions,
   Platform,
   StatusBar,
   TouchableOpacity,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+  VerticalGap,
+} from "../constants/Spacing";
+
+// Utils
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+
+// Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
-
-// Responsive helper functions
-const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-
-const scale = (size) => (screenWidth / 375) * size;
-const verticalScale = (size) => (screenHeight / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
 
 const PrivacyPolicyScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
 
   const handleBackPress = () => {
     navigation.goBack();
+  };
+
+  // FIX: Bildirim ikonuna tıklayınca Notifications ekranına yönlendir
+  // getParent() ile modal/nested stack'ten root stack'e çıkıp navigate et
+  const handleNotificationPress = () => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.navigate("Notifications");
+    } else {
+      navigation.navigate("Notifications");
+    }
   };
 
   const privacyPolicyContent = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
@@ -43,20 +63,28 @@ Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentes
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
-            <ArrowLeft width={24} height={24} style={styles.arrowleftIcon} />
+            <ArrowLeft width={28} height={28} style={styles.arrowLeftIcon} />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
+            <Text
+              testID="privacy_policy_title"
+              accessibilityLabel="privacy_policy_title"
+              style={styles.title}
+            >
               Gizlilik Sözleşmesi
             </Text>
           </View>
-          <View>
+          {/* FIX: TouchableOpacity ile sarıldı, onPress eklendi */}
+          <TouchableOpacity
+            onPress={handleNotificationPress}
+            activeOpacity={0.7}
+          >
             <Notification
-              width={32}
-              height={32}
-              style={styles.notificationfillIcon}
+              width={36}
+              height={36}
+              style={styles.notificationIcon}
             />
-          </View>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
 
@@ -87,65 +115,65 @@ export default PrivacyPolicyScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   safeArea: {
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    backgroundColor: palette.background50 || "#FAFAFA",
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing.md,
   },
   bottomSafeArea: {
     flex: 0,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: palette.background50 || "#FAFAFA",
   },
   scrollContainer: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingBottom: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing["3xl"],
   },
+
+  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: moderateScale(12),
-    paddingHorizontal: 16,
-    paddingBottom: moderateScale(32),
+    paddingTop: VerticalSpacing.sm,
+    paddingBottom: VerticalSpacing["2xl"],
   },
   titleContainer: {
     flex: 1,
     alignItems: "center",
   },
   title: {
-    color: "#3A3A3A",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     textAlign: "center",
   },
-  arrowleftIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  arrowLeftIcon: {
+    fill: palette.gray500,
   },
-  notificationfillIcon: {
-    fill: Colors.neutral?.[500] || "#666",
+  notificationIcon: {
+    fill: palette.gray500,
   },
-  whiteContainer: {
-    backgroundColor: "white",
-    borderRadius: 16,
-    padding: 16,
-    paddingTop: 40,
 
+  // Content
+  whiteContainer: {
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    padding: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["3xl"],
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 2,
   },
   agreementText: {
-    ...Typography.styles.bodyMediumRegular,
-    color: "#363F48",
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
     textAlign: "justify",
     lineHeight: moderateScale(22),
   },

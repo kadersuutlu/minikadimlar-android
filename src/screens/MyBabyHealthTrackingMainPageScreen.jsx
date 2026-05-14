@@ -1,18 +1,47 @@
+// screens/MyBabyHealthTrackingMainPageScreen.js
+// FIX 1: formatDate → parseLocalDate kullanıyor (UTC kaymasından kaynaklanan 1 gün kayması düzeltildi)
+// FIX 2: confirmDelete → optimistic delete eklendi
+// Örnek: "2026-02-16" backend'den gelir → new Date("2026-02-16") UTC parse eder
+//        → Türkiye'de (UTC+3) bu "2026-02-15T21:00:00" anlamına gelir
+//        → getDate() → 15 değil 16'yı döndürür — YANLIŞ
+//        parseLocalDate: split ile parse eder → new Date(2026, 1, 16) → LOCAL → DOĞRU
+
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   Alert,
+  Platform,
 } from "react-native";
-import React, { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
+import Modal from "react-native-modal";
+import {
+  Swipeable,
+  GestureHandlerRootView,
+} from "react-native-gesture-handler";
+import Svg, { Path, Circle } from "react-native-svg";
+
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import {
+  HorizontalSpacing,
+  VerticalSpacing,
+  ComponentSpacing,
+  Gap,
+} from "../constants/Spacing";
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { useAuth } from "../context/AuthContext";
+
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import { Typography } from "../constants/Typography";
 import Notification from "../../assets/icons/Notification.svg";
 import HealthTrackingHeart from "../../assets/icons/HealthTrackingHeart.svg";
 import HealthTrackingHeartEmpty from "../../assets/icons/HealthTrackingHeartEmpty.svg";
@@ -25,77 +54,224 @@ import SyringeIconBackground from "../../assets/icons/SyringeIconBackground.svg"
 import PillIcon from "../../assets/icons/Pill.svg";
 import PillIconBackground from "../../assets/icons/PillIconBackground.svg";
 import ChevronRight from "../../assets/icons/ChevronRight.svg";
-import { useAuth } from "../context/AuthContext";
 
-const { width: screenWidth } = Dimensions.get("window");
+const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 5.98C17.67 5.65 14.32 5.48 10.98 5.48C9 5.48 7.02 5.58 5.04 5.78L3 5.98M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97M18.85 9.14L18.2 19.21C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5H13.66M9.5 12.5H14.5"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
-// Developer Mode - Production'da false yapın
-const DEVELOPER_MODE = true;
+const WarningIcon = ({ size = 48 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill="#6781F520" />
+    <Circle cx="24" cy="24" r="18" fill="#6781F5" />
+    <Path
+      d="M24 16V26M24 32V32.01"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const DEVELOPER_MODE = false;
+
+// FIX 1: UTC kaymasından kaynaklanan 1 gün kaymasını önler
+// "2026-02-16" veya "2026-02-16T00:00:00" string'ini lokal zaman olarak parse eder.
+// new Date("2026-02-16") → UTC gece yarısı → TR'de (UTC+3) getDate() → 15 döner (YANLIŞ)
+// new Date(2026, 1, 16) → lokal constructor → getDate() → 16 döner (DOĞRU)
+const parseLocalDate = (dateString) => {
+  if (!dateString) return new Date();
+  const [datePart] = dateString.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
 
 const MyBabyHealthTrackingMainPageScreen = () => {
   const navigation = useNavigation();
-  const { getTodayHealthTrackingRecords, clearHealthTrackingRecords } =
-    useAuth();
+  const route = useRoute();
+
+  const {
+    babies,
+    getHealthRecordsByCategory,
+    getHealthRecordsByBaby,
+    deleteHealthRecord,
+    getUnreadNotificationCount,
+  } = useAuth();
+
+  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
   const [longPressCount, setLongPressCount] = useState(0);
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+  const swipeableRefs = useRef({});
 
-  const todayRecords = getTodayHealthTrackingRecords();
+  const [healthRecords, setHealthRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // ====================================
+  // BACKEND FONKSİYONLARI
+  // ====================================
+
+  const fetchHealthRecords = async () => {
+    if (!babyId) {
+      setHealthRecords([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const result = await getHealthRecordsByBaby(babyId);
+
+      if (result.success) {
+        let records = [];
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          if (
+            result.records[0]?.data &&
+            Array.isArray(result.records[0].data)
+          ) {
+            records = result.records[0].data;
+          } else {
+            records = result.records;
+          }
+        }
+        setHealthRecords(records);
+      } else {
+        setHealthRecords([]);
+      }
+    } catch (error) {
+      setHealthRecords([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeletePress = (record) => {
+    setRecordToDelete(record);
+    setDeleteModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  // FIX 2: optimistic delete — modal anında kapanır, kayıt UI'dan çıkar
+  const confirmDelete = async () => {
+    if (!recordToDelete) return;
+    const recordId = recordToDelete.id;
+
+    // Önce modal'ı kapat ve UI'dan kaldır
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+    setHealthRecords((prev) => prev.filter((r) => r.id !== recordId));
+
+    const result = await deleteHealthRecord(recordId);
+    if (result.success) {
+      // Arka planda listeyi yenile (tutarlılık)
+      fetchHealthRecords();
+    } else {
+      // Backend hata — kaydı geri getir
+      fetchHealthRecords();
+    }
+  };
+
+  const cancelDelete = () => {
+    setDeleteModalVisible(false);
+    setRecordToDelete(null);
+  };
+
+  // ====================================
+  // EFFECTS
+  // ====================================
+
+  useEffect(() => {
+    if (babyId) fetchHealthRecords();
+  }, [babyId]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (babyId) fetchHealthRecords();
+    }, [babyId]),
+  );
+
+  // ====================================
+  // HELPERS
+  // ====================================
 
   const handleBackPress = () => navigation.goBack();
+  const handleNotificationPress = () => navigation.navigate("Notifications");
 
   const menuItems = [
     {
       id: 1,
       type: "tooth",
-      icon: <ToothIcon width={36} height={36} />,
+      icon: <ToothIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Dişi",
-      screenName: "MyBabyToothTracking",
+      screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_tooth_button",
+      accessibilityLabel: "health_tracking_tooth_button",
     },
     {
       id: 2,
       type: "fever",
-      icon: <ThermometerIcon width={36} height={36} />,
+      icon: <ThermometerIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Ateşi",
-      screenName: "MyBabyFeverTracking",
+      screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_fever_button",
+      accessibilityLabel: "health_tracking_fever_button",
     },
     {
       id: 3,
       type: "vaccine",
-      icon: <SyringeIcon width={36} height={36} />,
+      icon: <SyringeIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin Aşıları",
-      screenName: "MyBabyVaccineTracking",
+      screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_vaccine_button",
+      accessibilityLabel: "health_tracking_vaccine_button",
     },
     {
       id: 4,
       type: "medicine",
-      icon: <PillIcon width={36} height={36} />,
+      icon: <PillIcon width={scale(36)} height={scale(36)} />,
       title: "Bebeğimin İlaçları",
-      screenName: "MyBabyMedicineTracking",
+      screenName: "MyBabyHealthTrackingDetail",
+      testID: "health_tracking_medicine_button",
+      accessibilityLabel: "health_tracking_medicine_button",
     },
   ];
 
   const handleMenuPress = (item) => {
-    navigation.navigate(item.screenName, { type: item.type });
+    navigation.navigate(item.screenName, { type: item.type, babyId });
   };
 
-  const getRecordIcon = (type) => {
-    switch (type) {
+  const getRecordIcon = (category) => {
+    switch (category) {
       case "tooth":
-        return <ToothIconBackground width={44} height={44} />;
+        return <ToothIconBackground width={scale(44)} height={scale(44)} />;
       case "fever":
-        return <ThermometerIconBackground width={44} height={44} />;
+        return (
+          <ThermometerIconBackground width={scale(44)} height={scale(44)} />
+        );
       case "vaccine":
-        return <SyringeIconBackground width={44} height={44} />;
+        return <SyringeIconBackground width={scale(44)} height={scale(44)} />;
       case "medicine":
-        return <PillIconBackground width={44} height={44} />;
+        return <PillIconBackground width={scale(44)} height={scale(44)} />;
       default:
-        return <HealthTrackingHeartEmpty width={44} height={44} />;
+        return (
+          <HealthTrackingHeartEmpty width={scale(44)} height={scale(44)} />
+        );
     }
   };
 
-  // ✅ FIX: Başlıklar düzeltildi
-  const getRecordTitle = (type) => {
-    switch (type) {
+  const getRecordTitle = (category) => {
+    switch (category) {
       case "tooth":
         return "Bebeğimin dişi çıktı";
       case "fever":
@@ -109,369 +285,483 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  // ✅ FIX: Tarih formatı - sadece tarih, saat yok
+  // FIX 1: parseLocalDate kullanıyor — UTC yorumlamasından kaynaklanan 1 gün kayması giderildi
+  // Eski: new Date(dateString).getDate() → UTC parse → TR'de 1 gün geri kayabilir
+  // Yeni: parseLocalDate(dateString) → lokal constructor → doğru gün
   const formatDate = (dateString) => {
-    // dateString zaten "23 Eylül, 2025" formatında geliyor
-    return dateString;
+    if (!dateString) return "";
+    const date = parseLocalDate(dateString);
+    const months = [
+      "Ocak",
+      "Şubat",
+      "Mart",
+      "Nisan",
+      "Mayıs",
+      "Haziran",
+      "Temmuz",
+      "Ağustos",
+      "Eylül",
+      "Ekim",
+      "Kasım",
+      "Aralık",
+    ];
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  // Developer Mode: Verileri Temizle
-  const handleClearData = () => {
-    Alert.alert(
-      "Verileri Temizle",
-      "Tüm sağlık takibi kayıtlarını silmek istediğinizden emin misiniz?",
-      [
-        {
-          text: "İptal",
-          style: "cancel",
-        },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: async () => {
-            const result = await clearHealthTrackingRecords();
-            if (result.success) {
-              Alert.alert("Başarılı", "Tüm kayıtlar silindi");
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  // Developer Mode: Logo'ya basınca sayaç artır
   const handleLogoPress = () => {
     if (!DEVELOPER_MODE) return;
-
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
-
     if (newCount >= 5) {
-      handleClearData();
       setLongPressCount(0);
     }
   };
 
-  const renderHealthTrackingHistory = () => {
-    if (todayRecords.length === 0) {
-      return (
-        <View style={styles.emptyState}>
-          <HealthTrackingHeartEmpty width={60} height={60} />
-          <Text style={styles.emptyStateText}>
-            Henüz bebeğinizin sağlık hareketlerini{"\n"}kaydetmediniz
-          </Text>
-        </View>
-      );
-    }
+  // ====================================
+  // RENDER FUNCTIONS
+  // ====================================
 
-    return (
-      <View style={styles.historyCard}>
-        {todayRecords.map((record, index) => (
-          <View key={record.id}>
-            <View style={styles.historyItem}>
-              <View style={styles.historyIconContainer}>
-                {getRecordIcon(record.type)}
-              </View>
-              <View style={styles.historyItemContent}>
-                <Text style={styles.historyItemTitle}>
-                  {getRecordTitle(record.type)}
-                </Text>
-                <Text style={styles.historyItemSubtitle}>{record.notes}</Text>
-              </View>
-              <Text style={styles.historyItemTime}>
-                {formatDate(record.date)}
-              </Text>
-            </View>
-            {/* Çizgi - son item hariç */}
-            {index < todayRecords.length - 1 && (
-              <View style={styles.historyDivider} />
-            )}
-          </View>
-        ))}
+  const renderRightActions = (record, index) => (
+    <TouchableOpacity
+      testID={`health_tracking_delete_button_${index}`}
+      accessibilityLabel={`health_tracking_delete_button_${index}`}
+      style={styles.deleteAction}
+      onPress={() => handleDeletePress(record)}
+      activeOpacity={0.8}
+    >
+      <DeleteIcon size={scale(24)} color={palette.white} />
+      <Text style={styles.deleteActionText}>Sil</Text>
+    </TouchableOpacity>
+  );
+
+  const DeleteConfirmationModal = () => (
+    <Modal
+      isVisible={isDeleteModalVisible}
+      statusBarTranslucent
+      onBackdropPress={cancelDelete}
+      onBackButtonPress={cancelDelete}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text
+          testID="health_tracking_delete_confirm_title"
+          accessibilityLabel="health_tracking_delete_confirm_title"
+          style={styles.deleteModalTitle}
+        >
+          Silmek istediğine emin misin?
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+        <View style={styles.deleteModalButtons}>
+          <TouchableOpacity
+            testID="health_tracking_delete_confirm_button"
+            accessibilityLabel="health_tracking_delete_confirm_button"
+            style={styles.deleteModalButtonOutline}
+            onPress={confirmDelete}
+          >
+            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="health_tracking_delete_cancel_button"
+            accessibilityLabel="health_tracking_delete_cancel_button"
+            style={styles.deleteModalButtonFilled}
+            onPress={cancelDelete}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
+            >
+              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
-    );
-  };
+    </Modal>
+  );
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={["#FDE0FF", "#D6E4FF"]}
-        style={styles.gradientContainer}
-        start={{ x: 0.84, y: 0 }}
-        end={{ x: 0.61, y: 1 }}
-      >
-        <SafeAreaView edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              style={styles.backButton}
-            >
-              <ArrowLeft width={24} height={24} />
-            </TouchableOpacity>
-            <Text style={[Typography.styles.h5Semibold, styles.title]}>
-              Sağlık Takibi
-            </Text>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Notification width={32} height={32} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          {/* Developer Mode: Logo'ya 5 kez bas = veri sil */}
-          <TouchableOpacity
-            style={styles.topSection}
-            onPress={handleLogoPress}
-            activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
-            disabled={!DEVELOPER_MODE}
-          >
-            <HealthTrackingHeart width={110} height={110} />
-            {DEVELOPER_MODE && longPressCount > 0 && (
-              <Text style={styles.devModeText}>
-                {5 - longPressCount} kez daha bas
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          {/* Menu Buttons */}
-          <View style={styles.menuContainer}>
-            {menuItems.map((item, index) => (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <LinearGradient
+          colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
+          style={styles.gradientContainer}
+          start={{ x: 0.84, y: 0 }}
+          end={{ x: 0.61, y: 1 }}
+        >
+          <SafeAreaView edges={["top"]}>
+            <View style={styles.header}>
               <TouchableOpacity
-                key={item.id}
-                style={[
-                  styles.menuButton,
-                  index !== menuItems.length - 1 && styles.menuButtonBorder,
-                ]}
-                onPress={() => handleMenuPress(item)}
-                activeOpacity={0.7}
+                onPress={handleBackPress}
+                style={styles.backButton}
               >
-                <View style={styles.iconContainer}>{item.icon}</View>
-                <Text style={styles.menuButtonText}>{item.title}</Text>
-                <ChevronRight width={24} height={24} color="#363F48" />
+                <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* History Section */}
-          <View style={styles.historySection}>
-            <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
-              {/* Developer Mode: Temizle Butonu */}
-              {DEVELOPER_MODE && todayRecords.length > 0 && (
-                <TouchableOpacity
-                  onPress={handleClearData}
-                  style={styles.clearButton}
-                >
-                  <Text style={styles.clearButtonText}>Temizle</Text>
-                </TouchableOpacity>
-              )}
+              <Text
+                testID="health_tracking_title"
+                accessibilityLabel="health_tracking_title"
+                style={styles.title}
+              >
+                Sağlık Takibi
+              </Text>
+              <TouchableOpacity
+                style={styles.notificationButton}
+                onPress={handleNotificationPress}
+              >
+                <View style={{ position: "relative" }}>
+                  <Notification width={scale(32)} height={scale(32)} />
+                  {getUnreadNotificationCount() > 0 && (
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      style={styles.notificationBadge}
+                    />
+                  )}
+                </View>
+              </TouchableOpacity>
             </View>
-            {renderHealthTrackingHistory()}
-          </View>
-        </View>
-      </ScrollView>
+          </SafeAreaView>
+        </LinearGradient>
 
-      {/* Developer Mode Badge */}
-      {DEVELOPER_MODE && (
-        <View style={styles.devModeBadge}>
-          <Text style={styles.devModeBadgeText}>DEV MODE</Text>
-        </View>
-      )}
-    </View>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <TouchableOpacity
+              style={styles.topSection}
+              onPress={handleLogoPress}
+              activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
+              disabled={!DEVELOPER_MODE}
+            >
+              <HealthTrackingHeart width={scale(110)} height={scale(110)} />
+              {DEVELOPER_MODE && longPressCount > 0 && (
+                <Text style={styles.devModeText}>
+                  {5 - longPressCount} kez daha bas
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.menuContainer}>
+              {menuItems.map((item, index) => (
+                <TouchableOpacity
+                  key={item.id}
+                  testID={item.testID}
+                  accessibilityLabel={item.testID}
+                  style={[
+                    styles.menuButton,
+                    index !== menuItems.length - 1 && styles.menuButtonBorder,
+                  ]}
+                  onPress={() => handleMenuPress(item)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.iconContainer}>{item.icon}</View>
+                  <Text style={styles.menuButtonText}>{item.title}</Text>
+                  <ChevronRight
+                    width={scale(24)}
+                    height={scale(24)}
+                    color={palette.gray500}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.historySection}>
+            <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
+            {loading ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyStateText}>Yükleniyor...</Text>
+              </View>
+            ) : healthRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                <HealthTrackingHeartEmpty
+                  width={ComponentSpacing.emptyState.iconSize}
+                  height={ComponentSpacing.emptyState.iconSize}
+                />
+                <Text
+                  testID="health_tracking_empty_text"
+                  accessibilityLabel="health_tracking_empty_text"
+                  style={styles.emptyStateText}
+                  numberOfLines={2}
+                >
+                  {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
+                </Text>
+              </View>
+            ) : (
+              healthRecords
+                .slice()
+                .reverse()
+                .map((record, index) => (
+                  <Swipeable
+                    key={record.id || index}
+                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                    renderRightActions={() => renderRightActions(record, index)}
+                    rightThreshold={40}
+                    overshootRight={false}
+                  >
+                    <View style={styles.historyItem}>
+                      <View style={styles.historyIconContainer}>
+                        {getRecordIcon(record.category)}
+                      </View>
+                      <View style={styles.historyItemContent}>
+                        <Text style={styles.historyItemTitle}>
+                          {getRecordTitle(record.category)}
+                        </Text>
+                        <Text style={styles.historyItemSubtitle}>
+                          {record.notes || "Not yok"}
+                        </Text>
+                      </View>
+                      <Text style={styles.historyItemTime}>
+                        {formatDate(record.trackingDate)}
+                      </Text>
+                    </View>
+                  </Swipeable>
+                ))
+            )}
+          </View>
+        </ScrollView>
+
+        <DeleteConfirmationModal />
+
+        {DEVELOPER_MODE && (
+          <View style={styles.devModeBadge}>
+            <Text style={styles.devModeBadgeText}>DEV MODE</Text>
+          </View>
+        )}
+      </View>
+    </GestureHandlerRootView>
   );
 };
 
 export default MyBabyHealthTrackingMainPageScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FAFAFA",
-  },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
-    width: screenWidth,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: "100%",
+    paddingBottom: VerticalSpacing.xl,
+    borderBottomLeftRadius: scale(20),
+    borderBottomRightRadius: scale(20),
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
   },
-  backButton: {
-    width: 40,
-    alignItems: "flex-start",
-  },
+  backButton: { width: scale(40), alignItems: "flex-start" },
   title: {
-    color: "#363F48",
+    ...TextStyles.h5SemiBold,
+    color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: {
-    alignItems: "flex-end",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 24,
-  },
+  notificationButton: { alignItems: "flex-end" },
+  scrollView: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing.xl },
   content: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 32,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing["2xl"],
   },
-  topSection: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
+  topSection: { alignItems: "center", marginBottom: VerticalSpacing.xl },
   menuContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
     borderWidth: 0.5,
-    borderColor: "#E8E8E8",
+    borderColor: palette.gray100 || "#E8E8E8",
     overflow: "hidden",
-    marginBottom: 24,
+    marginBottom: VerticalSpacing.xl,
   },
   menuButton: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
-    backgroundColor: "#fff",
+    padding: HorizontalSpacing.md,
+    backgroundColor: palette.white,
   },
   menuButtonBorder: {
     borderBottomWidth: 0.5,
-    borderBottomColor: "#E8E8E8",
+    borderBottomColor: palette.gray100 || "#E8E8E8",
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#ffffff",
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: palette.white,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: HorizontalSpacing.sm,
   },
   menuButtonText: {
     flex: 1,
-    ...Typography.styles.bodyLargeMedium,
-    color: "#363F48",
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
   },
   historySection: {
     flex: 1,
-  },
-  historyHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(20),
+    borderTopRightRadius: scale(20),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 4 },
+    }),
   },
   historyTitle: {
-    ...Typography.styles.h5Semibold,
-    color: "#363F48",
-  },
-  clearButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: "#FF4444",
-    borderRadius: 8,
-  },
-  clearButtonText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    marginLeft: HorizontalSpacing.md,
+    marginTop: HorizontalSpacing.lg,
+    marginBottom: VerticalSpacing["3xs"],
   },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 48,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E8E8E8",
+    paddingVertical: ComponentSpacing.emptyState.paddingVertical,
+    paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
+    gap: ComponentSpacing.emptyState.gap,
   },
   emptyStateText: {
-    ...Typography.styles.h7Medium,
-    color: "#363F48",
+    ...TextStyles.h7Medium,
+    color: palette.gray500,
     textAlign: "center",
-    marginTop: 16,
-    lineHeight: 20,
-  },
-  // ✅ FIX: Tek card yapısı - kartlar arası boşluk yok
-  historyCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E8E8E8",
-    overflow: "hidden",
+    marginTop: VerticalSpacing.md,
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    padding: 16,
-  },
-  // ✅ FIX: Çizgi rengi tarih rengiyle aynı
-  historyDivider: {
-    height: 1,
-    backgroundColor: "#EEEEEE",
-    marginHorizontal: 16,
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
+    padding: HorizontalSpacing.md,
   },
   historyIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#ffffff",
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
+    backgroundColor: palette.white,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: HorizontalSpacing.sm,
   },
-  historyItemContent: {
-    flex: 1,
-  },
+  historyItemContent: { flex: 1 },
   historyItemTitle: {
-    ...Typography.styles.bodyLargeMedium,
-    color: "#363F48",
-    marginBottom: 4,
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing["2xs"],
   },
   historyItemSubtitle: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#999",
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
   },
   historyItemTime: {
-    ...Typography.styles.bodySmallRegular,
-    color: "#999",
-    fontSize: 12,
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
+    fontSize: moderateScale(12),
   },
-  // Developer Mode Styles
+  deleteAction: {
+    backgroundColor: "#FF4444",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(80),
+    borderRadius: scale(12),
+    marginVertical: VerticalSpacing["2xs"],
+  },
+  deleteActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
+  centerModal: {
+    justifyContent: "center",
+    alignItems: "center",
+    margin: HorizontalSpacing.lg,
+  },
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    alignItems: "center",
+    width: "100%",
+  },
+  deleteModalTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginTop: VerticalSpacing.md,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.xl,
+    gap: Gap.md,
+    width: "100%",
+  },
+  deleteModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  deleteModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  deleteModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
   devModeBadge: {
     position: "absolute",
-    top: 100,
+    top: verticalScale(100),
     right: 0,
     backgroundColor: "#FF4444",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderTopLeftRadius: 8,
-    borderBottomLeftRadius: 8,
+    paddingHorizontal: HorizontalSpacing.sm,
+    paddingVertical: VerticalSpacing["2xs"],
+    borderTopLeftRadius: scale(8),
+    borderBottomLeftRadius: scale(8),
   },
   devModeBadgeText: {
-    ...Typography.styles.bodySmallMedium,
-    color: "#fff",
-    fontSize: 10,
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    fontSize: moderateScale(10),
   },
   devModeText: {
-    ...Typography.styles.bodySmallRegular,
+    ...TextStyles.bodySmallRegular,
     color: "#FF4444",
-    marginTop: 8,
-    fontSize: 12,
+    marginTop: VerticalSpacing.xs,
+    fontSize: moderateScale(12),
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
   },
 });

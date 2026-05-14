@@ -1,24 +1,30 @@
-// EventDetailModal.js
+// components/EventDetailModal.js
+// ✅ FIX: subtitleLines array desteği — GROWTH, SLEEP, NUTRITION, DIAPER, HEALTH, FIRST_MOMENT
+// ✅ FIX: Başlık gösterimi — "Hatırlatma - Başlık" yerine kategori etiketi + başlık ayrı satırda
+
 import React from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Dimensions,
-  ScrollView,
-  Platform,
-  KeyboardAvoidingView,
+  TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
 import Modal from "react-native-modal";
-import { SafeAreaView } from "react-native-safe-area-context";
-import CustomButton from "./CustomButton";
-import { Typography } from "../constants/Typography";
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+  isSmallDevice,
+} from "../utils/responsive";
 
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-
-const EventDetailModal = ({ visible, onClose, event }) => {
+const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
+  const { width } = useWindowDimensions();
   if (!event) return null;
 
   const isReminderOrAppointment =
@@ -26,7 +32,7 @@ const EventDetailModal = ({ visible, onClose, event }) => {
 
   const formatDate = (dateString) => {
     try {
-      const [year, month, day] = dateString.split("-");
+      const [, month, day] = dateString.split("-");
       const months = [
         "Ocak",
         "Şubat",
@@ -47,97 +53,155 @@ const EventDetailModal = ({ visible, onClose, event }) => {
     }
   };
 
-  // Event tipine göre renk belirle
   const getEventColor = () => {
     const colors = {
       hatirlatma: "#DFE9FF",
       randevu: "#FADEE3",
-      bez: "#D3C9C5",
-      beslenme: "#D9B9DF",
-      uyku: "#A5BFF3",
-      buyume: "#CFD4FC",
-      saglik: "#BFD9D3",
-      ilkler: "#EEC093",
+      diaper: "#D3C9C5",
+      nutrition: "#D9B9DF",
+      sleep: "#A5BFF3",
+      growth: "#9FA9F9",
+      health: "#BFD9D3",
+      first_moment: "#EEC093",
     };
-    return colors[event.type] || "#DFE9FF";
+    return colors[event.type] || event.color || "#DFE9FF";
   };
 
+  // FIX: "Kategori - Başlık" formatında tek satırda göster
+  const getEventTitle = () => {
+    const t = (event.title || "").replace(/^Hatırlatma - /, "");
+    if (event.type === "hatirlatma") return "Hatırlatma - " + t;
+    if (event.type === "randevu") return "Randevu - " + t;
+    return t;
+  };
+
+  const handleEdit = () => {
+    if (isReminderOrAppointment && onEdit) {
+      onClose();
+      setTimeout(() => {
+        onEdit({
+          ...event,
+          title: event.title?.replace(/^Hatırlatma - /, "") || event.title,
+        });
+      }, 300);
+    }
+  };
+
+  const eventTime =
+    event.time && typeof event.time === "string" ? event.time : null;
+  const eventNote = event.note?.trim() || null;
+  const subtitleLines = event.subtitleLines || [];
+  const detailPrefix =
+    event.type === "hatirlatma" ? "reminder_detail" : "event_detail";
+  const modalMaxWidth = isSmallDevice ? scale(300) : scale(335);
   return (
-    <Modal
-      isVisible={visible}
-      onBackdropPress={onClose}
-      onBackButtonPress={onClose}
-      backdropOpacity={0.5}
-      backdropColor="#000000"
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver={true}
-      hideModalContentWhileAnimating={true}
-      style={styles.modal}
-      statusBarTranslucent
-    >
-      <View style={styles.modalContainer}>
-        <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.keyboardAvoidingView}
-          >
-            <ScrollView
-              style={styles.scrollView}
-              showsVerticalScrollIndicator={false}
-              nestedScrollEnabled={true}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.scrollContent}
+    <>
+      {visible && <StatusBar style="light" />}
+      <Modal
+        isVisible={visible}
+        onBackdropPress={onClose}
+        onBackButtonPress={onClose}
+        backdropOpacity={0.5}
+        backdropColor="#000000"
+        animationIn="fadeIn"
+        animationOut="fadeOut"
+        useNativeDriver
+        useNativeDriverForBackdrop
+        hideModalContentWhileAnimating
+        style={styles.modal}
+        statusBarTranslucent
+      >
+        <View style={[styles.modalContainer, { maxWidth: modalMaxWidth }]}>
+          <View style={styles.contentWrapper}>
+            <Text
+              testID={`${detailPrefix}_date`}
+              accessibilityLabel={`${detailPrefix}_date`}
+              style={styles.dateHeader}
             >
-              {/* Date Header - Yan Yana */}
-              <Text style={styles.dateHeader}>{formatDate(event.date)}</Text>
+              {formatDate(event.date)}
+            </Text>
 
-              {isReminderOrAppointment && (
-                <>
-                  {/* Color Bar ve Content */}
-                  <View style={styles.eventContainer}>
-                    <View
-                      style={[
-                        styles.colorBar,
-                        { backgroundColor: getEventColor() },
-                      ]}
-                    />
-                    <View style={styles.eventContent}>
-                      {/* Title */}
-                      <Text style={styles.titleText}>{event.title}</Text>
+            <View style={styles.eventContainer}>
+              <View
+                style={[styles.colorBar, { backgroundColor: getEventColor() }]}
+              />
+              <View style={styles.eventContent}>
+                <Text
+                  testID={`${detailPrefix}_title`}
+                  accessibilityLabel={`${detailPrefix}_title`}
+                  style={styles.titleText}
+                >
+                  {getEventTitle()}
+                </Text>
 
-                      {/* Time */}
-                      <Text style={styles.timeText}>{event.time}</Text>
+                {/* REMINDER / APPOINTMENT: saat + not */}
+                {isReminderOrAppointment && (
+                  <>
+                    {eventTime && (
+                      <Text
+                        testID={`${detailPrefix}_time`}
+                        accessibilityLabel={`${detailPrefix}_time`}
+                        style={styles.detailText}
+                      >
+                        {eventTime}
+                      </Text>
+                    )}
+                    {eventNote && (
+                      <Text
+                        testID={`${detailPrefix}_note`}
+                        accessibilityLabel={`${detailPrefix}_note`}
+                        style={styles.detailText}
+                      >
+                        {eventNote}
+                      </Text>
+                    )}
+                  </>
+                )}
 
-                      {/* Note - Sadece not varsa göster */}
-                      {event.note && event.note.trim().length > 0 && (
-                        <Text style={styles.noteText}>{event.note}</Text>
-                      )}
-                    </View>
-                  </View>
-                </>
-              )}
-            </ScrollView>
-          </KeyboardAvoidingView>
+                {/* Tracking kategorileri: subtitleLines */}
+                {!isReminderOrAppointment &&
+                  subtitleLines.map((line, idx) => (
+                    <Text
+                      key={idx}
+                      testID={`${detailPrefix}_subtitle_${idx}`}
+                      accessibilityLabel={`${detailPrefix}_subtitle_${idx}`}
+                      style={styles.detailText}
+                    >
+                      {line}
+                    </Text>
+                  ))}
 
-          {/* Edit Button - Gradient */}
-          <View style={styles.buttonContainer}>
-            <CustomButton
-              title="Düzenle"
-              textStyle={[
-                Typography.styles.h6Medium,
-                {
-                  color: "white",
-                  textAlign: "center",
-                },
-              ]}
-              onPress={onClose}
-              variant="active"
-            />
+                {/* Geriye dönük uyumluluk */}
+                {!isReminderOrAppointment &&
+                  !subtitleLines.length &&
+                  event.subtitle && (
+                    <Text style={styles.detailText}>{event.subtitle}</Text>
+                  )}
+              </View>
+            </View>
+
+            {isReminderOrAppointment && (
+              <TouchableOpacity
+                testID={`${detailPrefix}_edit_button`}
+                accessibilityLabel={`${detailPrefix}_edit_button`}
+                style={styles.editButtonFull}
+                onPress={handleEdit}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.editButtonGradient}
+                >
+                  <Text style={styles.editButtonText}>Düzenle</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
           </View>
-        </SafeAreaView>
-      </View>
-    </Modal>
+        </View>
+      </Modal>
+    </>
   );
 };
 
@@ -146,75 +210,68 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     margin: 0,
-    paddingHorizontal: scale(20),
+    paddingHorizontal: HorizontalSpacing.lg,
   },
   modalContainer: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
     width: "100%",
-    maxWidth: scale(335),
+    overflow: "hidden",
   },
-  safeArea: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(24),
-    paddingBottom: verticalScale(16),
-  },
-  keyboardAvoidingView: {
-    maxHeight: height * 0.5,
-  },
-  scrollView: {
-    flexGrow: 0,
-  },
-  scrollContent: {
-    paddingBottom: verticalScale(4),
+  contentWrapper: {
+    paddingHorizontal: HorizontalSpacing.lg,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.lg,
   },
   dateHeader: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
-    lineHeight: 24,
-    marginBottom: verticalScale(16),
-    textAlign: "left",
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    lineHeight: moderateScale(24),
+    marginBottom: VerticalSpacing.md,
   },
   eventContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
+    marginBottom: VerticalSpacing.lg,
   },
   colorBar: {
-    width: 4,
-    borderRadius: 2,
+    width: scale(4),
+    borderRadius: scale(2),
     alignSelf: "stretch",
-    marginRight: 12,
-    minHeight: 60,
+    marginRight: HorizontalSpacing.sm,
+    minHeight: verticalScale(60),
   },
-  eventContent: {
-    flex: 1,
-    alignItems: "flex-start",
-  },
+  eventContent: { flex: 1 },
   titleText: {
-    ...Typography.styles.bodyLargeMedium,
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#363F48",
-    textAlign: "left",
-    marginBottom: verticalScale(4),
+    ...TextStyles.bodyMediumMedium,
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
+    lineHeight: moderateScale(20),
+    color: palette.gray500,
+    marginBottom: VerticalSpacing["2xs"],
   },
-  timeText: {
-    ...Typography.styles.bodyMediumRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#5E656D",
-    textAlign: "left",
-    marginBottom: verticalScale(8),
+  detailText: {
+    ...TextStyles.bodyMediumRegular,
+    fontSize: isSmallDevice ? moderateScale(13) : moderateScale(14),
+    lineHeight: moderateScale(20),
+    color: palette.gray400,
+    marginTop: VerticalSpacing["3xs"],
   },
-  noteText: {
-    ...Typography.styles.bodyMediumRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#5E656D",
-    textAlign: "left",
+  editButtonFull: {
+    width: "100%",
+    borderRadius: scale(100),
+    overflow: "hidden",
+    marginTop: VerticalSpacing.sm,
   },
-  buttonContainer: {
-    marginTop: verticalScale(16),
+  editButtonGradient: {
+    paddingVertical: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.xl,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
 });
 

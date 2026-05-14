@@ -1,266 +1,249 @@
+// screens/ForgotPasswordScreen.js
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Platform,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
-import { useState } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
-import Logo from "../../assets/img/logo.svg";
-import { Colors } from "../constants/Colors";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
+
+// Utils
+import { scale, moderateScale, isSmallDevice } from "../utils/responsive";
+
+// Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 
-const { width, height } = Dimensions.get("window");
-const scale = (size) => (width / 375) * size;
-const verticalScale = (size) => (height / 812) * size;
-const moderateScale = (size, factor = 0.5) =>
-  size + (scale(size) - size) * factor;
+// Context
+import { useAuth } from "../context/AuthContext"; // ✅ EKLE
+
+// Assets
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
+import Logo from "../../assets/img/logo.svg";
 
 const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { forgotPassword } = useAuth(); // ✅ EKLE
 
+  // Form states
   const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
-  const [emailError, setEmailError] = useState("");
+  const [loading, setLoading] = useState(false); // ✅ EKLE
 
-  // Katı email validation - domain extension kontrolü ile
-  const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
-    return emailRegex.test(email);
+  // Email validation regex
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+  // Validate email
+  const validateEmail = (value) => {
+    if (!value.trim()) return "Lütfen e-mail adresinizi girin.";
+    if (!emailRegex.test(value))
+      return "Lütfen geçerli bir e-mail adresi girin.";
+    return "";
   };
 
-  // Email kayıtlı mı kontrol et
-  const checkEmailExists = async (email) => {
-    try {
-      const userData = await AsyncStorage.getItem("userData");
-      if (userData) {
-        const user = JSON.parse(userData);
-        return user.email.toLowerCase() === email.toLowerCase();
-      }
-      return false;
-    } catch (error) {
-      console.error("Error checking email:", error);
-      return false;
-    }
-  };
-
-  const handleEmailChange = (text) => {
-    setEmail(text);
-
-    // Real-time validation
+  // Handle email change
+  const handleEmailChange = (value) => {
+    setEmail(value);
     if (touched) {
-      if (!text.trim()) {
-        setEmailError("");
-      } else if (!isValidEmail(text)) {
-        setEmailError("Bu e-mail adresi kayıtlı değil.");
-      } else {
-        setEmailError("");
-      }
+      setError(validateEmail(value));
     }
   };
 
-  const handleEmailBlur = async () => {
-    setTouched(true);
-
-    if (!email.trim()) {
-      setEmailError("");
-      return;
-    }
-
-    if (!isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-      return;
-    }
-
-    // Email format doğruysa, kayıtlı olup olmadığını kontrol et
-    const emailExists = await checkEmailExists(email);
-    if (!emailExists) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-    } else {
-      setEmailError("");
-    }
-  };
-
-  const handleSubmit = async () => {
-    if (!touched) {
-      setTouched(true);
-    }
-
-    // Email boşsa
-    if (!email.trim()) {
-      setEmailError("");
-      return;
-    }
-
-    // Email format hatalıysa
-    if (!isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-      return;
-    }
-
-    // Email kayıtlı değilse
-    const emailExists = await checkEmailExists(email);
-    if (!emailExists) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-      return;
-    }
-
-    // Her şey uygunsa devam et
-    try {
-      console.log("Şifre sıfırlama e-postası gönderildi:", email);
-      navigation.navigate("EmailSentSuccessMessage");
-    } catch (error) {
-      console.error("Hata:", error);
-      alert("Bir hata oluştu, lütfen tekrar deneyin");
-    }
-  };
-
-  const handleBackPress = () => navigation.goBack();
-
+  // Form validation
   const isFormValid = () => {
-    return email.trim().length > 0 && isValidEmail(email) && !emailError;
+    return email.trim() !== "" && emailRegex.test(email);
   };
 
-  // Border color helper
-  const getEmailBorderColor = () => {
-    if (touched && emailError) {
-      return "#D03E3E"; // Kırmızı - hata varsa
+  // ✅ YENİ: Backend entegrasyonu
+  const handleSubmit = async () => {
+    setTouched(true);
+    const validationError = validateEmail(email);
+
+    if (validationError) {
+      setError(validationError);
+      return;
     }
-    return Colors.neutral?.[200] || "#CCCCCC"; // Normal gri
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await forgotPassword(email.trim());
+
+      if (result.success) {
+        console.log("✅ Şifre sıfırlama emaili gönderildi:", email);
+        navigation.navigate("EmailSentSuccessMessage", { email });
+      } else {
+        // Backend hatası
+        if (
+          result.error?.includes("not found") ||
+          result.error?.includes("bulunamadı")
+        ) {
+          setError("Bu e-mail adresi kayıtlı değil.");
+        } else {
+          setError(result.error || "Bir hata oluştu. Lütfen tekrar deneyin.");
+        }
+      }
+    } catch (error) {
+      console.error("❌ ForgotPassword error:", error);
+      setError("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Dynamic styles
+  const dynamicStyles = {
+    logoWidth: isSmallDevice ? moderateScale(60) : moderateScale(70),
+    logoHeight: isSmallDevice ? moderateScale(80) : moderateScale(90),
   };
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.topSafeArea} edges={["top"]} />
-      <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+      {/* StatusBar */}
       <StatusBar
-        backgroundColor={Platform.OS === "android" ? "#FFFFFF" : "transparent"}
         barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent={Platform.OS === "android"}
       />
 
       <LinearGradient
-        colors={["#FFFFFF", "#FCEDF0"]}
+        colors={palette.gradients.onboarding || [palette.white, "#FCEDF0"]}
         locations={[0.38, 0.89]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.gradientContainer}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={handleBackPress}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
-          </TouchableOpacity>
-
-          <View style={styles.logoContainer}>
-            <Logo
-              width={moderateScale(width < 360 ? 40 : 60)}
-              height={moderateScale(width < 360 ? 70 : 90)}
-            />
-          </View>
-        </View>
-
-        {/* Content */}
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            {/* Title */}
-            <View style={styles.textContainer}>
-              <Text style={[Typography.styles.h5Medium, styles.title]}>
-                Şifremi Unuttum
-              </Text>
-              <Text
-                style={[Typography.styles.bodyMediumRegular, styles.subtitle]}
-              >
-                Şifre yenileme linkini gönderebilmemez için e-{"\n"}mail
-                adresinize ihtiyacımız var.
-              </Text>
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              testID="forgot_password_back_button"
+              accessibilityLabel="forgot_password_back_button"
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+            </TouchableOpacity>
+            <View style={styles.logoContainer}>
+              <Logo
+                width={dynamicStyles.logoWidth}
+                height={dynamicStyles.logoHeight}
+              />
             </View>
+          </View>
 
-            {/* Form */}
-            <View style={styles.formContainer}>
-              <View style={styles.inputWrapper}>
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.content}>
+              {/* Title */}
+              <View style={styles.textContainer}>
+                <Text
+                  testID="forgot_password_title"
+                  accessibilityLabel="forgot_password_title"
+                  style={styles.title}
+                >
+                  Şifremi Unuttum
+                </Text>
+                <Text
+                  testID="forgot_password_subtitle"
+                  accessibilityLabel="forgot_password_subtitle"
+                  style={styles.subtitle}
+                >
+                  Şifre yenileme linkini gönderebilmemez için e-mail adresinize
+                  ihtiyacımız var.
+                </Text>
+              </View>
+
+              {/* Form */}
+              <View style={styles.formContainer}>
                 <CustomInput
-                  label="E-Mail"
-                  labelStyle={[
-                    Typography.styles.labelMedium,
-                    { marginBottom: verticalScale(8) },
-                  ]}
+                  testID="forgot_password_email_input"
+                  accessibilityLabel="forgot_password_email_input"
+                  variant="filled"
+                  label="E-Mail*"
                   placeholder="E-Mail Adresinizi Girin"
-                  placeholderTextColor="#868C91"
                   value={email}
                   onChangeText={handleEmailChange}
-                  onBlur={handleEmailBlur}
                   keyboardType="email-address"
-                  inputContainerStyle={{
-                    borderColor: getEmailBorderColor(),
-                  }}
+                  helperText={error}
+                  editable={!loading}
                 />
-
-                {/* Error message */}
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>
-                    {touched && emailError ? emailError : " "}
-                  </Text>
-                </View>
               </View>
 
-              <View style={styles.buttonWrapper}>
+              {/* Button */}
+              <View style={styles.bottomButtonContainer}>
                 <CustomButton
-                  title="Link Gönder"
-                  variant={isFormValid() ? "active" : "desible"}
+                  testID="forgot_password_send_link_button"
+                  accessibilityLabel="forgot_password_send_link_button"
+                  title={loading ? "Gönderiliyor..." : "Link Gönder"}
+                  variant={isFormValid() && !loading ? "active" : "disabled"}
                   onPress={handleSubmit}
-                  disabled={!isFormValid()}
-                  style={{ width: "100%" }}
-                  textStyle={[
-                    Typography.styles.h5Medium,
-                    { color: "white", textAlign: "center" },
-                  ]}
+                  disabled={!isFormValid() || loading}
+                  style={styles.submitButton}
+                  textStyle={styles.submitButtonText}
                 />
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  // Container Styles
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.white,
   },
-  topSafeArea: { flex: 0, backgroundColor: "#FFFFFF" },
-  bottomSafeArea: { flex: 0, backgroundColor: "transparent" },
-  gradientContainer: { flex: 1 },
-  scrollContainer: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: verticalScale(40) },
+  gradientContainer: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: VerticalSpacing["3xl"],
+  },
 
+  // Header Styles
   header: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: moderateScale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(16),
     position: "relative",
   },
   backButton: {
@@ -269,40 +252,49 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: moderateScale(20),
-    backgroundColor: "rgba(255,255,255,0.3)",
+    backgroundColor: "rgba(255, 255, 255, 0.3)",
     position: "absolute",
-    left: moderateScale(16),
+    left: HorizontalSpacing.md,
     zIndex: 1,
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: verticalScale(-30),
   },
 
+  // Content Styles
   content: {
-    paddingHorizontal: moderateScale(16),
-    paddingBottom: verticalScale(40),
+    paddingHorizontal: HorizontalSpacing.md,
   },
-  textContainer: { marginBottom: verticalScale(32) },
-  title: { marginBottom: verticalScale(8), color: Colors.neutral[900] },
-  subtitle: { marginBottom: verticalScale(4), lineHeight: moderateScale(20) },
+  textContainer: {
+    marginBottom: VerticalSpacing["2xl"],
+    marginTop: VerticalSpacing.sm,
+  },
+  title: {
+    ...TextStyles.h5Medium,
+    marginBottom: VerticalSpacing.xs,
+    color: palette.gray900,
+  },
+  subtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
 
-  formContainer: { gap: verticalScale(16) },
-  inputWrapper: {
-    // Email input wrapper
+  // Form Styles
+  formContainer: {},
+
+  // Button Styles
+  bottomButtonContainer: {
+    marginTop: VerticalSpacing.lg,
   },
-  errorContainer: {
-    marginTop: verticalScale(8),
-    minHeight: moderateScale(20),
+  submitButton: {
+    width: "100%",
   },
-  errorText: {
-    ...Typography.styles.labelSmallRegular,
-    color: "#D03E3E",
-    fontSize: moderateScale(12),
-    lineHeight: moderateScale(18),
+  submitButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+    textAlign: "center",
   },
-  buttonWrapper: { marginTop: verticalScale(24) },
 });
 
 export default ForgotPasswordScreen;

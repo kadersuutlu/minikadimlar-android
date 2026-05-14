@@ -1,8 +1,17 @@
+// components/CustomDatePicker.js
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { Typography } from "../constants/Typography";
+
+// Constants
+import { palette } from "../constants/Colors";
+import { TextStyles } from "../constants/Typography";
+import { HorizontalSpacing } from "../constants/Spacing";
+
+// Utils
+import { scale } from "../utils/responsive";
 
 const ITEM_HEIGHT = 50;
+const SELECTED_COLOR = "#363F48"; // Koyu gri - Tailwind gray-700
 
 const CustomDatePicker = ({ value, onChange }) => {
   const currentDate = value || new Date();
@@ -35,7 +44,7 @@ const CustomDatePicker = ({ value, onChange }) => {
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       const dayIndex = days.indexOf(selectedDay);
       dayScrollRef.current?.scrollTo({
         y: dayIndex * ITEM_HEIGHT,
@@ -49,76 +58,56 @@ const CustomDatePicker = ({ value, onChange }) => {
 
       const yearIndex = years.indexOf(selectedYear);
       yearScrollRef.current?.scrollTo({
-        y: yearIndex * ITEM_HEIGHT,
+        y: (yearIndex >= 0 ? yearIndex : 5) * ITEM_HEIGHT,
         animated: false,
       });
     }, 100);
+
+    return () => clearTimeout(timer);
   }, []);
 
-  const handleDayScroll = (event) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const index = Math.round(y / ITEM_HEIGHT);
-    const day = days[index];
-
-    if (day && day !== selectedDay) {
-      setSelectedDay(day);
-      onChange(new Date(selectedYear, selectedMonth, day));
-    }
-  };
-
-  const handleMonthScroll = (event) => {
+  const handleScrollEnd = (event, type) => {
     const y = event.nativeEvent.contentOffset.y;
     const index = Math.round(y / ITEM_HEIGHT);
 
-    if (index >= 0 && index < 12 && index !== selectedMonth) {
-      setSelectedMonth(index);
-      onChange(new Date(selectedYear, index, selectedDay));
-    }
-  };
-
-  const handleYearScroll = (event) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const index = Math.round(y / ITEM_HEIGHT);
-    const year = years[index];
-
-    if (year && year !== selectedYear) {
-      setSelectedYear(year);
-      onChange(new Date(year, selectedMonth, selectedDay));
-    }
-  };
-
-  // Scroll bittiğinde kesin güncelleme
-  const handleDayScrollEnd = (event) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const index = Math.round(y / ITEM_HEIGHT);
-    const day = days[index];
-    if (day) {
-      setSelectedDay(day);
-      onChange(new Date(selectedYear, selectedMonth, day));
-    }
-  };
-
-  const handleMonthScrollEnd = (event) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const index = Math.round(y / ITEM_HEIGHT);
-    if (index >= 0 && index < 12) {
-      setSelectedMonth(index);
-      onChange(new Date(selectedYear, index, selectedDay));
-    }
-  };
-
-  const handleYearScrollEnd = (event) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const index = Math.round(y / ITEM_HEIGHT);
-    const year = years[index];
-    if (year) {
-      setSelectedYear(year);
-      onChange(new Date(year, selectedMonth, selectedDay));
+    if (type === "day") {
+      const day = days[Math.min(Math.max(index, 0), days.length - 1)];
+      if (day && day !== selectedDay) {
+        setSelectedDay(day);
+        onChange(new Date(selectedYear, selectedMonth, day));
+      }
+      dayScrollRef.current?.scrollTo({
+        y: Math.min(Math.max(index, 0), days.length - 1) * ITEM_HEIGHT,
+        animated: true,
+      });
+    } else if (type === "month") {
+      const monthIndex = Math.min(Math.max(index, 0), 11);
+      if (monthIndex !== selectedMonth) {
+        setSelectedMonth(monthIndex);
+        onChange(new Date(selectedYear, monthIndex, selectedDay));
+      }
+      monthScrollRef.current?.scrollTo({
+        y: monthIndex * ITEM_HEIGHT,
+        animated: true,
+      });
+    } else if (type === "year") {
+      const year = years[Math.min(Math.max(index, 0), years.length - 1)];
+      if (year && year !== selectedYear) {
+        setSelectedYear(year);
+        onChange(new Date(year, selectedMonth, selectedDay));
+      }
+      yearScrollRef.current?.scrollTo({
+        y: Math.min(Math.max(index, 0), years.length - 1) * ITEM_HEIGHT,
+        animated: true,
+      });
     }
   };
 
   return (
     <View style={styles.container}>
+      {/* Selection Box - Arkada */}
+      <View style={styles.selectionBox} pointerEvents="none" />
+
       <View style={styles.row}>
         {/* Gün Kolonu */}
         <View style={styles.column}>
@@ -127,11 +116,11 @@ const CustomDatePicker = ({ value, onChange }) => {
             showsVerticalScrollIndicator={false}
             snapToInterval={ITEM_HEIGHT}
             decelerationRate="fast"
-            onScroll={handleDayScroll}
-            onMomentumScrollEnd={handleDayScrollEnd}
-            onScrollEndDrag={handleDayScrollEnd}
+            onMomentumScrollEnd={(e) => handleScrollEnd(e, "day")}
+            onScrollEndDrag={(e) => handleScrollEnd(e, "day")}
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
           >
             {days.map((d) => (
               <View key={d} style={styles.item}>
@@ -152,11 +141,11 @@ const CustomDatePicker = ({ value, onChange }) => {
             showsVerticalScrollIndicator={false}
             snapToInterval={ITEM_HEIGHT}
             decelerationRate="fast"
-            onScroll={handleMonthScroll}
-            onMomentumScrollEnd={handleMonthScrollEnd}
-            onScrollEndDrag={handleMonthScrollEnd}
+            onMomentumScrollEnd={(e) => handleScrollEnd(e, "month")}
+            onScrollEndDrag={(e) => handleScrollEnd(e, "month")}
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
           >
             {months.map((m, i) => (
               <View key={i} style={styles.item}>
@@ -179,11 +168,11 @@ const CustomDatePicker = ({ value, onChange }) => {
             showsVerticalScrollIndicator={false}
             snapToInterval={ITEM_HEIGHT}
             decelerationRate="fast"
-            onScroll={handleYearScroll}
-            onMomentumScrollEnd={handleYearScrollEnd}
-            onScrollEndDrag={handleYearScrollEnd}
+            onMomentumScrollEnd={(e) => handleScrollEnd(e, "year")}
+            onScrollEndDrag={(e) => handleScrollEnd(e, "year")}
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
           >
             {years.map((y) => (
               <View key={y} style={styles.item}>
@@ -197,8 +186,6 @@ const CustomDatePicker = ({ value, onChange }) => {
           </ScrollView>
         </View>
       </View>
-
-      <View style={styles.selectionBox} pointerEvents="none" />
     </View>
   );
 };
@@ -228,41 +215,46 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
   // Gün stilleri
   day: {
-    ...Typography.styles.h7Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h7Medium,
+    color: palette.gray300,
   },
   selectedDay: {
-    ...Typography.styles.h6Medium,
-    color: "#363F48",
+    ...TextStyles.h6Medium,
+    color: SELECTED_COLOR,
   },
+
   // Ay stilleri
   month: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
   },
   selectedMonth: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: SELECTED_COLOR,
   },
+
   // Yıl stilleri
   year: {
-    ...Typography.styles.h6Medium,
-    color: "#AFB2B6",
+    ...TextStyles.h6Medium,
+    color: palette.gray300,
   },
   selectedYear: {
-    ...Typography.styles.h5Medium,
-    color: "#363F48",
+    ...TextStyles.h5Medium,
+    color: SELECTED_COLOR,
   },
+
   selectionBox: {
     position: "absolute",
     top: ITEM_HEIGHT,
-    left: 10,
-    right: 10,
+    left: HorizontalSpacing.sm,
+    right: HorizontalSpacing.sm,
     height: ITEM_HEIGHT,
     backgroundColor: "rgba(243, 244, 246, 0.6)",
-    borderRadius: 12,
+    borderRadius: scale(12),
+    zIndex: -1,
   },
 });
 

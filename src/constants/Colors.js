@@ -1,68 +1,109 @@
-export const Colors = {
-  // Primary Colors
-  primary: {
-    50: "#F0F8FF", // En açık
-    100: "#B0D4FF",
-    200: "#90C0FF",
-    300: "#6AACFF",
-    400: "#54A2FE",
-    500: "#457BC0", // Ana mavi
-    600: "#3D67A2",
-    700: "#2C4669",
-    800: "#1D2D45",
-    900: "#182535", // En koyu
-  },
+import { Platform } from "react-native";
+// Base color paleti - Tasarımcıdan gelen değerler
+export const palette = {
+  // Primary Colors - Mavi tonları
+  blue50: "#DFE9FF",
+  blue100: "#BDD4FF",
+  blue200: "#99C0FF",
+  blue300: "#85B6FF",
+  blue400: "#6EACFE",
+  blue500: "#54A2FE", // Ana mavi
+  blue600: "#457BC0",
+  blue700: "#3D69A2",
+  blue800: "#2C4669",
+  blue900: "#1B2535",
 
-  // Secondary Colors (Pembe/Kırmızı)
-  secondary: {
-    50: "#FDF1F2",
-    100: "#FEEEE8",
-    200: "#F6C4CC",
-    300: "#F2A8B5",
-    400: "#C76374",
-    500: "#A55361",
-    600: "#85434E",
-    700: "#6E353E",
-    800: "#54343E",
-    900: "#3E2B33",
-  },
-
-  // Gradients
-  gradients: {
-    primary: ["#6781F5", "#54A2FE"], // Gradient/1
-    secondary: ["#6481F6", "#EA7589"], // Gradient/2
-    whilePressed: ["#54A2FE", "#90C0FF"], // Gradient/WhilePressed
-    tertiary: ["#F0F8FF", "#E8F4FD"], // Gradient/3
-  },
+  // Secondary Colors - Pembe/Kırmızı tonları
+  pink50: "#FDF1F3",
+  pink100: "#FADEE3",
+  pink200: "#F6C4CC",
+  pink300: "#F2A8B5",
+  pink400: "#EE8E9E",
+  pink500: "#EA7589",
+  pink600: "#C76374",
+  pink700: "#A65361",
+  pink800: "#85434E",
+  pink900: "#69353E",
 
   // Neutral Colors
-  neutral: {
-    900: "#000000",
-    800: "#1A1A1A",
-    700: "#333333",
-    600: "#4D4D4D",
-    500: "#363F48",
-    400: "#5E656D",
-    300: "#868C91",
-    200: "#CCCCCC",
-    100: "#E6E6E6",
-    50: "#F5F5F5",
-    0: "#FFFFFF",
-  },
+  black: "#000000",
+  gray900: "#0B0D0E",
+  gray800: "#16191D",
+  gray700: "#20262B",
+  gray600: "#2B323A",
+  gray500: "#363F48",
+  gray400: "#5E656D",
+  gray300: "#868C91",
+  gray200: "#AFB2B6",
+  gray100: "#D7D9DA",
+  gray50: "#F0F0F0",
+  white: "#FFFFFF",
 
+  //mybaby colors
+  bej: "#E9E4E2",
+  pink: "#ECDCEF",
+  blue: "#D2DFF9",
+  purple: "#CFD4FC",
+  green: "#DFECE9",
+  darkBej: "#D3C9C5",
+  darkPink: "#D9B9DF",
+  darkBlue: "#A5BFF3",
+  darkPurple: "#9FA9F9",
+  darkGreen: "#BFD9D3",
+  yellow: "#EEC093",
+  //background colors
+  background50: "#FAFAFA",
+  background100: "#D7D9DA",
+  // Gradients
+  gradients: {
+    gradient1: ["#6781F5", "#54A2FE"], // Gradient/1
+    gradientwhilepressingBlue: ["#5370F4", "#3E96FE"],
+    gradient4: ["#FDE0FF", "#D6E4FF"],
+    gradient3: ["#F7EDF5", "#E8F3FD", "#EAFBF3"],
+    gradient2: ["#6481F6", "#EA7589"],
+    gradientCard: ["#6B75C7", "#394396"],
+    onboarding: ["#FFFFFF", "#FCEDF0"], // ← Bunu ekle
+  },
   // Status Colors
-  status: {
-    error: "#D03E3E", // Kırmızı
-    success: "#388E3C", // Yeşil
-    warning: "#F57C00", // Turuncu
-    info: "#1976D2", // Mavi
-  },
-
-  // Background Colors
+  red: "#D03E3E",
+};
+// Semantic colors - Kullanım amaçlarına göre
+export const Colors = {
+  // Ana renkler
+  primary: palette.blue500,
+  // Arka plan renkleri - AYRI NESNE OLARAK
   background: {
     primary: "#FFFFFF",
     secondary: "#F5F5F5",
-    card: "#FFFFFF",
-    overlay: "rgba(0, 0, 0, 0.5)",
+    tertiary: "#FAFAFA",
   },
+  primaryLight: palette.blue300,
+  primaryDark: palette.blue700,
+
+  secondary: palette.pink500,
+  secondaryLight: palette.pink300,
+  secondaryDark: palette.pink700,
+
+  // Metin renkleri
+  text: {
+    primary: palette.gray900, // Ana metin
+    secondary: palette.gray600, // İkincil metin
+    tertiary: palette.gray500, // Üçüncül metin
+    placeholder: palette.gray400, // Placeholder
+    disabled: palette.gray300, // Disabled metin
+    inverse: palette.white, // Ters renk metin (koyu bg üzerinde)
+    link: palette.blue500, // Linkler
+    error: palette.red, // Hata metinleri
+    success: palette.green, // Başarı metinleri
+  },
+
+  // Modal ve overlay
+  overlay: "rgba(0, 0, 0, 0)",
+  modalBackground: "rgba(0, 0, 0, 0.56)",
+
+  // Input backgrounds - HEPSİ BEYAZ
+  input: "#FFFFFF", // Normal input
+  inputFocused: "#FFFFFF", // Focus durumunda da beyaz
+  inputDisabled: "#FFFFFF", // Disabled beyaz
 };
+export default Colors;
