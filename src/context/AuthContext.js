@@ -789,6 +789,51 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+
+  const deleteAccount = async () => {
+    try {
+      console.log("🗑️ Hesap silme başlatılıyor...");
+
+      // TODO: Backend endpoint hazır olduğunda aşağıdaki satırları aç
+      // const result = await usersAPI.deleteAccount();
+      // if (!result.success) {
+      //   console.error("❌ Hesap silme API hatası:", result.error);
+      //   return { success: false, error: result.error };
+      // }
+
+      // Önce OneSignal bağlantısını kes
+      try {
+        await clearExternalUserId();
+      } catch (oneSignalError) {
+        console.warn("⚠️ OneSignal logout hatası:", oneSignalError.message);
+      }
+
+      // Tüm local verileri temizle
+      await tokenManager.clearTokens();
+      await AsyncStorage.multiRemove([
+        "userData",
+        "babies",
+        "sleepRecords",
+        "nutritionRecords",
+        "diaperRecords",
+        "growthRecords",
+        "healthTrackingRecords",
+        "firstMomentRecords",
+        "bookmarks",
+        "calendarEvents",
+        "notifications",
+        "onboardingCompleted",
+      ]);
+
+      console.log("✅ Hesap silindi, tüm veriler temizlendi");
+      dispatch({ type: AUTH_ACTIONS.LOGOUT });
+      return { success: true };
+    } catch (error) {
+      console.error("❌ Hesap silme hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
   const changePassword = async (currentPassword, newPassword) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
     try {
@@ -2610,6 +2655,7 @@ export const AuthProvider = ({ children }) => {
     fetchUserProfile,
     updateUserProfile,
     logout,
+    deleteAccount,
     clearError,
     dispatch,
     fetchBabies,

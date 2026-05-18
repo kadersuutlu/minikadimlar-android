@@ -48,9 +48,11 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { logout, getUnreadNotificationCount } = useAuth();
+  const { logout, getUnreadNotificationCount, deleteAccount } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -99,6 +101,42 @@ const ProfileScreen = () => {
   const handleCancelLogout = useCallback(() => {
     console.log("Cancel logout triggered");
     setShowLogoutModal(false);
+  }, []);
+
+  const handleDeleteAccountPress = useCallback(() => {
+    setShowDeleteModal(true);
+  }, []);
+
+  const handleConfirmDeleteAccount = useCallback(async () => {
+    setIsDeletingAccount(true);
+    try {
+      setShowDeleteModal(false);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // TODO: Backend endpoint hazır olduğunda aşağıdaki satırları aç
+      // const result = await deleteAccount();
+      // if (!result.success) {
+      //   console.error("❌ Hesap silme hatası:", result.error);
+      //   setIsDeletingAccount(false);
+      //   return;
+      // }
+
+      // Şimdilik sadece local verileri temizleyip yönlendir
+      await deleteAccount();
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "SignUpSignIn" }],
+      });
+    } catch (error) {
+      console.error("❌ Hesap silme hatası:", error);
+      setShowDeleteModal(false);
+      setIsDeletingAccount(false);
+    }
+  }, [deleteAccount, navigation]);
+
+  const handleCancelDeleteAccount = useCallback(() => {
+    setShowDeleteModal(false);
   }, []);
 
   // Navigation handlers
@@ -231,26 +269,44 @@ const ProfileScreen = () => {
           </View>
         </View>
 
-        {/* Footer Links */}
-        <View style={styles.subContent}>
-          <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
-            <Text
-              testID="profile_user_agreement_text"
-              accessibilityLabel="profile_user_agreement_text"
-              style={styles.linkText}
+        <View style={{ marginBottom: HorizontalSpacing.md }}>
+          {/* Delete Account Content */}
+          <View style={styles.deleteAccountContainer}>
+            <TouchableOpacity
+              testID="profile_delete_account_button"
+              accessibilityLabel="profile_delete_account_button"
+              style={styles.deleteAccountButton}
+              onPress={handleDeleteAccountPress}
+              activeOpacity={0.7}
+              disabled={isDeletingAccount}
             >
-              Kullanıcı Sözleşmesi
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
-            <Text
-              testID="profile_privacy_policy_text"
-              accessibilityLabel="profile_privacy_policy_text"
-              style={styles.linkText}
-            >
-              Gizlilik Sözleşmesi
-            </Text>
-          </TouchableOpacity>
+              <Text style={styles.deleteAccountText}>
+                {isDeletingAccount ? "Hesap Siliniyor..." : "Hesabı Sil"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Footer Links */}
+          <View style={styles.subContent}>
+            <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
+              <Text
+                testID="profile_user_agreement_text"
+                accessibilityLabel="profile_user_agreement_text"
+                style={styles.linkText}
+              >
+                Kullanıcı Sözleşmesi
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
+              <Text
+                testID="profile_privacy_policy_text"
+                accessibilityLabel="profile_privacy_policy_text"
+                style={styles.linkText}
+              >
+                Gizlilik Sözleşmesi
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -324,6 +380,76 @@ const ProfileScreen = () => {
         </View>
       </Modal>
 
+      {/* Delete Account Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={handleCancelDeleteAccount}
+        statusBarTranslucent={true}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            style={styles.modalBackground}
+            activeOpacity={1}
+            onPress={handleCancelDeleteAccount}
+          />
+          <View
+            style={[
+              styles.modalContent,
+              {
+                paddingBottom:
+                  insets.bottom > 0
+                    ? insets.bottom + VerticalSpacing.md
+                    : VerticalSpacing.xl,
+              },
+            ]}
+          >
+            <Text
+              testID="delete_account_confirm_title"
+              accessibilityLabel="delete_account_confirm_title"
+              style={styles.modalTitle}
+            >
+              Hesabınızı Silmek İstediğinize
+            </Text>
+            <Text style={styles.modalTitle}>Emin Misiniz?</Text>
+
+            <View style={styles.modalButtons}>
+              <CustomButton
+                testID="delete_account_confirm_button"
+                accessibilityLabel="delete_account_confirm_button"
+                title={isDeletingAccount ? "Hesap Siliniyor..." : "Hesabı Sil"}
+                variant="active"
+                onPress={handleConfirmDeleteAccount}
+                style={[styles.modalButtons, styles.deleteConfirmButton]}
+                textStyle={styles.modalButtonText}
+                disabled={isDeletingAccount}
+              />
+
+              <View style={styles.gradientBorderWrapper}>
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.gradientBorder}
+                >
+                  <CustomButton
+                    testID="delete_account_cancel_button"
+                    accessibilityLabel="delete_account_cancel_button"
+                    title="Vazgeç"
+                    variant="off"
+                    onPress={handleCancelDeleteAccount}
+                    style={styles.gradientBorderButton}
+                    textStyle={styles.cancelButtonText}
+                    disabled={isDeletingAccount}
+                  />
+                </LinearGradient>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
 
       <StatusBar
@@ -360,7 +486,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: VerticalSpacing.lg,
+    gap: VerticalSpacing.xl,
+    paddingBottom: HorizontalSpacing.lg,
     justifyContent: "space-between",
   },
   content: {
@@ -383,7 +510,6 @@ const styles = StyleSheet.create({
   arrowLeftIcon: {
     fill: palette.gray500,
     borderColor: palette.gray500,
-    borderWidth: 1.5,
   },
   notificationIcon: {
     fill: palette.gray500,
@@ -454,6 +580,27 @@ const styles = StyleSheet.create({
     fill: palette.red || "#D03E3E",
   },
 
+  // Delete Account
+  deleteAccountContainer: {
+    paddingHorizontal: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.lg,
+  },
+  deleteAccountButton: {
+    borderWidth: 1,
+    borderColor: palette.gray200 || "#E5E5E5",
+    borderRadius: scale(24),
+    paddingVertical: VerticalSpacing.xs,
+    alignItems: "center",
+    backgroundColor: palette.white,
+  },
+  deleteAccountText: {
+    ...TextStyles.bodyLargeRegular,
+    color: palette.gray500,
+  },
+  deleteConfirmButton: {
+    backgroundColor: palette.red || "#D03E3E",
+  },
+
   // Footer Links
   subContent: {
     flexDirection: "column",
@@ -464,7 +611,9 @@ const styles = StyleSheet.create({
   },
   linkText: {
     ...TextStyles.bodyMediumRegular,
-    color: palette.gray500,
+    color: palette.blue600,
+    textDecorationLine: "underline",
+    textDecorationColor: palette.blue600,
   },
 
   // Modal

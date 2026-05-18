@@ -263,6 +263,12 @@ export const usersAPI = {
       { method: "PATCH", body: JSON.stringify(userData) },
       true,
     ),
+
+  // TODO: Backend endpoint hazır olduğunda test edilecek
+  // Beklenen endpoint: DELETE /api/users/me
+  // Backend'den onay alındığında ProfileScreen'deki TODO ile birlikte aktif edilecek
+  deleteAccount: async () =>
+    apiRequest("/api/users/me", { method: "DELETE" }, true),
 };
 
 export const babyAPI = {
