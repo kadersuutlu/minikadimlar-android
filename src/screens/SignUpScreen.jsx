@@ -12,6 +12,7 @@ import {
   TouchableWithoutFeedback,
   useWindowDimensions,
   Dimensions,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -64,11 +65,6 @@ const SignUpScreen = () => {
   const [password, setPassword] = useState("");
   const [number, setNumber] = useState("");
 
-  // Checkbox states
-  const [kvkkAccepted, setKvkkAccepted] = useState(false);
-  const [userAgreement, setUserAgreement] = useState(false);
-  const [privacyPolicy, setPrivacyPolicy] = useState(false);
-
   // Validation states
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({
@@ -78,52 +74,12 @@ const SignUpScreen = () => {
     number: false,
   });
 
-  // Modal states
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({ title: "", content: "" });
-
   // StatusBar yüksekliği
   const statusBarHeight = StatusBar.currentHeight || verticalScale(44);
 
   // Bottom padding (navigation bar için)
   const bottomPadding =
     Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
-
-  // FIX #3: Modal açıldığında StatusBar rengini değiştir
-  useEffect(() => {
-    if (modalVisible) {
-      StatusBar.setBarStyle("light-content");
-      if (Platform.OS === "android") {
-        StatusBar.setBackgroundColor("rgba(0, 0, 0, 0.56)");
-      }
-    } else {
-      StatusBar.setBarStyle("dark-content");
-      if (Platform.OS === "android") {
-        StatusBar.setBackgroundColor("transparent");
-      }
-    }
-  }, [modalVisible]);
-
-  // Modal içerikleri
-  const openModal = (type) => {
-    const modalData = {
-      kvkk: {
-        title: "Kişisel Verileri Koruma Kanunu",
-        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum.`,
-      },
-      userAgreement: {
-        title: "Kullanıcı Sözleşmesi",
-        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula.`,
-      },
-      privacyPolicy: {
-        title: "Gizlilik Sözleşmesi",
-        content: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate.`,
-      },
-    };
-
-    setModalContent(modalData[type] || { title: "", content: "" });
-    setModalVisible(true);
-  };
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
@@ -222,9 +178,8 @@ const SignUpScreen = () => {
   const isFormValid = () => {
     const emailError = validateField("email", email);
     const hasPassword = password.trim().length > 0;
-    const termsAccepted = kvkkAccepted && userAgreement && privacyPolicy;
 
-    return !emailError && hasPassword && termsAccepted;
+    return !emailError && hasPassword;
   };
 
   // Handle submit
@@ -243,20 +198,12 @@ const SignUpScreen = () => {
       number: numberError,
     });
 
-    if (
-      nameError ||
-      emailError ||
-      passwordError ||
-      numberError ||
-      !kvkkAccepted ||
-      !userAgreement ||
-      !privacyPolicy
-    ) {
+    if (nameError || emailError || passwordError || numberError) {
       return;
     }
 
     // Telefon numarasını temizle
-    const cleanPhone = number.replace(/[\s()]/g, ""); // +905551112233
+    const cleanPhone = number.replace(/[\s()+\-]/g, ""); // +905551112233
 
     const result = await register({
       name,
@@ -401,70 +348,31 @@ const SignUpScreen = () => {
                   style={styles.inputSpacing}
                 />
 
-                {/* Checkboxes */}
-                <View style={styles.checkboxContainer}>
-                  {/* KVKK */}
-                  <CustomCheckbox
-                    testID="signup_kvkk_checkbox"
-                    accessibilityLabel="signup_kvkk_checkbox"
-                    checked={kvkkAccepted}
-                    onPress={() => setKvkkAccepted(!kvkkAccepted)}
-                    labelComponent={
-                      <Text style={styles.checkboxLabel} numberOfLines={1}>
-                        <Text
-                          testID="signup_kvkk_text"
-                          accessibilityLabel="signup_kvkk_text"
-                          style={styles.link}
-                          onPress={() => openModal("kvkk")}
-                        >
-                          KVKK
-                        </Text>
-                        {" metnini okudum, onaylıyorum.*"}
-                      </Text>
-                    }
-                  />
-
-                  {/* FIX #2: Kullanıcı Sözleşmesi - tek satırda kalacak şekilde düzenlendi */}
-                  <CustomCheckbox
-                    testID="signup_user_agreement_checkbox"
-                    accessibilityLabel="signup_user_agreement_checkbox"
-                    checked={userAgreement}
-                    onPress={() => setUserAgreement(!userAgreement)}
-                    labelComponent={
-                      <Text style={styles.checkboxLabel} numberOfLines={1}>
-                        <Text
-                          testID="signup_user_agreement_text"
-                          accessibilityLabel="signup_user_agreement_text"
-                          style={styles.link}
-                          onPress={() => openModal("userAgreement")}
-                        >
-                          Kullanıcı Sözleşmesi
-                        </Text>
-                        {"'ni okudum, onaylıyorum.*"}
-                      </Text>
-                    }
-                  />
-
-                  {/* Gizlilik Sözleşmesi */}
-                  <CustomCheckbox
-                    testID="signup_privacy_policy_checkbox"
-                    accessibilityLabel="signup_privacy_policy_checkbox"
-                    checked={privacyPolicy}
-                    onPress={() => setPrivacyPolicy(!privacyPolicy)}
-                    labelComponent={
-                      <Text style={styles.checkboxLabel} numberOfLines={1}>
-                        <Text
-                          testID="signup_privacy_policy_text"
-                          accessibilityLabel="signup_privacy_policy_text"
-                          style={styles.link}
-                          onPress={() => openModal("privacyPolicy")}
-                        >
-                          Gizlilik Sözleşmesi
-                        </Text>
-                        {"'ni okudum, onaylıyorum.*"}
-                      </Text>
-                    }
-                  />
+                {/* Kullanım koşulları bilgi metni */}
+                <View style={styles.termsContainer}>
+                  <Text style={styles.termsText}>
+                    {"Devam ederek "}
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() =>
+                        Linking.openURL(
+                          "https://minikadimlar.site/kullanim-kosullari",
+                        )
+                      }
+                    >
+                      Kullanım Koşulları
+                    </Text>
+                    {" ve "}
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() =>
+                        Linking.openURL("https://minikadimlar.site/gizlilik")
+                      }
+                    >
+                      Gizlilik Politikası
+                    </Text>
+                    {"'nı kabul etmiş olursunuz."}
+                  </Text>
                 </View>
               </View>
 
@@ -513,60 +421,6 @@ const SignUpScreen = () => {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
-
-      {/* Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={modalVisible}
-        onRequestClose={() => setModalVisible(false)}
-        statusBarTranslucent={true}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
-            <View style={styles.modalBackdrop} />
-          </TouchableWithoutFeedback>
-
-          <View
-            style={[
-              styles.modalContainer,
-              { maxHeight: height * 0.95, minHeight: height * 0.88 },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{modalContent.title}</Text>
-            </View>
-
-            <ScrollView
-              style={styles.modalScroll}
-              contentContainerStyle={styles.modalContentContainer}
-              showsVerticalScrollIndicator={true}
-              bounces={true}
-            >
-              <Text style={styles.modalText}>{modalContent.content}</Text>
-            </ScrollView>
-
-            {/* FIX #1: Modal footer'a gradient eklendi */}
-            <LinearGradient
-              colors={
-                palette.gradients.onboarding || [palette.white, "#FCEDF0"]
-              }
-              locations={[0, 1]}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={styles.modalFooter}
-            >
-              <CustomButton
-                title="Okudum, Onaylıyorum"
-                variant="active"
-                onPress={() => setModalVisible(false)}
-                style={styles.modalButton}
-                textStyle={styles.modalButtonText}
-              />
-            </LinearGradient>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };
@@ -644,23 +498,6 @@ const styles = StyleSheet.create({
     // Input componentinin kendi spacing'i var
   },
 
-  // ==================== Checkbox Styles ====================
-  checkboxContainer: {
-    marginTop: VerticalSpacing.md,
-    gap: VerticalGap["2xs"],
-  },
-  // FIX #2: Checkbox label stili güncellendi - tek satırda kalması için
-  checkboxLabel: {
-    ...TextStyles.bodySmallRegular, // Daha küçük font boyutu
-    color: palette.gray400,
-    flexShrink: 1,
-  },
-  link: {
-    ...TextStyles.bodySmallMedium, // Daha küçük font boyutu
-    textDecorationLine: "underline",
-    color: palette.gray400,
-  },
-
   // ==================== Button Styles ====================
   bottomButtonContainer: {
     marginTop: VerticalSpacing.lg,
@@ -689,71 +526,20 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
     marginLeft: HorizontalSpacing.xs,
   },
-
-  // ==================== Modal Styles ====================
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(0, 0, 0, 0.56)",
+  termsContainer: {
+    marginTop: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.xs,
   },
-  modalBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "transparent",
+  termsText: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    textAlign: "left",
+    lineHeight: 20,
   },
-  modalContainer: {
-    backgroundColor: palette.white,
-    borderTopLeftRadius: ComponentSpacing.modal.borderRadius,
-    borderTopRightRadius: ComponentSpacing.modal.borderRadius,
-    flexDirection: "column",
-    overflow: "hidden", // Gradient'in köşelerde taşmaması için
-  },
-  modalHeader: {
-    paddingHorizontal: HorizontalSpacing.xl,
-    paddingBottom: VerticalSpacing.xs,
-    paddingTop: VerticalSpacing["4xl"],
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalTitle: {
-    ...TextStyles.h5SemiBold,
-    textAlign: "center",
-    color: palette.gray500,
-    flex: 1,
-  },
-  modalScroll: {
-    flex: 1,
-    paddingHorizontal: HorizontalSpacing.xl,
-  },
-  modalContentContainer: {
-    paddingTop: VerticalSpacing.lg,
-    paddingBottom: VerticalSpacing.lg,
-    minHeight: verticalScale(400),
-  },
-  modalText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray500,
-    textAlign: "justify",
-  },
-  // FIX #1: Modal footer stili güncellendi - gradient destekli
-  modalFooter: {
-    paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.md,
-    paddingBottom: VerticalSpacing.xl,
-    // backgroundColor kaldırıldı, gradient kullanılıyor
-  },
-  modalButton: {
-    width: "100%",
-    borderRadius: ComponentSpacing.button.borderRadius,
-  },
-  modalButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.white,
-    textAlign: "center",
+  termsLink: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.blue600,
+    textDecorationLine: "underline",
   },
 });
 

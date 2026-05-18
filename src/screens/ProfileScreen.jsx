@@ -10,6 +10,7 @@ import {
   ScrollView,
   Modal,
   useWindowDimensions,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -144,8 +145,10 @@ const ProfileScreen = () => {
   const handleBabies = () => navigation.navigate("Babies");
   const handleReadingList = () => navigation.navigate("ReadingListSaved");
   const handleChangePassword = () => navigation.navigate("ChangePassword");
-  const handleUserAgreement = () => navigation.navigate("UserAgreement");
-  const handlePrivacyPolicy = () => navigation.navigate("PrivacyPolicy");
+  const handleUserAgreement = () =>
+    Linking.openURL("https://minikadimlar.site/kullanim-kosullari");
+  const handlePrivacyPolicy = () =>
+    Linking.openURL("https://minikadimlar.site/gizlilik");
 
   // Menu item component
   const MenuItem = ({ title, onPress, isLast = false, testID }) => (
@@ -288,23 +291,11 @@ const ProfileScreen = () => {
 
           {/* Footer Links */}
           <View style={styles.subContent}>
-            <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
-              <Text
-                testID="profile_user_agreement_text"
-                accessibilityLabel="profile_user_agreement_text"
-                style={styles.linkText}
-              >
-                Kullanıcı Sözleşmesi
-              </Text>
-            </TouchableOpacity>
             <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
-              <Text
-                testID="profile_privacy_policy_text"
-                accessibilityLabel="profile_privacy_policy_text"
-                style={styles.linkText}
-              >
-                Gizlilik Sözleşmesi
-              </Text>
+              <Text style={styles.linkText}>Gizlilik Politikası</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleUserAgreement} activeOpacity={0.7}>
+              <Text style={styles.linkText}>Kullanım Koşulları</Text>
             </TouchableOpacity>
           </View>
         </View>
