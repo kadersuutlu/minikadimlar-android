@@ -18,7 +18,8 @@
     "ios": {
       "bundleIdentifier": "com.juniors.minikadimlarapp",
       "buildNumber": "14",
-      "supportsTablet": true,
+      "supportsTablet": false,
+      "requireFullScreen": true,
       "deploymentTarget": "13.4",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
