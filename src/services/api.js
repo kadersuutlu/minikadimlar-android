@@ -263,12 +263,8 @@ export const usersAPI = {
       { method: "PATCH", body: JSON.stringify(userData) },
       true,
     ),
-
-  // TODO: Backend endpoint hazır olduğunda test edilecek
-  // Beklenen endpoint: DELETE /api/users/me
-  // Backend'den onay alındığında ProfileScreen'deki TODO ile birlikte aktif edilecek
   deleteAccount: async () =>
-    apiRequest("/api/users/me", { method: "DELETE" }, true),
+    apiRequest("/api/auth/account", { method: "DELETE" }, true),
 };
 
 export const babyAPI = {
@@ -566,7 +562,10 @@ export const notificationAPI = {
   registerDeviceToken: async (token, platform = "android") =>
     apiRequest(
       "/api/device-tokens/register",
-      { method: "POST", body: JSON.stringify({ token, platform }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ "onesignal-player-id": token, platform }),
+      },
       true,
     ),
 };

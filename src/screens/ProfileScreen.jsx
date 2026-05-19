@@ -114,15 +114,12 @@ const ProfileScreen = () => {
       setShowDeleteModal(false);
       await new Promise((resolve) => setTimeout(resolve, 300));
 
-      // TODO: Backend endpoint hazır olduğunda aşağıdaki satırları aç
-      // const result = await deleteAccount();
-      // if (!result.success) {
-      //   console.error("❌ Hesap silme hatası:", result.error);
-      //   setIsDeletingAccount(false);
-      //   return;
-      // }
-
-      // Şimdilik sadece local verileri temizleyip yönlendir
+      const result = await deleteAccount();
+      if (!result.success) {
+        console.error("❌ Hesap silme hatası:", result.error);
+        setIsDeletingAccount(false);
+        return;
+      }
       await deleteAccount();
 
       navigation.reset({

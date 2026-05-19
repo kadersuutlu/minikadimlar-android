@@ -794,14 +794,12 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log("🗑️ Hesap silme başlatılıyor...");
 
-      // TODO: Backend endpoint hazır olduğunda aşağıdaki satırları aç
-      // const result = await usersAPI.deleteAccount();
-      // if (!result.success) {
-      //   console.error("❌ Hesap silme API hatası:", result.error);
-      //   return { success: false, error: result.error };
-      // }
+      const result = await usersAPI.deleteAccount();
+      if (!result.success) {
+        console.error("❌ Hesap silme API hatası:", result.error);
+        return { success: false, error: result.error };
+      }
 
-      // Önce OneSignal bağlantısını kes
       try {
         await clearExternalUserId();
       } catch (oneSignalError) {
