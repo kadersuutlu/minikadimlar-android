@@ -366,7 +366,9 @@ const SignUpScreen = () => {
                     <Text
                       style={styles.termsLink}
                       onPress={() =>
-                        Linking.openURL("https://minikadimlar.site/gizlilik")
+                        Linking.openURL(
+                          "https://minikadimlar.site/gizlilik-politikasi.html",
+                        )
                       }
                     >
                       Gizlilik Politikası

@@ -145,7 +145,7 @@ const ProfileScreen = () => {
   const handleUserAgreement = () =>
     Linking.openURL("https://minikadimlar.site/kullanim-kosullari");
   const handlePrivacyPolicy = () =>
-    Linking.openURL("https://minikadimlar.site/gizlilik");
+    Linking.openURL("https://minikadimlar.site/gizlilik-politikasi.html");
 
   // Menu item component
   const MenuItem = ({ title, onPress, isLast = false, testID }) => (
