@@ -2428,6 +2428,11 @@ export const AuthProvider = ({ children }) => {
           continue;
         }
 
+        if (ageInMonths % 3 !== 0) {
+          console.log("🔬 [Eligibility] ❌ 3'ün katı değil, atlanıyor");
+          continue;
+        }
+
         const lastShownStr = await AsyncStorage.getItem(
           `lastRecapShown_${baby.id}`,
         );

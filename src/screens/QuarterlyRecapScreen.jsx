@@ -1,7 +1,3 @@
-// src/screens/RecapScreen.jsx (veya QuarterlyRecapScreen.jsx)
-// ✅ TOPLAM 5 SLIDE — Figma tasarımına uygun
-// ✅ Slide 5 (özet) SVG kullanıyor (içinde X var, üstüne görünmez TouchableOpacity koyduk)
-
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -109,17 +105,28 @@ const RecapScreen = ({ route, navigation }) => {
 
   const loadRecap = async () => {
     if (!baby?.id) {
-      setError("Bebek bulunamadı");
+      handleClose();
       setLoading(false);
       return;
     }
     setLoading(true);
     const result = await fetchQuarterlyRecap(baby.id, 3);
     if (result.success) {
-      setRecapData(result.data);
-      console.log("📊 Recap data:", JSON.stringify(result.data));
+      const data = result.data;
+      const hasData =
+        data.sleepText ||
+        data.totalFedText ||
+        data.weightGainText ||
+        data.heightGainText;
+      if (!hasData) {
+        handleClose();
+        setLoading(false);
+        return;
+      }
+      setRecapData(data);
     } else {
-      setError(result.error || "Veriler alınamadı");
+      // 400 veya herhangi bir hata → kapat
+      handleClose();
     }
     setLoading(false);
   };
@@ -292,7 +299,7 @@ const buildFeedingText = (recapData) => {
 const SummarySlide = ({ babyName, recapData }) => {
   const items = [
     recapData.sleepText,
-    recapData.totalFedText,
+    buildFeedingText(recapData), // totalFedText + totalFedHourText
     recapData.weightGainText,
     recapData.heightGainText,
   ].filter(Boolean);
