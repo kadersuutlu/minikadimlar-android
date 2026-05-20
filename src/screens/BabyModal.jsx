@@ -541,7 +541,15 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         <MaskedView
                           style={styles.maskedViewButton}
                           maskElement={
-                            <Text style={styles.maskedText}>Vazgeç</Text>
+                            <View
+                              style={{
+                                flex: 1,
+                                justifyContent: "center",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Text style={styles.maskedText}>Vazgeç</Text>
+                            </View>
                           }
                         >
                           <LinearGradient

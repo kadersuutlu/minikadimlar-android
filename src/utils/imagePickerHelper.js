@@ -8,9 +8,17 @@ import { Platform } from "react-native";
 export const requestCameraPermission = async () => {
   try {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
-
-    if (status !== "granted") return false;
-
+    if (status !== "granted") {
+      Alert.alert(
+        "Kamera İzni Gerekli",
+        "Fotoğraf çekebilmek için kamera iznine ihtiyaç var. Ayarlar'dan izin verebilirsiniz.",
+        [
+          { text: "Vazgeç", style: "cancel" },
+          { text: "Ayarları Aç", onPress: () => Linking.openSettings() },
+        ],
+      );
+      return false;
+    }
     return true;
   } catch (error) {
     console.error("Kamera izni hatası:", error);
@@ -24,9 +32,17 @@ export const requestCameraPermission = async () => {
 export const requestMediaLibraryPermission = async () => {
   try {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (status !== "granted") return false;
-
+    if (status !== "granted") {
+      Alert.alert(
+        "Galeri İzni Gerekli",
+        "Fotoğraf seçebilmek için galeri iznine ihtiyaç var. Ayarlar'dan izin verebilirsiniz.",
+        [
+          { text: "Vazgeç", style: "cancel" },
+          { text: "Ayarları Aç", onPress: () => Linking.openSettings() },
+        ],
+      );
+      return false;
+    }
     return true;
   } catch (error) {
     console.error("Galeri izni hatası:", error);
@@ -46,7 +62,7 @@ export const takePhoto = async () => {
 
     // Fotoğraf çek
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1], // Kare görüntü (bebek profil fotosu için)
       quality: 0.7, // %70 kalite (sıkıştırma)
@@ -78,7 +94,7 @@ export const pickImage = async () => {
 
     // Fotoğraf seç
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1], // Kare görüntü
       quality: 0.7, // %70 kalite (sıkıştırma)
