@@ -806,7 +806,8 @@ const HomeScreen = () => {
           )}
         </View>
 
-        <TouchableOpacity style={styles.discountCard}>
+        {/* BURADAKİ GELİŞTİRME REKLAM İÇERİĞİ EKLENECEĞİ ZAMAN GELİŞTİRİLECEK */}
+        {/* <TouchableOpacity style={styles.discountCard}>
           <Image source={Discount} style={styles.discountBackground} />
           <View style={styles.discountOverlay}>
             <View style={styles.discountContent}>
@@ -816,7 +817,7 @@ const HomeScreen = () => {
               </Text>
             </View>
           </View>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </ScrollView>
 
       <BabyModal
