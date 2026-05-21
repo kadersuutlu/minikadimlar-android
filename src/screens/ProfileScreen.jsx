@@ -10,6 +10,7 @@ import {
   ScrollView,
   Modal,
   useWindowDimensions,
+  ActivityIndicator,
   Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -69,32 +70,17 @@ const ProfileScreen = () => {
   }, []);
 
   const handleConfirmLogout = useCallback(async () => {
-    console.log("Confirm logout triggered");
     setIsLoggingOut(true);
+    setShowLogoutModal(false);
 
     try {
-      setShowLogoutModal(false);
-
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
-      const result = await logout();
-
-      if (result.success) {
-        console.log("✅ Logout başarılı");
-
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "SignUpSignIn" }],
-        });
-      } else {
-        console.error("❌ Logout hatası:", result.error);
-
-        setIsLoggingOut(false);
-      }
+      await logout();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "SignUpSignIn" }],
+      });
     } catch (error) {
-      console.error("❌ Logout catch hatası:", error);
-
-      setShowLogoutModal(false);
+      console.error("❌ Logout hatası:", error);
       setIsLoggingOut(false);
     }
   }, [logout, navigation]);
@@ -110,25 +96,19 @@ const ProfileScreen = () => {
 
   const handleConfirmDeleteAccount = useCallback(async () => {
     setIsDeletingAccount(true);
+    setShowDeleteModal(false);
     try {
-      setShowDeleteModal(false);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
       const result = await deleteAccount();
       if (!result.success) {
-        console.error("❌ Hesap silme hatası:", result.error);
         setIsDeletingAccount(false);
         return;
       }
-      await deleteAccount();
-
       navigation.reset({
         index: 0,
         routes: [{ name: "SignUpSignIn" }],
       });
     } catch (error) {
       console.error("❌ Hesap silme hatası:", error);
-      setShowDeleteModal(false);
       setIsDeletingAccount(false);
     }
   }, [deleteAccount, navigation]);
@@ -260,9 +240,7 @@ const ProfileScreen = () => {
                 activeOpacity={0.7}
                 disabled={isLoggingOut}
               >
-                <Text style={styles.logoutText}>
-                  {isLoggingOut ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
-                </Text>
+                <Text style={styles.logoutText}>{"Çıkış Yap"}</Text>
                 <Logout width={24} height={24} style={styles.logoutIcon} />
               </TouchableOpacity>
             </View>
@@ -280,9 +258,11 @@ const ProfileScreen = () => {
               activeOpacity={0.7}
               disabled={isDeletingAccount}
             >
-              <Text style={styles.deleteAccountText}>
-                {isDeletingAccount ? "Hesap Siliniyor..." : "Hesabı Sil"}
-              </Text>
+              {isDeletingAccount ? (
+                <ActivityIndicator size="small" color={palette.gray500} />
+              ) : (
+                <Text style={styles.deleteAccountText}>Hesabı Sil</Text>
+              )}
             </TouchableOpacity>
           </View>
 
@@ -336,11 +316,12 @@ const ProfileScreen = () => {
               <CustomButton
                 testID="logout_confirm_logout_button"
                 accessibilityLabel="logout_confirm_logout_button"
-                title={isLoggingOut ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
+                title={"Çıkış Yap"}
                 variant="active"
                 onPress={handleConfirmLogout}
                 style={styles.modalButton}
                 textStyle={styles.modalButtonText}
+                loading={isLoggingOut}
                 disabled={isLoggingOut}
               />
 
@@ -406,11 +387,12 @@ const ProfileScreen = () => {
               <CustomButton
                 testID="delete_account_confirm_button"
                 accessibilityLabel="delete_account_confirm_button"
-                title={isDeletingAccount ? "Hesap Siliniyor..." : "Hesabı Sil"}
+                title={"Hesabı Sil"}
                 variant="active"
                 onPress={handleConfirmDeleteAccount}
                 style={[styles.modalButtons, styles.deleteConfirmButton]}
                 textStyle={styles.modalButtonText}
+                loading={isDeletingAccount}
                 disabled={isDeletingAccount}
               />
 

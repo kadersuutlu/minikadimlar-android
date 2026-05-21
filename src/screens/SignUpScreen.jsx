@@ -12,6 +12,7 @@ import {
   TouchableWithoutFeedback,
   useWindowDimensions,
   Dimensions,
+  Alert,
   Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -58,6 +59,7 @@ const SignUpScreen = () => {
   const navigation = useNavigation();
   const { register } = useAuth();
   const { width, height } = useWindowDimensions();
+  const [isLoading, setIsLoading] = useState(false);
 
   // Form states
   const [name, setName] = useState("");
@@ -184,6 +186,8 @@ const SignUpScreen = () => {
 
   // Handle submit
   const handleSubmit = async () => {
+    if (isLoading) return;
+
     setTouched({ name: true, email: true, password: true, number: true });
 
     const nameError = name.trim() ? undefined : "Ad Soyad zorunludur.";
@@ -198,24 +202,38 @@ const SignUpScreen = () => {
       number: numberError,
     });
 
-    if (nameError || emailError || passwordError || numberError) {
-      return;
-    }
+    if (nameError || emailError || passwordError || numberError) return;
 
-    // Telefon numarasını temizle
-    const cleanPhone = number.replace(/[\s()+\-]/g, ""); // +905551112233
+    const cleanPhone = number.replace(/[\s()+\-]/g, "");
 
-    const result = await register({
-      name,
-      email,
-      password,
-      phone: cleanPhone || "",
-    });
+    setIsLoading(true);
+    try {
+      const result = await register({
+        name,
+        email,
+        password,
+        phone: cleanPhone || "",
+      });
 
-    if (result.success) {
-      console.log("Kayıt başarılı:", result.user);
-      navigation.navigate("SignIn");
-    } else {
+      if (result.success) {
+        console.log("Kayıt başarılı");
+        navigation.navigate("AddYourFirstBaby");
+      } else {
+        Alert.alert(
+          "Kayıt Başarısız",
+          result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
+          [{ text: "Tamam" }],
+        );
+      }
+    } catch (error) {
+      console.error("❌ Register error:", error);
+      Alert.alert(
+        "Bağlantı Hatası",
+        "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
+        [{ text: "Tamam" }],
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
   // Dynamic styles
@@ -384,9 +402,10 @@ const SignUpScreen = () => {
                   testID="signup_continue_button"
                   accessibilityLabel="signup_continue_button"
                   title="Devam Et"
-                  variant={isFormValid() ? "active" : "disabled"}
+                  variant={isFormValid() && !isLoading ? "active" : "disabled"}
                   onPress={handleSubmit}
-                  disabled={!isFormValid()}
+                  disabled={!isFormValid() || isLoading}
+                  loading={isLoading}
                   style={styles.submitButton}
                   textStyle={styles.submitButtonText}
                 />

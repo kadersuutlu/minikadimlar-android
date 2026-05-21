@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  Alert,
   useWindowDimensions,
   KeyboardAvoidingView,
   Dimensions,
@@ -54,6 +55,7 @@ const SignInScreen = () => {
   const navigation = useNavigation();
   const { login, checkHasBabies } = useAuth();
   const { width, height } = useWindowDimensions();
+  const [isLoading, setIsLoading] = useState(false);
 
   // Form states
   const [email, setEmail] = useState("");
@@ -122,8 +124,9 @@ const SignInScreen = () => {
   };
 
   const handleSubmit = async () => {
-    let hasError = false;
+    if (isLoading) return;
 
+    let hasError = false;
     setTouched({ email: true, password: true });
 
     if (!email.trim() || !isValidEmail(email)) {
@@ -138,36 +141,43 @@ const SignInScreen = () => {
 
     if (hasError) return;
 
+    setIsLoading(true);
     try {
       const result = await login(email, password);
 
       if (result.success) {
         console.log("✅ Giriş başarılı");
-
-        // ✅ Baby kontrolü yap
-
         const hasBabies = await checkHasBabies();
-
         if (hasBabies) {
-          // Baby varsa direkt Home'a git
           navigation.reset({
             index: 0,
             routes: [{ name: "Main", params: { screen: "Home" } }],
           });
         } else {
-          // Baby yoksa AddYourFirstBaby'ye git
           navigation.navigate("AddYourFirstBaby");
         }
       } else {
         if (result.error === "WRONG_PASSWORD") {
           setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-        }
-        if (result.error === "USER_NOT_FOUND") {
+        } else if (result.error === "USER_NOT_FOUND") {
           setEmailError("Bu e-mail adresi kayıtlı değil.");
+        } else {
+          Alert.alert(
+            "Giriş Başarısız",
+            "Bir hata oluştu. Lütfen tekrar deneyin.",
+            [{ text: "Tamam" }],
+          );
         }
       }
     } catch (error) {
       console.error("❌ Login error:", error);
+      Alert.alert(
+        "Bağlantı Hatası",
+        "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
+        [{ text: "Tamam" }],
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
   const isFormValid = () =>
@@ -303,9 +313,10 @@ const SignInScreen = () => {
                   testID="signin_continue_button"
                   accessibilityLabel="signin_continue_button"
                   title="Devam Et"
-                  variant={isFormValid() ? "active" : "disabled"}
+                  variant={isFormValid() && !isLoading ? "active" : "disabled"}
                   onPress={handleSubmit}
-                  disabled={!isFormValid()}
+                  disabled={!isFormValid() || isLoading}
+                  loading={isLoading}
                   style={styles.button}
                   textStyle={styles.buttonText}
                 />
