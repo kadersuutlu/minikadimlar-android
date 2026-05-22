@@ -13,6 +13,7 @@ import {
   StatusBar,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -367,20 +368,41 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const isFormValid = startDate && startTime && endDate && endTime && babyId;
 
   const handleManualEntry = async () => {
-    if (!isFormValid) return;
+    if (!isFormValid) {
+      Alert.alert(
+        "Eksik Bilgi",
+        "Lütfen tüm tarih ve saat alanlarını doldurun.",
+      );
+      return;
+    }
 
-    if (!babyId) return;
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      return;
+    }
 
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
     const now = new Date();
 
     // FIX 3: İleri tarihli giriş engeli
-    if (startDateTime > now) return;
+    if (startDateTime > now) {
+      Alert.alert("Geçersiz Tarih", "Başlangıç zamanı gelecekte olamaz.");
+      return;
+    }
 
-    if (endDateTime > now) return;
+    if (endDateTime > now) {
+      Alert.alert("Geçersiz Tarih", "Bitiş zamanı gelecekte olamaz.");
+      return;
+    }
 
-    if (endDateTime <= startDateTime) return;
+    if (endDateTime <= startDateTime) {
+      Alert.alert(
+        "Geçersiz Aralık",
+        "Bitiş zamanı başlangıç zamanından sonra olmalıdır.",
+      );
+      return;
+    }
 
     // FIX 1: sleepRecords artık startDate'in kayıtlarını içeriyor
     const hasOverlap = sleepRecords.some((record) => {
@@ -392,7 +414,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return newStart < existEnd && newEnd > existStart;
     });
 
-    if (hasOverlap) return;
+    if (hasOverlap) {
+      Alert.alert(
+        "Çakışma Tespit Edildi",
+        "Girdiğiniz saat aralığında zaten bir uyku kaydı var. Lütfen farklı bir zaman aralığı seçin.",
+      );
+      return;
+    }
 
     setIsSaving(true);
     // FIX 4: toLocalISOString → UTC yerine lokal saat gönder
@@ -404,6 +432,12 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
     if (result.success) {
       navigation.goBack();
+    } else {
+      Alert.alert(
+        "Kayıt Başarısız",
+        result?.error ||
+          "Uyku girişi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
     }
   };
 

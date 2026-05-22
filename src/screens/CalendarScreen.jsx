@@ -1,10 +1,3 @@
-// screens/CalendarScreen.js
-// ✅ FIX: parseNutritionLine — İngilizce backend formatı desteklendi
-// ✅ FIX: parseSleepLine — "Total X h Y min slept" formatı desteklendi
-// ✅ FIX: parseGrowthLine — YENİ, "Weight/Height/Head circumference" → Türkçe
-// ✅ FIX: GROWTH subtitleLines → parseGrowthLine ile işlendi
-// ✅ FIX: handleSaveEvent — notes boşsa payload'a ekleme (backend "must not be blank" hatası)
-
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import {
   StyleSheet,
@@ -14,6 +7,7 @@ import {
   TouchableOpacity,
   StatusBar as RNStatusBar,
   LogBox,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -28,6 +22,10 @@ import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
 import { calendarAPI, eventsAPI } from "../services/api";
 import { toLocalISOString } from "../utils/dateValidation";
+import {
+  checkNotificationPermission,
+  requestNotificationPermission,
+} from "../services/oneSignalService";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
@@ -607,6 +605,10 @@ const CalendarScreen = ({ navigation }) => {
           result = await eventsAPI.updateEvent(eventData.id, payload);
           if (!result.success) {
             console.error("❌ Güncelleme hatası:", result.error);
+            Alert.alert(
+              "Güncelleme Başarısız",
+              result?.error || "Etkinlik güncellenirken bir hata oluştu.",
+            );
             return;
           }
         } else {
@@ -630,6 +632,11 @@ const CalendarScreen = ({ navigation }) => {
 
           if (!result || !result.success) {
             console.error("❌ Kayıt hatası:", result?.error);
+            Alert.alert(
+              "Kayıt Başarısız",
+              result?.error ||
+                "Etkinlik kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
+            );
             return;
           }
         }
@@ -642,8 +649,38 @@ const CalendarScreen = ({ navigation }) => {
         });
         setRefreshKey((p) => p + 1);
         setEditEventData(null);
+
+        if (
+          selectedEventType === "hatirlatma" ||
+          selectedEventType === "randevu"
+        ) {
+          try {
+            const hasPermission = await checkNotificationPermission();
+            if (!hasPermission) {
+              Alert.alert(
+                "Bildirim İzni Gerekli",
+                "Hatırlatıcı bildirimi alabilmek için bildirim iznini açmanız gerekiyor.",
+                [
+                  { text: "Daha Sonra", style: "cancel" },
+                  {
+                    text: "İzin Ver",
+                    onPress: async () => {
+                      await requestNotificationPermission();
+                    },
+                  },
+                ],
+              );
+            }
+          } catch (permError) {
+            console.warn("Bildirim izni kontrol hatası:", permError);
+          }
+        }
       } catch (e) {
         console.error("handleSaveEvent exception:", e);
+        Alert.alert(
+          "Hata",
+          "Etkinlik kaydedilirken beklenmeyen bir hata oluştu.",
+        );
       }
     },
     [selectedEventType, addAppointment, addReminder, babies],

@@ -116,6 +116,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
 
   const [healthRecords, setHealthRecords] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
 
   // ====================================
   // BACKEND FONKSİYONLARI
@@ -125,10 +126,12 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     if (!babyId) {
       setHealthRecords([]);
       setLoading(false);
+      setFetchError(false);
       return;
     }
 
     setLoading(true);
+    setFetchError(false);
 
     try {
       const result = await getHealthRecordsByBaby(babyId);
@@ -146,11 +149,16 @@ const MyBabyHealthTrackingMainPageScreen = () => {
           }
         }
         setHealthRecords(records);
+        setFetchError(false);
       } else {
         setHealthRecords([]);
+        setFetchError(true);
+        console.error("❌ Sağlık kayıtları alınamadı:", result.error);
       }
     } catch (error) {
       setHealthRecords([]);
+      setFetchError(true);
+      console.error("❌ fetchHealthRecords exception:", error);
     } finally {
       setLoading(false);
     }
@@ -484,14 +492,35 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                   width={ComponentSpacing.emptyState.iconSize}
                   height={ComponentSpacing.emptyState.iconSize}
                 />
-                <Text
-                  testID="health_tracking_empty_text"
-                  accessibilityLabel="health_tracking_empty_text"
-                  style={styles.emptyStateText}
-                  numberOfLines={2}
-                >
-                  {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
-                </Text>
+                {fetchError ? (
+                  <>
+                    <Text
+                      testID="health_tracking_error_text"
+                      accessibilityLabel="health_tracking_error_text"
+                      style={styles.emptyStateText}
+                      numberOfLines={3}
+                    >
+                      {"Sağlık kayıtları yüklenirken\nbir sorun oluştu"}
+                    </Text>
+                    <TouchableOpacity
+                      testID="health_tracking_retry_button"
+                      accessibilityLabel="health_tracking_retry_button"
+                      onPress={fetchHealthRecords}
+                      style={styles.retryButton}
+                    >
+                      <Text style={styles.retryButtonText}>Tekrar Dene</Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <Text
+                    testID="health_tracking_empty_text"
+                    accessibilityLabel="health_tracking_empty_text"
+                    style={styles.emptyStateText}
+                    numberOfLines={2}
+                  >
+                    {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
+                  </Text>
+                )}
               </View>
             ) : (
               healthRecords
@@ -640,6 +669,17 @@ const styles = StyleSheet.create({
     color: palette.gray500,
     textAlign: "center",
     marginTop: VerticalSpacing.md,
+  },
+  retryButton: {
+    marginTop: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingVertical: VerticalSpacing.sm,
+    backgroundColor: "#6781F5",
+    borderRadius: scale(20),
+  },
+  retryButtonText: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
   },
   historyItem: {
     flexDirection: "row",

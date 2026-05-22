@@ -13,6 +13,7 @@ import {
   StatusBar,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -330,35 +331,75 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     startDate && startTime && endDate && endTime && selectedSide && babyId;
 
   const handleManualEntry = async () => {
-    if (!isFormValid) return;
+    try {
+      if (!isFormValid) {
+        Alert.alert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
+        return;
+      }
 
-    if (!babyId) return;
+      if (!babyId) {
+        Alert.alert("Bebek Bulunamadı", "Lütfen tekrar deneyin.");
+        return;
+      }
 
-    const startDateTime = getFullDateTime(startDate, startTime);
-    const endDateTime = getFullDateTime(endDate, endTime);
-    const now = new Date();
+      const startDateTime = getFullDateTime(startDate, startTime);
+      const endDateTime = getFullDateTime(endDate, endTime);
+      const now = new Date();
 
-    // FIX 2: İleri tarihli giriş engeli
-    if (startDateTime > now) return;
+      if (startDateTime > now) {
+        Alert.alert(
+          "Geçersiz Tarih",
+          "Başlangıç zamanı ileri bir tarih olamaz.",
+        );
+        return;
+      }
 
-    if (endDateTime > now) return;
+      if (endDateTime > now) {
+        Alert.alert("Geçersiz Tarih", "Bitiş zamanı ileri bir tarih olamaz.");
+        return;
+      }
 
-    if (endDateTime <= startDateTime) return;
+      if (endDateTime <= startDateTime) {
+        Alert.alert(
+          "Geçersiz Saat",
+          "Bitiş zamanı başlangıç zamanından sonra olmalıdır.",
+        );
+        return;
+      }
 
-    setIsSaving(true);
-    // FIX 3: toLocalISOString → UTC yerine lokal saat gönder
-    const startedAt = toLocalISOString(startDateTime);
-    const endedAt = toLocalISOString(endDateTime);
-    const side = selectedSide.toUpperCase();
-    const result = await addManualBreastfeeding(
-      babyId,
-      startedAt,
-      endedAt,
-      side,
-    );
-    setIsSaving(false);
-    if (result.success) {
-      navigation.goBack();
+      setIsSaving(true);
+
+      const startedAt = toLocalISOString(startDateTime);
+      const endedAt = toLocalISOString(endDateTime);
+      const side = selectedSide.toUpperCase();
+
+      const result = await addManualBreastfeeding(
+        babyId,
+        startedAt,
+        endedAt,
+        side,
+      );
+
+      if (result.success) {
+        Alert.alert("Başarılı", "Emzirme girişi kaydedildi.", [
+          {
+            text: "Tamam",
+            onPress: () => navigation.goBack(),
+          },
+        ]);
+      } else {
+        Alert.alert(
+          "Kayıt Başarısız",
+          result?.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        "Beklenmeyen Hata",
+        "Bir sorun oluştu. Lütfen tekrar deneyin.",
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 

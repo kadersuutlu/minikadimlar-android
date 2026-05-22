@@ -2,7 +2,6 @@
 // FIX 1: handleSave → doğum tarihinden önceki tarih seçimi engellendi (frontend validasyon)
 // FIX 2: parseLocalDate helper eklendi — tarih gösteriminde UTC kayması düzeltildi
 // FIX 3: İLERİ TARİH/SAAT ENGELİ — tüm tipler için ileri tarih, medicine için ileri saat engellendi
-// FIX 4: Alert'ler kaldırıldı
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -16,6 +15,7 @@ import {
   Platform,
   Keyboard,
   StatusBar,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -299,11 +299,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
   // ====================================
 
   const handleSave = async () => {
-    if (!isFormValid()) return;
+    if (!isFormValid()) {
+      Alert.alert("Eksik Bilgi", "Lütfen gerekli alanları doldurun.");
+      return;
+    }
 
     const dateStr = `${selectedDate.year}-${String(selectedDate.month + 1).padStart(2, "0")}-${String(selectedDate.day).padStart(2, "0")}`;
 
-    // FIX 3: İleri tarih/saat kontrolü — sessizce engelle
     const today = new Date();
     const selectedDateObj = new Date(
       selectedDate.year,
@@ -314,7 +316,10 @@ const MyBabyHealthTrackingDetailScreen = () => {
     );
 
     if (isMedicineType) {
-      if (selectedDateObj > today) return;
+      if (selectedDateObj > today) {
+        Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
+        return;
+      }
     } else {
       const todayDateOnly = new Date(
         today.getFullYear(),
@@ -326,15 +331,20 @@ const MyBabyHealthTrackingDetailScreen = () => {
         selectedDate.month,
         selectedDate.day,
       );
-      if (selectedDateOnly > todayDateOnly) return;
+      if (selectedDateOnly > todayDateOnly) {
+        Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
+        return;
+      }
     }
 
-    // FIX 1: Doğum tarihinden önce kayıt engeli — sessizce engelle
     const validationError = validateTrackingDate(
       dateStr,
       currentBaby?.birthDate,
     );
-    if (validationError) return;
+    if (validationError) {
+      Alert.alert("Geçersiz Tarih", validationError);
+      return;
+    }
 
     setIsSaving(true);
 
@@ -357,6 +367,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
     if (result.success) {
       navigation.goBack();
+    } else {
+      Alert.alert(
+        "Kayıt Başarısız",
+        result?.error ||
+          "Sağlık kaydı eklenirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
     }
   };
 

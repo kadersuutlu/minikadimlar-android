@@ -20,6 +20,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
+  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -212,24 +213,57 @@ const AddEventModal = ({
   };
 
   const handleSave = async () => {
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir başlık girin.");
+      return;
+    }
 
     // ✅ FIX 6: Tarih seçilmeden kayıt engeli
-    if (!dateDisplayed) return;
+    if (!dateDisplayed) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
+      return;
+    }
 
     // ✅ FIX 6: Saat seçilmeden kayıt engeli — modal kapanmaz, uyarı verilir
-    if (!timeDisplayed) return;
+    if (!timeDisplayed) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir saat seçin.");
+      return;
+    }
 
     // ✅ FIX 5: Geçmiş tarih kontrolü — sadece yeni etkinlik eklerken
     if (!editData) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const now = new Date();
+      const todayStart = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      );
       const selected = new Date(
         selectedDate.getFullYear(),
         selectedDate.getMonth(),
         selectedDate.getDate(),
       );
-      if (selected < today) return; // ✅ Modal kapanmıyor, kullanıcı tarih değiştirebilir
+
+      if (selected < todayStart) {
+        Alert.alert("Geçersiz Tarih", "Geçmiş bir tarihe etkinlik eklenemez.");
+        return;
+      }
+      if (selected.getTime() === todayStart.getTime() && selectedTime) {
+        const selectedDateTime = new Date(
+          selectedDate.getFullYear(),
+          selectedDate.getMonth(),
+          selectedDate.getDate(),
+          selectedTime.getHours(),
+          selectedTime.getMinutes(),
+        );
+        if (selectedDateTime < now) {
+          Alert.alert(
+            "Geçersiz Saat",
+            "Geçmiş bir saate hatırlatıcı eklenemez.",
+          );
+          return;
+        }
+      }
     }
 
     try {
@@ -252,7 +286,10 @@ const AddEventModal = ({
       handleClose(); // ✅ Sadece başarılı olunca kapat
     } catch (error) {
       console.error("❌ Etkinlik kaydedilemedi:", error);
-
+      Alert.alert(
+        "Kayıt Başarısız",
+        "Etkinlik kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
       // ✅ FIX 5: Hata durumunda modal kapanmıyor
     } finally {
       setIsSaving(false);

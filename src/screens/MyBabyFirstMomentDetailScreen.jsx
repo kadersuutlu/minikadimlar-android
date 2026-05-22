@@ -1,5 +1,5 @@
 // screens/MyBabyFirstMomentDetailScreen.js
-import React from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -120,12 +120,21 @@ const MyBabyFirstMomentDetailScreen = () => {
       >
         <View style={styles.content}>
           <View style={styles.whiteContainer}>
-            {record.photo && (
+            {(record.photo || record.photoUrl || record.photo_url) && (
               <Image
                 testID="firsts_detail_photo"
                 accessibilityLabel="firsts_detail_photo"
-                source={{ uri: record.photo }}
+                source={{
+                  uri: record.photo || record.photoUrl || record.photo_url,
+                }}
                 style={styles.mainImage}
+                onError={(e) => {
+                  console.warn(
+                    "❌ Fotoğraf yüklenemedi:",
+                    record.photo,
+                    e.nativeEvent?.error,
+                  );
+                }}
               />
             )}
 

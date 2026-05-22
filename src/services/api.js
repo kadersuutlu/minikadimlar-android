@@ -8,6 +8,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readAsStringAsync } from "expo-file-system/legacy";
 
+// ip de canlı ortam için >>> 31.214.152.134
 const BASE_URL =
   "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
 
@@ -645,20 +646,10 @@ export const trackingAPI = {
   deleteNutritionTracking: async (id) =>
     apiRequest(`/api/nutrition-tracking/${id}`, { method: "DELETE" }, true),
   addDiaperTracking: async (babyId, date) => {
-    let dateFixed = date;
-    try {
-      const dateOnly = String(date).split("T")[0];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
-        dateFixed = `${dateOnly}T00:00:00.000Z`;
-      } else {
-        const d = new Date(date);
-        if (!isNaN(d.getTime())) dateFixed = d.toISOString();
-      }
-    } catch (e) {}
-    console.log("addDiaperTracking PAYLOAD:", { babyId, date: dateFixed });
+    console.log("addDiaperTracking PAYLOAD:", { babyId, date });
     return apiRequest(
       "/api/diaper-tracking/add-diaper-tracking",
-      { method: "POST", body: JSON.stringify({ babyId, date: dateFixed }) },
+      { method: "POST", body: JSON.stringify({ babyId, date }) },
       true,
     );
   },
@@ -771,20 +762,10 @@ export const trackingAPI = {
 export const healthAPI = {
   addHealthRecord: async (babyId, category, trackingDate, notes = "") => {
     const categoryFixed = category ? category.toLowerCase() : category;
-    let trackingDateFixed = trackingDate;
-    try {
-      const dateOnly = String(trackingDate).split("T")[0];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
-        trackingDateFixed = `${dateOnly}T00:00:00.000Z`;
-      } else {
-        const d = new Date(trackingDate);
-        if (!isNaN(d.getTime())) trackingDateFixed = d.toISOString();
-      }
-    } catch (e) {}
     console.log("healthAPI.addHealthRecord PAYLOAD:", {
       babyId,
       category: categoryFixed,
-      trackingDate: trackingDateFixed,
+      trackingDate,
       notes,
     });
     return apiRequest(
@@ -794,7 +775,7 @@ export const healthAPI = {
         body: JSON.stringify({
           babyId,
           category: categoryFixed,
-          trackingDate: trackingDateFixed,
+          trackingDate,
           notes,
         }),
       },

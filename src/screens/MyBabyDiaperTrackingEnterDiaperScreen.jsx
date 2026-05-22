@@ -15,6 +15,7 @@ import {
   ScrollView,
   StatusBar,
   Platform,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -113,11 +114,24 @@ const VISIBLE_ITEMS = 3;
 // FIX 2: "YYYY-MM-DDTHH:mm:ss" veya "YYYY-MM-DD" string'ini UTC yorumlamadan lokal parse eder
 const parseLocalDate = (dateString) => {
   if (!dateString) return new Date();
-  const [datePart, timePart] = dateString.split("T");
+
+  if (dateString.endsWith("Z")) {
+    return new Date(dateString);
+  }
+
+  const withoutTz = dateString.replace(/[+-]\d{2}:\d{2}$/, "");
+  const [datePart, timePart] = withoutTz.split("T");
   const [year, month, day] = datePart.split("-").map(Number);
   if (timePart) {
-    const [hour, minute] = timePart.split(":").map(Number);
-    return new Date(year, month - 1, day, hour, minute);
+    const timeParts = timePart.split(":").map(Number);
+    return new Date(
+      year,
+      month - 1,
+      day,
+      timeParts[0] || 0,
+      timeParts[1] || 0,
+      timeParts[2] || 0,
+    );
   }
   return new Date(year, month - 1, day, 0, 0);
 };
@@ -305,6 +319,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
   const handleAddDiaper = async () => {
     if (!selectedDate || !selectedTime || !babyId) {
+      Alert.alert("Eksik Bilgi", "Lütfen tarih ve saat seçin.");
       return;
     }
 
@@ -318,6 +333,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
     // FIX 5: İleri tarihli giriş engeli
     if (dateTime > new Date()) {
+      Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
       return;
     }
 
@@ -343,6 +359,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       // Arka planda gerçek veriyi çek (tutarlılık için)
       fetchDiaperRecords();
     } else {
+      Alert.alert(
+        "Kayıt Başarısız",
+        result?.error ||
+          "Bez değişimi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
     }
   };
 

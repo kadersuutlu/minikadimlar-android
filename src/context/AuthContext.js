@@ -1912,6 +1912,7 @@ export const AuthProvider = ({ children }) => {
   const addDiaperTracking = async (babyId, date) => {
     try {
       const result = await trackingAPI.addDiaperTracking(babyId, date);
+      console.log("addDiaperTracking RESPONSE:", result);
       return result;
     } catch (error) {
       return {
@@ -2161,7 +2162,17 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await healthAPI.getHealthRecordsByBaby(babyId);
 
-      if (result.success) return { success: true, records: result.data };
+      if (result.success) {
+        let records = [];
+        if (Array.isArray(result.data)) {
+          records = result.data;
+        } else if (result.data?.data && Array.isArray(result.data.data)) {
+          records = result.data.data;
+        } else if (result.data && typeof result.data === "object") {
+          records = [result.data];
+        }
+        return { success: true, records };
+      }
       return { success: false, error: result.error };
     } catch (error) {
       return { success: false, error: error.message };
@@ -2175,7 +2186,17 @@ export const AuthProvider = ({ children }) => {
         category,
       );
 
-      if (result.success) return { success: true, records: result.data };
+      if (result.success) {
+        let records = [];
+        if (Array.isArray(result.data)) {
+          records = result.data;
+        } else if (result.data?.data && Array.isArray(result.data.data)) {
+          records = result.data.data;
+        } else if (result.data && typeof result.data === "object") {
+          records = [result.data];
+        }
+        return { success: true, records };
+      }
       return { success: false, error: result.error };
     } catch (error) {
       return { success: false, error: error.message };
@@ -2250,16 +2271,37 @@ export const AuthProvider = ({ children }) => {
       const result = await firstMomentsAPI.getFirstMoments(babyId);
       if (result.success) {
         const rawData = result.data || {};
-        const records = rawData.data || [];
-        const moments = records.map((moment) => ({
-          id: moment.id,
-          babyId: rawData.babyId || babyId,
-          title: moment.title,
-          notes: moment.notes || "",
-          date: moment.date,
-          photo: moment.photo,
-          createdAt: moment.createdAt,
-        }));
+        let records = [];
+        if (Array.isArray(rawData)) {
+          records = rawData;
+        } else if (rawData.data && Array.isArray(rawData.data)) {
+          records = rawData.data;
+        }
+
+        const BASE_URL =
+          "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
+
+        const moments = records.map((moment) => {
+          let photoUrl = moment.photo || null;
+          if (photoUrl && typeof photoUrl === "string") {
+            if (
+              !photoUrl.startsWith("http://") &&
+              !photoUrl.startsWith("https://") &&
+              !photoUrl.startsWith("file://")
+            ) {
+              photoUrl = `${BASE_URL}${photoUrl.startsWith("/") ? "" : "/"}${photoUrl}`;
+            }
+          }
+          return {
+            id: moment.id,
+            babyId: rawData.babyId || babyId,
+            title: moment.title,
+            notes: moment.notes || "",
+            date: moment.date,
+            photo: moment.photo || moment.photoUrl || moment.photo_url || null,
+            createdAt: moment.createdAt,
+          };
+        });
         return { success: true, moments };
       }
       return result;

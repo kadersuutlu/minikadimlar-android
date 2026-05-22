@@ -13,6 +13,7 @@ import {
   StatusBar,
   Platform,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -112,29 +113,53 @@ const BabySleepTrackingStartSleepScreen = () => {
   // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
     if (!babyId) {
+      Alert.alert(
+        "Hata",
+        "Bebek bilgisi bulunamadı. Lütfen bir bebek ekleyin.",
+      );
       return;
     }
     const startTime = toLocalISOString(new Date());
     const result = await startSleepTracking(babyId, startTime);
-    if (result.success) {
+    if (result.success && result.data && result.data.id) {
       setCurrentSleepId(result.data.id);
       setIsTimerRunning(true);
       setTimerStartTime(new Date().getTime());
       await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
       await AsyncStorage.setItem("timerStartTime", startTime);
     } else {
+      Alert.alert(
+        "Uyku Başlatılamadı",
+        result?.error ||
+          "Uyku takibi başlatılırken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
     }
   };
 
   // FIX 1: endSleep response'undaki kaydı direkt listeye ekle
   // FIX 3: toLocalISOString → lokal saat gönder
   const handleStopSleep = async () => {
+    if (!currentSleepId) {
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setElapsedTime(0);
+      setTimerStartTime(null);
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+      Alert.alert("Uyarı", "Aktif uyku kaydı bulunamadı. Sayaç sıfırlandı.");
+      return;
+    }
+
     const endTime = toLocalISOString(new Date());
-    const result = await endSleepTracking(currentSleepId, endTime);
+    const sleepIdToSend = isNaN(Number(currentSleepId))
+      ? currentSleepId
+      : Number(currentSleepId);
+    const result = await endSleepTracking(sleepIdToSend, endTime);
     if (result.success) {
       setIsTimerRunning(false);
       setCurrentSleepId(null);
       setElapsedTime(0);
+      setTimerStartTime(null);
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
 
@@ -147,9 +172,50 @@ const BabySleepTrackingStartSleepScreen = () => {
         });
       }
 
-      // Arka planda gerçek veriyi de çek (tutarlılık)
-      fetchSleepRecords();
+      try {
+        const d = selectedDate;
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const fetchResult = await getSleepTrackingByDate(babyId, dateStr);
+        if (fetchResult.success) {
+          let serverRecords = [];
+          if (
+            Array.isArray(fetchResult.records) &&
+            fetchResult.records.length > 0
+          ) {
+            if (
+              fetchResult.records[0]?.data &&
+              Array.isArray(fetchResult.records[0].data)
+            ) {
+              serverRecords = fetchResult.records[0].data;
+            } else {
+              serverRecords = fetchResult.records;
+            }
+          }
+          setSleepRecords((prev) => {
+            const merged = [...serverRecords];
+            prev.forEach((localRecord) => {
+              if (!merged.some((sr) => sr.id === localRecord.id)) {
+                if (localRecord.startedAt && localRecord.endedAt) {
+                  merged.push(localRecord);
+                }
+              }
+            });
+            return merged;
+          });
+        }
+      } catch (e) {}
     } else {
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setElapsedTime(0);
+      setTimerStartTime(null);
+      await AsyncStorage.removeItem("currentSleepId");
+      await AsyncStorage.removeItem("timerStartTime");
+      Alert.alert(
+        "Uyku Bitirilemedi",
+        result?.error ||
+          "Uyku kaydı sonlandırılırken bir hata oluştu. Sayaç sıfırlandı.",
+      );
     }
   };
 
@@ -185,6 +251,11 @@ const BabySleepTrackingStartSleepScreen = () => {
     if (!recordToDelete) return;
 
     const recordId = recordToDelete.id;
+    if (isTimerRunning && String(recordId) === String(currentSleepId)) {
+      setDeleteModalVisible(false);
+      setRecordToDelete(null);
+      return;
+    }
 
     // Optimistic: önce UI'dan kaldır
     setSleepRecords((prev) => prev.filter((r) => r.id !== recordId));
@@ -208,11 +279,34 @@ const BabySleepTrackingStartSleepScreen = () => {
   // ====================================
   // HESAPLAMALAR
   // ====================================
+  const parseLocalDateTime = (dateString) => {
+    if (!dateString) return null;
+    const withoutTz = dateString
+      .replace(/[+-]\d{2}:\d{2}$/, "")
+      .replace("Z", "");
+    const [datePart, timePart] = withoutTz.split("T");
+    const [year, month, day] = datePart.split("-").map(Number);
+    if (timePart) {
+      const [hour, minute, second] = timePart.split(":").map(Number);
+      return new Date(
+        year,
+        month - 1,
+        day,
+        hour || 0,
+        minute || 0,
+        second || 0,
+      );
+    }
+    return new Date(year, month - 1, day, 0, 0, 0);
+  };
 
   const calculateTotalSleep = () => {
     const totalMs = sleepRecords.reduce((acc, record) => {
       if (!record.startedAt || !record.endedAt) return acc;
-      return acc + (new Date(record.endedAt) - new Date(record.startedAt));
+      const start = parseLocalDateTime(record.startedAt);
+      const end = parseLocalDateTime(record.endedAt);
+      if (!start || !end) return acc;
+      return acc + (end - start);
     }, 0);
     const activeMs = isTimerRunning ? elapsedTime : 0;
     const total = totalMs + activeMs;
@@ -300,57 +394,6 @@ const BabySleepTrackingStartSleepScreen = () => {
       <DeleteIcon size={scale(24)} color={palette.white} />
       <Text style={styles.deleteActionText}>Sil</Text>
     </TouchableOpacity>
-  );
-
-  const DeleteConfirmationModal = () => (
-    <Modal
-      isVisible={isDeleteModalVisible}
-      statusBarTranslucent
-      onBackdropPress={cancelDelete}
-      onBackButtonPress={cancelDelete}
-      style={styles.centerModal}
-      backdropOpacity={0.56}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver
-    >
-      <View style={styles.deleteModalContent}>
-        <WarningIcon size={scale(48)} />
-        <Text
-          testID="sleep_tracking_delete_confirm_title"
-          accessibilityLabel="sleep_tracking_delete_confirm_title"
-          style={styles.deleteModalTitle}
-        >
-          Silmek istediğine emin misin?
-        </Text>
-        <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
-        <View style={styles.deleteModalButtons}>
-          <TouchableOpacity
-            testID="sleep_tracking_delete_confirm_button"
-            accessibilityLabel="sleep_tracking_delete_confirm_button"
-            style={styles.deleteModalButtonOutline}
-            onPress={confirmDelete}
-          >
-            <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            testID="sleep_tracking_delete_cancel_button"
-            accessibilityLabel="sleep_tracking_delete_cancel_button"
-            style={styles.deleteModalButtonFilled}
-            onPress={cancelDelete}
-          >
-            <LinearGradient
-              colors={palette.gradients.gradient1}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.deleteModalButtonGradient}
-            >
-              <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
   );
 
   const gradientHeight = height * 0.64;
@@ -492,8 +535,8 @@ const BabySleepTrackingStartSleepScreen = () => {
               showsVerticalScrollIndicator={false}
             >
               {[...sleepRecords].reverse().map((record, index) => {
-                const start = new Date(record.startedAt);
-                const end = new Date(record.endedAt);
+                const start = parseLocalDateTime(record.startedAt);
+                const end = parseLocalDateTime(record.endedAt);
                 const duration = Math.floor((end - start) / (1000 * 60));
                 const hours = Math.floor(duration / 60);
                 const mins = duration % 60;
@@ -530,7 +573,56 @@ const BabySleepTrackingStartSleepScreen = () => {
           )}
         </View>
 
-        <DeleteConfirmationModal />
+        <Modal
+          isVisible={isDeleteModalVisible}
+          statusBarTranslucent
+          onBackdropPress={cancelDelete}
+          onBackButtonPress={cancelDelete}
+          style={styles.centerModal}
+          backdropOpacity={0.56}
+          animationIn="fadeIn"
+          animationOut="fadeOut"
+          useNativeDriver
+        >
+          <View style={styles.deleteModalContent}>
+            <WarningIcon size={scale(48)} />
+            <Text
+              testID="sleep_tracking_delete_confirm_title"
+              accessibilityLabel="sleep_tracking_delete_confirm_title"
+              style={styles.deleteModalTitle}
+            >
+              Silmek istediğine emin misin?
+            </Text>
+            <Text style={styles.deleteModalSubtitle}>
+              Bu işlem geri alınmaz!
+            </Text>
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                testID="sleep_tracking_delete_confirm_button"
+                accessibilityLabel="sleep_tracking_delete_confirm_button"
+                style={styles.deleteModalButtonOutline}
+                onPress={confirmDelete}
+              >
+                <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="sleep_tracking_delete_cancel_button"
+                accessibilityLabel="sleep_tracking_delete_cancel_button"
+                style={styles.deleteModalButtonFilled}
+                onPress={cancelDelete}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.deleteModalButtonGradient}
+                >
+                  <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
         <StatusBar
           backgroundColor="transparent"
