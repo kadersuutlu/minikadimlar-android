@@ -1,11 +1,3 @@
-// components/AddEventModal.js
-// ✅ FIX 1: note state boşaltılınca backend'e boş string gönderilir
-// ✅ FIX 2: Timezone kayması — formatDateForAPI local tarih kullanır
-// ✅ FIX 3: Düzenleme modunda tarih/saat doğru parse edilir
-// ✅ FIX 4: selectedTime initial değeri editData'dan parse edilir
-// ✅ FIX 5: Geçmiş tarih seçilince uyarı verilir, modal kapanmaz
-// ✅ FIX 6: Saat seçilmeden kayıt yapılamaz — timeDisplayed zorunlu alan olarak kontrol edilir
-
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -413,13 +405,24 @@ const AddEventModal = ({
               <View style={styles.handle} />
             </View>
 
-            <Text
-              testID={`${screenPrefix}_modal_title`}
-              accessibilityLabel={`${screenPrefix}_modal_title`}
-              style={styles.modalTitle}
-            >
-              {getModalTitle()}
-            </Text>
+            <View style={styles.headerRow}>
+              <Text
+                testID={`${screenPrefix}_modal_title`}
+                accessibilityLabel={`${screenPrefix}_modal_title`}
+                style={styles.modalTitle}
+              >
+                {getModalTitle()}
+              </Text>
+              <TouchableOpacity
+                testID={`${screenPrefix}_close_button`}
+                accessibilityLabel={`${screenPrefix}_close_button`}
+                onPress={handleClose}
+                style={styles.closeButton}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Text style={styles.closeButtonText}>✕</Text>
+              </TouchableOpacity>
+            </View>
 
             <ScrollView
               ref={scrollViewRef}
@@ -631,12 +634,33 @@ const styles = StyleSheet.create({
     backgroundColor: palette.gray200 || "#D1D5DB",
     borderRadius: scale(2),
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: HorizontalSpacing.lg,
+    position: "relative",
+  },
   modalTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     textAlign: "center",
     paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.lg,
+    flex: 1,
+  },
+  closeButton: {
+    position: "absolute",
+    right: HorizontalSpacing.lg,
+    width: scale(32),
+    height: scale(32),
+    borderRadius: scale(16),
+    backgroundColor: palette.gray50 || "#F0F0F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.gray400,
   },
   scrollView: { flex: 1 },
   scrollContent: {

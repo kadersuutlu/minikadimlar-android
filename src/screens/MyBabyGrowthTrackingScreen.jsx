@@ -1,7 +1,3 @@
-// screens/MyBabyGrowthTrackingScreen.js
-// FIX: Tab değiştiğinde valueInput ve selectedDate sıfırlanıyor
-//      Böylece boy sekmesinde girilen veri kilo/baş çevresi sekmesinde görünmüyor
-
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -157,12 +153,22 @@ const MyBabyGrowthTrackingScreen = () => {
   // ====================================
 
   const handleSave = async () => {
-    if (!valueInput || !selectedDate || !selectedBabyId) {
+    if (!selectedBabyId) {
+      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      return;
+    }
+    if (!selectedDate) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
+      return;
+    }
+    if (!valueInput) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir değer girin.");
       return;
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
     if (isNaN(numericValue) || numericValue <= 0) {
+      Alert.alert("Geçersiz Değer", "Lütfen geçerli bir sayı girin.");
       return;
     }
 
@@ -173,10 +179,21 @@ const MyBabyGrowthTrackingScreen = () => {
 
     const localDate = new Date(year, monthIndex, day);
     const dateStr = getLocalDateString(localDate);
+    const today = new Date();
+    const todayDate = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+    );
+    if (localDate > todayDate) {
+      Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      return;
+    }
 
     const baby = babies.find((b) => b.id === selectedBabyId) ?? babies[0];
     const dateError = validateTrackingDate(dateStr, baby?.birthDate);
     if (dateError) {
+      Alert.alert("Geçersiz Tarih", dateError);
       return;
     }
 
@@ -216,6 +233,11 @@ const MyBabyGrowthTrackingScreen = () => {
       await fetchRecordsForActiveTab();
       Keyboard.dismiss();
     } else {
+      Alert.alert(
+        "Kayıt Başarısız",
+        result?.error ||
+          "Ölçüm kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
     }
   };
 

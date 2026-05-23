@@ -74,8 +74,10 @@ const CustomDatePicker = ({ value, onChange }) => {
     if (type === "day") {
       const day = days[Math.min(Math.max(index, 0), days.length - 1)];
       if (day && day !== selectedDay) {
-        setSelectedDay(day);
-        onChange(new Date(selectedYear, selectedMonth, day));
+        const maxDay = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+        const clampedDay = Math.min(day, maxDay);
+        setSelectedDay(clampedDay);
+        onChange(new Date(selectedYear, selectedMonth, clampedDay));
       }
       isScrollingRef.current = true;
       dayScrollRef.current?.scrollTo({
@@ -88,8 +90,18 @@ const CustomDatePicker = ({ value, onChange }) => {
     } else if (type === "month") {
       const monthIndex = Math.min(Math.max(index, 0), 11);
       if (monthIndex !== selectedMonth) {
+        const maxDay = new Date(selectedYear, monthIndex + 1, 0).getDate();
+        const clampedDay = Math.min(selectedDay, maxDay);
         setSelectedMonth(monthIndex);
-        onChange(new Date(selectedYear, monthIndex, selectedDay));
+        if (clampedDay !== selectedDay) {
+          setSelectedDay(clampedDay);
+          isScrollingRef.current = true;
+          dayScrollRef.current?.scrollTo({
+            y: (clampedDay - 1) * ITEM_HEIGHT,
+            animated: true,
+          });
+        }
+        onChange(new Date(selectedYear, monthIndex, clampedDay));
       }
       isScrollingRef.current = true;
       monthScrollRef.current?.scrollTo({
@@ -100,14 +112,25 @@ const CustomDatePicker = ({ value, onChange }) => {
         isScrollingRef.current = false;
       }, 300);
     } else if (type === "year") {
-      const year = years[Math.min(Math.max(index, 0), years.length - 1)];
+      const yearIdx = Math.min(Math.max(index, 0), years.length - 1);
+      const year = years[yearIdx];
       if (year && year !== selectedYear) {
+        const maxDay = new Date(year, selectedMonth + 1, 0).getDate();
+        const clampedDay = Math.min(selectedDay, maxDay);
         setSelectedYear(year);
-        onChange(new Date(year, selectedMonth, selectedDay));
+        if (clampedDay !== selectedDay) {
+          setSelectedDay(clampedDay);
+          isScrollingRef.current = true;
+          dayScrollRef.current?.scrollTo({
+            y: (clampedDay - 1) * ITEM_HEIGHT,
+            animated: true,
+          });
+        }
+        onChange(new Date(year, selectedMonth, clampedDay));
       }
       isScrollingRef.current = true;
       yearScrollRef.current?.scrollTo({
-        y: Math.min(Math.max(index, 0), years.length - 1) * ITEM_HEIGHT,
+        y: yearIdx * ITEM_HEIGHT,
         animated: true,
       });
       setTimeout(() => {
