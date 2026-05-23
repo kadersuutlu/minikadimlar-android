@@ -157,14 +157,34 @@ const SignInScreen = () => {
           navigation.navigate("AddYourFirstBaby");
         }
       } else {
-        if (result.error === "WRONG_PASSWORD") {
-          setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-        } else if (result.error === "USER_NOT_FOUND") {
-          setEmailError("Bu e-mail adresi kayıtlı değil.");
+        const errorStr = (result.error || "").toLowerCase();
+        if (
+          errorStr.includes("wrong_password") ||
+          errorStr.includes("wrong password") ||
+          errorStr.includes("invalid password") ||
+          errorStr.includes("bad credentials") ||
+          errorStr.includes("invalid credentials") ||
+          errorStr.includes("password") ||
+          errorStr.includes("şifre")
+        ) {
+          Alert.alert(
+            "Giriş Başarısız",
+            "Şifrenizi eksik ya da hatalı girdiniz.",
+            [{ text: "Tamam" }],
+          );
+        } else if (
+          errorStr.includes("user_not_found") ||
+          errorStr.includes("user not found") ||
+          errorStr.includes("not found") ||
+          errorStr.includes("kayıtlı değil")
+        ) {
+          Alert.alert("Giriş Başarısız", "Bu e-mail adresi kayıtlı değil.", [
+            { text: "Tamam" },
+          ]);
         } else {
           Alert.alert(
             "Giriş Başarısız",
-            "Bir hata oluştu. Lütfen tekrar deneyin.",
+            result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
             [{ text: "Tamam" }],
           );
         }

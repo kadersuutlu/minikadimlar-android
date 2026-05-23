@@ -9,6 +9,7 @@ import {
   StatusBar,
   Platform,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -97,12 +98,12 @@ const ChangePasswordScreen = () => {
         setConfirmPassword("");
         setErrorMessage("");
 
-        // Alert.alert("Başarılı", "Şifreniz başarıyla değiştirildi!", [
-        //   {
-        //     text: "Tamam",
-        //     onPress: () => navigation.goBack(),
-        //   },
-        // ]);
+        Alert.alert("Başarılı", "Şifreniz başarıyla güncellendi!", [
+          {
+            text: "Tamam",
+            onPress: () => navigation.goBack(),
+          },
+        ]);
       } else {
         if (
           result.error?.includes("currentpassword") ||
@@ -362,7 +363,6 @@ const styles = StyleSheet.create({
   arrowLeftIcon: {
     fill: palette.gray500,
     borderColor: palette.gray500,
-    borderWidth: 1.5,
   },
   notificationIcon: {
     fill: palette.gray500,

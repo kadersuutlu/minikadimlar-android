@@ -8,6 +8,7 @@ import {
   StatusBar as RNStatusBar,
   LogBox,
   Alert,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -273,6 +274,7 @@ const CalendarScreen = ({ navigation }) => {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [editEventData, setEditEventData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [calendarErrorDates, setCalendarErrorDates] = useState({});
 
   const loadDate = useCallback(
     async (dateStr, forceRefresh = false) => {
@@ -280,18 +282,34 @@ const CalendarScreen = ({ navigation }) => {
       if (!forceRefresh && calendarCache[dateStr + "_loaded"]) return;
       try {
         const result = await calendarAPI.getDailySummary(babies[0].id, dateStr);
-        setCalendarCache((prev) => ({
-          ...prev,
-          [dateStr]:
-            result.success && result.data ? result.data : { items: [] },
-          [dateStr + "_loaded"]: true,
-        }));
-      } catch {
+        if (result.success && result.data) {
+          setCalendarCache((prev) => ({
+            ...prev,
+            [dateStr]: result.data,
+            [dateStr + "_loaded"]: true,
+          }));
+          setCalendarErrorDates((prev) => {
+            const n = { ...prev };
+            delete n[dateStr];
+            return n;
+          });
+        } else {
+          setCalendarCache((prev) => ({
+            ...prev,
+            [dateStr]: { items: [] },
+            [dateStr + "_loaded"]: true,
+          }));
+          setCalendarErrorDates((prev) => ({ ...prev, [dateStr]: true }));
+          console.error("❌ Takvim verileri alınamadı:", result.error);
+        }
+      } catch (e) {
         setCalendarCache((prev) => ({
           ...prev,
           [dateStr]: { items: [] },
           [dateStr + "_loaded"]: true,
         }));
+        setCalendarErrorDates((prev) => ({ ...prev, [dateStr]: true }));
+        console.error("❌ loadDate exception:", e);
       }
     },
     [babies],
@@ -511,7 +529,34 @@ const CalendarScreen = ({ navigation }) => {
             accessibilityLabel="calendar_empty_day"
             style={styles.emptyDay}
           >
-            <Text style={styles.emptyDayText}>Bu gün için etkinlik yok</Text>
+            {calendarErrorDates[selectedDate] ? (
+              <>
+                <Text style={styles.emptyDayText}>
+                  Takvim verileri yüklenirken bir sorun oluştu
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setCalendarErrorDates((prev) => {
+                      const n = { ...prev };
+                      delete n[selectedDate];
+                      return n;
+                    });
+                    setCalendarCache((prev) => {
+                      const n = { ...prev };
+                      delete n[selectedDate];
+                      delete n[selectedDate + "_loaded"];
+                      return n;
+                    });
+                    setRefreshKey((p) => p + 1);
+                  }}
+                  style={styles.retryButton}
+                >
+                  <Text style={styles.retryButtonText}>Tekrar Dene</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <Text style={styles.emptyDayText}>Bu gün için etkinlik yok</Text>
+            )}
           </View>
         );
       }
@@ -650,6 +695,23 @@ const CalendarScreen = ({ navigation }) => {
         setRefreshKey((p) => p + 1);
         setEditEventData(null);
 
+        try {
+          const calResult = await calendarAPI.getDailySummary(
+            babies[0].id,
+            eventData.date,
+          );
+          if (!calResult.success) {
+            Alert.alert(
+              "Kayıt Eklendi",
+              "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an yüklenemiyor. Lütfen daha sonra tekrar kontrol edin.",
+            );
+          }
+        } catch (calError) {
+          Alert.alert(
+            "Kayıt Eklendi",
+            "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an yüklenemiyor. Lütfen daha sonra tekrar kontrol edin.",
+          );
+        }
         if (
           selectedEventType === "hatirlatma" ||
           selectedEventType === "randevu"
@@ -810,7 +872,10 @@ const CalendarScreen = ({ navigation }) => {
         onSelectType={(type) => {
           setSelectedEventType(type);
           setShowEventTypeModal(false);
-          setTimeout(() => setShowAddEventModal(true), 100);
+          setTimeout(
+            () => setShowAddEventModal(true),
+            Platform.OS === "ios" ? 600 : 100,
+          );
         }}
       />
       <AddEventModal
@@ -931,6 +996,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   emptyDayText: { ...TextStyles.bodyMediumRegular, color: palette.gray200 },
+  retryButton: {
+    marginTop: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xl,
+    paddingVertical: VerticalSpacing.xs,
+    backgroundColor: "#6781F5",
+    borderRadius: scale(20),
+  },
+  retryButtonText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+  },
   fab: {
     position: "absolute",
     right: HorizontalSpacing.lg,

@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   ActivityIndicator,
   Linking,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -101,15 +102,32 @@ const ProfileScreen = () => {
       const result = await deleteAccount();
       if (!result.success) {
         setIsDeletingAccount(false);
+        Alert.alert(
+          "Hesap Silinemedi",
+          result?.error ||
+            "Hesabınız silinirken bir hata oluştu. Lütfen tekrar deneyin.",
+        );
         return;
       }
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "SignUpSignIn" }],
-      });
+      Alert.alert(
+        "Hesap Silindi",
+        "Hesabınız başarıyla silindi. Yeni bir hesap oluşturabilirsiniz.",
+        [
+          {
+            text: "Tamam",
+            onPress: () => {
+              navigation.reset({
+                index: 0,
+                routes: [{ name: "SignUpSignIn" }],
+              });
+            },
+          },
+        ],
+      );
     } catch (error) {
       console.error("❌ Hesap silme hatası:", error);
       setIsDeletingAccount(false);
+      Alert.alert("Hata", "Hesap silinirken beklenmeyen bir hata oluştu.");
     }
   }, [deleteAccount, navigation]);
 

@@ -183,10 +183,50 @@ const AddEventModal = ({
   };
 
   const handleDateChange = (date) => {
+    if (!editData) {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const selectedStart = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+      );
+      if (selectedStart < todayStart) {
+        Alert.alert("Geçersiz Tarih", "Geçmiş bir tarih seçilemez.");
+        return;
+      }
+    }
     setSelectedDate(date);
     setDateDisplayed(true);
   };
+
   const handleTimeChange = (time) => {
+    if (!editData && dateDisplayed) {
+      const now = new Date();
+      const todayStart = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      );
+      const selectedStart = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate(),
+      );
+      if (selectedStart.getTime() === todayStart.getTime()) {
+        const selectedDateTime = new Date(
+          selectedDate.getFullYear(),
+          selectedDate.getMonth(),
+          selectedDate.getDate(),
+          time.getHours(),
+          time.getMinutes(),
+        );
+        if (selectedDateTime < now) {
+          Alert.alert("Geçersiz Saat", "Geçmiş bir saat seçilemez.");
+          return;
+        }
+      }
+    }
     setSelectedTime(time);
     setTimeDisplayed(true);
   };
@@ -393,6 +433,7 @@ const AddEventModal = ({
               keyboardDismissMode="interactive"
               nestedScrollEnabled={true}
               bounces={false}
+              scrollEnabled={!showDatePicker && !showTimePicker}
             >
               <View style={styles.inputSection}>
                 <Text style={styles.label}>
@@ -510,34 +551,38 @@ const AddEventModal = ({
                 </View>
               </View>
 
-              {showDatePicker && (
-                <View
-                  testID={`${screenPrefix}_date_picker`}
-                  accessibilityLabel={`${screenPrefix}_date_picker`}
-                  style={styles.pickerContainer}
-                >
-                  <CustomDatePicker
-                    value={selectedDate}
-                    onChange={handleDateChange}
-                  />
-                </View>
-              )}
+              {showDatePicker && <View style={{ height: 0 }} />}
 
-              {showTimePicker && (
-                <View
-                  testID={`${screenPrefix}_time_picker`}
-                  accessibilityLabel={`${screenPrefix}_time_picker`}
-                  style={styles.pickerContainer}
-                >
-                  <CustomTimePicker
-                    value={selectedTime}
-                    onChange={handleTimeChange}
-                  />
-                </View>
-              )}
+              {showTimePicker && <View style={{ height: 0 }} />}
 
               <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
             </ScrollView>
+
+            {showDatePicker && (
+              <View
+                testID={`${screenPrefix}_date_picker`}
+                accessibilityLabel={`${screenPrefix}_date_picker`}
+                style={styles.pickerContainer}
+              >
+                <CustomDatePicker
+                  value={selectedDate}
+                  onChange={handleDateChange}
+                />
+              </View>
+            )}
+
+            {showTimePicker && (
+              <View
+                testID={`${screenPrefix}_time_picker`}
+                accessibilityLabel={`${screenPrefix}_time_picker`}
+                style={styles.pickerContainer}
+              >
+                <CustomTimePicker
+                  value={selectedTime}
+                  onChange={handleTimeChange}
+                />
+              </View>
+            )}
 
             {!keyboardVisible && (
               <View

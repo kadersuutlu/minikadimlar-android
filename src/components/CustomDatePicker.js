@@ -2,16 +2,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 
-// Constants
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing } from "../constants/Spacing";
-
-// Utils
 import { scale } from "../utils/responsive";
 
 const ITEM_HEIGHT = 50;
-const SELECTED_COLOR = "#363F48"; // Koyu gri - Tailwind gray-700
+const SELECTED_COLOR = "#363F48";
 
 const CustomDatePicker = ({ value, onChange }) => {
   const currentDate = value || new Date();
@@ -19,6 +16,7 @@ const CustomDatePicker = ({ value, onChange }) => {
   const dayScrollRef = useRef(null);
   const monthScrollRef = useRef(null);
   const yearScrollRef = useRef(null);
+  const isScrollingRef = useRef(false);
 
   const months = [
     "Ocak",
@@ -45,29 +43,32 @@ const CustomDatePicker = ({ value, onChange }) => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      isScrollingRef.current = true;
       const dayIndex = days.indexOf(selectedDay);
       dayScrollRef.current?.scrollTo({
         y: dayIndex * ITEM_HEIGHT,
         animated: false,
       });
-
       monthScrollRef.current?.scrollTo({
         y: selectedMonth * ITEM_HEIGHT,
         animated: false,
       });
-
       const yearIndex = years.indexOf(selectedYear);
       yearScrollRef.current?.scrollTo({
         y: (yearIndex >= 0 ? yearIndex : 5) * ITEM_HEIGHT,
         animated: false,
       });
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 100);
     }, 100);
-
     return () => clearTimeout(timer);
   }, []);
 
-  const handleScrollEnd = (event, type) => {
-    const y = event.nativeEvent.contentOffset.y;
+  const handleScrollEnd = (e, type) => {
+    if (isScrollingRef.current) return;
+
+    const y = e.nativeEvent.contentOffset.y;
     const index = Math.round(y / ITEM_HEIGHT);
 
     if (type === "day") {
@@ -76,40 +77,50 @@ const CustomDatePicker = ({ value, onChange }) => {
         setSelectedDay(day);
         onChange(new Date(selectedYear, selectedMonth, day));
       }
+      isScrollingRef.current = true;
       dayScrollRef.current?.scrollTo({
         y: Math.min(Math.max(index, 0), days.length - 1) * ITEM_HEIGHT,
         animated: true,
       });
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 300);
     } else if (type === "month") {
       const monthIndex = Math.min(Math.max(index, 0), 11);
       if (monthIndex !== selectedMonth) {
         setSelectedMonth(monthIndex);
         onChange(new Date(selectedYear, monthIndex, selectedDay));
       }
+      isScrollingRef.current = true;
       monthScrollRef.current?.scrollTo({
         y: monthIndex * ITEM_HEIGHT,
         animated: true,
       });
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 300);
     } else if (type === "year") {
       const year = years[Math.min(Math.max(index, 0), years.length - 1)];
       if (year && year !== selectedYear) {
         setSelectedYear(year);
         onChange(new Date(year, selectedMonth, selectedDay));
       }
+      isScrollingRef.current = true;
       yearScrollRef.current?.scrollTo({
         y: Math.min(Math.max(index, 0), years.length - 1) * ITEM_HEIGHT,
         animated: true,
       });
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 300);
     }
   };
 
   return (
     <View style={styles.container}>
-      {/* Selection Box - Arkada */}
       <View style={styles.selectionBox} pointerEvents="none" />
 
       <View style={styles.row}>
-        {/* Gün Kolonu */}
         <View style={styles.column}>
           <ScrollView
             ref={dayScrollRef}
@@ -121,6 +132,7 @@ const CustomDatePicker = ({ value, onChange }) => {
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
+            directionalLockEnabled={true}
           >
             {days.map((d) => (
               <View key={d} style={styles.item}>
@@ -134,7 +146,6 @@ const CustomDatePicker = ({ value, onChange }) => {
           </ScrollView>
         </View>
 
-        {/* Ay Kolonu */}
         <View style={[styles.column, styles.monthColumn]}>
           <ScrollView
             ref={monthScrollRef}
@@ -146,6 +157,7 @@ const CustomDatePicker = ({ value, onChange }) => {
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
+            directionalLockEnabled={true}
           >
             {months.map((m, i) => (
               <View key={i} style={styles.item}>
@@ -161,7 +173,6 @@ const CustomDatePicker = ({ value, onChange }) => {
           </ScrollView>
         </View>
 
-        {/* Yıl Kolonu */}
         <View style={styles.column}>
           <ScrollView
             ref={yearScrollRef}
@@ -173,6 +184,7 @@ const CustomDatePicker = ({ value, onChange }) => {
             scrollEventThrottle={16}
             contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
+            directionalLockEnabled={true}
           >
             {years.map((y) => (
               <View key={y} style={styles.item}>
@@ -189,6 +201,8 @@ const CustomDatePicker = ({ value, onChange }) => {
     </View>
   );
 };
+
+export default CustomDatePicker;
 
 const styles = StyleSheet.create({
   container: {
@@ -215,8 +229,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
-  // Gün stilleri
   day: {
     ...TextStyles.h7Medium,
     color: palette.gray300,
@@ -225,37 +237,30 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: SELECTED_COLOR,
   },
-
-  // Ay stilleri
   month: {
-    ...TextStyles.h6Medium,
+    ...TextStyles.h7Medium,
     color: palette.gray300,
   },
   selectedMonth: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: SELECTED_COLOR,
   },
-
-  // Yıl stilleri
   year: {
-    ...TextStyles.h6Medium,
+    ...TextStyles.h7Medium,
     color: palette.gray300,
   },
   selectedYear: {
-    ...TextStyles.h5Medium,
+    ...TextStyles.h6Medium,
     color: SELECTED_COLOR,
   },
-
   selectionBox: {
     position: "absolute",
     top: ITEM_HEIGHT,
-    left: HorizontalSpacing.sm,
-    right: HorizontalSpacing.sm,
+    left: HorizontalSpacing.md,
+    right: HorizontalSpacing.md,
     height: ITEM_HEIGHT,
-    backgroundColor: "rgba(243, 244, 246, 0.6)",
     borderRadius: scale(12),
+    backgroundColor: "#F0F2FF",
     zIndex: -1,
   },
 });
-
-export default CustomDatePicker;

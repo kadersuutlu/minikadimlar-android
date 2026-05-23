@@ -14,6 +14,7 @@ import {
   Platform,
   Image,
   StatusBar,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -246,10 +247,19 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleSave = async () => {
-    // ✅ Validasyon — sessizce engelle
-    if (!momentTitle.trim() || !selectedDate || !babyId) return;
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      return;
+    }
+    if (!momentTitle.trim()) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir başlık girin.");
+      return;
+    }
+    if (!selectedDate) {
+      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
+      return;
+    }
 
-    // FIX: İleri tarih engeli — sessizce engelle
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
@@ -260,7 +270,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       new Date().getMonth(),
       new Date().getDate(),
     );
-    if (selectedDateObj > todayDateOnly) return;
+    if (selectedDateObj > todayDateOnly) {
+      Alert.alert("Geçersiz Tarih", "İleri tarihli kayıt eklenemez.");
+      return;
+    }
 
     const isEditing = editingMoment && editingMoment.id;
     setIsSaving(true);
@@ -375,26 +388,42 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const handlePhotoOption = async (option) => {
     handlePhotoModalClose();
-    if (option === "library") {
-      const { status } =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== "granted") return;
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-      if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
-    } else if (option === "camera") {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== "granted") return;
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-      if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, Platform.OS === "ios" ? 500 : 100),
+    );
+
+    try {
+      if (option === "library") {
+        const { status } =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("İzin Gerekli", "Galeriye erişim izni verilmedi.");
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsEditing: true,
+          aspect: [4, 3],
+          quality: 0.8,
+        });
+        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+      } else if (option === "camera") {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("İzin Gerekli", "Kamera erişim izni verilmedi.");
+          return;
+        }
+        const result = await ImagePicker.launchCameraAsync({
+          allowsEditing: true,
+          aspect: [4, 3],
+          quality: 0.8,
+        });
+        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("❌ Fotoğraf seçme hatası:", error);
+      Alert.alert("Hata", "Fotoğraf seçilirken bir sorun oluştu.");
     }
   };
 
