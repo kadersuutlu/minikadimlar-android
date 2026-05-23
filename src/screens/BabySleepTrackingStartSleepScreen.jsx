@@ -1,8 +1,3 @@
-// screens/BabySleepTrackingStartSleepScreen.js
-// FIX 1: handleStopSleep → endSleep response'undan kaydı direkt listeye ekle (setTimeout kaldırıldı)
-// FIX 2: deleteSleepTracking useAuth()'dan destructure edildi (önceden vardı, korundu)
-// FIX 3: handleStartSleep / handleStopSleep → toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
-
 import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
@@ -136,8 +131,6 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
   };
 
-  // FIX 1: endSleep response'undaki kaydı direkt listeye ekle
-  // FIX 3: toLocalISOString → lokal saat gönder
   const handleStopSleep = async () => {
     if (!currentSleepId) {
       setIsTimerRunning(false);
@@ -281,20 +274,21 @@ const BabySleepTrackingStartSleepScreen = () => {
   // ====================================
   const parseLocalDateTime = (dateString) => {
     if (!dateString) return null;
-    const withoutTz = dateString
-      .replace(/[+-]\d{2}:\d{2}$/, "")
-      .replace("Z", "");
+    if (dateString.endsWith("Z")) {
+      return new Date(dateString);
+    }
+    const withoutTz = dateString.replace(/[+-]\d{2}:\d{2}$/, "");
     const [datePart, timePart] = withoutTz.split("T");
     const [year, month, day] = datePart.split("-").map(Number);
     if (timePart) {
-      const [hour, minute, second] = timePart.split(":").map(Number);
+      const timeParts = timePart.split(":").map(Number);
       return new Date(
         year,
         month - 1,
         day,
-        hour || 0,
-        minute || 0,
-        second || 0,
+        timeParts[0] || 0,
+        timeParts[1] || 0,
+        timeParts[2] || 0,
       );
     }
     return new Date(year, month - 1, day, 0, 0, 0);
