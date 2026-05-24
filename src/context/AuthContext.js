@@ -12,7 +12,7 @@ import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { resetRecapTriggerFlag } from "../hooks/useQuarterlyRecapCheck";
-import { trackingAPI, firstMomentsAPI } from "../services/api";
+import { trackingAPI, firstMomentsAPI, BASE_URL } from "../services/api";
 import {
   authAPI,
   babyAPI,
@@ -2278,11 +2278,9 @@ export const AuthProvider = ({ children }) => {
           records = rawData.data;
         }
 
-        const BASE_URL =
-          "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
-
         const moments = records.map((moment) => {
-          let photoUrl = moment.photo || null;
+          let photoUrl =
+            moment.photo || moment.photoUrl || moment.photo_url || null;
           if (photoUrl && typeof photoUrl === "string") {
             if (
               !photoUrl.startsWith("http://") &&
@@ -2298,7 +2296,7 @@ export const AuthProvider = ({ children }) => {
             title: moment.title,
             notes: moment.notes || "",
             date: moment.date,
-            photo: moment.photo || moment.photoUrl || moment.photo_url || null,
+            photo: photoUrl,
             createdAt: moment.createdAt,
           };
         });

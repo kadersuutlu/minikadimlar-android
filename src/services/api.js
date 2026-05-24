@@ -8,9 +8,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readAsStringAsync } from "expo-file-system/legacy";
 
-// ip de canlı ortam için >>> 31.214.152.134
-const BASE_URL =
-  "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
+// ip de canlı ortam için >>> "http://31.214.152.134"
+// export const BASE_URL = "https://minikadimlar.site"; // CANLI ORTAM
+export const BASE_URL =
+  "https://minik-adimlar-backend-1096648943554.europe-west1.run.app"; // TEST ORTAMI
 
 const getToken = async () => {
   try {
