@@ -1833,9 +1833,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await trackingAPI.endBreastFeeding(nutritionId, endedAt);
       if (result.success) {
-        await AsyncStorage.removeItem("currentNutritionId");
-        await AsyncStorage.removeItem("nutritionStartTime");
-        await AsyncStorage.removeItem("nutritionSide");
+        await AsyncStorage.multiRemove([
+          "currentNutritionId",
+          "nutritionStartTime",
+          "nutritionSide",
+        ]);
       }
       return result;
     } catch (error) {
