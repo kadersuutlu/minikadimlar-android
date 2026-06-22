@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   StyleSheet,
   Text,
@@ -89,6 +89,112 @@ const WarningIcon = ({ size = 48 }) => (
 const DEVELOPER_MODE = false;
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
+const MONTHS = [
+  "Ocak",
+  "Şubat",
+  "Mart",
+  "Nisan",
+  "Mayıs",
+  "Haziran",
+  "Temmuz",
+  "Ağustos",
+  "Eylül",
+  "Ekim",
+  "Kasım",
+  "Aralık",
+];
+const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
+
+const DatePickerColumn = ({
+  data,
+  selectedValue,
+  onValueChange,
+  format,
+  colType,
+}) => {
+  const scrollRef = useRef(null);
+  const currentOffsetRef = useRef(null);
+
+  useEffect(() => {
+    const index = data.findIndex((item) => item === selectedValue);
+    if (index === -1 || !scrollRef.current) return;
+
+    const targetOffset = index * ITEM_HEIGHT;
+    if (
+      currentOffsetRef.current !== null &&
+      Math.abs(currentOffsetRef.current - targetOffset) < 1
+    ) {
+      return;
+    }
+
+    currentOffsetRef.current = targetOffset;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({
+        y: targetOffset,
+        animated: false,
+      });
+    });
+  }, [data, selectedValue]);
+
+  const handleScrollEnd = (event) => {
+    const offset = event.nativeEvent.contentOffset.y;
+    const index = Math.round(offset / ITEM_HEIGHT);
+    currentOffsetRef.current = index * ITEM_HEIGHT;
+    if (data[index] !== undefined && data[index] !== selectedValue) {
+      onValueChange(data[index]);
+    }
+  };
+
+  const getTextStyle = (isSelected) => {
+    if (colType === "day")
+      return isSelected
+        ? styles.dateDayTextSelected
+        : styles.dateDayTextUnselected;
+    return isSelected
+      ? styles.dateMonthYearTextSelected
+      : styles.dateMonthYearTextUnselected;
+  };
+
+  return (
+    <View
+      style={[
+        styles.pickerColumn,
+        colType === "day" && styles.dayColumn,
+        colType === "month" && styles.monthColumn,
+        colType === "year" && styles.yearColumn,
+      ]}
+    >
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleScrollEnd}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+      >
+        {data.map((item, index) => (
+          <TouchableOpacity
+            key={item}
+            style={styles.pickerItem}
+            onPress={() => {
+              const targetOffset = index * ITEM_HEIGHT;
+              currentOffsetRef.current = targetOffset;
+              onValueChange(item);
+              scrollRef.current?.scrollTo({
+                y: targetOffset,
+                animated: true,
+              });
+            }}
+          >
+            <Text style={getTextStyle(item === selectedValue)}>
+              {format ? format(item) : item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
 
 const MyBabyGrowthTrackingScreen = () => {
   const navigation = useNavigation();
@@ -133,20 +239,7 @@ const MyBabyGrowthTrackingScreen = () => {
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
 
   const valueInputRef = useRef(null);
-  const months = [
-    "Ocak",
-    "Şubat",
-    "Mart",
-    "Nisan",
-    "Mayıs",
-    "Haziran",
-    "Temmuz",
-    "Ağustos",
-    "Eylül",
-    "Ekim",
-    "Kasım",
-    "Aralık",
-  ];
+  const months = MONTHS;
 
   // ====================================
   // BACKEND FONKSİYONLARI
@@ -332,10 +425,23 @@ const MyBabyGrowthTrackingScreen = () => {
     return headRecords;
   };
 
+  const getRecordDate = (record) => {
+    const dateValue =
+      activeTab === "boy"
+        ? record.heightDate
+        : activeTab === "kilo"
+          ? record.weightDate
+          : record.headCircumferenceDate;
+    const timestamp = Date.parse(dateValue);
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  };
+
   const getLastValue = () => {
     const records = getRecords();
     if (records.length === 0) return activeTab === "kilo" ? "0.0 kg" : "0.0 cm";
-    const last = records[records.length - 1];
+    const last = records.reduce((latest, record) =>
+      getRecordDate(record) > getRecordDate(latest) ? record : latest,
+    );
     if (activeTab === "kilo")
       return last.weightKg ? `${last.weightKg} kg` : "0.0 kg";
     if (activeTab === "boy")
@@ -429,90 +535,32 @@ const MyBabyGrowthTrackingScreen = () => {
     }
   };
 
-  const generateArray = (start, end) =>
-    Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
-  const years = generateArray(
-    new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2,
+  const days = useMemo(
+    () =>
+      Array.from(
+        { length: new Date(tempYear, tempMonth + 1, 0).getDate() },
+        (_, index) => index + 1,
+      ),
+    [tempMonth, tempYear],
   );
+  const years = useMemo(
+    () =>
+      Array.from(
+        { length: 5 },
+        (_, index) => new Date().getFullYear() - 2 + index,
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    if (tempDay > days.length) {
+      setTempDay(days.length);
+    }
+  }, [days.length, tempDay]);
 
   // ====================================
   // RENDER FUNCTIONS
   // ====================================
-
-  const DatePickerColumn = ({
-    data,
-    selectedValue,
-    onValueChange,
-    format,
-    colType,
-  }) => {
-    const scrollRef = useRef(null);
-    useEffect(() => {
-      const idx = data.findIndex((i) => i === selectedValue);
-      if (idx !== -1 && scrollRef.current)
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({
-              y: idx * ITEM_HEIGHT,
-              animated: false,
-            }),
-          100,
-        );
-    }, [data, selectedValue]);
-    const onScroll = (e) => {
-      const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-      if (data[idx] !== undefined && data[idx] !== selectedValue)
-        onValueChange(data[idx]);
-    };
-    const getTextStyle = (isSelected) => {
-      if (colType === "day")
-        return isSelected
-          ? styles.dateDayTextSelected
-          : styles.dateDayTextUnselected;
-      return isSelected
-        ? styles.dateMonthYearTextSelected
-        : styles.dateMonthYearTextUnselected;
-    };
-    return (
-      <View
-        style={[
-          styles.pickerColumn,
-          colType === "day" && styles.dayColumn,
-          colType === "month" && styles.monthColumn,
-          colType === "year" && styles.yearColumn,
-        ]}
-      >
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          snapToInterval={ITEM_HEIGHT}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onScroll}
-          contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        >
-          {data.map((item, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.pickerItem}
-              onPress={() => {
-                onValueChange(item);
-                scrollRef.current?.scrollTo({
-                  y: i * ITEM_HEIGHT,
-                  animated: true,
-                });
-              }}
-            >
-              <Text style={getTextStyle(item === selectedValue)}>
-                {format ? format(item) : item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
 
   const renderRightActions = (record, index) => (
     <TouchableOpacity
@@ -637,7 +685,7 @@ const MyBabyGrowthTrackingScreen = () => {
               colType="day"
             />
             <DatePickerColumn
-              data={generateArray(0, 11)}
+              data={MONTH_INDEXES}
               selectedValue={tempMonth}
               onValueChange={setTempMonth}
               format={(v) => months[v]}
