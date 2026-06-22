@@ -176,7 +176,12 @@ const SignUpScreen = () => {
       });
 
       if (result.success) {
-        navigation.navigate("AddYourFirstBaby");
+        // Hesap bu noktada oluşturuldu. Kayıt formunu navigation geçmişinde
+        // bırakmak, geri dönüldüğünde aynı hesabın tekrar kaydedilmesine yol açar.
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "AddYourFirstBaby" }],
+        });
       } else {
         const mappedError = mapRegisterError(result);
         if (mappedError.fieldErrors) {

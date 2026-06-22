@@ -190,6 +190,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const contentScrollRef = useRef(null);
   const historySectionYRef = useRef(0);
   const saveRequestInFlightRef = useRef(false);
+  const pendingPhotoOptionRef = useRef(null);
 
   const [firstMomentRecords, setFirstMomentRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -221,6 +222,32 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   useEffect(() => {
     tokenManager.getAccessToken().then(setPhotoAccessToken);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+
+    let isMounted = true;
+    const restorePendingCameraResult = async () => {
+      try {
+        const pendingResult = await ImagePicker.getPendingResultAsync();
+        const result = Array.isArray(pendingResult)
+          ? pendingResult[0]
+          : pendingResult;
+        const photoUri = result?.assets?.[0]?.uri;
+
+        if (isMounted && !result?.canceled && photoUri) {
+          setSelectedPhoto(photoUri);
+        }
+      } catch (error) {
+        console.warn("Bekleyen kamera sonucu alınamadı:", error);
+      }
+    };
+
+    restorePendingCameraResult();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -428,16 +455,21 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handlePhotoModalClose = () => {
+    pendingPhotoOptionRef.current = null;
     setPhotoModalVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
 
-  const handlePhotoOption = async (option) => {
-    handlePhotoModalClose();
+  const handlePhotoOption = (option) => {
+    pendingPhotoOptionRef.current = option;
+    setPhotoModalVisible(false);
+    StatusBar.setBarStyle("dark-content");
+  };
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, Platform.OS === "ios" ? 500 : 100),
-    );
+  const handlePhotoModalHide = async () => {
+    const option = pendingPhotoOptionRef.current;
+    pendingPhotoOptionRef.current = null;
+    if (!option) return;
 
     try {
       if (option === "library") {
@@ -452,8 +484,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           allowsEditing: true,
           aspect: [4, 3],
           quality: 0.8,
+          base64: false,
         });
-        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+        const photoUri = result.assets?.[0]?.uri;
+        if (!result.canceled && photoUri) setSelectedPhoto(photoUri);
       } else if (option === "camera") {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== "granted") {
@@ -461,11 +495,17 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
-          allowsEditing: true,
-          aspect: [4, 3],
-          quality: 0.8,
+          mediaTypes: ["images"],
+          // Samsung kamera uygulamasından sonra açılan kırpma Activity'si
+          // bazı cihazlarda ana Activity'nin yeniden oluşturulmasına yol açıyor.
+          allowsEditing: false,
+          quality: 0.7,
+          base64: false,
+          exif: false,
+          cameraType: ImagePicker.CameraType.back,
         });
-        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+        const photoUri = result.assets?.[0]?.uri;
+        if (!result.canceled && photoUri) setSelectedPhoto(photoUri);
       }
     } catch (error) {
       console.error("❌ Fotoğraf seçme hatası:", error);
@@ -919,6 +959,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           animationOut="slideOutDown"
           useNativeDriver
           statusBarTranslucent
+          onModalHide={handlePhotoModalHide}
         >
           <View style={styles.photoModalWrapper}>
             <View style={styles.modalHandle} />

@@ -1,5 +1,5 @@
 // screens/AddYourFirstBabyScreen.js
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import {
   BackHandler,
   StyleSheet,
@@ -19,7 +19,11 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -64,6 +68,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
 const AddYourFirstBabyScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { addBaby } = useAuth();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -78,6 +83,11 @@ const AddYourFirstBabyScreen = () => {
   const [errors, setErrors] = useState({});
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [loading, setLoading] = useState(false);
+  const isInitialSetup = route.name === "AddYourFirstBaby";
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ gestureEnabled: !isInitialSetup });
+  }, [isInitialSetup, navigation]);
 
   const handleBackPress = useCallback(() => {
     if (showPhotoOptions) {
@@ -85,17 +95,14 @@ const AddYourFirstBabyScreen = () => {
       return true;
     }
 
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    } else {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Main", params: { screen: "Home" } }],
-      });
-    }
+    // İlk kayıt tamamlandıktan sonra kayıt formuna geri dönülmemeli.
+    // Profil içinden açılan yeni bebek modalında ise geri davranışı korunur.
+    if (isInitialSetup) return true;
+
+    navigation.goBack();
 
     return true;
-  }, [navigation, showPhotoOptions]);
+  }, [isInitialSetup, navigation, showPhotoOptions]);
 
   useFocusEffect(
     useCallback(() => {
@@ -279,16 +286,18 @@ const AddYourFirstBabyScreen = () => {
             <View style={styles.content}>
               {/* Title */}
               <View style={styles.titleContainer}>
-                <TouchableOpacity
-                  testID="add_baby_back_button"
-                  accessibilityLabel="Geri"
-                  accessibilityRole="button"
-                  onPress={handleBackPress}
-                  style={styles.backButton}
-                  activeOpacity={0.7}
-                >
-                  <ArrowLeft width={scale(24)} height={scale(24)} />
-                </TouchableOpacity>
+                {!isInitialSetup && (
+                  <TouchableOpacity
+                    testID="add_baby_back_button"
+                    accessibilityLabel="Geri"
+                    accessibilityRole="button"
+                    onPress={handleBackPress}
+                    style={styles.backButton}
+                    activeOpacity={0.7}
+                  >
+                    <ArrowLeft width={scale(24)} height={scale(24)} />
+                  </TouchableOpacity>
+                )}
                 <Text
                   testID="add_baby_title"
                   accessibilityLabel="add_baby_title"

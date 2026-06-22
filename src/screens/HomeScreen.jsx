@@ -58,7 +58,6 @@ import MultyStar from "../../assets/icons/MultyStar.svg";
 import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // ✅ FIX v8: Module-level flag — component remount olsa bile sıfırlanmaz
 // Önceki kod: onboardingChecked = useRef(false) → her remount'ta false oluyordu
@@ -83,12 +82,6 @@ const HomeScreen = () => {
   const notifIconRef = React.useRef(null);
   const addBtnRef = React.useRef(null);
   const dotsAreaRef = React.useRef(null);
-
-  const clearStorage = async () => {
-    await AsyncStorage.clear();
-    // ✅ FIX v8: Storage temizlenince flag'i de sıfırla
-    _onboardingTriggered = false;
-  };
 
   const {
     babies,
@@ -574,19 +567,6 @@ const HomeScreen = () => {
             </View>
 
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              {__DEV__ && (
-                <TouchableOpacity
-                  onPress={clearStorage}
-                  style={{
-                    marginRight: 10,
-                    backgroundColor: "red",
-                    padding: 8,
-                    borderRadius: 5,
-                  }}
-                >
-                  <Text style={{ color: "white", fontSize: 10 }}>🗑️</Text>
-                </TouchableOpacity>
-              )}
               <TouchableOpacity
                 ref={notifIconRef}
                 collapsable={false}

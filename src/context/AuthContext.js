@@ -33,6 +33,10 @@ import {
   clearExternalUserId,
 } from "../services/oneSignalService";
 import { toLocalISOString } from "../utils/dateValidation";
+import {
+  cancelCalendarEventNotification,
+  scheduleCalendarEventNotification,
+} from "../services/calendarNotificationService";
 
 const initialState = {
   user: null,
@@ -467,9 +471,10 @@ export const AuthProvider = ({ children }) => {
   const loadStoredData = async () => {
     try {
       const accessToken = await AsyncStorage.getItem("accessToken");
+      const refreshToken = await AsyncStorage.getItem("refreshToken");
       const userData = await AsyncStorage.getItem("userData");
 
-      if (accessToken && userData) {
+      if (accessToken && refreshToken && userData) {
         const user = JSON.parse(userData);
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
         console.log("✅ Kullanıcı oturumu devam ediyor:", user.email);
@@ -479,6 +484,14 @@ export const AuthProvider = ({ children }) => {
           await fetchReadingList("baby");
           await fetchReadingList("parent");
         }, 1000);
+      } else if (accessToken || refreshToken || userData) {
+        // Eksik tokenla kullanıcıyı giriş yapmış göstermek, her istekte 401
+        // döngüsüne yol açar. Yalnızca bozuk oturum bilgisini temizle.
+        await AsyncStorage.multiRemove([
+          "accessToken",
+          "refreshToken",
+          "userData",
+        ]);
       }
 
       const hasData = await AsyncStorage.getItem("calendarEvents");
@@ -676,7 +689,13 @@ export const AuthProvider = ({ children }) => {
           phone: userData.phone,
         });
         const { accessToken, refreshToken } = result.data;
-        await tokenManager.saveTokens(accessToken, refreshToken);
+        const tokensSaved = await tokenManager.saveTokens(
+          accessToken,
+          refreshToken,
+        );
+        if (!tokensSaved) {
+          throw new Error("Oturum bilgileri kaydedilemedi");
+        }
 
         try {
           const base64Url = accessToken.split(".")[1];
@@ -782,7 +801,13 @@ export const AuthProvider = ({ children }) => {
 
       if (result.success) {
         const { accessToken, refreshToken } = result.data;
-        await tokenManager.saveTokens(accessToken, refreshToken);
+        const tokensSaved = await tokenManager.saveTokens(
+          accessToken,
+          refreshToken,
+        );
+        if (!tokensSaved) {
+          throw new Error("Oturum bilgileri kaydedilemedi");
+        }
         console.log("✅ Token kaydedildi");
 
         let existingUserName = "";
@@ -1006,7 +1031,12 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await authAPI.forgotPassword(email);
       if (result.success) return { success: true };
-      return { success: false, error: result.error };
+      return {
+        success: false,
+        error: result.error,
+        status: result.status,
+        isNetworkError: result.isNetworkError,
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -1553,10 +1583,12 @@ export const AuthProvider = ({ children }) => {
         return { success: true };
       }
 
-      console.error("❌ Backend register başarısız:", result.error);
+      // Bildirim tokenı yardımcı bir işlemdir; başarısız olması kayıt/giriş
+      // akışını kesmemeli ve geliştirme sırasında LogBox açmamalıdır.
+      console.warn("Backend device token kaydı başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
-      console.error("❌ registerDeviceToken exception:", error);
+      console.warn("registerDeviceToken exception:", error);
       return { success: false, error: error.message };
     }
   };
@@ -1693,6 +1725,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.createReminder(payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId: result.data.id,
+          eventType: "REMINDER",
+          title: result.data.title || reminderData.title,
+          note: result.data.notes || notesValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
           payload: {
@@ -1708,7 +1747,12 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true, reminder: result.data };
+        return {
+          success: true,
+          reminder: result.data,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ addReminder başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1744,6 +1788,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.createAppointment(payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId: result.data.id,
+          eventType: "APPOINTMENT",
+          title: result.data.title || appointmentData.title,
+          note: result.data.notes || notesValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
           payload: {
@@ -1759,7 +1810,12 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true, appointment: result.data };
+        return {
+          success: true,
+          appointment: result.data,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ addAppointment başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1801,6 +1857,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.updateEvent(eventId, payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId,
+          eventType,
+          title: result.data.title || updatedData.title,
+          note: result.data.notes || noteValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.UPDATE_CALENDAR_EVENT,
           payload: {
@@ -1814,7 +1877,11 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true };
+        return {
+          success: true,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ updateCalendarEvent başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1828,6 +1895,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await eventsAPI.deleteEvent(eventId);
       if (result.success) {
+        await cancelCalendarEventNotification(eventId);
         dispatch({
           type: AUTH_ACTIONS.DELETE_CALENDAR_EVENT,
           payload: { eventType, eventId },

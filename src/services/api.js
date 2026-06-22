@@ -32,8 +32,14 @@ export const tokenManager = {
 
   saveTokens: async (accessToken, refreshToken) => {
     try {
-      await AsyncStorage.setItem("accessToken", accessToken);
-      await AsyncStorage.setItem("refreshToken", refreshToken);
+      if (!accessToken || !refreshToken) {
+        console.error("Token yanıtında accessToken veya refreshToken eksik");
+        return false;
+      }
+      await AsyncStorage.multiSet([
+        ["accessToken", accessToken],
+        ["refreshToken", refreshToken],
+      ]);
       console.log("Token'lar kaydedildi");
       return true;
     } catch (error) {
@@ -241,7 +247,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         console.error("Token yenilenemedi:", refreshResult?.error);
         return {
           success: false,
-          error: "Oturum suresiz doldu. Lutfen tekrar giris yapin.",
+          error: "Oturum süresi doldu. Lütfen tekrar giriş yapın.",
         };
       }
     }
@@ -608,7 +614,7 @@ export const notificationAPI = {
       "/api/device-tokens/register",
       {
         method: "POST",
-        body: JSON.stringify({ "onesignal-player-id": token, platform }),
+        body: JSON.stringify({ token, platform }),
       },
       true,
     ),
