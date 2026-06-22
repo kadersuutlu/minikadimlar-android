@@ -569,10 +569,99 @@ export const AuthProvider = ({ children }) => {
   // AUTH FUNCTIONS
   // ============================================
 
+  const REGISTERED_PHONE_NUMBERS_KEY = "registeredPhoneNumbers";
+  const REGISTERED_EMAILS_KEY = "registeredEmails";
+
+  const getLocallyRegisteredValues = async (storageKey) => {
+    try {
+      const storedValues = await AsyncStorage.getItem(storageKey);
+      const parsedValues = storedValues ? JSON.parse(storedValues) : [];
+      return Array.isArray(parsedValues) ? parsedValues : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const rememberRegisteredValue = async (storageKey, value) => {
+    if (!value) return;
+    const registeredValues = await getLocallyRegisteredValues(storageKey);
+    if (registeredValues.includes(value)) return;
+    await AsyncStorage.setItem(
+      storageKey,
+      JSON.stringify([...registeredValues, value]),
+    );
+  };
+
+  const rememberRegisteredIdentity = async ({ email, phone }) => {
+    await Promise.all([
+      rememberRegisteredValue(REGISTERED_EMAILS_KEY, email),
+      rememberRegisteredValue(REGISTERED_PHONE_NUMBERS_KEY, phone),
+    ]);
+  };
+
+  useEffect(() => {
+    const seedRegisteredIdentity = async () => {
+      try {
+        const storedUser = await AsyncStorage.getItem("userData");
+        if (!storedUser) return;
+        const parsedUser = JSON.parse(storedUser);
+        await rememberRegisteredIdentity({
+          email: parsedUser?.email || "",
+          phone: parsedUser?.phone || "",
+        });
+      } catch {
+        // Bozuk yerel veri kayıt/giriş akışını engellememeli.
+      }
+    };
+
+    seedRegisteredIdentity();
+  }, []);
+
   const register = async (userData) => {
     try {
       console.log("🚀 Register başlıyor...");
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+      const [registeredEmails, registeredPhones] = await Promise.all([
+        getLocallyRegisteredValues(REGISTERED_EMAILS_KEY),
+        getLocallyRegisteredValues(REGISTERED_PHONE_NUMBERS_KEY),
+      ]);
+      const isEmailRegistered = registeredEmails.includes(userData.email);
+      const isPhoneRegistered = registeredPhones.includes(userData.phone);
+
+      if (isEmailRegistered || isPhoneRegistered) {
+        const duplicateResult = {
+          success: false,
+          status: 409,
+          error:
+            isEmailRegistered && isPhoneRegistered
+              ? "Email and phone number already exist"
+              : isEmailRegistered
+                ? "Email already exists"
+                : "Phone number already exists",
+          errorData: {
+            code:
+              isEmailRegistered && isPhoneRegistered
+                ? "DuplicateEmailAndPhoneNumber"
+                : isEmailRegistered
+                  ? "DuplicateEmail"
+                  : "DuplicatePhoneNumber",
+            errors: {
+              ...(isEmailRegistered
+                ? { Email: ["Email already exists"] }
+                : {}),
+              ...(isPhoneRegistered
+                ? { PhoneNumber: ["Phone number already exists"] }
+                : {}),
+            },
+          },
+        };
+        dispatch({
+          type: AUTH_ACTIONS.REGISTER_FAILURE,
+          payload: duplicateResult.error,
+        });
+        return duplicateResult;
+      }
 
       const result = await authAPI.register({
         userName: userData.name,
@@ -582,6 +671,10 @@ export const AuthProvider = ({ children }) => {
       });
 
       if (result.success) {
+        await rememberRegisteredIdentity({
+          email: userData.email,
+          phone: userData.phone,
+        });
         const { accessToken, refreshToken } = result.data;
         await tokenManager.saveTokens(accessToken, refreshToken);
 
@@ -629,18 +722,55 @@ export const AuthProvider = ({ children }) => {
           return { success: true, user };
         }
       } else {
+        const registerErrorText = [
+          result.error,
+          result.errorData?.detail,
+          result.errorData?.code,
+          result.errorData?.errorCode,
+          ...Object.keys(result.errorData?.errors || {}),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase("tr-TR");
+
+        await rememberRegisteredIdentity({
+          email:
+            /(e-?mail|email)/i.test(registerErrorText) &&
+            /(already|exist|duplicate|kullanımda|kayıtlı|mevcut)/i.test(
+              registerErrorText,
+            )
+              ? userData.email
+              : "",
+          phone:
+            /(phone|telefon|numara)/i.test(registerErrorText) &&
+            /(already|exist|duplicate|kullanımda|kayıtlı|mevcut)/i.test(
+              registerErrorText,
+            )
+              ? userData.phone
+              : "",
+        });
+
         dispatch({
           type: AUTH_ACTIONS.REGISTER_FAILURE,
           payload: result.error,
         });
-        return { success: false, error: result.error };
+        return {
+          success: false,
+          error: result.error,
+          errorData: result.errorData,
+          status: result.status,
+          isNetworkError: result.isNetworkError,
+        };
       }
     } catch (error) {
       dispatch({
         type: AUTH_ACTIONS.REGISTER_FAILURE,
         payload: "Kayıt sırasında bir hata oluştu.",
       });
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: "Kayıt işlemi tamamlanamadı.",
+      };
     }
   };
 
@@ -740,7 +870,13 @@ export const AuthProvider = ({ children }) => {
         }
       } else {
         dispatch({ type: AUTH_ACTIONS.LOGIN_FAILURE, payload: result.error });
-        return { success: false, error: result.error };
+        return {
+          success: false,
+          error: result.error,
+          errorData: result.errorData,
+          status: result.status,
+          isNetworkError: result.isNetworkError,
+        };
       }
     } catch (error) {
       console.error("❌ Login hatası:", error);
@@ -748,7 +884,10 @@ export const AuthProvider = ({ children }) => {
         type: AUTH_ACTIONS.LOGIN_FAILURE,
         payload: "Giriş sırasında bir hata oluştu.",
       });
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: "Giriş işlemi tamamlanamadı.",
+      };
     } finally {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
     }
@@ -897,6 +1036,10 @@ export const AuthProvider = ({ children }) => {
           email: result.data.email,
           phone: result.data.phoneNumber || "",
         };
+        await rememberRegisteredIdentity({
+          email: userData.email,
+          phone: userData.phone,
+        });
         await AsyncStorage.setItem("userData", JSON.stringify(userData));
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });
         return { success: true, user: userData };

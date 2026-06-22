@@ -132,6 +132,33 @@ const parseResponseBody = async (response) => {
   }
 };
 
+const getFirstValidationError = (data) => {
+  const errors = data?.errors;
+  if (!errors || typeof errors !== "object") return "";
+
+  for (const messages of Object.values(errors)) {
+    if (Array.isArray(messages) && messages.length > 0)
+      return String(messages[0]);
+    if (typeof messages === "string" && messages.trim())
+      return messages.trim();
+  }
+  return "";
+};
+
+const createErrorResult = (response, data, fallbackMessage) => ({
+  success: false,
+  status: response.status,
+  error:
+    data?.detail ||
+    data?.message ||
+    getFirstValidationError(data) ||
+    (data?.title && data.title !== "Validation Rule Problems"
+      ? data.title
+      : "") ||
+    fallbackMessage,
+  errorData: data,
+});
+
 const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
   try {
     const url = `${BASE_URL}${endpoint}`;
@@ -167,13 +194,17 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         `400 HATA [${endpoint}] status=${response.status}:`,
         JSON.stringify(data),
       );
-      return {
-        success: false,
-        error: detail || data?.message || "Bad Request",
-      };
+      return createErrorResult(
+        response,
+        data,
+        "Gönderilen bilgileri kontrol edin.",
+      );
     }
 
     if (response.status === 401) {
+      if (!requiresAuth) {
+        return createErrorResult(response, data, "Kimlik doğrulama başarısız.");
+      }
       if (endpoint.includes("/auth/refresh")) {
         console.error("Refresh endpoint 401 dondu");
         return { success: false, error: "Unauthorized" };
@@ -201,11 +232,11 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         if (retryResponse.status === 204) return { success: true, data: null };
         const retryData = await parseResponseBody(retryResponse);
         if (retryResponse.ok) return { success: true, data: retryData };
-        return {
-          success: false,
-          error:
-            retryData?.detail || retryData?.message || "Istek tekrarlanamiyor",
-        };
+        return createErrorResult(
+          retryResponse,
+          retryData,
+          "İstek tekrarlanamadı.",
+        );
       } else {
         console.error("Token yenilenemedi:", refreshResult?.error);
         return {
@@ -220,13 +251,19 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       `API Hatasi [${endpoint}] status=${response.status}:`,
       JSON.stringify(data),
     );
-    return {
-      success: false,
-      error: data?.detail || data?.message || "Bir hata olustu",
-    };
+    return createErrorResult(
+      response,
+      data,
+      "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
+    );
   } catch (error) {
     console.error(`API Istek Hatasi: ${endpoint}`, error);
-    return { success: false, error: error.message || "Baglanti hatasi" };
+    return {
+      success: false,
+      isNetworkError: true,
+      error:
+        "İnternet bağlantınızı kontrol edip tekrar deneyiniz.",
+    };
   }
 };
 

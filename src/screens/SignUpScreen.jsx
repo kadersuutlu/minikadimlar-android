@@ -1,5 +1,5 @@
 // screens/SignUpScreen.js
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -39,6 +39,17 @@ import {
   moderateScale,
   isSmallDevice,
 } from "../utils/responsive";
+import {
+  formatTurkishPhone,
+  mapRegisterError,
+  normalizeEmail,
+  normalizeName,
+  normalizePhone,
+  validateEmail,
+  validateName,
+  validatePhone,
+  validateRegistrationPassword,
+} from "../utils/authValidation";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -60,6 +71,7 @@ const SignUpScreen = () => {
   const { register } = useAuth();
   const { width, height } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(false);
+  const submitLockRef = useRef(false);
 
   // Form states
   const [name, setName] = useState("");
@@ -83,69 +95,19 @@ const SignUpScreen = () => {
   const bottomPadding =
     Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
 
-  // Email validation regex
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
-
-  // Telefon numarası formatla
-  const formatPhoneNumber = (value) => {
-    const numbers = value.replace(/\D/g, "");
-    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
-
-    if (cleanNumbers.length >= 10) {
-      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
-        3,
-        6,
-      )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8, 10)}`;
-    } else if (cleanNumbers.length >= 6) {
-      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
-        3,
-        6,
-      )} ${cleanNumbers.slice(6)}`;
-    } else if (cleanNumbers.length >= 3) {
-      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
-    } else if (cleanNumbers.length > 0) {
-      return `+90 (${cleanNumbers}`;
-    }
-    return "";
-  };
-
   // Field validation
   const validateField = (field, value) => {
     switch (field) {
+      case "name":
+        return validateName(value);
       case "email":
-        if (!value.trim()) return "Lütfen geçerli bir email adresi girin.";
-        if (!emailRegex.test(value))
-          return "Lütfen geçerli bir email adresi girin.";
-        return undefined;
-
+        return validateEmail(value);
       case "password":
-        if (!value.trim()) return "Şifre zorunludur.";
-        if (value.length < 6) return "Şifre en az 6 karakter olmalıdır.";
-        if (value.length > 64) return "Şifre en fazla 64 karakter olabilir.";
-
-        // Güçlü şifre kontrolleri
-        if (!/[A-Z]/.test(value))
-          return "Şifre en az 1 büyük harf içermelidir.";
-        if (!/[a-z]/.test(value))
-          return "Şifre en az 1 küçük harf içermelidir.";
-        if (!/[0-9]/.test(value)) return "Şifre en az 1 rakam içermelidir.";
-
-        return undefined;
-
+        return validateRegistrationPassword(value);
       case "number":
-        if (value && value.trim()) {
-          const numbers = value.replace(/\D/g, "");
-          const cleanNumbers = numbers.startsWith("90")
-            ? numbers.slice(2)
-            : numbers;
-          if (cleanNumbers.length < 10)
-            return "Telefon numarası 10 haneli olmalıdır.";
-          if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
-        }
-        return undefined;
-
+        return validatePhone(value);
       default:
-        return undefined;
+        return "";
     }
   };
 
@@ -164,7 +126,7 @@ const SignUpScreen = () => {
 
   // Handle phone change
   const handlePhoneChange = (value) => {
-    const formatted = formatPhoneNumber(value);
+    const formatted = formatTurkishPhone(value);
     handleChange("number", formatted);
   };
 
@@ -177,20 +139,19 @@ const SignUpScreen = () => {
   };
 
   // Form validation
-  const isFormValid = () => {
-    const emailError = validateField("email", email);
-    const hasPassword = password.trim().length > 0;
-
-    return !emailError && hasPassword;
-  };
+  const isFormValid = () =>
+    ["name", "email", "password", "number"].every(
+      (field) =>
+        !validateField(field, { name, email, password, number }[field]),
+    );
 
   // Handle submit
   const handleSubmit = async () => {
-    if (isLoading) return;
+    if (submitLockRef.current) return;
 
     setTouched({ name: true, email: true, password: true, number: true });
 
-    const nameError = name.trim() ? undefined : "Ad Soyad zorunludur.";
+    const nameError = validateField("name", name);
     const emailError = validateField("email", email);
     const passwordError = validateField("password", password);
     const numberError = validateField("number", number);
@@ -204,35 +165,39 @@ const SignUpScreen = () => {
 
     if (nameError || emailError || passwordError || numberError) return;
 
-    const cleanPhone = number.replace(/[\s()+\-]/g, "");
-
+    submitLockRef.current = true;
     setIsLoading(true);
     try {
       const result = await register({
-        name,
-        email,
+        name: normalizeName(name),
+        email: normalizeEmail(email),
         password,
-        phone: cleanPhone || "",
+        phone: normalizePhone(number),
       });
 
       if (result.success) {
-        console.log("Kayıt başarılı");
         navigation.navigate("AddYourFirstBaby");
       } else {
-        Alert.alert(
-          "Kayıt Başarısız",
-          result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
-          [{ text: "Tamam" }],
-        );
+        const mappedError = mapRegisterError(result);
+        if (mappedError.fieldErrors) {
+          setErrors((prev) => ({ ...prev, ...mappedError.fieldErrors }));
+          setTouched((prev) => ({
+            ...prev,
+            ...Object.keys(mappedError.fieldErrors).reduce(
+              (fields, field) => ({ ...fields, [field]: true }),
+              {},
+            ),
+          }));
+        }
+        Alert.alert(mappedError.title, mappedError.message, [
+          { text: "Tamam" },
+        ]);
       }
     } catch (error) {
-      console.error("❌ Register error:", error);
-      Alert.alert(
-        "Bağlantı Hatası",
-        "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
-        [{ text: "Tamam" }],
-      );
+      const mappedError = mapRegisterError({ isNetworkError: true });
+      Alert.alert(mappedError.title, mappedError.message, [{ text: "Tamam" }]);
     } finally {
+      submitLockRef.current = false;
       setIsLoading(false);
     }
   };
@@ -318,6 +283,8 @@ const SignUpScreen = () => {
                   placeholder="Ad ve Soyadınızı Girin"
                   value={name}
                   onChangeText={(t) => handleChange("name", t)}
+                  onBlur={() => handleBlur("name")}
+                  helperText={touched.name && errors.name ? errors.name : ""}
                   style={styles.inputSpacing}
                 />
 
@@ -332,6 +299,8 @@ const SignUpScreen = () => {
                   onChangeText={(t) => handleChange("email", t)}
                   onBlur={() => handleBlur("email")}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   helperText={touched.email && errors.email ? errors.email : ""}
                   style={styles.inputSpacing}
                 />
@@ -345,7 +314,12 @@ const SignUpScreen = () => {
                   placeholder="+90 (5__) ___ __ __"
                   value={number}
                   onChangeText={handlePhoneChange}
+                  onBlur={() => handleBlur("number")}
                   keyboardType="numeric"
+                  maxLength={19}
+                  helperText={
+                    touched.number && errors.number ? errors.number : ""
+                  }
                   style={styles.inputSpacing}
                 />
 
