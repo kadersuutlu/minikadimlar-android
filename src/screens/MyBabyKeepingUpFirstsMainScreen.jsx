@@ -2,7 +2,7 @@
 // FIX: handleSave → İleri tarihli ilk an kaydı engellendi
 // FIX: Alert'ler kaldırıldı — validasyon hataları sessizce engellenir
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -43,6 +43,7 @@ import {
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
 
 import { useAuth } from "../context/AuthContext";
+import { tokenManager } from "../services/api";
 
 import CustomButton from "../components/CustomButton";
 
@@ -186,9 +187,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const swipeableRefs = useRef({});
+  const contentScrollRef = useRef(null);
+  const historySectionYRef = useRef(0);
+  const saveRequestInFlightRef = useRef(false);
 
   const [firstMomentRecords, setFirstMomentRecords] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [photoAccessToken, setPhotoAccessToken] = useState(null);
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
@@ -215,6 +220,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const editingMoment = route.params?.editingMoment;
 
   useEffect(() => {
+    tokenManager.getAccessToken().then(setPhotoAccessToken);
+  }, []);
+
+  useEffect(() => {
     if (editingMoment) {
       setMomentTitle(editingMoment.title || "");
       setNotes(editingMoment.notes || "");
@@ -228,12 +237,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     }
   }, [editingMoment]);
 
-  const fetchFirstMoments = async () => {
-    if (!babyId) return;
+  const fetchFirstMoments = useCallback(async () => {
+    if (!babyId) return [];
     setLoading(true);
     const result = await getFirstMoments(babyId);
+    let records = [];
     if (result.success) {
-      let records = [];
       if (result.moments) {
         if (Array.isArray(result.moments)) records = result.moments;
         else if (result.moments.data && Array.isArray(result.moments.data))
@@ -244,9 +253,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setFirstMomentRecords([]);
     }
     setLoading(false);
-  };
+    return records;
+  }, [babyId, getFirstMoments]);
 
   const handleSave = async () => {
+    if (saveRequestInFlightRef.current) return;
+
     if (!babyId) {
       Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
       return;
@@ -276,44 +288,82 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     }
 
     const isEditing = editingMoment && editingMoment.id;
+    saveRequestInFlightRef.current = true;
     setIsSaving(true);
 
     const mm = String(monthIndex + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
     const date = `${year}-${mm}-${dd}T00:00:00.000Z`;
 
-    if (isEditing) {
-      const result = await updateFirstMoment(editingMoment.id, {
-        title: momentTitle.trim(),
-        date,
-        notes: notes.trim(),
-        photo: selectedPhoto,
-      });
-      setIsSaving(false);
-      if (result.success) {
-        setMomentTitle("");
-        setSelectedDate("");
-        setNotes("");
-        setSelectedPhoto(null);
+    try {
+      const result = isEditing
+        ? await updateFirstMoment(editingMoment.id, {
+            title: momentTitle.trim(),
+            date,
+            notes: notes.trim(),
+            photo: selectedPhoto,
+          })
+        : await addFirstMoment(
+            babyId,
+            momentTitle.trim(),
+            date,
+            notes.trim(),
+            selectedPhoto,
+          );
+
+      if (!result.success) {
+        Alert.alert(
+          isEditing ? "Güncelleme Başarısız" : "Kayıt Başarısız",
+          result.error || "İlk an kaydı kaydedilemedi. Lütfen tekrar deneyin.",
+        );
+        return;
+      }
+
+      const records = await fetchFirstMoments();
+      if (isEditing) {
         navigation.setParams({ editingMoment: undefined });
-        fetchFirstMoments();
+        const refreshedRecord = records.find(
+          (record) => String(record.id) === String(editingMoment.id),
+        );
+        const updatedRecord = {
+          ...editingMoment,
+          ...refreshedRecord,
+          ...result.data,
+          id: editingMoment.id,
+          title: momentTitle.trim(),
+          notes: notes.trim(),
+          date,
+          photo:
+            result.data?.photo ||
+            refreshedRecord?.photo ||
+            editingMoment.photo ||
+            null,
+        };
+        navigation.popTo("MyBabyFirstMomentDetail", {
+          record: updatedRecord,
+          babyId,
+        });
+        return;
       }
-    } else {
-      const result = await addFirstMoment(
-        babyId,
-        momentTitle.trim(),
-        date,
-        notes.trim(),
-        selectedPhoto,
+
+      setMomentTitle("");
+      setSelectedDate("");
+      setNotes("");
+      setSelectedPhoto(null);
+      requestAnimationFrame(() => {
+        contentScrollRef.current?.scrollTo({
+          y: historySectionYRef.current,
+          animated: true,
+        });
+      });
+    } catch (error) {
+      Alert.alert(
+        isEditing ? "Güncelleme Başarısız" : "Kayıt Başarısız",
+        error.message || "İlk an kaydı kaydedilemedi. Lütfen tekrar deneyin.",
       );
+    } finally {
+      saveRequestInFlightRef.current = false;
       setIsSaving(false);
-      if (result.success) {
-        setMomentTitle("");
-        setSelectedDate("");
-        setNotes("");
-        setSelectedPhoto(null);
-        await fetchFirstMoments();
-      }
     }
   };
 
@@ -336,14 +386,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     setRecordToDelete(null);
   };
 
-  useEffect(() => {
-    if (babyId) fetchFirstMoments();
-  }, [babyId]);
-
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       if (babyId) fetchFirstMoments();
-    }, [babyId]),
+    }, [babyId, fetchFirstMoments]),
   );
 
   const handleBackPress = () => navigation.goBack();
@@ -578,6 +624,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           keyboardVerticalOffset={0}
         >
           <ScrollView
+            ref={contentScrollRef}
             style={styles.scrollView}
             contentContainerStyle={styles.scrollViewContent}
             showsVerticalScrollIndicator={false}
@@ -666,7 +713,17 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     <Image
                       testID="firsts_main_selected_photo"
                       accessibilityLabel="firsts_main_selected_photo"
-                      source={{ uri: selectedPhoto }}
+                      source={{
+                        uri: selectedPhoto,
+                        ...(selectedPhoto.startsWith("http") &&
+                        photoAccessToken
+                          ? {
+                              headers: {
+                                Authorization: `Bearer ${photoAccessToken}`,
+                              },
+                            }
+                          : {}),
+                      }}
                       style={styles.photoImage}
                     />
                     <TouchableOpacity
@@ -712,7 +769,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               />
             </View>
 
-            <View style={styles.historySection}>
+            <View
+              style={styles.historySection}
+              onLayout={(event) => {
+                historySectionYRef.current = event.nativeEvent.layout.y;
+              }}
+            >
               <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
               {loading ? (
                 <View style={styles.emptyState}>
@@ -751,10 +813,24 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                         activeOpacity={0.7}
                       >
                         <View style={styles.historyIconContainer}>
-                          <BabyFirstsIcon
-                            width={scale(44)}
-                            height={scale(44)}
-                          />
+                          {record.photo && photoAccessToken ? (
+                            <Image
+                              testID={`firsts_main_record_photo_${index}`}
+                              accessibilityLabel={`firsts_main_record_photo_${index}`}
+                              source={{
+                                uri: record.photo,
+                                headers: {
+                                  Authorization: `Bearer ${photoAccessToken}`,
+                                },
+                              }}
+                              style={styles.historyPhoto}
+                            />
+                          ) : (
+                            <BabyFirstsIcon
+                              width={scale(44)}
+                              height={scale(44)}
+                            />
+                          )}
                         </View>
                         <View style={styles.historyItemContent}>
                           <Text style={styles.historyItemTitle}>
@@ -1057,6 +1133,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
     marginRight: HorizontalSpacing.sm,
+  },
+  historyPhoto: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
   },
   historyItemContent: { flex: 1 },
   historyItemTitle: {
