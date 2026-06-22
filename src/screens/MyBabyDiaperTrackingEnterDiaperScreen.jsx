@@ -6,7 +6,7 @@
 // FIX 5: İleri tarihli giriş engellendi
 // FIX 6: toLocalISOString kullanıldı (UTC+3 saat farkı giderildi)
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -367,12 +367,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     }
   };
 
-  const fetchDiaperRecords = async () => {
+  const fetchDiaperRecords = useCallback(async () => {
     if (!babyId) return;
     setLoading(true);
-    const today = new Date();
-    const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const result = await getDiaperTrackingByDate(babyId, dateStr);
+    const result = await getDiaperTrackingByDate(babyId);
     if (result.success) {
       let records = [];
       if (Array.isArray(result.records) && result.records.length > 0) {
@@ -386,7 +384,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     }
     // hata durumunda mevcut listeye dokunma
     setLoading(false);
-  };
+  }, [babyId, getDiaperTrackingByDate]);
 
   const handleDeletePress = (record) => {
     setRecordToDelete(record);
@@ -420,14 +418,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
   // EFFECTS
   // ====================================
 
-  useEffect(() => {
-    if (babyId) fetchDiaperRecords();
-  }, [babyId]);
-
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       if (babyId) fetchDiaperRecords();
-    }, [babyId]),
+    }, [babyId, fetchDiaperRecords]),
   );
 
   // ====================================
@@ -528,6 +522,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       .reverse()
       .map((record, index) => {
         const date = parseLocalDate(record.date);
+        const dateStr = date.toLocaleDateString("tr-TR", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
         const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
         return (
           <Swipeable
@@ -541,7 +540,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
               <HistoryDiaper width={scale(44)} height={scale(44)} />
               <View style={styles.historyItemContent}>
                 <Text style={styles.historyItemTitle}>Bez Değişimi</Text>
-                <Text style={styles.historyItemTime}>{timeStr}</Text>
+                <Text style={styles.historyItemTime}>
+                  {dateStr} • {timeStr}
+                </Text>
               </View>
             </View>
           </Swipeable>
