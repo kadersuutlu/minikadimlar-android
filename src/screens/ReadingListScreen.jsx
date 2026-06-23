@@ -70,6 +70,10 @@ const ReadingListScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { width, height } = useWindowDimensions();
+  const searchInputFontSize = Math.max(
+    12,
+    Math.min(moderateScale(14), width * 0.035),
+  );
 
   const {
     bookmarks,
@@ -402,7 +406,7 @@ const ReadingListScreen = () => {
           <TextInput
             testID="content_list_search_input"
             accessibilityLabel="content_list_search_input"
-            style={styles.searchInput}
+            style={[styles.searchInput, { fontSize: searchInputFontSize }]}
             placeholder="Hangi Konu Hakkında Okumak İstersiniz?"
             placeholderTextColor={palette.gray300}
             value={searchText}
@@ -572,7 +576,6 @@ const styles = StyleSheet.create({
     flex: 1,
     ...TextStyles.bodyMediumRegular,
     height: "100%",
-    fontSize: moderateScale(14),
     color: palette.gray500,
     textAlignVertical: "center",
     includeFontPadding: false,
