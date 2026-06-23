@@ -7,17 +7,17 @@ import {
   Modal,
   ScrollView,
   TouchableWithoutFeedback,
-  Dimensions,
   StyleSheet,
   Platform,
+  Keyboard,
+  useWindowDimensions,
+  Dimensions,
 } from "react-native";
 import { scale, verticalScale } from "../utils/responsive";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import ChevronDown from "../../assets/icons/ArrowDown.svg";
 import ChevronUp from "../../assets/icons/ArrowUp.svg";
-
-const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const CustomDropdown = ({
   label,
@@ -32,6 +32,8 @@ const CustomDropdown = ({
   labelStyle,
   ...props
 }) => {
+  const { width: screenWidth } = useWindowDimensions();
+
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownLayout, setDropdownLayout] = useState({
     x: 0,
@@ -40,51 +42,116 @@ const CustomDropdown = ({
     height: 0,
     pageY: 0,
   });
+
   const dropdownRef = useRef(null);
 
-  // Seçili option'ı bul
   const selectedOption = options.find((opt) => opt.value === value);
 
-  // Dropdown'ı aç/kapa
+  const ITEM_HEIGHT = verticalScale(44);
+
+  const maxMenuHeight = Math.min(
+    Math.max(options.length, 1) * ITEM_HEIGHT +
+      Math.max(options.length - 1, 0) * 0.5,
+    verticalScale(200),
+  );
+
   const toggleDropdown = () => {
-    if (!disabled) {
-      if (!isOpen && dropdownRef.current) {
-        dropdownRef.current.measure((x, y, width, height, pageX, pageY) => {
-          setDropdownLayout({
-            x: pageX,
-            y: y,
-            width: width,
-            height: height,
-            pageY: pageY,
-          });
-        });
-      }
-      setIsOpen(!isOpen);
+    if (disabled) return;
+
+    if (isOpen) {
+      setIsOpen(false);
+      return;
     }
+
+    Keyboard.dismiss();
+
+    setTimeout(
+      () => {
+        dropdownRef.current?.measureInWindow((x, y, width, height) => {
+          setDropdownLayout({
+            x,
+            y,
+            width,
+            height,
+            pageY: y,
+          });
+
+          setIsOpen(true);
+        });
+      },
+      Platform.OS === "android" ? 250 : 80,
+    );
   };
 
-  // Option seç
   const selectOption = (option) => {
     onValueChange(option.value);
     setIsOpen(false);
   };
 
-  // Menu yüksekliği hesapla
-  const ITEM_HEIGHT = verticalScale(44);
-  const maxMenuHeight = Math.min(
-    options.length * ITEM_HEIGHT + (options.length - 1) * 0.5,
-    verticalScale(200),
-  );
+  const getMenuLayout = () => {
+    const edgeGap = scale(8);
+    const stableScreenHeight = Dimensions.get("window").height;
 
-  // Menü pozisyonunu hesapla
-  const getMenuPosition = () => {
-    const menuTop = dropdownLayout.pageY + dropdownLayout.height;
-    return menuTop;
+    const dropdownTop = dropdownLayout.pageY || 0;
+    const dropdownHeight = dropdownLayout.height || verticalScale(48);
+
+    const maxAllowedHeight = Math.max(
+      ITEM_HEIGHT,
+      stableScreenHeight - edgeGap * 2,
+    );
+
+    const desiredHeight = Math.min(maxMenuHeight, maxAllowedHeight);
+
+    const menuTopIfBelow = dropdownTop + dropdownHeight + edgeGap;
+    const spaceBelow = stableScreenHeight - menuTopIfBelow - edgeGap;
+    const spaceAbove = dropdownTop - edgeGap;
+
+    const openAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow;
+    const availableSpace = openAbove ? spaceAbove - edgeGap : spaceBelow;
+
+    const menuHeight = Math.max(
+      ITEM_HEIGHT,
+      Math.min(desiredHeight, Math.max(ITEM_HEIGHT, availableSpace)),
+    );
+
+    let top = openAbove
+      ? dropdownTop - menuHeight - edgeGap
+      : menuTopIfBelow;
+
+    top = Math.max(
+      edgeGap,
+      Math.min(top, stableScreenHeight - menuHeight - edgeGap),
+    );
+
+    const rawWidth =
+      dropdownLayout.width > 0 ? dropdownLayout.width : screenWidth - scale(32);
+
+    const width = Math.min(rawWidth, screenWidth - edgeGap * 2);
+
+    const rawLeft = dropdownLayout.x || scale(16);
+
+    const left = Math.max(
+      edgeGap,
+      Math.min(rawLeft, screenWidth - width - edgeGap),
+    );
+
+    return {
+      top,
+      menuHeight,
+      left,
+      width,
+    };
   };
+
+  const {
+    top: menuTop,
+    menuHeight,
+    left: menuLeft,
+    width: menuWidth,
+  } = getMenuLayout();
 
   return (
     <View style={[styles.wrapper, style]}>
-      {/* Label */}
       {label && (
         <Text
           testID={testID ? `${testID}_label` : undefined}
@@ -95,7 +162,6 @@ const CustomDropdown = ({
         </Text>
       )}
 
-      {/* Dropdown Container */}
       <TouchableOpacity
         testID={testID}
         ref={dropdownRef}
@@ -133,12 +199,11 @@ const CustomDropdown = ({
         </View>
       </TouchableOpacity>
 
-      {/* Dropdown Menu - Modal */}
       <Modal
         visible={isOpen}
-        transparent={true}
+        transparent
         animationType="none"
-        statusBarTranslucent={true}
+        statusBarTranslucent
         onRequestClose={() => setIsOpen(false)}
       >
         <TouchableWithoutFeedback onPress={() => setIsOpen(false)}>
@@ -148,27 +213,21 @@ const CustomDropdown = ({
                 styles.menuContainer,
                 {
                   position: "absolute",
-                  top: getMenuPosition(),
-                  left: dropdownLayout.x || scale(16),
-                  width:
-                    dropdownLayout.width > 0
-                      ? dropdownLayout.width
-                      : SCREEN_WIDTH - scale(32),
-                  maxHeight: maxMenuHeight,
+                  top: menuTop,
+                  left: menuLeft,
+                  width: menuWidth,
+                  maxHeight: menuHeight,
                 },
               ]}
             >
               <ScrollView
                 showsVerticalScrollIndicator={false}
                 bounces={false}
-                nestedScrollEnabled={true}
-                style={{ maxHeight: maxMenuHeight }}
+                nestedScrollEnabled
+                style={{ maxHeight: menuHeight }}
               >
                 {options.map((option, index) => (
-                  <React.Fragment
-                    key={option.value}
-                    testID={testID ? `${testID}_option_${index}` : undefined}
-                  >
+                  <React.Fragment key={option.value}>
                     <TouchableOpacity
                       style={[
                         styles.menuItem,
@@ -187,7 +246,6 @@ const CustomDropdown = ({
                       </Text>
                     </TouchableOpacity>
 
-                    {/* Separator - son item'da gösterme */}
                     {index < options.length - 1 && (
                       <View style={styles.separator} />
                     )}
@@ -202,19 +260,24 @@ const CustomDropdown = ({
   );
 };
 
+export default CustomDropdown;
+
 const styles = StyleSheet.create({
   wrapper: {
     marginBottom: verticalScale(8),
     zIndex: 1,
   },
+
   label: {
     ...TextStyles.labelMedium,
     color: palette.gray400,
     marginBottom: verticalScale(4),
   },
+
   requiredAsterisk: {
     color: "#FF5252",
   },
+
   container: {
     flexDirection: "row",
     alignItems: "center",
@@ -226,32 +289,39 @@ const styles = StyleSheet.create({
     height: verticalScale(48),
     paddingHorizontal: scale(16),
   },
+
   containerFocused: {
     borderColor: palette.gray300,
     borderWidth: 1,
   },
+
   containerDisabled: {
     opacity: 0.5,
     backgroundColor: palette.gray50,
   },
+
   text: {
     ...TextStyles.bodyLargeRegular,
     color: palette.gray500,
     flex: 1,
   },
+
   placeholderText: {
     color: palette.gray300,
   },
+
   iconContainer: {
     width: scale(24),
     height: scale(24),
     justifyContent: "center",
     alignItems: "center",
   },
+
   modalOverlay: {
     flex: 1,
     backgroundColor: "transparent",
   },
+
   menuContainer: {
     backgroundColor: palette.white,
     borderWidth: 0.5,
@@ -264,26 +334,27 @@ const styles = StyleSheet.create({
     elevation: 8,
     overflow: "hidden",
   },
+
   menuItem: {
     height: verticalScale(44),
     paddingHorizontal: scale(14),
     justifyContent: "center",
   },
-  menuItemSelected: {
-    // Arka plan rengi yok - sadece text rengi değişecek
-  },
+
+  menuItemSelected: {},
+
   menuItemText: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
   },
+
   menuItemTextSelected: {
     color: palette.gray500,
     fontWeight: "500",
   },
+
   separator: {
     height: 0.5,
     backgroundColor: palette.gray100,
   },
 });
-
-export default CustomDropdown;

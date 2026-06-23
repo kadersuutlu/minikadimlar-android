@@ -154,6 +154,7 @@ const CustomButton = ({
             borderColor: variantStyle.borderColor,
             marginBottom: ButtonDimensions.marginBottom,
           },
+          style,
         ]}
         onPress={onPress}
         disabled={disabled || loading}
