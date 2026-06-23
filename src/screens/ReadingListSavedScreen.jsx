@@ -5,6 +5,7 @@
 // ✅ FIX-3: Dynamic bookmark testIDs and empty state testIDs added
 // ✅ FIX-4: Empty state PNG yerine SVG illustration kullanıldı
 // ✅ FIX-5: Loading ekranının sürekli gidip gelmesi düzeltildi
+// ✅ FIX-6: Tab bar selected/checked accessibilityState eklendi
 
 import {
   StyleSheet,
@@ -356,6 +357,11 @@ const ReadingListSavedScreen = () => {
         <TouchableOpacity
           testID="reading_list_tab_for_baby"
           accessibilityLabel="reading_list_tab_for_baby"
+          accessibilityRole="tab"
+          accessibilityState={{
+            selected: activeTab === "baby",
+            checked: activeTab === "baby",
+          }}
           style={styles.tab}
           onPress={() => handleChangeTab("baby")}
           activeOpacity={0.7}
@@ -378,6 +384,11 @@ const ReadingListSavedScreen = () => {
         <TouchableOpacity
           testID="reading_list_tab_for_myself"
           accessibilityLabel="reading_list_tab_for_myself"
+          accessibilityRole="tab"
+          accessibilityState={{
+            selected: activeTab === "parent",
+            checked: activeTab === "parent",
+          }}
           style={styles.tab}
           onPress={() => handleChangeTab("parent")}
           activeOpacity={0.7}
