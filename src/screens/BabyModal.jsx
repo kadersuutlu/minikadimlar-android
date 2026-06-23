@@ -55,6 +55,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
   const stableWindowHeight = useRef(Dimensions.get("window").height).current;
   const sheetTranslateY = useRef(new Animated.Value(0)).current;
   const scrollOffsetY = useRef(0);
+  const isClosingRef = useRef(false);
 
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -76,6 +77,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     setPhoto(null);
     setTouched({});
     setErrors({});
+    setShowPhotoOptions(false);
     setShowNotification(false);
     setNotificationMessage("");
   };
@@ -86,36 +88,43 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     resetForm();
     sheetTranslateY.setValue(0);
     scrollOffsetY.current = 0;
+    isClosingRef.current = false;
     onClose();
   };
 
   const closeModalWithSwipe = () => {
+    if (isClosingRef.current) return;
+
+    isClosingRef.current = true;
     Keyboard.dismiss();
     setShowPhotoOptions(false);
 
     Animated.timing(sheetTranslateY, {
       toValue: stableWindowHeight,
-      duration: 180,
+      duration: 200,
       useNativeDriver: true,
     }).start(() => {
       sheetTranslateY.setValue(0);
       scrollOffsetY.current = 0;
+      isClosingRef.current = false;
       resetForm();
       onClose();
     });
   };
 
   const shouldHandleSwipeDown = (gestureState) => {
-    const isDraggingDown = gestureState.dy > 10;
+    const isDraggingDown = gestureState.dy > 8;
     const isVerticalMove =
-      Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2;
+      Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.1;
 
-    return isDraggingDown && isVerticalMove && scrollOffsetY.current <= 0;
+    return isDraggingDown && isVerticalMove && scrollOffsetY.current <= 2;
   };
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
+
+      onStartShouldSetPanResponderCapture: () => false,
 
       onMoveShouldSetPanResponder: (_, gestureState) => {
         return shouldHandleSwipeDown(gestureState);
@@ -137,7 +146,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       },
 
       onPanResponderRelease: (_, gestureState) => {
-        const shouldClose = gestureState.dy > 90 || gestureState.vy > 0.8;
+        const shouldClose = gestureState.dy > 70 || gestureState.vy > 0.65;
 
         if (shouldClose) {
           closeModalWithSwipe();
@@ -147,7 +156,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
         Animated.spring(sheetTranslateY, {
           toValue: 0,
           useNativeDriver: true,
-          bounciness: 4,
+          bounciness: 3,
+          speed: 18,
         }).start();
       },
 
@@ -155,7 +165,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
         Animated.spring(sheetTranslateY, {
           toValue: 0,
           useNativeDriver: true,
-          bounciness: 4,
+          bounciness: 3,
+          speed: 18,
         }).start();
       },
     }),
@@ -165,6 +176,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     if (visible) {
       sheetTranslateY.setValue(0);
       scrollOffsetY.current = 0;
+      isClosingRef.current = false;
     }
   }, [visible, sheetTranslateY]);
 
@@ -190,6 +202,10 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       setRelationship(rel.toLowerCase());
 
       setPhoto(initialData.photo || null);
+      setTouched({});
+      setErrors({});
+      setShowNotification(false);
+      setNotificationMessage("");
     } else {
       resetForm();
     }
@@ -241,28 +257,75 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     }
   };
 
-  const handleGenderSelect = (value) => {
-    Keyboard.dismiss();
-    setGender(value);
+  const validateName = (value) => {
+    const trimmed = value.trim();
+
+    if (!trimmed) {
+      return "Lütfen bebeğinizin adını girin.";
+    }
+
+    if (trimmed.length < 2) {
+      return "Bebek adı en az 2 karakter olmalıdır.";
+    }
+
+    if (trimmed.length > 30) {
+      return "Bebek adı en fazla 30 karakter olabilir.";
+    }
+
+    if (/\d/.test(trimmed)) {
+      return "Bebek adında rakam bulunamaz. Lütfen sadece harf kullanın.";
+    }
+
+    if (!/^[A-Za-zÇĞİÖŞÜçğıöşü\s'-]+$/.test(trimmed)) {
+      return "Bebek adında özel karakter kullanılamaz. Sadece harf, boşluk, kesme işareti veya tire kullanabilirsiniz.";
+    }
+
+    if (/^[\s'-]+$/.test(trimmed)) {
+      return "Lütfen geçerli bir bebek adı girin.";
+    }
+
+    return null;
   };
 
   const parseBirthDate = (dateString) => {
     const parts = dateString.split("/");
     if (parts.length !== 3) return null;
 
-    const [day, month, year] = parts;
-    if (!day || !month || !year || year.length !== 4) return null;
-
-    const date = new Date(
-      parseInt(year, 10),
-      parseInt(month, 10) - 1,
-      parseInt(day, 10),
-    );
+    const [dayText, monthText, yearText] = parts;
 
     if (
-      date.getFullYear() !== parseInt(year, 10) ||
-      date.getMonth() !== parseInt(month, 10) - 1 ||
-      date.getDate() !== parseInt(day, 10)
+      !dayText ||
+      !monthText ||
+      !yearText ||
+      dayText.length !== 2 ||
+      monthText.length !== 2 ||
+      yearText.length !== 4
+    ) {
+      return null;
+    }
+
+    const day = parseInt(dayText, 10);
+    const month = parseInt(monthText, 10);
+    const year = parseInt(yearText, 10);
+
+    if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+      return null;
+    }
+
+    if (month < 1 || month > 12) {
+      return null;
+    }
+
+    if (day < 1 || day > 31) {
+      return null;
+    }
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
     ) {
       return null;
     }
@@ -272,19 +335,19 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
   const validateBirthDate = (dateString) => {
     if (!dateString || dateString.trim() === "") {
-      return "Lütfen bu alanı doldurun.";
+      return "Lütfen doğum tarihini girin.";
     }
 
     const numericOnly = dateString.replace(/\//g, "");
 
     if (numericOnly.length < 8) {
-      return "Lütfen geçerli bir tarih girin (GG/AA/YYYY).";
+      return "Lütfen tarihi GG/AA/YYYY formatında girin.";
     }
 
     const parsed = parseBirthDate(dateString);
 
     if (!parsed) {
-      return "Geçersiz tarih. Lütfen GG/AA/YYYY formatında girin.";
+      return "Geçersiz tarih. Lütfen gerçek bir tarih girin.";
     }
 
     const today = new Date();
@@ -294,16 +357,82 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       return "Doğum tarihi bugünden ileri bir tarih olamaz.";
     }
 
+    const oldestAllowedDate = new Date(
+      today.getFullYear() - 18,
+      today.getMonth(),
+      today.getDate(),
+    );
+
+    if (parsed < oldestAllowedDate) {
+      return "Doğum tarihi 18 yıldan daha eski olamaz.";
+    }
+
     return null;
+  };
+
+  const validateGender = (value) => {
+    if (!value) {
+      return "Lütfen bebeğinizin cinsiyetini seçin.";
+    }
+
+    return null;
+  };
+
+  const validateRelationship = (value) => {
+    if (!value) {
+      return "Lütfen ilişki durumunuzu seçin.";
+    }
+
+    return null;
+  };
+
+  const validateField = (field, value) => {
+    if (field === "name") return validateName(value);
+    if (field === "birthDate") return validateBirthDate(value);
+    if (field === "gender") return validateGender(value);
+    if (field === "relationship") return validateRelationship(value);
+    return null;
+  };
+
+  const validateAllFields = () => {
+    return {
+      name: validateName(name),
+      birthDate: validateBirthDate(birthDate),
+      gender: validateGender(gender),
+      relationship: validateRelationship(relationship),
+    };
+  };
+
+  const hasValidationErrors = (validationErrors) => {
+    return Object.values(validationErrors).some(Boolean);
+  };
+
+  const handleGenderSelect = (value) => {
+    Keyboard.dismiss();
+    setGender(value);
+    setTouched((prev) => ({ ...prev, gender: true }));
+
+    const error = validateField("gender", value);
+    setErrors((prev) => ({ ...prev, gender: error }));
   };
 
   const handleChange = (field, value) => {
     if (field === "name") {
-      setName(value);
+      const limitedValue = value.slice(0, 30);
+
+      setName(limitedValue);
+
+      if (touched.name || errors.name || /\d/.test(limitedValue)) {
+        const error = validateField("name", limitedValue);
+        setErrors((prev) => ({ ...prev, name: error }));
+        setTouched((prev) => ({ ...prev, name: true }));
+      }
+
+      return;
     }
 
     if (field === "birthDate") {
-      const numericValue = value.replace(/[^0-9]/g, "");
+      const numericValue = value.replace(/[^0-9]/g, "").slice(0, 8);
       let formattedValue = numericValue;
 
       if (numericValue.length >= 3) {
@@ -319,30 +448,36 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
       setBirthDate(formattedValue);
 
-      if (errors.birthDate) {
-        setErrors((prev) => ({ ...prev, birthDate: null }));
+      if (touched.birthDate || errors.birthDate) {
+        const error =
+          formattedValue.length === 10 ? validateBirthDate(formattedValue) : null;
+        setErrors((prev) => ({ ...prev, birthDate: error }));
       }
+
+      return;
     }
 
     if (field === "relationship") {
       setRelationship(value);
-    }
+      setTouched((prev) => ({ ...prev, relationship: true }));
 
-    if (field !== "birthDate" && errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
+      const error = validateField("relationship", value);
+      setErrors((prev) => ({ ...prev, relationship: error }));
     }
   };
 
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
 
-    if (field === "birthDate") {
-      const error = validateBirthDate(birthDate);
+    const valueMap = {
+      name,
+      birthDate,
+      gender,
+      relationship,
+    };
 
-      if (error) {
-        setErrors((prev) => ({ ...prev, birthDate: error }));
-      }
-    }
+    const error = validateField(field, valueMap[field]);
+    setErrors((prev) => ({ ...prev, [field]: error }));
   };
 
   const convertBirthDate = (dateString) => {
@@ -351,36 +486,23 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
   };
 
   const isFormValid = () => {
-    return (
-      name.trim() !== "" &&
-      birthDate.trim() !== "" &&
-      gender !== null &&
-      relationship !== ""
-    );
+    const validationErrors = validateAllFields();
+    return !hasValidationErrors(validationErrors) && !loading;
   };
 
   const handleSave = async () => {
     Keyboard.dismiss();
 
-    if (!isFormValid()) {
-      const newErrors = {};
-      const newTouched = {};
+    const validationErrors = validateAllFields();
 
-      if (!birthDate.trim()) {
-        newErrors.birthDate = "Lütfen bu alanı doldurun.";
-        newTouched.birthDate = true;
-      }
-
-      setErrors(newErrors);
-      setTouched(newTouched);
-      return;
-    }
-
-    const birthDateError = validateBirthDate(birthDate);
-
-    if (birthDateError) {
-      setErrors((prev) => ({ ...prev, birthDate: birthDateError }));
-      setTouched((prev) => ({ ...prev, birthDate: true }));
+    if (hasValidationErrors(validationErrors)) {
+      setErrors(validationErrors);
+      setTouched({
+        name: true,
+        birthDate: true,
+        gender: true,
+        relationship: true,
+      });
       return;
     }
 
@@ -391,7 +513,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
       const babyData = {
         id: initialData?.id,
-        name: name.trim(),
+        name: name.trim().replace(/\s{2,}/g, " "),
         birthDate: convertBirthDate(birthDate),
         gender: gender.toUpperCase(),
         relationship: relationship.toUpperCase(),
@@ -467,18 +589,20 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
               end={{ x: 0.5, y: 1 }}
               style={styles.gradientContainer}
             >
-              <View style={styles.handleBarContainer}>
-                <View style={styles.handleBar} />
-              </View>
+              <View style={styles.dragArea} {...panResponder.panHandlers}>
+                <View style={styles.handleBarContainer}>
+                  <View style={styles.handleBar} />
+                </View>
 
-              <View style={styles.header}>
-                <Text
-                  testID="baby_modal_title"
-                  accessibilityLabel="baby_modal_title"
-                  style={styles.title}
-                >
-                  Bebek Bilgileri
-                </Text>
+                <View style={styles.header}>
+                  <Text
+                    testID="baby_modal_title"
+                    accessibilityLabel="baby_modal_title"
+                    style={styles.title}
+                  >
+                    Bebek Bilgileri
+                  </Text>
+                </View>
               </View>
 
               <ScrollView
@@ -486,12 +610,21 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="none"
+                keyboardDismissMode="on-drag"
                 nestedScrollEnabled
-                bounces={false}
+                bounces
+                overScrollMode="always"
                 scrollEventThrottle={16}
                 onScroll={(event) => {
                   scrollOffsetY.current = event.nativeEvent.contentOffset.y;
+                }}
+                onScrollEndDrag={(event) => {
+                  if (Platform.OS === "ios") {
+                    const offsetY = event.nativeEvent.contentOffset.y;
+                    if (offsetY < -60) {
+                      closeModalWithSwipe();
+                    }
+                  }
                 }}
               >
                 <View style={styles.avatarContainer}>
@@ -528,7 +661,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     placeholder="Bebeğinizin İsmini Yazın"
                     value={name}
                     onChangeText={(text) => handleChange("name", text)}
+                    onBlur={() => handleBlur("name")}
+                    maxLength={30}
+                    autoCorrect={false}
+                    autoCapitalize="words"
+                    spellCheck={false}
                     containerStyle={styles.formControl}
+                    helperText={touched.name && errors.name ? errors.name : ""}
                   />
 
                   <CustomInput
@@ -580,21 +719,33 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         icon={<Man width={scale(20)} height={scale(20)} />}
                       />
                     </View>
+
+                    {touched.gender && errors.gender ? (
+                      <Text style={styles.errorText}>{errors.gender}</Text>
+                    ) : null}
                   </View>
 
-                  <CustomDropdown
-                    testID="baby_modal_relationship_dropdown"
-                    accessibilityLabel="baby_modal_relationship_dropdown"
-                    label="Bebekle İlişki Durumunuz*"
-                    required={false}
-                    placeholder="Seçiniz"
-                    value={relationship}
-                    onValueChange={(value) =>
-                      handleChange("relationship", value)
-                    }
-                    options={relationshipOptions}
-                    style={styles.dropdownField}
-                  />
+                  <View style={styles.dropdownWrapper}>
+                    <CustomDropdown
+                      testID="baby_modal_relationship_dropdown"
+                      accessibilityLabel="baby_modal_relationship_dropdown"
+                      label="Bebekle İlişki Durumunuz*"
+                      required={false}
+                      placeholder="Seçiniz"
+                      value={relationship}
+                      onValueChange={(value) =>
+                        handleChange("relationship", value)
+                      }
+                      options={relationshipOptions}
+                      style={styles.dropdownField}
+                    />
+
+                    {touched.relationship && errors.relationship ? (
+                      <Text style={styles.errorText}>
+                        {errors.relationship}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
 
                 <View style={styles.scrollBottomSpacer} />
@@ -729,6 +880,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: ComponentSpacing.modal.borderRadius,
   },
 
+  dragArea: {
+    paddingBottom: VerticalSpacing.xs,
+  },
+
   handleBarContainer: {
     alignItems: "center",
     paddingTop: VerticalSpacing.xs,
@@ -787,7 +942,7 @@ const styles = StyleSheet.create({
   },
 
   formControl: {
-    height: verticalScale(48),
+    minHeight: verticalScale(48),
     borderRadius: scale(8),
   },
 
@@ -806,8 +961,18 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
   },
 
+  dropdownWrapper: {
+    marginBottom: 0,
+  },
+
   dropdownField: {
     marginBottom: 0,
+  },
+
+  errorText: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.error500 || "#EF4444",
+    marginTop: VerticalSpacing["2xs"],
   },
 
   scrollBottomSpacer: {
