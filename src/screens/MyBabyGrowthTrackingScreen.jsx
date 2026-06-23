@@ -32,9 +32,7 @@ import { TextStyles } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
-  ComponentSpacing,
   Gap,
-  VerticalGap,
 } from "../constants/Spacing";
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
@@ -46,9 +44,6 @@ import {
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
-import BabyHeight from "../../assets/icons/BabyHeight.svg";
-import BabyWeight from "../../assets/icons/BabyWeight.svg";
-import BabyHead from "../../assets/icons/BabyHead.svg";
 import BabyHeightEmpty from "../../assets/icons/BabyHeightEmpty.svg";
 import BabyWeightEmpty from "../../assets/icons/BabyWeightEmpty.svg";
 import BabyHeadEmpty from "../../assets/icons/BabyHeadEmpty.svg";
@@ -89,6 +84,7 @@ const WarningIcon = ({ size = 48 }) => (
 const DEVELOPER_MODE = false;
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
+
 const MONTHS = [
   "Ocak",
   "Şubat",
@@ -103,6 +99,7 @@ const MONTHS = [
   "Kasım",
   "Aralık",
 ];
+
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
 
 const DatePickerColumn = ({
@@ -120,6 +117,7 @@ const DatePickerColumn = ({
     if (index === -1 || !scrollRef.current) return;
 
     const targetOffset = index * ITEM_HEIGHT;
+
     if (
       currentOffsetRef.current !== null &&
       Math.abs(currentOffsetRef.current - targetOffset) < 1
@@ -128,6 +126,7 @@ const DatePickerColumn = ({
     }
 
     currentOffsetRef.current = targetOffset;
+
     requestAnimationFrame(() => {
       scrollRef.current?.scrollTo({
         y: targetOffset,
@@ -139,17 +138,21 @@ const DatePickerColumn = ({
   const handleScrollEnd = (event) => {
     const offset = event.nativeEvent.contentOffset.y;
     const index = Math.round(offset / ITEM_HEIGHT);
+
     currentOffsetRef.current = index * ITEM_HEIGHT;
+
     if (data[index] !== undefined && data[index] !== selectedValue) {
       onValueChange(data[index]);
     }
   };
 
   const getTextStyle = (isSelected) => {
-    if (colType === "day")
+    if (colType === "day") {
       return isSelected
         ? styles.dateDayTextSelected
         : styles.dateDayTextUnselected;
+    }
+
     return isSelected
       ? styles.dateMonthYearTextSelected
       : styles.dateMonthYearTextUnselected;
@@ -178,8 +181,10 @@ const DatePickerColumn = ({
             style={styles.pickerItem}
             onPress={() => {
               const targetOffset = index * ITEM_HEIGHT;
+
               currentOffsetRef.current = targetOffset;
               onValueChange(item);
+
               scrollRef.current?.scrollTo({
                 y: targetOffset,
                 animated: true,
@@ -215,8 +220,6 @@ const MyBabyGrowthTrackingScreen = () => {
   } = useAuth();
 
   const selectedBabyId = route.params?.babyId || babies?.[0]?.id;
-  const selectedBaby =
-    babies?.find((b) => b.id === selectedBabyId) || babies?.[0];
 
   const [activeTab, setActiveTab] = useState("boy");
   const [dateModalVisible, setDateModalVisible] = useState(false);
@@ -226,7 +229,9 @@ const MyBabyGrowthTrackingScreen = () => {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
+
   const swipeableRefs = useRef({});
+  const valueInputRef = useRef(null);
 
   const [heightRecords, setHeightRecords] = useState([]);
   const [weightRecords, setWeightRecords] = useState([]);
@@ -238,46 +243,159 @@ const MyBabyGrowthTrackingScreen = () => {
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
 
-  const valueInputRef = useRef(null);
   const months = MONTHS;
 
-  // ====================================
-  // BACKEND FONKSİYONLARI
-  // ====================================
+  const getRecords = () => {
+    if (activeTab === "boy") return heightRecords;
+    if (activeTab === "kilo") return weightRecords;
+    return headRecords;
+  };
+
+  const getRecordDate = (record) => {
+    const dateValue =
+      activeTab === "boy"
+        ? record.heightDate
+        : activeTab === "kilo"
+          ? record.weightDate
+          : record.headCircumferenceDate;
+
+    const timestamp = Date.parse(dateValue);
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  };
+
+  const getLastValue = () => {
+    const records = getRecords();
+
+    if (records.length === 0) {
+      return activeTab === "kilo" ? "0.0 kg" : "0.0 cm";
+    }
+
+    const last = records.reduce((latest, record) =>
+      getRecordDate(record) > getRecordDate(latest) ? record : latest,
+    );
+
+    if (activeTab === "kilo") {
+      return last.weightKg ? `${last.weightKg} kg` : "0.0 kg";
+    }
+
+    if (activeTab === "boy") {
+      return last.height ? `${last.height} cm` : "0.0 cm";
+    }
+
+    return last.headCircumference ? `${last.headCircumference} cm` : "0.0 cm";
+  };
+
+  const formatDateDisplay = (dateString) => {
+    if (!dateString) return "";
+
+    const [datePart] = dateString.split("T");
+    const [year, month, day] = datePart.split("-").map(Number);
+
+    return `${day} ${months[month - 1]} ${year}`;
+  };
+
+  const fetchRecordsForActiveTab = async () => {
+    if (!selectedBabyId) return;
+
+    setLoading(true);
+
+    let result;
+
+    if (activeTab === "boy") {
+      result = await getHeightMeasurements(selectedBabyId);
+
+      if (result.success) {
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          records =
+            result.records[0]?.data && Array.isArray(result.records[0].data)
+              ? result.records[0].data
+              : result.records;
+        }
+
+        setHeightRecords(records);
+      }
+    } else if (activeTab === "kilo") {
+      result = await getWeightMeasurements(selectedBabyId);
+
+      if (result.success) {
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          records =
+            result.records[0]?.data && Array.isArray(result.records[0].data)
+              ? result.records[0].data
+              : result.records;
+        }
+
+        const recordsWithKg = records
+          .filter((record) => record.weight != null)
+          .map((record) => ({
+            ...record,
+            weightKg: (record.weight / 1000).toFixed(1),
+          }));
+
+        setWeightRecords(recordsWithKg);
+      }
+    } else {
+      result = await getHeadCircumferenceMeasurements(selectedBabyId);
+
+      if (result.success) {
+        let records = [];
+
+        if (Array.isArray(result.records) && result.records.length > 0) {
+          records =
+            result.records[0]?.data && Array.isArray(result.records[0].data)
+              ? result.records[0].data
+              : result.records;
+        }
+
+        setHeadRecords(records);
+      }
+    }
+
+    setLoading(false);
+  };
 
   const handleSave = async () => {
     if (!selectedBabyId) {
       Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
+
     if (!selectedDate) {
       Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
     }
+
     if (!valueInput) {
       Alert.alert("Eksik Bilgi", "Lütfen bir değer girin.");
       return;
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
+
     if (isNaN(numericValue) || numericValue <= 0) {
       Alert.alert("Geçersiz Değer", "Lütfen geçerli bir sayı girin.");
       return;
     }
 
     const parts = selectedDate.split(" ");
-    const day = parseInt(parts[0]);
+    const day = parseInt(parts[0], 10);
     const monthIndex = months.indexOf(parts[1]);
-    const year = parseInt(parts[2]);
+    const year = parseInt(parts[2], 10);
 
     const localDate = new Date(year, monthIndex, day);
     const dateStr = getLocalDateString(localDate);
+
     const today = new Date();
     const todayDate = new Date(
       today.getFullYear(),
       today.getMonth(),
       today.getDate(),
     );
+
     if (localDate > todayDate) {
       Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
       return;
@@ -285,6 +403,7 @@ const MyBabyGrowthTrackingScreen = () => {
 
     const baby = babies.find((b) => b.id === selectedBabyId) ?? babies[0];
     const dateError = validateTrackingDate(dateStr, baby?.birthDate);
+
     if (dateError) {
       Alert.alert("Geçersiz Tarih", dateError);
       return;
@@ -297,14 +416,12 @@ const MyBabyGrowthTrackingScreen = () => {
     const dateISO = `${year}-${mm}-${dd}T00:00:00.000Z`;
 
     let result;
+
     if (activeTab === "boy") {
-      result = await addHeightMeasurement(
-        selectedBabyId,
-        numericValue,
-        dateISO,
-      );
+      result = await addHeightMeasurement(selectedBabyId, numericValue, dateISO);
     } else if (activeTab === "kilo") {
       const weightInGrams = Math.round(numericValue * 1000);
+
       result = await addWeightMeasurement(
         selectedBabyId,
         weightInGrams,
@@ -334,78 +451,31 @@ const MyBabyGrowthTrackingScreen = () => {
     }
   };
 
-  const fetchRecordsForActiveTab = async () => {
-    if (!selectedBabyId) return;
-    setLoading(true);
-
-    let result;
-    if (activeTab === "boy") {
-      result = await getHeightMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
-        }
-        setHeightRecords(records);
-      }
-    } else if (activeTab === "kilo") {
-      result = await getWeightMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
-        }
-        const recordsWithKg = records
-          .filter((record) => record.weight != null)
-          .map((record) => ({
-            ...record,
-            weightKg: (record.weight / 1000).toFixed(1),
-          }));
-        setWeightRecords(recordsWithKg);
-      }
-    } else {
-      result = await getHeadCircumferenceMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
-        }
-        setHeadRecords(records);
-      }
-    }
-
-    setLoading(false);
-  };
-
   const handleDeletePress = (record) => {
     setRecordToDelete({ ...record, type: activeTab });
     setDeleteModalVisible(true);
+
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
   };
 
   const confirmDelete = async () => {
     if (!recordToDelete) return;
+
     let result;
-    if (recordToDelete.type === "boy")
+
+    if (recordToDelete.type === "boy") {
       result = await deleteHeightMeasurement(recordToDelete.id);
-    else if (recordToDelete.type === "kilo")
+    } else if (recordToDelete.type === "kilo") {
       result = await deleteWeightMeasurement(recordToDelete.id);
-    else result = await deleteHeadCircumferenceMeasurement(recordToDelete.id);
+    } else {
+      result = await deleteHeadCircumferenceMeasurement(recordToDelete.id);
+    }
 
     if (result.success) {
       delete swipeableRefs.current[recordToDelete.id];
       await fetchRecordsForActiveTab();
-    } else {
     }
+
     setDeleteModalVisible(false);
     setRecordToDelete(null);
   };
@@ -415,58 +485,17 @@ const MyBabyGrowthTrackingScreen = () => {
     setRecordToDelete(null);
   };
 
-  // ====================================
-  // HELPERS
-  // ====================================
-
-  const getRecords = () => {
-    if (activeTab === "boy") return heightRecords;
-    if (activeTab === "kilo") return weightRecords;
-    return headRecords;
-  };
-
-  const getRecordDate = (record) => {
-    const dateValue =
-      activeTab === "boy"
-        ? record.heightDate
-        : activeTab === "kilo"
-          ? record.weightDate
-          : record.headCircumferenceDate;
-    const timestamp = Date.parse(dateValue);
-    return Number.isNaN(timestamp) ? 0 : timestamp;
-  };
-
-  const getLastValue = () => {
-    const records = getRecords();
-    if (records.length === 0) return activeTab === "kilo" ? "0.0 kg" : "0.0 cm";
-    const last = records.reduce((latest, record) =>
-      getRecordDate(record) > getRecordDate(latest) ? record : latest,
-    );
-    if (activeTab === "kilo")
-      return last.weightKg ? `${last.weightKg} kg` : "0.0 kg";
-    if (activeTab === "boy")
-      return last.height ? `${last.height} cm` : "0.0 cm";
-    return last.headCircumference ? `${last.headCircumference} cm` : "0.0 cm";
-  };
-
-  const formatDateDisplay = (dateString) => {
-    if (!dateString) return "";
-    const [datePart] = dateString.split("T");
-    const [year, month, day] = datePart.split("-").map(Number);
-    return `${day} ${months[month - 1]} ${year}`;
-  };
-
-  // ====================================
-  // EFFECTS
-  // ====================================
-
   useEffect(() => {
-    if (selectedBabyId) fetchRecordsForActiveTab();
+    if (selectedBabyId) {
+      fetchRecordsForActiveTab();
+    }
   }, [selectedBabyId, activeTab]);
 
   useFocusEffect(
     React.useCallback(() => {
-      if (selectedBabyId) fetchRecordsForActiveTab();
+      if (selectedBabyId) {
+        fetchRecordsForActiveTab();
+      }
     }, [selectedBabyId, activeTab]),
   );
 
@@ -475,26 +504,25 @@ const MyBabyGrowthTrackingScreen = () => {
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       () => setIsKeyboardVisible(true),
     );
+
     const hide = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
       () => setIsKeyboardVisible(false),
     );
+
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
 
-  // ====================================
-  // UI HANDLERS
-  // ====================================
-
   const handleBackPress = () => navigation.goBack();
+
   const handleNotificationPress = () => navigation.navigate("Notifications");
 
-  // FIX: Tab değişince formu sıfırla — aynı veri diğer sekmelerde görünmesin
   const handleTabChange = (tab) => {
     if (tab === activeTab) return;
+
     setActiveTab(tab);
     setValueInput("");
     setSelectedDate("");
@@ -504,16 +532,18 @@ const MyBabyGrowthTrackingScreen = () => {
   const handleDateModalOpen = () => {
     if (selectedDate) {
       const parts = selectedDate.split(" ");
+
       if (parts.length === 3) {
-        setTempDay(parseInt(parts[0]));
+        setTempDay(parseInt(parts[0], 10));
         setTempMonth(months.indexOf(parts[1]));
-        setTempYear(parseInt(parts[2]));
+        setTempYear(parseInt(parts[2], 10));
       }
     } else {
       setTempDay(new Date().getDate());
       setTempMonth(new Date().getMonth());
       setTempYear(new Date().getFullYear());
     }
+
     setDateModalVisible(true);
     StatusBar.setBarStyle("light-content");
   };
@@ -522,14 +552,18 @@ const MyBabyGrowthTrackingScreen = () => {
     setDateModalVisible(false);
     StatusBar.setBarStyle("dark-content");
   };
+
   const handleDateSave = () => {
     setSelectedDate(`${tempDay} ${months[tempMonth]} ${tempYear}`);
     handleDateModalClose();
   };
+
   const handleTitlePress = () => {
     if (!DEVELOPER_MODE) return;
+
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
+
     if (newCount >= 5) {
       setLongPressCount(0);
     }
@@ -543,6 +577,7 @@ const MyBabyGrowthTrackingScreen = () => {
       ),
     [tempMonth, tempYear],
   );
+
   const years = useMemo(
     () =>
       Array.from(
@@ -557,10 +592,6 @@ const MyBabyGrowthTrackingScreen = () => {
       setTempDay(days.length);
     }
   }, [days.length, tempDay]);
-
-  // ====================================
-  // RENDER FUNCTIONS
-  // ====================================
 
   const renderRightActions = (record, index) => (
     <TouchableOpacity
@@ -577,7 +608,10 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const renderRecordItem = ({ item, index }) => {
     if (!item || typeof item !== "object") return null;
-    let value, date;
+
+    let value;
+    let date;
+
     if (activeTab === "boy") {
       value = item.height || 0;
       date = formatDateDisplay(item.heightDate);
@@ -591,42 +625,53 @@ const MyBabyGrowthTrackingScreen = () => {
 
     return (
       <Swipeable
-        ref={(ref) => (swipeableRefs.current[item.id] = ref)}
+        ref={(ref) => {
+          swipeableRefs.current[item.id] = ref;
+        }}
         renderRightActions={() => renderRightActions(item, index)}
         rightThreshold={40}
         overshootRight={false}
       >
-        <View style={styles.recordItem}>
-          {activeTab === "boy" && (
-            <BabyGrowthHeight width={scale(40)} height={scale(40)} />
-          )}
-          {activeTab === "kilo" && (
-            <BabyGrowthWeight width={scale(40)} height={scale(40)} />
-          )}
-          {activeTab === "bas" && (
-            <BabyGrowthHead width={scale(40)} height={scale(40)} />
-          )}
-          <View style={styles.recordInfo}>
-            <Text style={styles.recordType}>
-              {activeTab === "boy"
-                ? "Boy"
-                : activeTab === "kilo"
-                  ? "Kilo"
-                  : "Baş Çevresi"}
-            </Text>
-            <Text style={styles.recordValue}>
-              {value} {activeTab === "kilo" ? "kg" : "cm"}
-            </Text>
+        <View>
+          <View style={styles.recordItem}>
+            {activeTab === "boy" && (
+              <BabyGrowthHeight width={scale(40)} height={scale(40)} />
+            )}
+
+            {activeTab === "kilo" && (
+              <BabyGrowthWeight width={scale(40)} height={scale(40)} />
+            )}
+
+            {activeTab === "bas" && (
+              <BabyGrowthHead width={scale(40)} height={scale(40)} />
+            )}
+
+            <View style={styles.recordInfo}>
+              <Text style={styles.recordType}>
+                {activeTab === "boy"
+                  ? "Boy"
+                  : activeTab === "kilo"
+                    ? "Kilo"
+                    : "Baş Çevresi"}
+              </Text>
+
+              <Text style={styles.recordValue}>
+                {value} {activeTab === "kilo" ? "kg" : "cm"}
+              </Text>
+            </View>
+
+            <Text style={styles.recordDate}>{date}</Text>
           </View>
-          <Text style={styles.recordDate}>{date}</Text>
+
+          {index < getRecords().length - 1 && <View style={styles.recordDivider} />}
         </View>
       </Swipeable>
     );
   };
 
-  // FIX: onPress'e handleTabChange kullanılıyor (eski: setActiveTab)
   const renderTabButton = (key, label, tabTestID) => {
     const isActive = activeTab === key;
+
     return (
       <TouchableOpacity
         key={key}
@@ -667,6 +712,7 @@ const MyBabyGrowthTrackingScreen = () => {
     >
       <View style={styles.dateModalWrapper}>
         <View style={styles.modalHandle} />
+
         <Text
           testID="growth_tracking_date_picker_title"
           accessibilityLabel="growth_tracking_date_picker_title"
@@ -674,8 +720,10 @@ const MyBabyGrowthTrackingScreen = () => {
         >
           Tarih Seç
         </Text>
+
         <View style={styles.pickerContainer}>
           <View style={styles.pickerSelector} />
+
           <View style={styles.pickersRow}>
             <DatePickerColumn
               data={days}
@@ -684,6 +732,7 @@ const MyBabyGrowthTrackingScreen = () => {
               format={(v) => v.toString().padStart(2, "0")}
               colType="day"
             />
+
             <DatePickerColumn
               data={MONTH_INDEXES}
               selectedValue={tempMonth}
@@ -691,6 +740,7 @@ const MyBabyGrowthTrackingScreen = () => {
               format={(v) => months[v]}
               colType="month"
             />
+
             <DatePickerColumn
               data={years}
               selectedValue={tempYear}
@@ -700,6 +750,7 @@ const MyBabyGrowthTrackingScreen = () => {
             />
           </View>
         </View>
+
         <TouchableOpacity
           testID="growth_tracking_date_picker_save_button"
           accessibilityLabel="growth_tracking_date_picker_save_button"
@@ -731,6 +782,7 @@ const MyBabyGrowthTrackingScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
+
         <Text
           testID="growth_tracking_delete_confirm_title"
           accessibilityLabel="growth_tracking_delete_confirm_title"
@@ -738,7 +790,9 @@ const MyBabyGrowthTrackingScreen = () => {
         >
           Silmek istediğine emin misin?
         </Text>
+
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
             testID="growth_tracking_delete_confirm_button"
@@ -748,6 +802,7 @@ const MyBabyGrowthTrackingScreen = () => {
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             testID="growth_tracking_delete_cancel_button"
             accessibilityLabel="growth_tracking_delete_cancel_button"
@@ -769,6 +824,23 @@ const MyBabyGrowthTrackingScreen = () => {
   );
 
   const lastValueText = getLastValue();
+
+  const activeUnit = activeTab === "kilo" ? "kg" : "cm";
+
+  const valueInputLabel =
+    activeTab === "boy"
+      ? "Bebeğinizin Boyu"
+      : activeTab === "kilo"
+        ? "Bebeğinizin Kilosu"
+        : "Bebeğinizin Baş Çevresi";
+
+  const valueInputPlaceholder =
+    activeTab === "boy"
+      ? "Bebeğinizin Boyunu Yazın"
+      : activeTab === "kilo"
+        ? "Bebeğinizin Kilosunu Yazın"
+        : "Bebeğinizin Baş Ölçüsünü Yazın";
+
   const isFormValid =
     selectedDate.trim() !== "" &&
     valueInput.trim() !== "" &&
@@ -789,13 +861,15 @@ const MyBabyGrowthTrackingScreen = () => {
               <TouchableOpacity
                 onPress={handleBackPress}
                 style={styles.backButton}
+                activeOpacity={0.8}
               >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
+
               <TouchableOpacity
                 onPress={handleTitlePress}
                 activeOpacity={1}
-                style={{ flex: 1 }}
+                style={styles.titleWrapper}
               >
                 <Text
                   testID="growth_tracking_title"
@@ -805,12 +879,15 @@ const MyBabyGrowthTrackingScreen = () => {
                   Büyüme Takibi
                 </Text>
               </TouchableOpacity>
+
               <TouchableOpacity
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
+                activeOpacity={0.8}
               >
-                <View style={{ position: "relative" }}>
+                <View style={styles.notificationIconWrapper}>
                   <Notification width={scale(32)} height={scale(32)} />
+
                   {getUnreadNotificationCount() > 0 && (
                     <LinearGradient
                       colors={palette.gradients.gradient1}
@@ -830,13 +907,15 @@ const MyBabyGrowthTrackingScreen = () => {
         </View>
 
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.keyboardAvoidingView}
+          keyboardVerticalOffset={0}
         >
           <ScrollView
             style={styles.scrollView}
             contentContainerStyle={styles.scrollViewContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             <View style={styles.content}>
               <View style={styles.topSection}>
@@ -847,13 +926,17 @@ const MyBabyGrowthTrackingScreen = () => {
                       ? "Son Ölçülen Kilo"
                       : "Son Ölçülen Baş Çevresi"}
                 </Text>
+
                 <Text style={styles.totalValue}>{lastValueText}</Text>
+
                 {activeTab === "boy" && (
                   <DefaultHeight width={scale(93)} height={scale(93)} />
                 )}
+
                 {activeTab === "kilo" && (
                   <DefaultWeight width={scale(93)} height={scale(93)} />
                 )}
+
                 {activeTab === "bas" && (
                   <DefaultHead width={scale(93)} height={scale(93)} />
                 )}
@@ -864,6 +947,7 @@ const MyBabyGrowthTrackingScreen = () => {
                 accessibilityLabel="growth_tracking_date_input"
                 style={styles.inputWrapper}
                 onPress={handleDateModalOpen}
+                activeOpacity={0.8}
               >
                 <Text style={styles.inputLabel}>
                   {activeTab === "boy"
@@ -872,6 +956,7 @@ const MyBabyGrowthTrackingScreen = () => {
                       ? "Kilo Ölçüm Tarihi"
                       : "Baş Çevresi Ölçüm Tarihi"}
                 </Text>
+
                 <View style={styles.inputField}>
                   <Text
                     style={[
@@ -889,36 +974,27 @@ const MyBabyGrowthTrackingScreen = () => {
                 onPress={() => valueInputRef.current?.focus()}
                 activeOpacity={1}
               >
-                <Text style={styles.inputLabel}>
-                  {activeTab === "boy"
-                    ? "Bebeğinizin Boyu (cm)"
-                    : activeTab === "kilo"
-                      ? "Bebeğinizin Kilosu (kg)"
-                      : "Bebeğinizin Baş Çevresi (cm)"}
-                </Text>
-                <TextInput
-                  testID="growth_tracking_value_input"
-                  accessibilityLabel="growth_tracking_value_input"
-                  ref={valueInputRef}
-                  style={[styles.inputField, styles.inputText]}
-                  value={valueInput}
-                  onChangeText={setValueInput}
-                  placeholder={
-                    isKeyboardVisible
-                      ? activeTab === "kilo"
-                        ? "kg"
-                        : "cm"
-                      : activeTab === "boy"
-                        ? "Bebeğinizin Boyunu Yazın"
-                        : activeTab === "kilo"
-                          ? "Bebeğinizin Kilosunu Yazın (kg)"
-                          : "Bebeğinizin Baş Ölçüsünü Yazın"
-                  }
-                  placeholderTextColor={palette.gray300}
-                  keyboardType="decimal-pad"
-                  returnKeyType="done"
-                  onSubmitEditing={handleSave}
-                />
+                <Text style={styles.inputLabel}>{valueInputLabel}</Text>
+
+                <View style={styles.valueInputField}>
+                  <TextInput
+                    testID="growth_tracking_value_input"
+                    accessibilityLabel="growth_tracking_value_input"
+                    ref={valueInputRef}
+                    style={styles.valueTextInput}
+                    value={valueInput}
+                    onChangeText={setValueInput}
+                    placeholder={
+                      isKeyboardVisible ? activeUnit : valueInputPlaceholder
+                    }
+                    placeholderTextColor={palette.gray300}
+                    keyboardType="decimal-pad"
+                    returnKeyType="done"
+                    onSubmitEditing={handleSave}
+                  />
+
+                  <Text style={styles.unitText}>{activeUnit}</Text>
+                </View>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -941,56 +1017,68 @@ const MyBabyGrowthTrackingScreen = () => {
                 >
                   <View style={styles.manualButtonContent}>
                     <ButtonPlus width={scale(24)} height={scale(24)} />
+
                     <Text style={styles.manualButtonText}>
                       {isSaving ? "Kaydediliyor..." : "Kaydet"}
                     </Text>
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
+            </View>
 
-              <View style={styles.recordsSection}>
-                <View style={styles.recordsHeader}>
-                  <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
+            <View style={styles.recordsSection}>
+              <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
+
+              {loading ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyStateText}>Yükleniyor...</Text>
                 </View>
-                {loading ? (
-                  <View style={styles.emptyState}>
-                    <Text style={styles.emptyStateText}>Yükleniyor...</Text>
-                  </View>
-                ) : getRecords().length === 0 ? (
-                  <View style={styles.emptyState}>
-                    {activeTab === "boy" && (
-                      <BabyHeightEmpty width={scale(20)} height={scale(48)} />
-                    )}
-                    {activeTab === "kilo" && (
-                      <BabyWeightEmpty width={scale(72)} height={scale(48)} />
-                    )}
-                    {activeTab === "bas" && (
-                      <BabyHeadEmpty width={scale(62)} height={scale(48)} />
-                    )}
-                    <Text
-                      testID={`growth_tracking_empty_text_${activeTab}`}
-                      accessibilityLabel={`growth_tracking_empty_text_${activeTab}`}
-                      style={styles.emptyStateText}
-                      numberOfLines={2}
-                    >{`Henüz bebeğinizin ${activeTab === "boy" ? "boyunu" : activeTab === "kilo" ? "kilosunu" : "baş çevresini"}\nkaydetmediniz`}</Text>
-                  </View>
-                ) : (
-                  <FlatList
-                    data={getRecords()}
-                    renderItem={renderRecordItem}
-                    keyExtractor={(item, index) =>
-                      item?.id?.toString() || `record-${index}`
-                    }
-                    scrollEnabled={false}
-                  />
-                )}
-              </View>
+              ) : getRecords().length === 0 ? (
+                <View style={styles.emptyState}>
+                  {activeTab === "boy" && (
+                    <BabyHeightEmpty width={scale(20)} height={scale(48)} />
+                  )}
+
+                  {activeTab === "kilo" && (
+                    <BabyWeightEmpty width={scale(72)} height={scale(48)} />
+                  )}
+
+                  {activeTab === "bas" && (
+                    <BabyHeadEmpty width={scale(62)} height={scale(48)} />
+                  )}
+
+                  <Text
+                    testID={`growth_tracking_empty_text_${activeTab}`}
+                    accessibilityLabel={`growth_tracking_empty_text_${activeTab}`}
+                    style={styles.emptyStateText}
+                    numberOfLines={2}
+                  >
+                    {`Henüz bebeğinizin ${
+                      activeTab === "boy"
+                        ? "boyunu"
+                        : activeTab === "kilo"
+                          ? "kilosunu"
+                          : "baş çevresini"
+                    }\nkaydetmediniz`}
+                  </Text>
+                </View>
+              ) : (
+                <FlatList
+                  data={getRecords()}
+                  renderItem={renderRecordItem}
+                  keyExtractor={(item, index) =>
+                    item?.id?.toString() || `record-${index}`
+                  }
+                  scrollEnabled={false}
+                />
+              )}
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
 
         {renderDateModal()}
         <DeleteConfirmationModal />
+
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
             <Text style={styles.devModeBadgeText}>DEV MODE</Text>
@@ -1004,13 +1092,18 @@ const MyBabyGrowthTrackingScreen = () => {
 export default MyBabyGrowthTrackingScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.white },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#FAFAFA",
+  },
+
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -1018,68 +1111,137 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.md,
   },
-  backButton: { width: scale(40) },
+
+  backButton: {
+    width: scale(40),
+  },
+
+  titleWrapper: {
+    flex: 1,
+  },
+
   title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
-    flex: 1,
     textAlign: "center",
   },
-  notificationButton: { width: scale(40), alignItems: "flex-end" },
+
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  notificationIconWrapper: {
+    position: "relative",
+  },
+
+  notificationBadge: {
+    position: "absolute",
+    top: scale(6),
+    right: scale(6),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
+  },
+
   tabContainer: {
     flexDirection: "row",
-    justifyContent: "space-around",
+    alignItems: "center",
     backgroundColor: palette.white,
-    borderRadius: scale(25),
+    borderRadius: scale(24),
     marginHorizontal: HorizontalSpacing.lg,
-    padding: HorizontalSpacing["2xs"],
+    marginTop: VerticalSpacing.md,
+    height: verticalScale(34),
+    padding: 0,
     borderWidth: 1,
     borderColor: palette.gray50 || "#F2F2F2",
-    marginTop: VerticalSpacing.md,
+    overflow: "hidden",
   },
+
   tabWrapper: {
     flex: 1,
-    borderRadius: scale(20),
+    height: "100%",
     overflow: "hidden",
-    marginHorizontal: HorizontalSpacing["2xs"],
   },
+
   activeGradient: {
-    paddingVertical: VerticalSpacing.xs,
-    borderRadius: scale(20),
+    width: "100%",
+    height: "100%",
+    borderRadius: scale(24),
     alignItems: "center",
+    justifyContent: "center",
   },
+
   inactiveTab: {
+    width: "100%",
+    height: "100%",
     backgroundColor: "transparent",
-    paddingVertical: VerticalSpacing.xs,
-    borderRadius: scale(20),
     alignItems: "center",
+    justifyContent: "center",
   },
-  tabText: { fontWeight: "600", fontSize: moderateScale(14) },
-  activeTabText: { ...TextStyles.bodyMediumMedium, color: palette.white },
-  inactiveTabText: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
-  scrollView: { flex: 1 },
-  scrollViewContent: { paddingBottom: VerticalSpacing["3xl"] },
+
+  tabText: {
+    fontWeight: "600",
+    fontSize: moderateScale(14),
+  },
+
+  activeTabText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
+  },
+
+  inactiveTabText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+  },
+
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+
+  scrollView: {
+    flex: 1,
+  },
+
+  scrollViewContent: {
+    paddingBottom: 0,
+    backgroundColor: palette.white,
+  },
+
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.sm,
+    backgroundColor: palette.white,
   },
-  topSection: { alignItems: "center", marginBottom: VerticalSpacing["xl"] },
+
+  topSection: {
+    alignItems: "center",
+    marginBottom: VerticalSpacing.xl,
+  },
+
   totalLabel: {
     color: palette.gray400,
     marginBottom: VerticalSpacing.xs,
     ...TextStyles.bodyMediumRegular,
   },
+
   totalValue: {
     ...TextStyles.h3Medium,
     color: palette.gray500,
     marginBottom: VerticalSpacing.md,
   },
-  inputWrapper: { marginTop: VerticalSpacing.xs },
+
+  inputWrapper: {
+    marginTop: VerticalSpacing.xs,
+  },
+
   inputLabel: {
     marginBottom: VerticalSpacing.xs,
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
+
   inputField: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -1088,9 +1250,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
   },
-  inputText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
-  placeholderText: { ...TextStyles.bodyMediumRegular, color: palette.gray300 },
-  addButton: { alignSelf: "center", marginTop: VerticalSpacing["2xl"] },
+
+  inputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+  },
+
+  placeholderText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray300,
+  },
+
+  valueInputField: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: palette.gray100 || "#E5E7EB",
+    borderRadius: scale(12),
+    paddingHorizontal: HorizontalSpacing.md,
+    backgroundColor: palette.white,
+  },
+
+  valueTextInput: {
+    flex: 1,
+    paddingVertical: VerticalSpacing.md,
+    paddingRight: HorizontalSpacing.sm,
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+  },
+
+  unitText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray300,
+  },
+
+  addButton: {
+    alignSelf: "center",
+    marginTop: VerticalSpacing["2xl"],
+  },
+
   manualButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     paddingHorizontal: HorizontalSpacing.xl,
@@ -1098,6 +1296,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
   manualButtonContent: {
     width: scale(180),
     flexDirection: "row",
@@ -1105,30 +1304,74 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Gap.md,
   },
-  manualButtonText: { ...TextStyles.h5Medium, color: palette.white },
-  recordsSection: { marginTop: VerticalSpacing.md },
-  recordsHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+
+  manualButtonText: {
+    ...TextStyles.h5Medium,
+    color: palette.white,
+  },
+
+  recordsSection: {
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+
+  recordsTitle: {
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    marginLeft: HorizontalSpacing.md,
     marginBottom: VerticalSpacing.md,
   },
-  recordsTitle: { ...TextStyles.h6SemiBold, color: palette.gray500 },
+
   recordItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
     borderRadius: scale(12),
-    marginBottom: VerticalSpacing.xs,
-    borderBottomWidth: 0.5,
-    borderBottomColor: palette.gray300,
+    padding: HorizontalSpacing.md,
   },
-  recordInfo: { flex: 1, marginLeft: HorizontalSpacing.sm },
-  recordType: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
-  recordValue: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
-  recordDate: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+
+  recordDivider: {
+    height: 1,
+    backgroundColor: palette.gray100 || "#E8E8E8",
+    marginHorizontal: HorizontalSpacing.md,
+  },
+
+  recordInfo: {
+    flex: 1,
+    marginLeft: HorizontalSpacing.sm,
+  },
+
+  recordType: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+  },
+
+  recordValue: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+
+  recordDate: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -1137,17 +1380,20 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     marginVertical: VerticalSpacing["2xs"],
   },
+
   deleteActionText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
+
   emptyState: {
     alignItems: "center",
-    paddingVertical: VerticalSpacing.md,
-    backgroundColor: palette.white,
-    borderRadius: scale(12),
+    paddingVertical: VerticalSpacing.xl,
+    paddingHorizontal: HorizontalSpacing.md,
+    gap: Gap.sm,
   },
+
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
@@ -1155,12 +1401,18 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: moderateScale(14),
   },
-  modalOverlay: { justifyContent: "flex-end", margin: 0 },
+
+  modalOverlay: {
+    justifyContent: "flex-end",
+    margin: 0,
+  },
+
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
     margin: HorizontalSpacing.lg,
   },
+
   dateModalWrapper: {
     backgroundColor: palette.white,
     paddingHorizontal: HorizontalSpacing.lg,
@@ -1169,6 +1421,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
+
   modalHandle: {
     width: scale(40),
     height: verticalScale(4),
@@ -1177,6 +1430,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: VerticalSpacing.lg,
   },
+
   datePickerTitle: {
     ...TextStyles.h6Medium,
     marginBottom: VerticalSpacing.xl,
@@ -1186,11 +1440,13 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray50 || "#F0F0F0",
     paddingBottom: VerticalSpacing.sm,
   },
+
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
     marginBottom: VerticalSpacing.xl,
   },
+
   pickerSelector: {
     position: "absolute",
     top: ITEM_HEIGHT,
@@ -1201,35 +1457,72 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     zIndex: 0,
   },
+
   pickersRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     height: "100%",
   },
-  pickerColumn: { flex: 1, height: "100%" },
-  dayColumn: { flex: 0.8 },
-  monthColumn: { flex: 1.2 },
-  yearColumn: { flex: 1 },
+
+  pickerColumn: {
+    flex: 1,
+    height: "100%",
+  },
+
+  dayColumn: {
+    flex: 0.8,
+  },
+
+  monthColumn: {
+    flex: 1.2,
+  },
+
+  yearColumn: {
+    flex: 1,
+  },
+
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
-  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+
+  dateDayTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
+  },
+
+  dateDayTextSelected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
+
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
-  saveButton: { marginTop: VerticalSpacing.xs },
+
+  dateMonthYearTextSelected: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+
+  saveButton: {
+    marginTop: VerticalSpacing.xs,
+  },
+
   saveButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     borderRadius: scale(100),
     alignItems: "center",
   },
-  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
+
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -1237,24 +1530,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
+
   deleteModalTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
+
   deleteModalSubtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
     marginTop: VerticalSpacing.xs,
     textAlign: "center",
   },
+
   deleteModalButtons: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xl,
     gap: Gap.md,
     width: "100%",
   },
+
   deleteModalButtonOutline: {
     flex: 1,
     borderWidth: 1,
@@ -1263,17 +1560,28 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
+  },
+
   deleteModalButtonFilled: {
     flex: 1,
     borderRadius: scale(100),
     overflow: "hidden",
   },
+
   deleteModalButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+
+  deleteModalButtonFilledText: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
+  },
+
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),
@@ -1284,18 +1592,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(8),
     borderBottomLeftRadius: scale(8),
   },
+
   devModeBadgeText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
     fontSize: moderateScale(10),
-  },
-  notificationBadge: {
-    position: "absolute",
-    top: scale(6),
-    right: scale(6),
-    width: scale(12),
-    height: scale(12),
-    borderRadius: scale(6),
-    elevation: 4,
   },
 });
