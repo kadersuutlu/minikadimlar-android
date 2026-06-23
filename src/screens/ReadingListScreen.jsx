@@ -5,6 +5,7 @@
 // ✅ FIX 4: fetchReadingList — bookmarks backend'den senkronize edilir
 // ✅ FIX 5: refreshControl — pull-to-refresh eklendi
 // ✅ FIX 6: Dynamic bookmark testIDs added
+// ✅ FIX 7: Tab bar selected/checked accessibilityState eklendi
 
 import {
   StyleSheet,
@@ -35,8 +36,6 @@ import { TextStyles } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
-  ComponentSpacing,
-  Gap,
   VerticalGap,
 } from "../constants/Spacing";
 
@@ -69,7 +68,12 @@ import Img5 from "../../assets/icons/ForYourContentImg5.png";
 const ReadingListScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+
+  const searchInputFontSize = Math.max(
+    12,
+    Math.min(moderateScale(14), width * 0.035),
+  );
 
   const {
     bookmarks,
@@ -154,6 +158,7 @@ const ReadingListScreen = () => {
       console.error("❌ contentId yok!");
       return;
     }
+
     if (togglingId === contentId) return;
 
     console.log("📌 Bookmark toggle, contentId:", contentId);
@@ -161,6 +166,7 @@ const ReadingListScreen = () => {
 
     try {
       const result = await toggleBookmark(contentId);
+
       if (!result.success) {
         console.error("❌ Bookmark hatası:", result.error);
       }
@@ -173,7 +179,9 @@ const ReadingListScreen = () => {
 
   const getFilteredContent = () => {
     if (!searchText.trim()) return contents;
+
     const searchLower = searchText.toLowerCase();
+
     return contents.filter(
       (item) =>
         item.title?.toLowerCase().includes(searchLower) ||
@@ -199,6 +207,7 @@ const ReadingListScreen = () => {
     "#ECEEFE",
     "#E5F0ED",
   ];
+
   const getBackgroundColor = (index) =>
     backgroundColors[index % backgroundColors.length];
 
@@ -206,6 +215,7 @@ const ReadingListScreen = () => {
     if (imageUrl && imageUrl.startsWith("http")) {
       return { uri: imageUrl };
     }
+
     const imageMap = {
       Story1,
       Story2,
@@ -216,6 +226,7 @@ const ReadingListScreen = () => {
       Img4,
       Img5,
     };
+
     return imageMap[imageUrl] || Story1;
   };
 
@@ -252,6 +263,7 @@ const ReadingListScreen = () => {
               >
                 {item.title}
               </Text>
+
               <Text
                 style={styles.contentDescription}
                 numberOfLines={3}
@@ -261,7 +273,6 @@ const ReadingListScreen = () => {
               </Text>
             </View>
 
-            {/* ✅ Dynamic bookmark testID based on bookmark state */}
             <TouchableOpacity
               testID={
                 bookmarked
@@ -306,7 +317,6 @@ const ReadingListScreen = () => {
         barStyle="dark-content"
       />
 
-      {/* Header */}
       <LinearGradient
         colors={palette.gradients.gradient4 || ["#FDE0FF", "#D6E4FF"]}
         style={styles.gradientContainer}
@@ -343,6 +353,7 @@ const ReadingListScreen = () => {
               >
                 <View style={{ position: "relative" }}>
                   <Notification width={scale(32)} height={scale(32)} />
+
                   {getUnreadNotificationCount() > 0 && (
                     <LinearGradient
                       colors={palette.gradients.gradient1}
@@ -356,16 +367,21 @@ const ReadingListScreen = () => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Tab Navigation */}
       <View style={styles.tabContainer}>
         <TouchableOpacity
           testID="content_list_tab_for_baby"
           accessibilityLabel="content_list_tab_for_baby"
+          accessibilityRole="tab"
+          accessibilityState={{
+            selected: activeTab === "baby",
+            checked: activeTab === "baby",
+          }}
           style={styles.tab}
           onPress={() => handleTabChange("baby")}
           activeOpacity={0.7}
         >
           <Text style={styles.tabText}>Bebeğim İçin</Text>
+
           <View
             style={
               activeTab === "baby"
@@ -378,11 +394,17 @@ const ReadingListScreen = () => {
         <TouchableOpacity
           testID="content_list_tab_for_parent"
           accessibilityLabel="content_list_tab_for_parent"
+          accessibilityRole="tab"
+          accessibilityState={{
+            selected: activeTab === "parent",
+            checked: activeTab === "parent",
+          }}
           style={styles.tab}
           onPress={() => handleTabChange("parent")}
           activeOpacity={0.7}
         >
           <Text style={styles.tabText}>Kendim İçin</Text>
+
           <View
             style={
               activeTab === "parent"
@@ -393,16 +415,16 @@ const ReadingListScreen = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Search Bar */}
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <View style={styles.searchIcon}>
             <SearchIcon width={24} height={24} />
           </View>
+
           <TextInput
             testID="content_list_search_input"
             accessibilityLabel="content_list_search_input"
-            style={styles.searchInput}
+            style={[styles.searchInput, { fontSize: searchInputFontSize }]}
             placeholder="Hangi Konu Hakkında Okumak İstersiniz?"
             placeholderTextColor={palette.gray300}
             value={searchText}
@@ -411,7 +433,6 @@ const ReadingListScreen = () => {
         </View>
       </View>
 
-      {/* Content List */}
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
@@ -470,17 +491,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
+
   gradientContainer: {
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
+
   safeAreaTop: {
     flex: 0,
   },
+
   bottomSafeArea: {
     flex: 0,
     backgroundColor: palette.background50 || "#FAFAFA",
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -488,6 +513,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     position: "relative",
   },
+
   headerTitle: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
@@ -497,39 +523,47 @@ const styles = StyleSheet.create({
     textAlign: "center",
     zIndex: 1,
   },
+
   headerIcons: {
     flexDirection: "row",
     alignItems: "center",
     marginLeft: "auto",
     zIndex: 2,
   },
+
   headerIconButton: {
     padding: HorizontalSpacing.xs,
     marginRight: -HorizontalSpacing.xs,
   },
+
   notificationButton: {
     padding: HorizontalSpacing.xs,
     marginRight: -HorizontalSpacing.xs,
   },
+
   headerIcon: {
     tintColor: palette.gray500,
   },
+
   tabContainer: {
     flexDirection: "row",
     paddingHorizontal: 0,
     marginTop: VerticalSpacing.xs,
     marginBottom: VerticalSpacing.xl,
   },
+
   tab: {
     flex: 1,
     paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     position: "relative",
   },
+
   tabText: {
     ...TextStyles.h7SemiBold,
     color: palette.gray600,
   },
+
   activeTabIndicator: {
     position: "absolute",
     bottom: 0,
@@ -538,6 +572,7 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: palette.blue500,
   },
+
   inactiveTabIndicator: {
     position: "absolute",
     bottom: 0,
@@ -546,9 +581,11 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: palette.gray100,
   },
+
   searchContainer: {
     paddingHorizontal: HorizontalSpacing.md,
   },
+
   searchInputContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -565,14 +602,15 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
+
   searchIcon: {
     marginRight: HorizontalSpacing.xs,
   },
+
   searchInput: {
     flex: 1,
     ...TextStyles.bodyMediumRegular,
     height: "100%",
-    fontSize: moderateScale(14),
     color: palette.gray500,
     textAlignVertical: "center",
     includeFontPadding: false,
@@ -580,16 +618,20 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 0,
   },
+
   scrollContainer: {
     flex: 1,
   },
+
   scrollContent: {
     paddingTop: VerticalSpacing.md,
   },
+
   contentList: {
     paddingHorizontal: HorizontalSpacing.md,
     gap: VerticalGap.md,
   },
+
   contentCard: {
     flexDirection: "row",
     backgroundColor: "transparent",
@@ -601,66 +643,79 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+
   contentImageContainer: {
     position: "relative",
     width: scale(139),
     height: verticalScale(110),
     backgroundColor: "transparent",
   },
+
   contentImage: {
     width: "100%",
     height: "100%",
     resizeMode: "cover",
     backgroundColor: "transparent",
   },
+
   contentInfo: {
     flex: 1,
     padding: HorizontalSpacing.sm,
     backgroundColor: "transparent",
     justifyContent: "center",
   },
+
   contentHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
   },
+
   contentTextContainer: {
     flex: 1,
     marginRight: HorizontalSpacing.xs,
   },
+
   contentTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
     marginBottom: VerticalSpacing["2xs"],
   },
+
   contentDescription: {
     ...TextStyles.labelXSmallMedium,
     color: palette.gray400,
     textAlign: "left",
     lineHeight: moderateScale(16),
   },
+
   bookmarkIcon: {
     padding: HorizontalSpacing["2xs"],
     marginTop: -VerticalSpacing["2xs"],
     marginRight: -HorizontalSpacing["2xs"],
   },
+
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: VerticalSpacing["3xl"],
   },
+
   emptyStateText: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray400,
     textAlign: "center",
   },
+
   loadingContainer: {
     paddingVertical: VerticalSpacing["3xl"],
     alignItems: "center",
   },
+
   loadingText: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray400,
   },
+
   notificationBadge: {
     position: "absolute",
     top: scale(4),

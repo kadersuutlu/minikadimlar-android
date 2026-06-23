@@ -17,6 +17,7 @@ const CustomRadioButton = ({
   style,
   textStyle,
   disabled = false,
+  showShadow = true,
   testID,
   ...props
 }) => {
@@ -52,7 +53,12 @@ const CustomRadioButton = ({
         style={[styles.touchable, style]}
         {...props}
       >
-        <View style={styles.unselectedContainer}>
+        <View
+          style={[
+            styles.unselectedContainer,
+            !showShadow && styles.withoutShadow,
+          ]}
+        >
           {/* Gradient Border */}
           <LinearGradient
             colors={gradientColors}
@@ -90,7 +96,10 @@ const CustomRadioButton = ({
         colors={gradientColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={styles.selectedContainer}
+        style={[
+          styles.selectedContainer,
+          !showShadow && styles.withoutShadow,
+        ]}
       >
         <View style={styles.contentRow}>
           {icon && <View style={styles.iconWrapper}>{renderIcon()}</View>}
@@ -149,6 +158,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 3,
+  },
+  withoutShadow: {
+    shadowColor: "transparent",
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
   // Ortak içerik
   contentRow: {

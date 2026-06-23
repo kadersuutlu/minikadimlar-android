@@ -1,6 +1,7 @@
 // screens/MyBabyKeepingUpFirstsMainScreen.js
 // FIX: handleSave → İleri tarihli ilk an kaydı engellendi
 // FIX: Alert'ler kaldırıldı — validasyon hataları sessizce engellenir
+// FIX: İlklerin Geçmişi altındaki gri boşluk kaldırıldı
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
@@ -92,9 +93,10 @@ const DatePickerColumn = ({
   colType,
 }) => {
   const scrollRef = useRef(null);
+
   React.useEffect(() => {
     const idx = data.findIndex((i) => i === selectedValue);
-    if (idx !== -1 && scrollRef.current)
+    if (idx !== -1 && scrollRef.current) {
       setTimeout(
         () =>
           scrollRef.current?.scrollTo({
@@ -103,19 +105,23 @@ const DatePickerColumn = ({
           }),
         100,
       );
+    }
   }, [data, selectedValue]);
 
   const onScroll = (e) => {
     const idx = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
-    if (data[idx] !== undefined && data[idx] !== selectedValue)
+    if (data[idx] !== undefined && data[idx] !== selectedValue) {
       onValueChange(data[idx]);
+    }
   };
 
   const getTextStyle = (isSelected) => {
-    if (colType === "day")
+    if (colType === "day") {
       return isSelected
         ? styles.dateDayTextSelected
         : styles.dateDayTextUnselected;
+    }
+
     return isSelected
       ? styles.dateMonthYearTextSelected
       : styles.dateMonthYearTextUnselected;
@@ -172,6 +178,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     updateFirstMoment,
     getUnreadNotificationCount,
   } = useAuth();
+
   const babyId = route.params?.babyId || babies?.[0]?.id;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
@@ -186,6 +193,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+
   const swipeableRefs = useRef({});
   const contentScrollRef = useRef(null);
   const historySectionYRef = useRef(0);
@@ -228,6 +236,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     if (Platform.OS !== "android") return;
 
     let isMounted = true;
+
     const restorePendingCameraResult = async () => {
       try {
         const pendingResult = await ImagePicker.getPendingResultAsync();
@@ -245,6 +254,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     };
 
     restorePendingCameraResult();
+
     return () => {
       isMounted = false;
     };
@@ -255,6 +265,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setMomentTitle(editingMoment.title || "");
       setNotes(editingMoment.notes || "");
       setSelectedPhoto(editingMoment.photo || null);
+
       if (editingMoment.date) {
         const date = new Date(editingMoment.date);
         setSelectedDate(
@@ -266,19 +277,26 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const fetchFirstMoments = useCallback(async () => {
     if (!babyId) return [];
+
     setLoading(true);
+
     const result = await getFirstMoments(babyId);
     let records = [];
+
     if (result.success) {
       if (result.moments) {
-        if (Array.isArray(result.moments)) records = result.moments;
-        else if (result.moments.data && Array.isArray(result.moments.data))
+        if (Array.isArray(result.moments)) {
+          records = result.moments;
+        } else if (result.moments.data && Array.isArray(result.moments.data)) {
           records = result.moments.data;
+        }
       }
+
       setFirstMomentRecords(records);
     } else {
       setFirstMomentRecords([]);
     }
+
     setLoading(false);
     return records;
   }, [babyId, getFirstMoments]);
@@ -290,10 +308,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
+
     if (!momentTitle.trim()) {
       Alert.alert("Eksik Bilgi", "Lütfen bir başlık girin.");
       return;
     }
+
     if (!selectedDate) {
       Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
@@ -303,18 +323,21 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     const day = parseInt(parts[0]);
     const monthIndex = months.indexOf(parts[1]);
     const year = parseInt(parts[2]);
+
     const selectedDateObj = new Date(year, monthIndex, day);
     const todayDateOnly = new Date(
       new Date().getFullYear(),
       new Date().getMonth(),
       new Date().getDate(),
     );
+
     if (selectedDateObj > todayDateOnly) {
       Alert.alert("Geçersiz Tarih", "İleri tarihli kayıt eklenemez.");
       return;
     }
 
     const isEditing = editingMoment && editingMoment.id;
+
     saveRequestInFlightRef.current = true;
     setIsSaving(true);
 
@@ -347,11 +370,14 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       }
 
       const records = await fetchFirstMoments();
+
       if (isEditing) {
         navigation.setParams({ editingMoment: undefined });
+
         const refreshedRecord = records.find(
           (record) => String(record.id) === String(editingMoment.id),
         );
+
         const updatedRecord = {
           ...editingMoment,
           ...refreshedRecord,
@@ -366,10 +392,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             editingMoment.photo ||
             null,
         };
+
         navigation.popTo("MyBabyFirstMomentDetail", {
           record: updatedRecord,
           babyId,
         });
+
         return;
       }
 
@@ -377,6 +405,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setSelectedDate("");
       setNotes("");
       setSelectedPhoto(null);
+
       requestAnimationFrame(() => {
         contentScrollRef.current?.scrollTo({
           y: historySectionYRef.current,
@@ -402,8 +431,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const confirmDelete = async () => {
     if (!recordToDelete) return;
+
     await deleteFirstMoment(recordToDelete.id);
     await fetchFirstMoments();
+
     setDeleteModalVisible(false);
     setRecordToDelete(null);
   };
@@ -425,6 +456,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const handleDateModalOpen = () => {
     if (selectedDate) {
       const parts = selectedDate.split(" ");
+
       if (parts.length === 3) {
         setTempDay(parseInt(parts[0]));
         setTempMonth(months.indexOf(parts[1]));
@@ -435,6 +467,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       setTempMonth(new Date().getMonth());
       setTempYear(new Date().getFullYear());
     }
+
     setDateModalVisible(true);
     StatusBar.setBarStyle("light-content");
   };
@@ -469,16 +502,19 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const handlePhotoModalHide = async () => {
     const option = pendingPhotoOptionRef.current;
     pendingPhotoOptionRef.current = null;
+
     if (!option) return;
 
     try {
       if (option === "library") {
         const { status } =
           await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (status !== "granted") {
           Alert.alert("İzin Gerekli", "Galeriye erişim izni verilmedi.");
           return;
         }
+
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ["images"],
           allowsEditing: true,
@@ -486,26 +522,34 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           quality: 0.8,
           base64: false,
         });
+
         const photoUri = result.assets?.[0]?.uri;
-        if (!result.canceled && photoUri) setSelectedPhoto(photoUri);
+
+        if (!result.canceled && photoUri) {
+          setSelectedPhoto(photoUri);
+        }
       } else if (option === "camera") {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
+
         if (status !== "granted") {
           Alert.alert("İzin Gerekli", "Kamera erişim izni verilmedi.");
           return;
         }
+
         const result = await ImagePicker.launchCameraAsync({
           mediaTypes: ["images"],
-          // Samsung kamera uygulamasından sonra açılan kırpma Activity'si
-          // bazı cihazlarda ana Activity'nin yeniden oluşturulmasına yol açıyor.
           allowsEditing: false,
           quality: 0.7,
           base64: false,
           exif: false,
           cameraType: ImagePicker.CameraType.back,
         });
+
         const photoUri = result.assets?.[0]?.uri;
-        if (!result.canceled && photoUri) setSelectedPhoto(photoUri);
+
+        if (!result.canceled && photoUri) {
+          setSelectedPhoto(photoUri);
+        }
       }
     } catch (error) {
       console.error("❌ Fotoğraf seçme hatası:", error);
@@ -521,20 +565,28 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
   const handleLogoPress = () => {
     if (!DEVELOPER_MODE) return;
+
     const newCount = longPressCount + 1;
     setLongPressCount(newCount);
-    if (newCount >= 5) setLongPressCount(0);
+
+    if (newCount >= 5) {
+      setLongPressCount(0);
+    }
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
+
     const date = new Date(dateString);
+
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
   const generateArray = (start, end) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i);
+
   const days = generateArray(1, new Date(tempYear, tempMonth + 1, 0).getDate());
+
   const years = generateArray(
     new Date().getFullYear() - 2,
     new Date().getFullYear() + 2,
@@ -573,6 +625,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     >
       <View style={styles.deleteModalContent}>
         <WarningIcon size={scale(48)} />
+
         <Text
           testID="firsts_main_delete_confirm_title"
           accessibilityLabel="firsts_main_delete_confirm_title"
@@ -580,7 +633,9 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         >
           Silmek istediğine emin misin?
         </Text>
+
         <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+
         <View style={styles.deleteModalButtons}>
           <TouchableOpacity
             testID="firsts_main_delete_confirm_button"
@@ -590,6 +645,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           >
             <Text style={styles.deleteModalButtonOutlineText}>Sil</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             testID="firsts_main_delete_cancel_button"
             accessibilityLabel="firsts_main_delete_cancel_button"
@@ -627,6 +683,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
+
               <TouchableOpacity
                 onPress={handleLogoPress}
                 activeOpacity={DEVELOPER_MODE ? 0.7 : 1}
@@ -640,12 +697,14 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   İlklerin Takibi
                 </Text>
               </TouchableOpacity>
+
               <TouchableOpacity
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
               >
                 <View style={{ position: "relative" }}>
                   <Notification width={scale(32)} height={scale(32)} />
+
                   {getUnreadNotificationCount() > 0 && (
                     <LinearGradient
                       colors={palette.gradients.gradient1}
@@ -677,6 +736,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 activeOpacity={1}
               >
                 <Text style={styles.inputLabel}>Bebeğinizin Unutulmaz Anı</Text>
+
                 <TextInput
                   testID="firsts_main_title_input"
                   accessibilityLabel="firsts_main_title_input"
@@ -692,9 +752,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   autoCapitalize="none"
                   spellCheck={false}
                 />
-                <Text style={styles.titleCharCount}>
-                  {momentTitle.length}/30
-                </Text>
+
+                <Text style={styles.titleCharCount}>{momentTitle.length}/30</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -704,6 +763,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 onPress={handleDateModalOpen}
               >
                 <Text style={styles.inputLabel}>Tarih</Text>
+
                 <View style={styles.inputField}>
                   <Text
                     style={[
@@ -722,6 +782,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 activeOpacity={1}
               >
                 <Text style={styles.inputLabel}>Notlarınız</Text>
+
                 <TextInput
                   testID="firsts_main_notes_input"
                   accessibilityLabel="firsts_main_notes_input"
@@ -744,6 +805,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   autoCapitalize="none"
                   spellCheck={false}
                 />
+
                 <Text style={styles.charCount}>{notes.length}/200</Text>
               </TouchableOpacity>
 
@@ -755,8 +817,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                       accessibilityLabel="firsts_main_selected_photo"
                       source={{
                         uri: selectedPhoto,
-                        ...(selectedPhoto.startsWith("http") &&
-                        photoAccessToken
+                        ...(selectedPhoto.startsWith("http") && photoAccessToken
                           ? {
                               headers: {
                                 Authorization: `Bearer ${photoAccessToken}`,
@@ -766,6 +827,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                       }}
                       style={styles.photoImage}
                     />
+
                     <TouchableOpacity
                       testID="firsts_main_remove_photo_button"
                       accessibilityLabel="firsts_main_remove_photo_button"
@@ -785,6 +847,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     <View style={styles.addPhotoCircle}>
                       <ButtonPlus width={scale(32)} height={scale(32)} />
                     </View>
+
                     <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
                   </TouchableOpacity>
                 )}
@@ -816,6 +879,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
               }}
             >
               <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
+
               {loading ? (
                 <View style={styles.emptyState}>
                   <Text style={styles.emptyStateText}>Yükleniyor...</Text>
@@ -826,6 +890,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     width={ComponentSpacing.emptyState.iconSize}
                     height={ComponentSpacing.emptyState.iconSize}
                   />
+
                   <Text
                     testID="firsts_main_empty_text"
                     accessibilityLabel="firsts_main_empty_text"
@@ -866,22 +931,23 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                               style={styles.historyPhoto}
                             />
                           ) : (
-                            <BabyFirstsIcon
-                              width={scale(44)}
-                              height={scale(44)}
-                            />
+                            <BabyFirstsIcon width={scale(44)} height={scale(44)} />
                           )}
                         </View>
+
                         <View style={styles.historyItemContent}>
                           <Text style={styles.historyItemTitle}>
                             {record.title}
                           </Text>
+
                           <Text style={styles.historyItemDate}>
                             {formatDate(record.date)}
                           </Text>
                         </View>
+
                         <ArrowRight width={scale(24)} height={scale(24)} />
                       </TouchableOpacity>
+
                       {index < firstMomentRecords.length - 1 && (
                         <View style={styles.historyDivider} />
                       )}
@@ -905,6 +971,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         >
           <View style={styles.dateModalWrapper}>
             <View style={styles.modalHandle} />
+
             <Text
               testID="firsts_main_date_picker_title"
               accessibilityLabel="firsts_main_date_picker_title"
@@ -912,8 +979,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             >
               Tarih Seç
             </Text>
+
             <View style={styles.pickerContainer}>
               <View style={styles.pickerSelector} />
+
               <View style={styles.pickersRow}>
                 <DatePickerColumn
                   data={days}
@@ -922,6 +991,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   format={(v) => v.toString().padStart(2, "0")}
                   colType="day"
                 />
+
                 <DatePickerColumn
                   data={generateArray(0, 11)}
                   selectedValue={tempMonth}
@@ -929,6 +999,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                   format={(v) => months[v]}
                   colType="month"
                 />
+
                 <DatePickerColumn
                   data={years}
                   selectedValue={tempYear}
@@ -938,6 +1009,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 />
               </View>
             </View>
+
             <CustomButton
               testID="firsts_main_date_picker_save_button"
               accessibilityLabel="firsts_main_date_picker_save_button"
@@ -963,6 +1035,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         >
           <View style={styles.photoModalWrapper}>
             <View style={styles.modalHandle} />
+
             <TouchableOpacity
               testID="firsts_main_photo_camera_button"
               accessibilityLabel="firsts_main_photo_camera_button"
@@ -971,6 +1044,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             >
               <Text style={styles.photoModalButtonText}>Fotoğraf Çek</Text>
             </TouchableOpacity>
+
             <TouchableOpacity
               testID="firsts_main_photo_library_button"
               accessibilityLabel="firsts_main_photo_library_button"
@@ -979,6 +1053,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             >
               <Text style={styles.photoModalButtonText}>Kütüphaneden Seç</Text>
             </TouchableOpacity>
+
             <TouchableOpacity
               testID="firsts_main_photo_cancel_button"
               accessibilityLabel="firsts_main_photo_cancel_button"
@@ -1005,13 +1080,18 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 export default MyBabyKeepingUpFirstsMainScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#FAFAFA",
+  },
+
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
     borderBottomLeftRadius: scale(20),
     borderBottomRightRadius: scale(20),
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -1019,27 +1099,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.sm,
   },
-  backButton: { width: scale(40) },
+
+  backButton: {
+    width: scale(40),
+  },
+
   title: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     flex: 1,
     textAlign: "center",
   },
-  notificationButton: { width: scale(40), alignItems: "flex-end" },
-  scrollView: { flex: 1 },
-  scrollViewContent: { paddingBottom: VerticalSpacing["3xl"] },
+
+  notificationButton: {
+    width: scale(40),
+    alignItems: "flex-end",
+  },
+
+  scrollView: {
+    flex: 1,
+  },
+
+  scrollViewContent: {
+    paddingBottom: 0,
+    backgroundColor: palette.white,
+  },
+
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
     backgroundColor: palette.white,
   },
-  inputWrapper: { marginTop: VerticalSpacing.sm },
+
+  inputWrapper: {
+    marginTop: VerticalSpacing.sm,
+  },
+
   inputLabel: {
     marginBottom: VerticalSpacing["2xs"],
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
+
   inputField: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -1048,6 +1149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     backgroundColor: palette.white,
   },
+
   textAreaInput: {
     borderWidth: 1,
     borderColor: palette.gray100 || "#E5E7EB",
@@ -1058,25 +1160,40 @@ const styles = StyleSheet.create({
     minHeight: verticalScale(120),
     ...TextStyles.bodyMediumRegular,
   },
+
   textAreaInputFocused: {
     borderColor: palette.blue500 || "#5B98E8",
     borderWidth: 1,
   },
-  inputText: { ...TextStyles.bodyMediumRegular, color: palette.gray500 },
-  placeholderText: { color: palette.gray300 },
+
+  inputText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray500,
+  },
+
+  placeholderText: {
+    color: palette.gray300,
+  },
+
   titleCharCount: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
     marginTop: VerticalSpacing["2xs"],
   },
+
   charCount: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
     textAlign: "right",
     marginTop: VerticalSpacing["2xs"],
   },
-  photoSection: { marginTop: VerticalSpacing.md, alignItems: "center" },
+
+  photoSection: {
+    marginTop: VerticalSpacing.md,
+    alignItems: "center",
+  },
+
   addPhotoButton: {
     width: "100%",
     height: moderateScale(180),
@@ -1087,6 +1204,7 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.xl,
     backgroundColor: palette.white,
   },
+
   addPhotoCircle: {
     width: scale(60),
     height: scale(60),
@@ -1095,13 +1213,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: VerticalSpacing.xs,
   },
-  addPhotoText: { ...TextStyles.h7Regular, color: palette.gray400 },
-  photoContainer: { position: "relative", width: "100%" },
+
+  addPhotoText: {
+    ...TextStyles.h7Regular,
+    color: palette.gray400,
+  },
+
+  photoContainer: {
+    position: "relative",
+    width: "100%",
+  },
+
   photoImage: {
     width: "100%",
     height: verticalScale(200),
     borderRadius: scale(12),
   },
+
   removePhotoButton: {
     position: "absolute",
     top: VerticalSpacing.xs,
@@ -1113,11 +1241,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  removePhotoText: { fontSize: moderateScale(18), color: palette.gray500 },
-  saveButton: { marginTop: VerticalSpacing.xl },
-  saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
+
+  removePhotoText: {
+    fontSize: moderateScale(18),
+    color: palette.gray500,
+  },
+
+  saveButton: {
+    marginTop: VerticalSpacing.xl,
+  },
+
+  saveButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.white,
+  },
+
   historySection: {
-    flex: 1,
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(30),
     borderTopRightRadius: scale(30),
@@ -1132,27 +1271,33 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.05,
         shadowRadius: 8,
       },
-      android: { elevation: 4 },
+      android: {
+        elevation: 4,
+      },
     }),
   },
+
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
     marginLeft: HorizontalSpacing.md,
     marginBottom: VerticalSpacing.md,
   },
+
   emptyState: {
     alignItems: "center",
     paddingVertical: ComponentSpacing.emptyState.paddingVertical,
     paddingHorizontal: ComponentSpacing.emptyState.paddingHorizontal,
     gap: ComponentSpacing.emptyState.gap,
   },
+
   emptyStateText: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
+
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -1160,11 +1305,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     padding: HorizontalSpacing.md,
   },
+
   historyDivider: {
     height: 1,
     backgroundColor: palette.gray100 || "#E8E8E8",
     marginHorizontal: HorizontalSpacing.md,
   },
+
   historyIconContainer: {
     width: scale(60),
     height: scale(60),
@@ -1175,18 +1322,28 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginRight: HorizontalSpacing.sm,
   },
+
   historyPhoto: {
     width: "100%",
     height: "100%",
     resizeMode: "cover",
   },
-  historyItemContent: { flex: 1 },
+
+  historyItemContent: {
+    flex: 1,
+  },
+
   historyItemTitle: {
     ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
     marginBottom: VerticalSpacing["2xs"],
   },
-  historyItemDate: { ...TextStyles.bodySmallRegular, color: palette.gray400 },
+
+  historyItemDate: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+  },
+
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
@@ -1195,17 +1352,24 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     marginVertical: VerticalSpacing["2xs"],
   },
+
   deleteActionText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
-  modalOverlay: { justifyContent: "flex-end", margin: 0 },
+
+  modalOverlay: {
+    justifyContent: "flex-end",
+    margin: 0,
+  },
+
   centerModal: {
     justifyContent: "center",
     alignItems: "center",
     margin: HorizontalSpacing.lg,
   },
+
   dateModalWrapper: {
     backgroundColor: palette.white,
     paddingHorizontal: HorizontalSpacing.lg,
@@ -1214,6 +1378,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
+
   modalHandle: {
     width: scale(40),
     height: verticalScale(4),
@@ -1222,6 +1387,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: VerticalSpacing.lg,
   },
+
   datePickerTitle: {
     ...TextStyles.h6Medium,
     marginBottom: VerticalSpacing.xl,
@@ -1231,11 +1397,13 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray50 || "#F0F0F0",
     paddingBottom: VerticalSpacing.sm,
   },
+
   pickerContainer: {
     position: "relative",
     height: ITEM_HEIGHT * VISIBLE_ITEMS,
     marginBottom: VerticalSpacing.xl,
   },
+
   pickerSelector: {
     position: "absolute",
     top: ITEM_HEIGHT,
@@ -1246,29 +1414,61 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     zIndex: 0,
   },
+
   pickersRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     height: "100%",
   },
-  pickerColumn: { flex: 1, height: "100%" },
-  dayColumn: { flex: 0.8 },
-  monthColumn: { flex: 1.2 },
-  yearColumn: { flex: 1 },
+
+  pickerColumn: {
+    flex: 1,
+    height: "100%",
+  },
+
+  dayColumn: {
+    flex: 0.8,
+  },
+
+  monthColumn: {
+    flex: 1.2,
+  },
+
+  yearColumn: {
+    flex: 1,
+  },
+
   pickerItem: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
   },
-  dateDayTextUnselected: { ...TextStyles.h7Medium, color: palette.gray200 },
-  dateDayTextSelected: { ...TextStyles.h6Medium, color: palette.gray500 },
+
+  dateDayTextUnselected: {
+    ...TextStyles.h7Medium,
+    color: palette.gray200,
+  },
+
+  dateDayTextSelected: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
+
   dateMonthYearTextUnselected: {
     ...TextStyles.h6Medium,
     color: palette.gray200,
   },
-  dateMonthYearTextSelected: { ...TextStyles.h5Medium, color: palette.gray500 },
-  modalSaveButton: { marginTop: VerticalSpacing.xs },
+
+  dateMonthYearTextSelected: {
+    ...TextStyles.h5Medium,
+    color: palette.gray500,
+  },
+
+  modalSaveButton: {
+    marginTop: VerticalSpacing.xs,
+  },
+
   photoModalWrapper: {
     backgroundColor: palette.white,
     paddingHorizontal: HorizontalSpacing.lg,
@@ -1277,14 +1477,23 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(24),
     borderTopRightRadius: scale(24),
   },
+
   photoModalButton: {
     paddingVertical: VerticalSpacing.md,
     alignItems: "center",
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#F0F0F0",
   },
-  photoModalButtonLast: { borderBottomWidth: 0 },
-  photoModalButtonText: { ...TextStyles.h6Medium, color: palette.gray500 },
+
+  photoModalButtonLast: {
+    borderBottomWidth: 0,
+  },
+
+  photoModalButtonText: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+  },
+
   deleteModalContent: {
     backgroundColor: palette.white,
     borderRadius: scale(24),
@@ -1292,24 +1501,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
+
   deleteModalTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
     marginTop: VerticalSpacing.md,
     textAlign: "center",
   },
+
   deleteModalSubtitle: {
     ...TextStyles.bodyMediumRegular,
     color: palette.gray400,
     marginTop: VerticalSpacing.xs,
     textAlign: "center",
   },
+
   deleteModalButtons: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xl,
     gap: Gap.md,
     width: "100%",
   },
+
   deleteModalButtonOutline: {
     flex: 1,
     borderWidth: 1,
@@ -1318,17 +1531,28 @@ const styles = StyleSheet.create({
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+
+  deleteModalButtonOutlineText: {
+    ...TextStyles.h7Medium,
+    color: "#6781F5",
+  },
+
   deleteModalButtonFilled: {
     flex: 1,
     borderRadius: scale(100),
     overflow: "hidden",
   },
+
   deleteModalButtonGradient: {
     paddingVertical: VerticalSpacing.sm,
     alignItems: "center",
   },
-  deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+
+  deleteModalButtonFilledText: {
+    ...TextStyles.h7Medium,
+    color: palette.white,
+  },
+
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),
@@ -1339,11 +1563,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(8),
     borderBottomLeftRadius: scale(8),
   },
+
   devModeBadgeText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
     fontSize: moderateScale(10),
   },
+
   notificationBadge: {
     position: "absolute",
     top: scale(6),

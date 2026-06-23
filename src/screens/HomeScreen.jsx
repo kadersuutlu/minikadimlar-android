@@ -541,7 +541,7 @@ const HomeScreen = () => {
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
-          height={verticalScale(280)}
+          height={verticalScale(255)}
           style={styles.headerBackground}
           preserveAspectRatio="xMidYMid slice"
         />
