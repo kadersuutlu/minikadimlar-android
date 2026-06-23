@@ -24,7 +24,6 @@ import {
   usersAPI,
   eventsAPI,
   calendarAPI,
-  recapAPI,
 } from "../services/api";
 import {
   getOneSignalPlayerId,
@@ -1166,6 +1165,12 @@ export const AuthProvider = ({ children }) => {
             gender: baby.gender.toLowerCase(),
             birthDate: baby.birthDate,
             photo: baby.photo || existing?.photo || null,
+            createdAt:
+              baby.createdAt ||
+              baby.createdDate ||
+              baby.addedAt ||
+              existing?.createdAt ||
+              null,
             relationship: baby.relationship
               ? baby.relationship.toLowerCase()
               : "",
@@ -1210,7 +1215,10 @@ export const AuthProvider = ({ children }) => {
           gender: result.data.gender.toLowerCase(),
           birthDate: result.data.birthDate,
           photo: result.data.photo,
-          createdAt: new Date().toISOString(),
+          createdAt:
+            result.data.createdAt ||
+            result.data.createdDate ||
+            new Date().toISOString(),
         };
 
         const userData = await AsyncStorage.getItem("userData");
@@ -2632,104 +2640,61 @@ export const AuthProvider = ({ children }) => {
 
   const checkRecapEligibility = async () => {
     try {
-      console.log("🔬 [Eligibility] Başladı");
-
-      if (!state.babies || state.babies.length === 0) {
-        console.log("🔬 [Eligibility] state.babies boş, null dönüyor");
-        return null;
-      }
+      if (!state.babies || state.babies.length === 0) return null;
 
       const now = new Date();
-      console.log("🔬 [Eligibility] Bugün:", now.toISOString());
-      console.log("🔬 [Eligibility] state.babies.length:", state.babies.length);
 
       for (const baby of state.babies) {
-        console.log("🔬 [Eligibility] === Bebek:", baby.name, "===");
-        console.log("🔬 [Eligibility] baby.id:", baby.id);
-        console.log("🔬 [Eligibility] baby.birthDate (raw):", baby.birthDate);
-        console.log(
-          "🔬 [Eligibility] baby.birthDate (type):",
-          typeof baby.birthDate,
-        );
+        if (!baby?.id) continue;
 
-        if (!baby.birthDate) {
-          console.log("🔬 [Eligibility] birthDate yok, atlanıyor");
-          continue;
+        const trackingStartKey = `recapTrackingStartedAt_${baby.id}`;
+        const apiCreatedAt =
+          baby.createdAt || baby.createdDate || baby.addedAt || null;
+        let trackingStartedAt = apiCreatedAt
+          ? new Date(apiCreatedAt)
+          : null;
+
+        if (!trackingStartedAt || isNaN(trackingStartedAt.getTime())) {
+          const storedStart = await AsyncStorage.getItem(trackingStartKey);
+          trackingStartedAt = storedStart ? new Date(storedStart) : null;
         }
 
-        const birth = new Date(baby.birthDate);
-        console.log(
-          "🔬 [Eligibility] Parsed birth:",
-          birth.toISOString(),
-          "isValid:",
-          !isNaN(birth.getTime()),
-        );
-
-        if (isNaN(birth.getTime())) {
-          console.log("🔬 [Eligibility] Geçersiz tarih, atlanıyor");
-          continue;
-        }
-
-        const ageInMonths = monthsBetween(birth, now);
-        console.log("🔬 [Eligibility] ageInMonths:", ageInMonths);
-
-        if (ageInMonths < 3) {
-          console.log(
-            "🔬 [Eligibility] ❌ 3 aydan küçük (" +
-              ageInMonths +
-              "), atlanıyor",
+        // Backend eski bebeklerde oluşturulma tarihini göndermiyorsa bebeğin
+        // cihazda ilk görüldüğü an güvenli başlangıç kabul edilir. Böylece
+        // doğum yaşı yüksek bir bebek için recap erken açılmaz.
+        if (!trackingStartedAt || isNaN(trackingStartedAt.getTime())) {
+          trackingStartedAt = now;
+          await AsyncStorage.setItem(
+            trackingStartKey,
+            trackingStartedAt.toISOString(),
           );
-          continue;
-        }
-
-        if (ageInMonths % 3 !== 0) {
-          console.log("🔬 [Eligibility] ❌ 3'ün katı değil, atlanıyor");
-          continue;
-        }
-
-        const lastShownStr = await AsyncStorage.getItem(
-          `lastRecapShown_${baby.id}`,
-        );
-        console.log(
-          "🔬 [Eligibility] AsyncStorage lastRecapShown_" + baby.id + ":",
-          lastShownStr,
-        );
-
-        if (!lastShownStr) {
-          console.log(
-            "🔬 [Eligibility] ✅✅✅ Hiç gösterilmemiş → HAK KAZANDI:",
-            baby.name,
+        } else if (apiCreatedAt) {
+          await AsyncStorage.setItem(
+            trackingStartKey,
+            trackingStartedAt.toISOString(),
           );
-          return { babyId: baby.id, babyName: baby.name };
         }
 
-        const lastShown = new Date(lastShownStr);
-        if (isNaN(lastShown.getTime())) {
-          console.log(
-            "🔬 [Eligibility] ✅ Geçersiz lastShown → HAK KAZANDI:",
-            baby.name,
-          );
-          return { babyId: baby.id, babyName: baby.name };
-        }
+        const trackedMonths = monthsBetween(trackingStartedAt, now);
+        const quarterMonth = Math.floor(trackedMonths / 3) * 3;
+        if (quarterMonth < 3) continue;
 
-        const monthsSinceLastShown = monthsBetween(lastShown, now);
-        console.log(
-          "🔬 [Eligibility] monthsSinceLastShown:",
-          monthsSinceLastShown,
+        const lastShownMilestone = Number(
+          await AsyncStorage.getItem(`lastRecapMilestone_${baby.id}`),
         );
 
-        if (monthsSinceLastShown >= 3) {
-          console.log(
-            "🔬 [Eligibility] ✅ 3+ ay geçmiş → HAK KAZANDI:",
-            baby.name,
-          );
-          return { babyId: baby.id, babyName: baby.name };
+        if (
+          !Number.isFinite(lastShownMilestone) ||
+          lastShownMilestone < quarterMonth
+        ) {
+          return {
+            babyId: baby.id,
+            babyName: baby.name,
+            quarterMonth,
+          };
         }
-
-        console.log("🔬 [Eligibility] ❌ Henüz 3 ay olmamış");
       }
 
-      console.log("🔬 [Eligibility] Hiçbiri hak kazanmadı, null dönüyor");
       return null;
     } catch (error) {
       console.error("❌ checkRecapEligibility hatası:", error);
@@ -2740,11 +2705,14 @@ export const AuthProvider = ({ children }) => {
   /**
    * Recap gösterildikten sonra çağrılır — bir sonraki 3 ay için tarih atar.
    */
-  const markRecapAsShown = async (babyId) => {
+  const markRecapAsShown = async (babyId, quarterMonth) => {
     try {
+      if (!babyId || !Number.isFinite(Number(quarterMonth))) {
+        return { success: false, error: "Geçersiz recap dönemi" };
+      }
       await AsyncStorage.setItem(
-        `lastRecapShown_${babyId}`,
-        new Date().toISOString(),
+        `lastRecapMilestone_${babyId}`,
+        String(Number(quarterMonth)),
       );
       return { success: true };
     } catch (error) {
@@ -2758,11 +2726,154 @@ export const AuthProvider = ({ children }) => {
    */
   const fetchQuarterlyRecap = async (babyId, months = 3) => {
     try {
-      const result = await recapAPI.getQuarterlyRecap(babyId, months);
-      if (result.success) {
-        return { success: true, data: result.data };
+      const rawResults =
+        await Promise.all([
+          trackingAPI.getSleepTracking(babyId),
+          trackingAPI.getNutritionTracking(babyId),
+          trackingAPI.getHeights(babyId),
+          trackingAPI.getWeights(babyId),
+        ]);
+      const isEmptyRecordError = (result) =>
+        !result.success &&
+        (result.status === 400 ||
+          /no .*records? found|no records found|kayıt bulunamadı/i.test(
+            result.error || "",
+          ));
+      const [sleepResult, nutritionResult, heightResult, weightResult] =
+        rawResults.map((result) =>
+          isEmptyRecordError(result)
+            ? { success: true, records: [] }
+            : result,
+        );
+
+      const failedResult = [
+        sleepResult,
+        nutritionResult,
+        heightResult,
+        weightResult,
+      ].find((result) => !result.success);
+      if (failedResult) {
+        return { success: false, error: failedResult.error };
       }
-      return { success: false, error: result.error };
+
+      const unwrapRecords = (records) => {
+        if (Array.isArray(records)) {
+          return records.flatMap((record) =>
+            Array.isArray(record?.data) ? record.data : [record],
+          );
+        }
+        if (Array.isArray(records?.data)) return records.data;
+        return [];
+      };
+
+      const now = new Date();
+      const periodStart = new Date(now);
+      periodStart.setMonth(periodStart.getMonth() - months);
+
+      const getDate = (record, fields) => {
+        for (const field of fields) {
+          if (!record?.[field]) continue;
+          const date = new Date(record[field]);
+          if (!isNaN(date.getTime())) return date;
+        }
+        return null;
+      };
+
+      const isInPeriod = (date) =>
+        date && date >= periodStart && date <= now;
+
+      const sleepRecords = unwrapRecords(sleepResult.records).filter((record) =>
+        isInPeriod(getDate(record, ["startedAt", "startDate", "createdAt"])),
+      );
+      const totalSleepMilliseconds = sleepRecords.reduce((total, record) => {
+        const start = getDate(record, ["startedAt", "startDate"]);
+        const end = getDate(record, ["endedAt", "endDate"]);
+        if (!start || !end || end <= start) return total;
+        return total + (end - start);
+      }, 0);
+      const totalSleepMinutes =
+        totalSleepMilliseconds > 0
+          ? Math.max(1, Math.round(totalSleepMilliseconds / 60000))
+          : 0;
+
+      const nutritionRecords = unwrapRecords(
+        nutritionResult.records,
+      ).filter((record) =>
+        isInPeriod(getDate(record, ["startedAt", "createdAt"])),
+      );
+      const nutritionTotals = nutritionRecords.reduce(
+        (totals, record) => {
+          const type = String(record.type || "").toUpperCase();
+          const isBottle = type === "BOTTLE" || type === "BOTTLE_FEEDING";
+          const isBreast =
+            type === "BREAST" || type === "BREASTFEEDING";
+
+          if (isBottle) {
+            totals.bottleMl += Number(record.amountMl) || 0;
+          } else if (isBreast) {
+            const start = getDate(record, ["startedAt"]);
+            const end = getDate(record, ["endedAt"]);
+            if (start && end && end > start) {
+              totals.breastMilliseconds += end - start;
+            } else {
+              const durationMinutes = Number(record.durationMinutes);
+              if (Number.isFinite(durationMinutes) && durationMinutes > 0) {
+                totals.breastMilliseconds += durationMinutes * 60000;
+              }
+            }
+          }
+          return totals;
+        },
+        { bottleMl: 0, breastMilliseconds: 0 },
+      );
+      const totalBreastfeedingMinutes =
+        nutritionTotals.breastMilliseconds > 0
+          ? Math.max(
+              1,
+              Math.round(nutritionTotals.breastMilliseconds / 60000),
+            )
+          : 0;
+
+      const calculateGrowthChange = (records, valueField, dateField) => {
+        const periodRecords = unwrapRecords(records)
+          .map((record) => ({
+            value: Number(record?.[valueField]),
+            date: getDate(record, [dateField, "createdAt"]),
+          }))
+          .filter(
+            (record) =>
+              Number.isFinite(record.value) && isInPeriod(record.date),
+          )
+          .sort((a, b) => a.date - b.date);
+        if (periodRecords.length < 2) return 0;
+        return Math.max(
+          0,
+          periodRecords[periodRecords.length - 1].value -
+            periodRecords[0].value,
+        );
+      };
+
+      const heightGainCm = calculateGrowthChange(
+        heightResult.records,
+        "height",
+        "heightDate",
+      );
+      const weightGainGrams = calculateGrowthChange(
+        weightResult.records,
+        "weight",
+        "weightDate",
+      );
+
+      return {
+        success: true,
+        data: {
+          totalSleepMinutes,
+          totalBottleMl: nutritionTotals.bottleMl,
+          totalBreastfeedingMinutes,
+          weightGainKg: weightGainGrams / 1000,
+          heightGainCm,
+        },
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }

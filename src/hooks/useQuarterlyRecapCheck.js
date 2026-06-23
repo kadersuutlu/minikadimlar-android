@@ -105,7 +105,10 @@ const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
 
         // Direkt navigate — timeout yok, çünkü timeout sırasında focus
         // değişebilir ve "isActive = false" yapardı
-        navigation.navigate("Recap", { babyId: eligibility.babyId });
+        navigation.navigate("Recap", {
+          babyId: eligibility.babyId,
+          quarterMonth: eligibility.quarterMonth,
+        });
       };
 
       run();
