@@ -1,12 +1,16 @@
 // screens/MyBabyMainScreen.js
-// ✅ FIX: Bebek kartları ScrollView içine alındı — birden fazla bebek kaydırılabilir
-//    Dots tıklanınca scroll yap
+// ✅ FIX: Bebek kartları yatay ScrollView içinde kaydırılabilir
+// ✅ FIX: Dots tıklanınca ilgili bebek kartına scroll yapar
+// ✅ FIX: Ana sayfa komple kaydırılmaz
+// ✅ FIX: Header + bebek kartı sabit kalır
+// ✅ FIX: Sadece Günlük Aktiviteler ve Semptomlar alanı dikey kaydırılabilir
+// ✅ FIX: Aktivite kartları profesyonel oranda büyütüldü, altta scroll boşluğu korundu
+
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
-  Platform,
   ScrollView,
   StatusBar as RNStatusBar,
   Image,
@@ -17,6 +21,7 @@ import {
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import {
@@ -31,7 +36,9 @@ import {
   deviceSize,
 } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+
 import BabyModal from "./BabyModal";
+
 import Notification from "../../assets/icons/Notification.svg";
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
 import BigHeart from "../../assets/icons/BigHeart.svg";
@@ -48,19 +55,24 @@ import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
 const isCompact = deviceSize === "xs" || deviceSize === "small";
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
 const CARD_GAP = HorizontalSpacing.sm;
 const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
 const CARD_WIDTH = AVAILABLE_WIDTH / 2;
+
 const BABY_CARD_HEIGHT = verticalScale(135);
 const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
+
 const ACTIVITY_ICON_SIZE = scale(isCompact ? 78 : 112);
 const ACTIVITY_ICON_HEIGHT = scale(isCompact ? 58 : 84);
+const ACTIVITY_CARD_HEIGHT = isCompact ? verticalScale(128) : verticalScale(142);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
+
   const {
     babies,
     user,
@@ -83,80 +95,95 @@ const MyBabyMainScreen = () => {
 
   const fetchBabyGrowthData = async (babyId) => {
     if (!babyId) return;
+
     const heightResult = await getHeightMeasurements(babyId);
     let lastHeight;
+
     if (heightResult.success && heightResult.records?.length > 0) {
-      let records =
+      const records =
         heightResult.records[0]?.data &&
         Array.isArray(heightResult.records[0].data)
           ? heightResult.records[0].data
           : heightResult.records;
-      if (records.length > 0 && records[records.length - 1].height != null)
+
+      if (records.length > 0 && records[records.length - 1].height != null) {
         lastHeight = records[records.length - 1].height;
+      }
     }
+
     const weightResult = await getWeightMeasurements(babyId);
     let lastWeightKg;
+
     if (weightResult.success && weightResult.records?.length > 0) {
-      let records =
+      const records =
         weightResult.records[0]?.data &&
         Array.isArray(weightResult.records[0].data)
           ? weightResult.records[0].data
           : weightResult.records;
-      const valid = records.filter((r) => r.weight != null);
-      if (valid.length > 0)
-        lastWeightKg = (valid[valid.length - 1].weight / 1000).toFixed(1);
+
+      const validRecords = records.filter((record) => record.weight != null);
+
+      if (validRecords.length > 0) {
+        lastWeightKg = (
+          validRecords[validRecords.length - 1].weight / 1000
+        ).toFixed(1);
+      }
     }
+
     setGrowthData((prev) => ({
       ...prev,
-      [babyId]: { height: lastHeight, weight: lastWeightKg },
+      [babyId]: {
+        height: lastHeight,
+        weight: lastWeightKg,
+      },
     }));
   };
 
   useFocusEffect(
     useCallback(() => {
       if (user) fetchBabies();
-    }, [user]),
+    }, [user, fetchBabies]),
   );
+
   useEffect(() => {
-    if (babies.length > 0) babies.forEach((b) => fetchBabyGrowthData(b.id));
+    if (babies.length > 0) {
+      babies.forEach((baby) => fetchBabyGrowthData(baby.id));
+    }
   }, [babies]);
 
   useEffect(() => {
-    if (babies.length > 0 && currentBabyIndex >= babies.length)
+    if (babies.length > 0 && currentBabyIndex >= babies.length) {
       setCurrentBabyIndex(babies.length - 1);
+    }
   }, [babies.length, currentBabyIndex]);
 
   useEffect(() => {
     if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
-      const newIdx = babies.length - 1;
-      setCurrentBabyIndex(newIdx);
+      const newIndex = babies.length - 1;
+
+      setCurrentBabyIndex(newIndex);
+
       setTimeout(() => {
         babyScrollRef.current?.scrollTo({
-          x: newIdx * cardWidth,
+          x: newIndex * cardWidth,
           animated: true,
         });
       }, 100);
     }
+
     setPreviousBabiesLength(babies.length);
   }, [babies.length, previousBabiesLength, cardWidth]);
-
-  const handleEditBaby = useCallback(() => {
-    const baby =
-      babies[Math.min(Math.max(0, currentBabyIndex), babies.length - 1)];
-    if (baby) {
-      setSelectedBaby(baby);
-      setShowBabyModal(true);
-    }
-  }, [babies, currentBabyIndex]);
 
   const handleAddBaby = useCallback(() => {
     setSelectedBaby(null);
     setShowBabyModal(true);
   }, []);
+
   const handleModalClose = useCallback(() => {
     setShowBabyModal(false);
     setSelectedBaby(null);
   }, []);
+
   const handleBabyModalSave = useCallback(
     async (babyData) => {
       try {
@@ -164,12 +191,19 @@ const MyBabyMainScreen = () => {
           babyData.id && selectedBaby
             ? await updateBaby(babyData)
             : await addBaby(babyData);
+
         if (result.success) {
           await fetchBabies();
-          if (result.baby?.id) await fetchBabyGrowthData(result.baby.id);
+
+          if (result.baby?.id) {
+            await fetchBabyGrowthData(result.baby.id);
+          }
+
           setShowBabyModal(false);
           setSelectedBaby(null);
-        } else alert(result.error || "Bebek kaydedilemedi");
+        } else {
+          alert(result.error || "Bebek kaydedilemedi");
+        }
       } catch {
         alert("Beklenmeyen bir hata oluştu");
       }
@@ -179,32 +213,38 @@ const MyBabyMainScreen = () => {
 
   const calculateAge = useCallback((birthDate) => {
     if (!birthDate) return "Yaş bilinmiyor";
-    const birth = new Date(birthDate),
-      now = new Date();
+
+    const birth = new Date(birthDate);
+    const now = new Date();
+
     let years = now.getFullYear() - birth.getFullYear();
     let months = now.getMonth() - birth.getMonth();
     let days = now.getDate() - birth.getDate();
+
     if (days < 0) {
       months--;
       days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
     }
+
     if (months < 0) {
       years--;
       months += 12;
     }
+
     if (years > 0) return `${years} Yıl ${months} Ay ${days} Günlük`;
     if (months > 0) return `${months} Ay ${days} Günlük`;
+
     return `${days} Günlük`;
   }, []);
 
   const formatAge = useCallback((ageString) => {
-    return ageString.split(" ").map((word, i, arr) => (
+    return ageString.split(" ").map((word, index, array) => (
       <Text
-        key={i}
+        key={`${word}-${index}`}
         style={/^[\d,.]+$/.test(word) ? styles.ageNumber : styles.ageText}
       >
         {word}
-        {i < arr.length - 1 ? " " : ""}
+        {index < array.length - 1 ? " " : ""}
       </Text>
     ));
   }, []);
@@ -212,9 +252,12 @@ const MyBabyMainScreen = () => {
   const renderSingleBabyCard = useCallback(
     (baby) => {
       if (!baby) return null;
+
       const { height: heightValue, weight: weightValueKg } =
         growthData[baby.id] || {};
+
       const hasValidPhoto = baby.photo && baby.photo.startsWith("http");
+
       return (
         <LinearGradient
           key={baby.id}
@@ -234,6 +277,7 @@ const MyBabyMainScreen = () => {
                 left: 200,
               }}
             />
+
             <SmallHeart
               width={14}
               height={14}
@@ -243,6 +287,7 @@ const MyBabyMainScreen = () => {
                 right: 20,
               }}
             />
+
             <BigHeart
               width={41}
               height={37}
@@ -252,25 +297,23 @@ const MyBabyMainScreen = () => {
                 right: 70,
               }}
             />
+
             <View style={styles.babyInfo}>
               <View style={styles.babyAvatar}>
                 {hasValidPhoto ? (
-                  <Image
-                    source={{ uri: baby.photo }}
-                    style={styles.babyImage}
-                  />
+                  <Image source={{ uri: baby.photo }} style={styles.babyImage} />
                 ) : (
-                  <DefaultBabyProfil
-                    width={60}
-                    height={60}
-                  />
+                  <DefaultBabyProfil width={60} height={60} />
                 )}
               </View>
+
               <View style={styles.babyDetails}>
                 <Text style={styles.babyName}>{baby.name}</Text>
+
                 <Text style={styles.babyAge}>
                   {formatAge(calculateAge(baby.birthDate))}
                 </Text>
+
                 {(heightValue != null || weightValueKg != null) && (
                   <View style={styles.babyStats}>
                     {heightValue != null && (
@@ -282,6 +325,7 @@ const MyBabyMainScreen = () => {
                         <Text style={styles.measurementText}> cm</Text>
                       </Text>
                     )}
+
                     {weightValueKg != null && (
                       <Text style={styles.statContainer}>
                         <Text style={styles.statLabel}>Kilo: </Text>
@@ -295,6 +339,7 @@ const MyBabyMainScreen = () => {
                 )}
               </View>
             </View>
+
             <TouchableOpacity
               testID="baby_main_add_baby_button"
               accessibilityLabel="baby_main_add_baby_button"
@@ -319,11 +364,13 @@ const MyBabyMainScreen = () => {
           accessibilityLabel="baby_main_add_baby_button"
           style={[styles.addBabyCard, { width: cardWidth }]}
           onPress={handleAddBaby}
+          activeOpacity={0.8}
         >
           <View style={styles.addBabyContent}>
             <View style={styles.addBabyAvatar}>
               <Text style={styles.addBabyIcon}>👶</Text>
             </View>
+
             <View style={styles.addBabyText}>
               <Text style={styles.addBabyTitle}>Bebeğinizi Ekleyin</Text>
               <Text style={styles.addBabySubtitle}>
@@ -334,6 +381,7 @@ const MyBabyMainScreen = () => {
         </TouchableOpacity>
       );
     }
+
     return (
       <ScrollView
         ref={babyScrollRef}
@@ -343,32 +391,32 @@ const MyBabyMainScreen = () => {
         decelerationRate="fast"
         snapToInterval={cardWidth}
         snapToAlignment="start"
-        onMomentumScrollEnd={(e) => {
-          const idx = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
-          setCurrentBabyIndex(Math.min(Math.max(0, idx), babies.length - 1));
+        onMomentumScrollEnd={(event) => {
+          const index = Math.round(
+            event.nativeEvent.contentOffset.x / cardWidth,
+          );
+
+          setCurrentBabyIndex(Math.min(Math.max(0, index), babies.length - 1));
         }}
         style={styles.babyCardScrollView}
-        contentContainerStyle={{ flexGrow: 0 }}
+        contentContainerStyle={styles.babyCardScrollContent}
       >
-        {babies.map((baby, index) => {
-          const card = renderSingleBabyCard(baby);
-          // Wrap each card with a testID view for switching detection
-          return (
-            <View
-              key={baby.id}
-              testID={`baby_main_baby_card_${index}`}
-              accessibilityLabel={`baby_main_baby_card_${index}`}
-            >
-              {card}
-            </View>
-          );
-        })}
+        {babies.map((baby, index) => (
+          <View
+            key={baby.id}
+            testID={`baby_main_baby_card_${index}`}
+            accessibilityLabel={`baby_main_baby_card_${index}`}
+          >
+            {renderSingleBabyCard(baby)}
+          </View>
+        ))}
       </ScrollView>
     );
   }, [babies, handleAddBaby, renderSingleBabyCard, cardWidth]);
 
   const renderDots = useCallback(() => {
     if (babies.length <= 1) return null;
+
     return (
       <View style={styles.dotsContainer}>
         {babies.map((_, index) => (
@@ -379,6 +427,7 @@ const MyBabyMainScreen = () => {
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => {
               setCurrentBabyIndex(index);
+
               babyScrollRef.current?.scrollTo({
                 x: index * cardWidth,
                 animated: true,
@@ -392,6 +441,7 @@ const MyBabyMainScreen = () => {
   }, [babies.length, currentBabyIndex, cardWidth]);
 
   const currentBaby = babies[currentBabyIndex] || babies[0];
+
   const activityCards = [
     {
       id: 1,
@@ -462,6 +512,7 @@ const MyBabyMainScreen = () => {
         backgroundColor="transparent"
         barStyle="light-content"
       />
+
       <View style={styles.headerContainer}>
         <HomeRectangle
           width={SCREEN_WIDTH + HorizontalSpacing.lg}
@@ -469,7 +520,9 @@ const MyBabyMainScreen = () => {
           style={styles.waveBackground}
           preserveAspectRatio="none"
         />
+
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop} />
+
         <View style={styles.userInfo}>
           <View style={styles.userSection}>
             <Text
@@ -480,12 +533,15 @@ const MyBabyMainScreen = () => {
               Bebeğim
             </Text>
           </View>
+
           <TouchableOpacity
             style={styles.notificationContainer}
             onPress={() => navigation.navigate("Notifications")}
+            activeOpacity={0.7}
           >
             <View style={{ position: "relative" }}>
               <Notification width={scale(32)} height={scale(32)} />
+
               {getUnreadNotificationCount() > 0 && (
                 <LinearGradient
                   colors={palette.gradients.gradient1}
@@ -495,40 +551,62 @@ const MyBabyMainScreen = () => {
             </View>
           </TouchableOpacity>
         </View>
+
         {renderBabyCards()}
         {renderDots()}
       </View>
+
       <View style={styles.activitySection}>
         <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
-        <View style={styles.cardsGrid}>
-          {activityCards.map((card) => {
-            const IconComponent = card.icon;
-            return (
-              <TouchableOpacity
-                key={card.id}
-                testID={card.testID}
-                accessibilityLabel={card.testID}
-                style={[styles.card, { backgroundColor: card.backgroundColor }]}
-                onPress={() => navigation.navigate(card.route, card.params)}
-              >
-                <Text style={styles.cardsubTitle}>{card.title}</Text>
-                <View style={styles.cardImg}>
-                  <IconComponent
-                    width={ACTIVITY_ICON_SIZE}
-                    height={ACTIVITY_ICON_HEIGHT}
-                    style={styles.rafiki}
-                  />
-                  <ArrowRightSmall
-                    width={scale(isCompact ? 20 : 24)}
-                    height={scale(isCompact ? 20 : 24)}
-                    style={styles.arrowrightSmall}
-                  />
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+
+        <ScrollView
+          style={styles.activityScrollView}
+          contentContainerStyle={styles.activityScrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces
+          alwaysBounceVertical
+          overScrollMode="always"
+          scrollEventThrottle={16}
+        >
+          <View style={styles.cardsGrid}>
+            {activityCards.map((card) => {
+              const IconComponent = card.icon;
+
+              return (
+                <TouchableOpacity
+                  key={card.id}
+                  testID={card.testID}
+                  accessibilityLabel={card.testID}
+                  style={[
+                    styles.card,
+                    { backgroundColor: card.backgroundColor },
+                  ]}
+                  onPress={() => navigation.navigate(card.route, card.params)}
+                  activeOpacity={0.75}
+                  delayPressIn={90}
+                >
+                  <Text style={styles.cardsubTitle}>{card.title}</Text>
+
+                  <View style={styles.cardImg}>
+                    <IconComponent
+                      width={ACTIVITY_ICON_SIZE}
+                      height={ACTIVITY_ICON_HEIGHT}
+                      style={styles.rafiki}
+                    />
+
+                    <ArrowRightSmall
+                      width={scale(isCompact ? 20 : 24)}
+                      height={scale(isCompact ? 20 : 24)}
+                      style={styles.arrowrightSmall}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </ScrollView>
       </View>
+
       <BabyModal
         visible={showBabyModal}
         onClose={handleModalClose}
@@ -541,8 +619,15 @@ const MyBabyMainScreen = () => {
 export default MyBabyMainScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#F5F5F5" },
-  safeAreaTop: { flex: 0 },
+  container: {
+    flex: 1,
+    backgroundColor: palette.background50 || "#F5F5F5",
+  },
+
+  safeAreaTop: {
+    flex: 0,
+  },
+
   waveBackground: {
     position: "absolute",
     top: 0,
@@ -551,12 +636,14 @@ const styles = StyleSheet.create({
     height: HEADER_HEIGHT,
     zIndex: 0,
   },
+
   headerContainer: {
     position: "relative",
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
     paddingBottom: isCompact ? VerticalSpacing.xs : VerticalSpacing.sm,
   },
+
   userInfo: {
     flexDirection: "row",
     alignItems: "center",
@@ -564,12 +651,18 @@ const styles = StyleSheet.create({
     marginBottom: isCompact ? VerticalSpacing.md : VerticalSpacing.xl,
     zIndex: 1,
   },
-  userSection: { flexDirection: "row", alignItems: "center" },
+
+  userSection: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
   greeting: {
     ...TextStyles.h5SemiBold,
     color: palette.gray500,
     textAlign: "center",
   },
+
   notificationContainer: {
     position: "absolute",
     right: -HORIZONTAL_PADDING,
@@ -577,30 +670,39 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: HorizontalSpacing.sm,
   },
+
   notificationBadge: {
     position: "absolute",
     top: scale(6),
     right: scale(6),
-    width: scale(isCompact ? 10 : 12),
-    height: scale(isCompact ? 10 : 12),
+    width: scale(12),
+    height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
   },
+
   babyCardScrollView: {
     marginBottom: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
   },
+
+  babyCardScrollContent: {
+    flexGrow: 0,
+  },
+
   babyCard: {
     borderRadius: HorizontalSpacing.sm,
     overflow: "hidden",
     height: BABY_CARD_HEIGHT,
     zIndex: 1,
   },
+
   babyImage: {
     width: scale(60),
     height: scale(60),
     borderRadius: scale(30),
     backgroundColor: palette.gray100,
   },
+
   babyCardInner: {
     borderRadius: HorizontalSpacing.md,
     padding: HorizontalSpacing.lg,
@@ -610,36 +712,73 @@ const styles = StyleSheet.create({
     position: "relative",
     flex: 1,
   },
-  babyInfo: { flexDirection: "row", alignItems: "flex-start", flex: 1 },
-  babyAvatar: { marginTop: verticalScale(4) },
+
+  babyInfo: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    flex: 1,
+  },
+
+  babyAvatar: {
+    marginTop: verticalScale(4),
+  },
+
   babyDetails: {
     flex: 1,
     marginLeft: HorizontalSpacing.md,
     marginTop: verticalScale(4),
   },
+
   babyName: {
     ...TextStyles.h5SemiBold,
     color: palette.white,
     marginRight: HorizontalSpacing.xs,
   },
-  babyAge: { marginBottom: VerticalSpacing.xs },
+
+  babyAge: {
+    marginBottom: VerticalSpacing.xs,
+  },
+
   ageNumber: {
     ...TextStyles.h6SemiBold,
     color: palette.white,
   },
+
   ageText: {
     ...TextStyles.h7Medium,
     color: palette.white,
   },
-  statLabel: { ...TextStyles.labelXSmallRegular, color: palette.gray100 },
-  measurementNumber: { ...TextStyles.labelSmallMedium, color: palette.white },
+
+  statLabel: {
+    ...TextStyles.labelXSmallRegular,
+    color: palette.gray100,
+  },
+
+  measurementNumber: {
+    ...TextStyles.labelSmallMedium,
+    color: palette.white,
+  },
+
   measurementText: {
     ...TextStyles.labelSmallMedium,
     color: "rgba(255,255,255,0.9)",
   },
-  babyStats: { flexDirection: "row", gap: Gap.lg },
-  statContainer: { flexDirection: "row", alignItems: "baseline" },
-  babyCardButton: { alignSelf: "flex-end", marginTop: "auto" },
+
+  babyStats: {
+    flexDirection: "row",
+    gap: Gap.lg,
+  },
+
+  statContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+
+  babyCardButton: {
+    alignSelf: "flex-end",
+    marginTop: "auto",
+  },
+
   addBabyCard: {
     height: BABY_CARD_HEIGHT,
     borderRadius: HorizontalSpacing.md,
@@ -652,24 +791,39 @@ const styles = StyleSheet.create({
     padding: isCompact ? HorizontalSpacing.md : HorizontalSpacing.lg,
     marginBottom: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
   },
-  addBabyContent: { flexDirection: "row", alignItems: "center", flex: 1 },
+
+  addBabyContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+
   addBabyAvatar: {
     borderRadius: scale(40),
     marginRight: isCompact ? HorizontalSpacing.sm : HorizontalSpacing.md,
     justifyContent: "center",
     alignItems: "center",
   },
-  addBabyIcon: { fontSize: moderateScale(isCompact ? 28 : 32) },
-  addBabyText: { flex: 1 },
+
+  addBabyIcon: {
+    fontSize: moderateScale(isCompact ? 28 : 32),
+  },
+
+  addBabyText: {
+    flex: 1,
+  },
+
   addBabyTitle: {
     fontSize: moderateScale(isCompact ? 18 : 20),
     fontWeight: "bold",
     color: palette.white,
   },
+
   addBabySubtitle: {
     fontSize: moderateScale(isCompact ? 12 : 14),
     color: "rgba(255,255,255,0.8)",
   },
+
   dotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
@@ -678,48 +832,62 @@ const styles = StyleSheet.create({
     marginTop: isCompact ? verticalScale(-30) : verticalScale(-34),
     marginBottom: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
   },
+
   dot: {
     width: scale(8),
     height: scale(8),
     borderRadius: scale(4),
     backgroundColor: "rgba(255,255,255,0.4)",
   },
-  activeDot: { backgroundColor: "rgba(255,255,255,0.9)" },
+
+  activeDot: {
+    backgroundColor: "rgba(255,255,255,0.9)",
+  },
+
   activitySection: {
     flex: 1,
     backgroundColor: palette.background50 || "#F5F5F5",
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.xs,
-    paddingBottom: VerticalSpacing.xs,
   },
+
   cardTitle: {
     ...TextStyles.h7SemiBold,
     color: palette.gray500,
-    marginBottom: VerticalSpacing["2xs"],
+    marginBottom: VerticalSpacing.xs,
   },
-  cardsGrid: {
+
+  activityScrollView: {
     flex: 1,
+  },
+
+  activityScrollContent: {
+    paddingBottom: VerticalSpacing["2xl"],
+  },
+
+  cardsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: VerticalSpacing["2xs"],
     justifyContent: "space-between",
-    alignContent: "space-between",
-    rowGap: VerticalSpacing.xs,
+    rowGap: VerticalSpacing.md,
   },
+
   card: {
     width: CARD_WIDTH,
-    height: "31.5%",
+    height: ACTIVITY_CARD_HEIGHT,
     borderRadius: HorizontalSpacing.sm,
     paddingHorizontal: HorizontalSpacing.xs,
     overflow: "hidden",
   },
+
   cardsubTitle: {
-  ...TextStyles.labelSemiBold,
-  fontSize: moderateScale(14),
-  paddingHorizontal: 0,
-  paddingTop: verticalScale(12),
-  paddingBottom: VerticalSpacing["2xs"],
-},
+    ...TextStyles.labelSemiBold,
+    fontSize: moderateScale(14),
+    paddingHorizontal: 0,
+    paddingTop: verticalScale(12),
+    paddingBottom: VerticalSpacing["2xs"],
+  },
+
   cardImg: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -727,17 +895,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: VerticalSpacing["2xs"],
   },
-  rafiki: { marginLeft: -HorizontalSpacing["2xs"] },
+
+  rafiki: {
+    marginLeft: -HorizontalSpacing["2xs"],
+  },
+
   arrowrightSmall: {
     marginRight: HorizontalSpacing["2xs"],
-  },
-  notificationBadge: {
-    position: "absolute",
-    top: scale(6),
-    right: scale(6),
-    width: scale(12),
-    height: scale(12),
-    borderRadius: scale(6),
-    elevation: 4,
   },
 });
