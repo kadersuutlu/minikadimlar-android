@@ -16,13 +16,15 @@
       }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "autoIncrement": true,
       "android": {
-        // TODO: Google Play Store için aab gerekir bu yoruma alınarak build alınmalı
-        "buildType": "apk"
+        "buildType": "app-bundle"
       }
     }
   },
