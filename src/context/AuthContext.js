@@ -1029,7 +1029,8 @@ export const AuthProvider = ({ children }) => {
 
   const forgotPassword = async (email) => {
     try {
-      const result = await authAPI.forgotPassword(email);
+      const normalizedEmail = email.trim().toLowerCase();
+      const result = await authAPI.forgotPassword(normalizedEmail);
       if (result.success) return { success: true };
       return {
         success: false,

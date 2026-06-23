@@ -293,11 +293,38 @@ export const authAPI = {
       },
       true,
     ),
-  forgotPassword: async (email) =>
-    apiRequest("/api/auth/forgot-password", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    }),
+  forgotPassword: async (email) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    try {
+      const response = await fetch(`${BASE_URL}/api/auth/forgot-password`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "Cache-Control": "no-cache",
+        },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      const data = await parseResponseBody(response);
+
+      if (response.ok) {
+        return { success: true, data };
+      }
+
+      return createErrorResult(
+        response,
+        data,
+        "Şifre yenileme e-postası gönderilemedi. Lütfen tekrar deneyin.",
+      );
+    } catch (error) {
+      console.error("Forgot password isteği gönderilemedi:", error);
+      return {
+        success: false,
+        isNetworkError: true,
+        error: "İnternet bağlantınızı kontrol edip tekrar deneyiniz.",
+      };
+    }
+  },
   resetPassword: async (token, newPassword, confirmPassword) =>
     apiRequest("/api/auth/reset-password", {
       method: "POST",
