@@ -24,7 +24,6 @@ import {
   usersAPI,
   eventsAPI,
   calendarAPI,
-  recapAPI,
 } from "../services/api";
 import {
   getOneSignalPlayerId,
@@ -33,6 +32,10 @@ import {
   clearExternalUserId,
 } from "../services/oneSignalService";
 import { toLocalISOString } from "../utils/dateValidation";
+import {
+  cancelCalendarEventNotification,
+  scheduleCalendarEventNotification,
+} from "../services/calendarNotificationService";
 
 const initialState = {
   user: null,
@@ -467,9 +470,10 @@ export const AuthProvider = ({ children }) => {
   const loadStoredData = async () => {
     try {
       const accessToken = await AsyncStorage.getItem("accessToken");
+      const refreshToken = await AsyncStorage.getItem("refreshToken");
       const userData = await AsyncStorage.getItem("userData");
 
-      if (accessToken && userData) {
+      if (accessToken && refreshToken && userData) {
         const user = JSON.parse(userData);
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
         console.log("✅ Kullanıcı oturumu devam ediyor:", user.email);
@@ -479,6 +483,14 @@ export const AuthProvider = ({ children }) => {
           await fetchReadingList("baby");
           await fetchReadingList("parent");
         }, 1000);
+      } else if (accessToken || refreshToken || userData) {
+        // Eksik tokenla kullanıcıyı giriş yapmış göstermek, her istekte 401
+        // döngüsüne yol açar. Yalnızca bozuk oturum bilgisini temizle.
+        await AsyncStorage.multiRemove([
+          "accessToken",
+          "refreshToken",
+          "userData",
+        ]);
       }
 
       const hasData = await AsyncStorage.getItem("calendarEvents");
@@ -569,10 +581,99 @@ export const AuthProvider = ({ children }) => {
   // AUTH FUNCTIONS
   // ============================================
 
+  const REGISTERED_PHONE_NUMBERS_KEY = "registeredPhoneNumbers";
+  const REGISTERED_EMAILS_KEY = "registeredEmails";
+
+  const getLocallyRegisteredValues = async (storageKey) => {
+    try {
+      const storedValues = await AsyncStorage.getItem(storageKey);
+      const parsedValues = storedValues ? JSON.parse(storedValues) : [];
+      return Array.isArray(parsedValues) ? parsedValues : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const rememberRegisteredValue = async (storageKey, value) => {
+    if (!value) return;
+    const registeredValues = await getLocallyRegisteredValues(storageKey);
+    if (registeredValues.includes(value)) return;
+    await AsyncStorage.setItem(
+      storageKey,
+      JSON.stringify([...registeredValues, value]),
+    );
+  };
+
+  const rememberRegisteredIdentity = async ({ email, phone }) => {
+    await Promise.all([
+      rememberRegisteredValue(REGISTERED_EMAILS_KEY, email),
+      rememberRegisteredValue(REGISTERED_PHONE_NUMBERS_KEY, phone),
+    ]);
+  };
+
+  useEffect(() => {
+    const seedRegisteredIdentity = async () => {
+      try {
+        const storedUser = await AsyncStorage.getItem("userData");
+        if (!storedUser) return;
+        const parsedUser = JSON.parse(storedUser);
+        await rememberRegisteredIdentity({
+          email: parsedUser?.email || "",
+          phone: parsedUser?.phone || "",
+        });
+      } catch {
+        // Bozuk yerel veri kayıt/giriş akışını engellememeli.
+      }
+    };
+
+    seedRegisteredIdentity();
+  }, []);
+
   const register = async (userData) => {
     try {
       console.log("🚀 Register başlıyor...");
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+
+      const [registeredEmails, registeredPhones] = await Promise.all([
+        getLocallyRegisteredValues(REGISTERED_EMAILS_KEY),
+        getLocallyRegisteredValues(REGISTERED_PHONE_NUMBERS_KEY),
+      ]);
+      const isEmailRegistered = registeredEmails.includes(userData.email);
+      const isPhoneRegistered = registeredPhones.includes(userData.phone);
+
+      if (isEmailRegistered || isPhoneRegistered) {
+        const duplicateResult = {
+          success: false,
+          status: 409,
+          error:
+            isEmailRegistered && isPhoneRegistered
+              ? "Email and phone number already exist"
+              : isEmailRegistered
+                ? "Email already exists"
+                : "Phone number already exists",
+          errorData: {
+            code:
+              isEmailRegistered && isPhoneRegistered
+                ? "DuplicateEmailAndPhoneNumber"
+                : isEmailRegistered
+                  ? "DuplicateEmail"
+                  : "DuplicatePhoneNumber",
+            errors: {
+              ...(isEmailRegistered
+                ? { Email: ["Email already exists"] }
+                : {}),
+              ...(isPhoneRegistered
+                ? { PhoneNumber: ["Phone number already exists"] }
+                : {}),
+            },
+          },
+        };
+        dispatch({
+          type: AUTH_ACTIONS.REGISTER_FAILURE,
+          payload: duplicateResult.error,
+        });
+        return duplicateResult;
+      }
 
       const result = await authAPI.register({
         userName: userData.name,
@@ -582,8 +683,18 @@ export const AuthProvider = ({ children }) => {
       });
 
       if (result.success) {
+        await rememberRegisteredIdentity({
+          email: userData.email,
+          phone: userData.phone,
+        });
         const { accessToken, refreshToken } = result.data;
-        await tokenManager.saveTokens(accessToken, refreshToken);
+        const tokensSaved = await tokenManager.saveTokens(
+          accessToken,
+          refreshToken,
+        );
+        if (!tokensSaved) {
+          throw new Error("Oturum bilgileri kaydedilemedi");
+        }
 
         try {
           const base64Url = accessToken.split(".")[1];
@@ -629,18 +740,55 @@ export const AuthProvider = ({ children }) => {
           return { success: true, user };
         }
       } else {
+        const registerErrorText = [
+          result.error,
+          result.errorData?.detail,
+          result.errorData?.code,
+          result.errorData?.errorCode,
+          ...Object.keys(result.errorData?.errors || {}),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase("tr-TR");
+
+        await rememberRegisteredIdentity({
+          email:
+            /(e-?mail|email)/i.test(registerErrorText) &&
+            /(already|exist|duplicate|kullanımda|kayıtlı|mevcut)/i.test(
+              registerErrorText,
+            )
+              ? userData.email
+              : "",
+          phone:
+            /(phone|telefon|numara)/i.test(registerErrorText) &&
+            /(already|exist|duplicate|kullanımda|kayıtlı|mevcut)/i.test(
+              registerErrorText,
+            )
+              ? userData.phone
+              : "",
+        });
+
         dispatch({
           type: AUTH_ACTIONS.REGISTER_FAILURE,
           payload: result.error,
         });
-        return { success: false, error: result.error };
+        return {
+          success: false,
+          error: result.error,
+          errorData: result.errorData,
+          status: result.status,
+          isNetworkError: result.isNetworkError,
+        };
       }
     } catch (error) {
       dispatch({
         type: AUTH_ACTIONS.REGISTER_FAILURE,
         payload: "Kayıt sırasında bir hata oluştu.",
       });
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: "Kayıt işlemi tamamlanamadı.",
+      };
     }
   };
 
@@ -652,7 +800,13 @@ export const AuthProvider = ({ children }) => {
 
       if (result.success) {
         const { accessToken, refreshToken } = result.data;
-        await tokenManager.saveTokens(accessToken, refreshToken);
+        const tokensSaved = await tokenManager.saveTokens(
+          accessToken,
+          refreshToken,
+        );
+        if (!tokensSaved) {
+          throw new Error("Oturum bilgileri kaydedilemedi");
+        }
         console.log("✅ Token kaydedildi");
 
         let existingUserName = "";
@@ -740,7 +894,13 @@ export const AuthProvider = ({ children }) => {
         }
       } else {
         dispatch({ type: AUTH_ACTIONS.LOGIN_FAILURE, payload: result.error });
-        return { success: false, error: result.error };
+        return {
+          success: false,
+          error: result.error,
+          errorData: result.errorData,
+          status: result.status,
+          isNetworkError: result.isNetworkError,
+        };
       }
     } catch (error) {
       console.error("❌ Login hatası:", error);
@@ -748,7 +908,10 @@ export const AuthProvider = ({ children }) => {
         type: AUTH_ACTIONS.LOGIN_FAILURE,
         payload: "Giriş sırasında bir hata oluştu.",
       });
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: "Giriş işlemi tamamlanamadı.",
+      };
     } finally {
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
     }
@@ -865,9 +1028,15 @@ export const AuthProvider = ({ children }) => {
 
   const forgotPassword = async (email) => {
     try {
-      const result = await authAPI.forgotPassword(email);
+      const normalizedEmail = email.trim().toLowerCase();
+      const result = await authAPI.forgotPassword(normalizedEmail);
       if (result.success) return { success: true };
-      return { success: false, error: result.error };
+      return {
+        success: false,
+        error: result.error,
+        status: result.status,
+        isNetworkError: result.isNetworkError,
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -897,6 +1066,10 @@ export const AuthProvider = ({ children }) => {
           email: result.data.email,
           phone: result.data.phoneNumber || "",
         };
+        await rememberRegisteredIdentity({
+          email: userData.email,
+          phone: userData.phone,
+        });
         await AsyncStorage.setItem("userData", JSON.stringify(userData));
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });
         return { success: true, user: userData };
@@ -992,6 +1165,12 @@ export const AuthProvider = ({ children }) => {
             gender: baby.gender.toLowerCase(),
             birthDate: baby.birthDate,
             photo: baby.photo || existing?.photo || null,
+            createdAt:
+              baby.createdAt ||
+              baby.createdDate ||
+              baby.addedAt ||
+              existing?.createdAt ||
+              null,
             relationship: baby.relationship
               ? baby.relationship.toLowerCase()
               : "",
@@ -1036,7 +1215,10 @@ export const AuthProvider = ({ children }) => {
           gender: result.data.gender.toLowerCase(),
           birthDate: result.data.birthDate,
           photo: result.data.photo,
-          createdAt: new Date().toISOString(),
+          createdAt:
+            result.data.createdAt ||
+            result.data.createdDate ||
+            new Date().toISOString(),
         };
 
         const userData = await AsyncStorage.getItem("userData");
@@ -1410,10 +1592,12 @@ export const AuthProvider = ({ children }) => {
         return { success: true };
       }
 
-      console.error("❌ Backend register başarısız:", result.error);
+      // Bildirim tokenı yardımcı bir işlemdir; başarısız olması kayıt/giriş
+      // akışını kesmemeli ve geliştirme sırasında LogBox açmamalıdır.
+      console.warn("Backend device token kaydı başarısız:", result.error);
       return { success: false, error: result.error };
     } catch (error) {
-      console.error("❌ registerDeviceToken exception:", error);
+      console.warn("registerDeviceToken exception:", error);
       return { success: false, error: error.message };
     }
   };
@@ -1550,6 +1734,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.createReminder(payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId: result.data.id,
+          eventType: "REMINDER",
+          title: result.data.title || reminderData.title,
+          note: result.data.notes || notesValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
           payload: {
@@ -1565,7 +1756,12 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true, reminder: result.data };
+        return {
+          success: true,
+          reminder: result.data,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ addReminder başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1601,6 +1797,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.createAppointment(payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId: result.data.id,
+          eventType: "APPOINTMENT",
+          title: result.data.title || appointmentData.title,
+          note: result.data.notes || notesValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.ADD_CALENDAR_EVENT,
           payload: {
@@ -1616,7 +1819,12 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true, appointment: result.data };
+        return {
+          success: true,
+          appointment: result.data,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ addAppointment başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1658,6 +1866,13 @@ export const AuthProvider = ({ children }) => {
       const result = await eventsAPI.updateEvent(eventId, payload);
 
       if (result.success) {
+        const notificationResult = await scheduleCalendarEventNotification({
+          eventId,
+          eventType,
+          title: result.data.title || updatedData.title,
+          note: result.data.notes || noteValue,
+          date: isoDate,
+        });
         dispatch({
           type: AUTH_ACTIONS.UPDATE_CALENDAR_EVENT,
           payload: {
@@ -1671,7 +1886,11 @@ export const AuthProvider = ({ children }) => {
             },
           },
         });
-        return { success: true };
+        return {
+          success: true,
+          notificationScheduled: notificationResult.success,
+          notificationError: notificationResult.error,
+        };
       }
       console.error("❌ updateCalendarEvent başarısız:", result.error);
       return { success: false, error: result.error };
@@ -1685,6 +1904,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await eventsAPI.deleteEvent(eventId);
       if (result.success) {
+        await cancelCalendarEventNotification(eventId);
         dispatch({
           type: AUTH_ACTIONS.DELETE_CALENDAR_EVENT,
           payload: { eventType, eventId },
@@ -1833,9 +2053,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await trackingAPI.endBreastFeeding(nutritionId, endedAt);
       if (result.success) {
-        await AsyncStorage.removeItem("currentNutritionId");
-        await AsyncStorage.removeItem("nutritionStartTime");
-        await AsyncStorage.removeItem("nutritionSide");
+        await AsyncStorage.multiRemove([
+          "currentNutritionId",
+          "nutritionStartTime",
+          "nutritionSide",
+        ]);
       }
       return result;
     } catch (error) {
@@ -2418,104 +2640,61 @@ export const AuthProvider = ({ children }) => {
 
   const checkRecapEligibility = async () => {
     try {
-      console.log("🔬 [Eligibility] Başladı");
-
-      if (!state.babies || state.babies.length === 0) {
-        console.log("🔬 [Eligibility] state.babies boş, null dönüyor");
-        return null;
-      }
+      if (!state.babies || state.babies.length === 0) return null;
 
       const now = new Date();
-      console.log("🔬 [Eligibility] Bugün:", now.toISOString());
-      console.log("🔬 [Eligibility] state.babies.length:", state.babies.length);
 
       for (const baby of state.babies) {
-        console.log("🔬 [Eligibility] === Bebek:", baby.name, "===");
-        console.log("🔬 [Eligibility] baby.id:", baby.id);
-        console.log("🔬 [Eligibility] baby.birthDate (raw):", baby.birthDate);
-        console.log(
-          "🔬 [Eligibility] baby.birthDate (type):",
-          typeof baby.birthDate,
-        );
+        if (!baby?.id) continue;
 
-        if (!baby.birthDate) {
-          console.log("🔬 [Eligibility] birthDate yok, atlanıyor");
-          continue;
+        const trackingStartKey = `recapTrackingStartedAt_${baby.id}`;
+        const apiCreatedAt =
+          baby.createdAt || baby.createdDate || baby.addedAt || null;
+        let trackingStartedAt = apiCreatedAt
+          ? new Date(apiCreatedAt)
+          : null;
+
+        if (!trackingStartedAt || isNaN(trackingStartedAt.getTime())) {
+          const storedStart = await AsyncStorage.getItem(trackingStartKey);
+          trackingStartedAt = storedStart ? new Date(storedStart) : null;
         }
 
-        const birth = new Date(baby.birthDate);
-        console.log(
-          "🔬 [Eligibility] Parsed birth:",
-          birth.toISOString(),
-          "isValid:",
-          !isNaN(birth.getTime()),
-        );
-
-        if (isNaN(birth.getTime())) {
-          console.log("🔬 [Eligibility] Geçersiz tarih, atlanıyor");
-          continue;
-        }
-
-        const ageInMonths = monthsBetween(birth, now);
-        console.log("🔬 [Eligibility] ageInMonths:", ageInMonths);
-
-        if (ageInMonths < 3) {
-          console.log(
-            "🔬 [Eligibility] ❌ 3 aydan küçük (" +
-              ageInMonths +
-              "), atlanıyor",
+        // Backend eski bebeklerde oluşturulma tarihini göndermiyorsa bebeğin
+        // cihazda ilk görüldüğü an güvenli başlangıç kabul edilir. Böylece
+        // doğum yaşı yüksek bir bebek için recap erken açılmaz.
+        if (!trackingStartedAt || isNaN(trackingStartedAt.getTime())) {
+          trackingStartedAt = now;
+          await AsyncStorage.setItem(
+            trackingStartKey,
+            trackingStartedAt.toISOString(),
           );
-          continue;
-        }
-
-        if (ageInMonths % 3 !== 0) {
-          console.log("🔬 [Eligibility] ❌ 3'ün katı değil, atlanıyor");
-          continue;
-        }
-
-        const lastShownStr = await AsyncStorage.getItem(
-          `lastRecapShown_${baby.id}`,
-        );
-        console.log(
-          "🔬 [Eligibility] AsyncStorage lastRecapShown_" + baby.id + ":",
-          lastShownStr,
-        );
-
-        if (!lastShownStr) {
-          console.log(
-            "🔬 [Eligibility] ✅✅✅ Hiç gösterilmemiş → HAK KAZANDI:",
-            baby.name,
+        } else if (apiCreatedAt) {
+          await AsyncStorage.setItem(
+            trackingStartKey,
+            trackingStartedAt.toISOString(),
           );
-          return { babyId: baby.id, babyName: baby.name };
         }
 
-        const lastShown = new Date(lastShownStr);
-        if (isNaN(lastShown.getTime())) {
-          console.log(
-            "🔬 [Eligibility] ✅ Geçersiz lastShown → HAK KAZANDI:",
-            baby.name,
-          );
-          return { babyId: baby.id, babyName: baby.name };
-        }
+        const trackedMonths = monthsBetween(trackingStartedAt, now);
+        const quarterMonth = Math.floor(trackedMonths / 3) * 3;
+        if (quarterMonth < 3) continue;
 
-        const monthsSinceLastShown = monthsBetween(lastShown, now);
-        console.log(
-          "🔬 [Eligibility] monthsSinceLastShown:",
-          monthsSinceLastShown,
+        const lastShownMilestone = Number(
+          await AsyncStorage.getItem(`lastRecapMilestone_${baby.id}`),
         );
 
-        if (monthsSinceLastShown >= 3) {
-          console.log(
-            "🔬 [Eligibility] ✅ 3+ ay geçmiş → HAK KAZANDI:",
-            baby.name,
-          );
-          return { babyId: baby.id, babyName: baby.name };
+        if (
+          !Number.isFinite(lastShownMilestone) ||
+          lastShownMilestone < quarterMonth
+        ) {
+          return {
+            babyId: baby.id,
+            babyName: baby.name,
+            quarterMonth,
+          };
         }
-
-        console.log("🔬 [Eligibility] ❌ Henüz 3 ay olmamış");
       }
 
-      console.log("🔬 [Eligibility] Hiçbiri hak kazanmadı, null dönüyor");
       return null;
     } catch (error) {
       console.error("❌ checkRecapEligibility hatası:", error);
@@ -2526,11 +2705,14 @@ export const AuthProvider = ({ children }) => {
   /**
    * Recap gösterildikten sonra çağrılır — bir sonraki 3 ay için tarih atar.
    */
-  const markRecapAsShown = async (babyId) => {
+  const markRecapAsShown = async (babyId, quarterMonth) => {
     try {
+      if (!babyId || !Number.isFinite(Number(quarterMonth))) {
+        return { success: false, error: "Geçersiz recap dönemi" };
+      }
       await AsyncStorage.setItem(
-        `lastRecapShown_${babyId}`,
-        new Date().toISOString(),
+        `lastRecapMilestone_${babyId}`,
+        String(Number(quarterMonth)),
       );
       return { success: true };
     } catch (error) {
@@ -2544,11 +2726,154 @@ export const AuthProvider = ({ children }) => {
    */
   const fetchQuarterlyRecap = async (babyId, months = 3) => {
     try {
-      const result = await recapAPI.getQuarterlyRecap(babyId, months);
-      if (result.success) {
-        return { success: true, data: result.data };
+      const rawResults =
+        await Promise.all([
+          trackingAPI.getSleepTracking(babyId),
+          trackingAPI.getNutritionTracking(babyId),
+          trackingAPI.getHeights(babyId),
+          trackingAPI.getWeights(babyId),
+        ]);
+      const isEmptyRecordError = (result) =>
+        !result.success &&
+        (result.status === 400 ||
+          /no .*records? found|no records found|kayıt bulunamadı/i.test(
+            result.error || "",
+          ));
+      const [sleepResult, nutritionResult, heightResult, weightResult] =
+        rawResults.map((result) =>
+          isEmptyRecordError(result)
+            ? { success: true, records: [] }
+            : result,
+        );
+
+      const failedResult = [
+        sleepResult,
+        nutritionResult,
+        heightResult,
+        weightResult,
+      ].find((result) => !result.success);
+      if (failedResult) {
+        return { success: false, error: failedResult.error };
       }
-      return { success: false, error: result.error };
+
+      const unwrapRecords = (records) => {
+        if (Array.isArray(records)) {
+          return records.flatMap((record) =>
+            Array.isArray(record?.data) ? record.data : [record],
+          );
+        }
+        if (Array.isArray(records?.data)) return records.data;
+        return [];
+      };
+
+      const now = new Date();
+      const periodStart = new Date(now);
+      periodStart.setMonth(periodStart.getMonth() - months);
+
+      const getDate = (record, fields) => {
+        for (const field of fields) {
+          if (!record?.[field]) continue;
+          const date = new Date(record[field]);
+          if (!isNaN(date.getTime())) return date;
+        }
+        return null;
+      };
+
+      const isInPeriod = (date) =>
+        date && date >= periodStart && date <= now;
+
+      const sleepRecords = unwrapRecords(sleepResult.records).filter((record) =>
+        isInPeriod(getDate(record, ["startedAt", "startDate", "createdAt"])),
+      );
+      const totalSleepMilliseconds = sleepRecords.reduce((total, record) => {
+        const start = getDate(record, ["startedAt", "startDate"]);
+        const end = getDate(record, ["endedAt", "endDate"]);
+        if (!start || !end || end <= start) return total;
+        return total + (end - start);
+      }, 0);
+      const totalSleepMinutes =
+        totalSleepMilliseconds > 0
+          ? Math.max(1, Math.round(totalSleepMilliseconds / 60000))
+          : 0;
+
+      const nutritionRecords = unwrapRecords(
+        nutritionResult.records,
+      ).filter((record) =>
+        isInPeriod(getDate(record, ["startedAt", "createdAt"])),
+      );
+      const nutritionTotals = nutritionRecords.reduce(
+        (totals, record) => {
+          const type = String(record.type || "").toUpperCase();
+          const isBottle = type === "BOTTLE" || type === "BOTTLE_FEEDING";
+          const isBreast =
+            type === "BREAST" || type === "BREASTFEEDING";
+
+          if (isBottle) {
+            totals.bottleMl += Number(record.amountMl) || 0;
+          } else if (isBreast) {
+            const start = getDate(record, ["startedAt"]);
+            const end = getDate(record, ["endedAt"]);
+            if (start && end && end > start) {
+              totals.breastMilliseconds += end - start;
+            } else {
+              const durationMinutes = Number(record.durationMinutes);
+              if (Number.isFinite(durationMinutes) && durationMinutes > 0) {
+                totals.breastMilliseconds += durationMinutes * 60000;
+              }
+            }
+          }
+          return totals;
+        },
+        { bottleMl: 0, breastMilliseconds: 0 },
+      );
+      const totalBreastfeedingMinutes =
+        nutritionTotals.breastMilliseconds > 0
+          ? Math.max(
+              1,
+              Math.round(nutritionTotals.breastMilliseconds / 60000),
+            )
+          : 0;
+
+      const calculateGrowthChange = (records, valueField, dateField) => {
+        const periodRecords = unwrapRecords(records)
+          .map((record) => ({
+            value: Number(record?.[valueField]),
+            date: getDate(record, [dateField, "createdAt"]),
+          }))
+          .filter(
+            (record) =>
+              Number.isFinite(record.value) && isInPeriod(record.date),
+          )
+          .sort((a, b) => a.date - b.date);
+        if (periodRecords.length < 2) return 0;
+        return Math.max(
+          0,
+          periodRecords[periodRecords.length - 1].value -
+            periodRecords[0].value,
+        );
+      };
+
+      const heightGainCm = calculateGrowthChange(
+        heightResult.records,
+        "height",
+        "heightDate",
+      );
+      const weightGainGrams = calculateGrowthChange(
+        weightResult.records,
+        "weight",
+        "weightDate",
+      );
+
+      return {
+        success: true,
+        data: {
+          totalSleepMinutes,
+          totalBottleMl: nutritionTotals.bottleMl,
+          totalBreastfeedingMinutes,
+          weightGainKg: weightGainGrams / 1000,
+          heightGainCm,
+        },
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }

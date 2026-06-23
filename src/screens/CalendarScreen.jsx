@@ -21,12 +21,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
-import { calendarAPI, eventsAPI } from "../services/api";
+import { calendarAPI } from "../services/api";
 import { toLocalISOString } from "../utils/dateValidation";
-import {
-  checkNotificationPermission,
-  requestNotificationPermission,
-} from "../services/oneSignalService";
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
@@ -261,8 +257,13 @@ const CALENDAR_THEME = {
 };
 
 const CalendarScreen = ({ navigation }) => {
-  const { babies, addReminder, addAppointment, getUnreadNotificationCount } =
-    useAuth();
+  const {
+    babies,
+    addReminder,
+    addAppointment,
+    updateCalendarEvent,
+    getUnreadNotificationCount,
+  } = useAuth();
   const todayStr = getTodayString();
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -642,12 +643,17 @@ const CalendarScreen = ({ navigation }) => {
 
         if (eventData.isEdit && eventData.id) {
           const noteValue = eventData.note?.trim() || "";
-          const payload = {
-            title: eventData.title || "",
-            date: isoWithOffset, // ✅ +03:00 suffix ile
-            ...(noteValue ? { notes: noteValue } : {}),
-          };
-          result = await eventsAPI.updateEvent(eventData.id, payload);
+          result = await updateCalendarEvent(
+            selectedEventType === "randevu"
+              ? "appointments"
+              : "reminders",
+            eventData.id,
+            {
+              ...eventData,
+              dateIso: isoWithOffset,
+              note: noteValue,
+            },
+          );
           if (!result.success) {
             console.error("❌ Güncelleme hatası:", result.error);
             Alert.alert(
@@ -712,30 +718,13 @@ const CalendarScreen = ({ navigation }) => {
             "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an yüklenemiyor. Lütfen daha sonra tekrar kontrol edin.",
           );
         }
-        if (
-          selectedEventType === "hatirlatma" ||
-          selectedEventType === "randevu"
-        ) {
-          try {
-            const hasPermission = await checkNotificationPermission();
-            if (!hasPermission) {
-              Alert.alert(
-                "Bildirim İzni Gerekli",
-                "Hatırlatıcı bildirimi alabilmek için bildirim iznini açmanız gerekiyor.",
-                [
-                  { text: "Daha Sonra", style: "cancel" },
-                  {
-                    text: "İzin Ver",
-                    onPress: async () => {
-                      await requestNotificationPermission();
-                    },
-                  },
-                ],
-              );
-            }
-          } catch (permError) {
-            console.warn("Bildirim izni kontrol hatası:", permError);
-          }
+        if (result?.success && !result.notificationScheduled) {
+          Alert.alert(
+            "Takvim Kaydedildi",
+            result.notificationError === "Bildirim izni verilmedi"
+              ? "Etkinlik kaydedildi ancak bildirim izni kapalı olduğu için telefon bildirimi planlanamadı."
+              : "Etkinlik kaydedildi ancak telefon bildirimi planlanamadı. Lütfen tarihi ve saati kontrol edin.",
+          );
         }
       } catch (e) {
         console.error("handleSaveEvent exception:", e);
@@ -745,7 +734,13 @@ const CalendarScreen = ({ navigation }) => {
         );
       }
     },
-    [selectedEventType, addAppointment, addReminder, babies],
+    [
+      selectedEventType,
+      addAppointment,
+      addReminder,
+      updateCalendarEvent,
+      babies,
+    ],
   );
 
   const handleEditEvent = useCallback((event) => {

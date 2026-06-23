@@ -1,5 +1,5 @@
 // screens/SignInScreen.js
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -36,6 +36,12 @@ import {
   moderateScale,
   isSmallDevice,
 } from "../utils/responsive";
+import {
+  mapLoginError,
+  normalizeEmail,
+  validateEmail,
+  validateLoginPassword,
+} from "../utils/authValidation";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -56,6 +62,7 @@ const SignInScreen = () => {
   const { login, checkHasBabies } = useAuth();
   const { width, height } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(false);
+  const submitLockRef = useRef(false);
 
   // Form states
   const [email, setEmail] = useState("");
@@ -74,79 +81,44 @@ const SignInScreen = () => {
   // Handlers
   const handleBackPress = () => navigation.goBack();
 
-  const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-    return emailRegex.test(email);
-  };
-
   const handleEmailChange = (text) => {
     setEmail(text);
-    if (touched.email) {
-      if (!text.trim()) {
-        setEmailError("Bu e-mail adresi kayıtlı değil.");
-      } else if (!isValidEmail(text)) {
-        setEmailError("Bu e-mail adresi kayıtlı değil.");
-      } else {
-        setEmailError("");
-      }
-    }
+    if (touched.email) setEmailError(validateEmail(text));
   };
 
   const handlePasswordChange = (text) => {
     setPassword(text);
-    if (touched.password) {
-      if (!text.trim()) {
-        setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-      } else {
-        setPasswordError("");
-      }
-    }
+    if (touched.password) setPasswordError(validateLoginPassword(text));
   };
 
   const handleEmailBlur = () => {
     setTouched((prev) => ({ ...prev, email: true }));
-    if (!email.trim()) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-    } else if (!isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-    } else {
-      setEmailError("");
-    }
+    setEmailError(validateEmail(email));
   };
 
   const handlePasswordBlur = () => {
     setTouched((prev) => ({ ...prev, password: true }));
-    if (!password.trim()) {
-      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-    } else {
-      setPasswordError("");
-    }
+    setPasswordError(validateLoginPassword(password));
   };
 
   const handleSubmit = async () => {
-    if (isLoading) return;
+    if (submitLockRef.current) return;
 
-    let hasError = false;
     setTouched({ email: true, password: true });
 
-    if (!email.trim() || !isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
-      hasError = true;
-    }
+    const nextEmailError = validateEmail(email);
+    const nextPasswordError = validateLoginPassword(password);
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
 
-    if (!password.trim()) {
-      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
-      hasError = true;
-    }
+    if (nextEmailError || nextPasswordError) return;
 
-    if (hasError) return;
-
+    submitLockRef.current = true;
     setIsLoading(true);
     try {
-      const result = await login(email, password);
+      const result = await login(normalizeEmail(email), password);
 
       if (result.success) {
-        console.log("✅ Giriş başarılı");
         const hasBabies = await checkHasBabies();
         if (hasBabies) {
           navigation.reset({
@@ -157,54 +129,21 @@ const SignInScreen = () => {
           navigation.navigate("AddYourFirstBaby");
         }
       } else {
-        const errorStr = (result.error || "").toLowerCase();
-        if (
-          errorStr.includes("wrong_password") ||
-          errorStr.includes("wrong password") ||
-          errorStr.includes("invalid password") ||
-          errorStr.includes("bad credentials") ||
-          errorStr.includes("invalid credentials") ||
-          errorStr.includes("password") ||
-          errorStr.includes("şifre")
-        ) {
-          Alert.alert(
-            "Giriş Başarısız",
-            "Şifrenizi eksik ya da hatalı girdiniz.",
-            [{ text: "Tamam" }],
-          );
-        } else if (
-          errorStr.includes("user_not_found") ||
-          errorStr.includes("user not found") ||
-          errorStr.includes("not found") ||
-          errorStr.includes("kayıtlı değil")
-        ) {
-          Alert.alert("Giriş Başarısız", "Bu e-mail adresi kayıtlı değil.", [
-            { text: "Tamam" },
-          ]);
-        } else {
-          Alert.alert(
-            "Giriş Başarısız",
-            result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
-            [{ text: "Tamam" }],
-          );
-        }
+        const mappedError = mapLoginError(result);
+        Alert.alert(mappedError.title, mappedError.message, [
+          { text: "Tamam" },
+        ]);
       }
     } catch (error) {
-      console.error("❌ Login error:", error);
-      Alert.alert(
-        "Bağlantı Hatası",
-        "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
-        [{ text: "Tamam" }],
-      );
+      const mappedError = mapLoginError({ isNetworkError: true });
+      Alert.alert(mappedError.title, mappedError.message, [{ text: "Tamam" }]);
     } finally {
+      submitLockRef.current = false;
       setIsLoading(false);
     }
   };
   const isFormValid = () =>
-    email.trim().length > 0 &&
-    password.trim().length > 0 &&
-    !emailError &&
-    !passwordError;
+    !validateEmail(email) && !validateLoginPassword(password);
 
   // Dynamic logo size
   const logoSize = {
@@ -286,6 +225,8 @@ const SignInScreen = () => {
                   onChangeText={handleEmailChange}
                   onBlur={handleEmailBlur}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   helperText={touched.email && emailError ? emailError : ""}
                   required
                 />

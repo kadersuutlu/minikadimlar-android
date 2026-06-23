@@ -74,6 +74,7 @@
     },
     "plugins": [
       "expo-font",
+      "expo-notifications",
       [
         "onesignal-expo-plugin",
         {

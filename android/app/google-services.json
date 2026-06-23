@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "818508273784",
+    "project_id": "minik-adimlar-f8b13",
+    "storage_bucket": "minik-adimlar-f8b13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:818508273784:android:68e2bb78131797b363358d",
+        "android_client_info": {
+          "package_name": "com.juniors.minikadimlar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD89iCZNWft0GPAHL9spBXxrHRpTu7YrVA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

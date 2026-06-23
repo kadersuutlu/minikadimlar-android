@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   StyleSheet,
   Text,
@@ -44,6 +44,12 @@ import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
 import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
 
+const localTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
@@ -85,21 +91,20 @@ const BabySleepTrackingStartSleepScreen = () => {
   } = useAuth();
 
   const babyId = route.params?.babyId || babies?.[0]?.id;
-  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
   const [sleepRecords, setSleepRecords] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate] = useState(new Date());
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [currentSleepId, setCurrentSleepId] = useState(null);
   const [timerStartTime, setTimerStartTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const intervalRef = useRef(null);
   const swipeableRefs = useRef({});
+  const startRequestInFlightRef = useRef(false);
 
   // ====================================
   // BACKEND FONKSİYONLARI
@@ -107,6 +112,8 @@ const BabySleepTrackingStartSleepScreen = () => {
 
   // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
+    if (startRequestInFlightRef.current) return;
+
     if (!babyId) {
       Alert.alert(
         "Hata",
@@ -114,20 +121,26 @@ const BabySleepTrackingStartSleepScreen = () => {
       );
       return;
     }
-    const startTime = toLocalISOString(new Date());
-    const result = await startSleepTracking(babyId, startTime);
-    if (result.success && result.data && result.data.id) {
-      setCurrentSleepId(result.data.id);
-      setIsTimerRunning(true);
-      setTimerStartTime(new Date().getTime());
-      await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
-      await AsyncStorage.setItem("timerStartTime", startTime);
-    } else {
-      Alert.alert(
-        "Uyku Başlatılamadı",
-        result?.error ||
-          "Uyku takibi başlatılırken bir hata oluştu. Lütfen tekrar deneyin.",
-      );
+
+    startRequestInFlightRef.current = true;
+    try {
+      const startTime = toLocalISOString(new Date());
+      const result = await startSleepTracking(babyId, startTime);
+      if (result.success && result.data && result.data.id) {
+        setCurrentSleepId(result.data.id);
+        setIsTimerRunning(true);
+        setTimerStartTime(new Date().getTime());
+        await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
+        await AsyncStorage.setItem("timerStartTime", startTime);
+      } else {
+        Alert.alert(
+          "Uyku Başlatılamadı",
+          result?.error ||
+            "Uyku takibi başlatılırken bir hata oluştu. Lütfen tekrar deneyin.",
+        );
+      }
+    } finally {
+      startRequestInFlightRef.current = false;
     }
   };
 
@@ -212,12 +225,15 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
   };
 
-  const fetchSleepRecords = async () => {
+  const fetchSleepRecords = useCallback(async () => {
     if (!babyId) return;
     setLoading(true);
     const d = selectedDate;
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const result = await getSleepTrackingByDate(babyId, dateStr);
+    const [result, activeSleepId] = await Promise.all([
+      getSleepTrackingByDate(babyId, dateStr),
+      AsyncStorage.getItem("currentSleepId"),
+    ]);
     if (result.success) {
       let records = [];
       if (Array.isArray(result.records) && result.records.length > 0) {
@@ -227,12 +243,17 @@ const BabySleepTrackingStartSleepScreen = () => {
           records = result.records;
         }
       }
+      if (activeSleepId) {
+        records = records.filter(
+          (record) => String(record.id) !== String(activeSleepId),
+        );
+      }
       setSleepRecords(records);
     } else {
       setSleepRecords([]);
     }
     setLoading(false);
-  };
+  }, [babyId, selectedDate, getSleepTrackingByDate]);
 
   const handleDeletePress = (record) => {
     Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
@@ -294,31 +315,55 @@ const BabySleepTrackingStartSleepScreen = () => {
     return new Date(year, month - 1, day, 0, 0, 0);
   };
 
-  const calculateTotalSleep = () => {
-    const totalMs = sleepRecords.reduce((acc, record) => {
-      if (!record.startedAt || !record.endedAt) return acc;
-      const start = parseLocalDateTime(record.startedAt);
-      const end = parseLocalDateTime(record.endedAt);
-      if (!start || !end) return acc;
-      return acc + (end - start);
-    }, 0);
+  const preparedSleepRecords = useMemo(
+    () =>
+      [...sleepRecords]
+        .reverse()
+        .map((record) => {
+          const start = parseLocalDateTime(record.startedAt);
+          const end = parseLocalDateTime(record.endedAt);
+          const durationMs =
+            start && end && end.getTime() <= Date.now()
+              ? Math.max(0, end.getTime() - start.getTime())
+              : 0;
+          const durationMinutes = Math.floor(durationMs / 60000);
+
+          return {
+            record,
+            start,
+            end,
+            durationMs,
+            hours: Math.floor(durationMinutes / 60),
+            minutes: durationMinutes % 60,
+            seconds: Math.max(1, Math.floor(durationMs / 1000)),
+          };
+        })
+        .filter(({ durationMs }) => durationMs > 0),
+    [sleepRecords],
+  );
+
+  const completedSleepMs = useMemo(
+    () =>
+      preparedSleepRecords.reduce(
+        (total, preparedRecord) => total + preparedRecord.durationMs,
+        0,
+      ),
+    [preparedSleepRecords],
+  );
+
+  const totalSleep = useMemo(() => {
     const activeMs = isTimerRunning ? elapsedTime : 0;
-    const total = totalMs + activeMs;
+    const total = completedSleepMs + activeMs;
     return {
       hours: Math.floor(total / 3600000),
       minutes: Math.floor((total % 3600000) / 60000),
+      isUnderOneMinute: total > 0 && total < 60000,
     };
-  };
-
-  const totalSleep = calculateTotalSleep();
+  }, [completedSleepMs, elapsedTime, isTimerRunning]);
 
   // ====================================
   // EFFECTS
   // ====================================
-
-  useEffect(() => {
-    if (babyId) fetchSleepRecords();
-  }, [babyId, selectedDate]);
 
   useEffect(() => {
     const restoreTimer = async () => {
@@ -352,10 +397,9 @@ const BabySleepTrackingStartSleepScreen = () => {
   }, [isTimerRunning, timerStartTime]);
 
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       if (babyId) fetchSleepRecords();
-      setRefreshKey((prev) => prev + 1);
-    }, [babyId]),
+    }, [babyId, fetchSleepRecords]),
   );
 
   // ====================================
@@ -439,7 +483,9 @@ const BabySleepTrackingStartSleepScreen = () => {
                     accessibilityLabel="sleep_tracking_total_sleep_value"
                     style={styles.totalsleeptimeValue}
                   >
-                    {totalSleep.hours} Saat {totalSleep.minutes} Dakika
+                    {totalSleep.isUnderOneMinute
+                      ? "1 Dakikadan Az"
+                      : `${totalSleep.hours} Saat ${totalSleep.minutes} Dakika`}
                   </Text>
                 </View>
               </View>
@@ -509,7 +555,7 @@ const BabySleepTrackingStartSleepScreen = () => {
             <View style={styles.sleephistoryContent}>
               <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
             </View>
-          ) : sleepRecords.length === 0 ? (
+          ) : preparedSleepRecords.length === 0 ? (
             <View style={styles.sleephistoryContent}>
               <SleepingBabyEmpty
                 width={ComponentSpacing.emptyState.iconSize}
@@ -528,41 +574,50 @@ const BabySleepTrackingStartSleepScreen = () => {
               style={styles.recordsList}
               showsVerticalScrollIndicator={false}
             >
-              {[...sleepRecords].reverse().map((record, index) => {
-                const start = parseLocalDateTime(record.startedAt);
-                const end = parseLocalDateTime(record.endedAt);
-                const duration = Math.floor((end - start) / (1000 * 60));
-                const hours = Math.floor(duration / 60);
-                const mins = duration % 60;
-                return (
-                  <Swipeable
-                    key={record.id}
-                    ref={(ref) => (swipeableRefs.current[record.id] = ref)}
-                    renderRightActions={() => renderRightActions(record, index)}
-                    rightThreshold={40}
-                    overshootRight={false}
-                  >
-                    <View style={styles.recordItem}>
-                      <SleepingBabyEmptyRectangle
-                        width={scale(44)}
-                        height={scale(44)}
-                      />
-                      <View style={styles.recordInfo}>
-                        <Text style={styles.recordDuration}>
-                          {hours > 0 ? `${hours} Saat ` : ""}
-                          {mins} Dakika
-                        </Text>
-                        <Text style={styles.recordTime}>
-                          {start.getHours().toString().padStart(2, "0")}:
-                          {start.getMinutes().toString().padStart(2, "0")} -{" "}
-                          {end.getHours().toString().padStart(2, "0")}:
-                          {end.getMinutes().toString().padStart(2, "0")}
-                        </Text>
+              {preparedSleepRecords.map(
+                (
+                  {
+                    record,
+                    start,
+                    end,
+                    durationMs,
+                    hours,
+                    minutes,
+                    seconds,
+                  },
+                  index,
+                ) => {
+                  return (
+                    <Swipeable
+                      key={record.id}
+                      ref={(ref) => (swipeableRefs.current[record.id] = ref)}
+                      renderRightActions={() =>
+                        renderRightActions(record, index)
+                      }
+                      rightThreshold={40}
+                      overshootRight={false}
+                    >
+                      <View style={styles.recordItem}>
+                        <SleepingBabyEmptyRectangle
+                          width={scale(44)}
+                          height={scale(44)}
+                        />
+                        <View style={styles.recordInfo}>
+                          <Text style={styles.recordDuration}>
+                            {durationMs < 60000
+                              ? `${seconds} Saniye`
+                              : `${hours > 0 ? `${hours} Saat ` : ""}${minutes} Dakika`}
+                          </Text>
+                          <Text style={styles.recordTime}>
+                            {localTimeFormatter.format(start)} -{" "}
+                            {localTimeFormatter.format(end)}
+                          </Text>
+                        </View>
                       </View>
-                    </View>
-                  </Swipeable>
-                );
-              })}
+                    </Swipeable>
+                  );
+                },
+              )}
             </ScrollView>
           )}
         </View>

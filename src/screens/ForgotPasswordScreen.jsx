@@ -1,5 +1,5 @@
 // screens/ForgotPasswordScreen.js
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -24,6 +24,7 @@ import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 
 // Utils
 import { scale, moderateScale, isSmallDevice } from "../utils/responsive";
+import { normalizeEmail } from "../utils/authValidation";
 
 // Components
 import CustomInput from "../components/CustomInput";
@@ -47,6 +48,7 @@ const ForgotPasswordScreen = () => {
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [loading, setLoading] = useState(false); // ✅ EKLE
+  const submitLockRef = useRef(false);
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -62,50 +64,59 @@ const ForgotPasswordScreen = () => {
   // Handle email change
   const handleEmailChange = (value) => {
     setEmail(value);
+    setError("");
     if (touched) {
-      setError(validateEmail(value));
+      setError(validateEmail(normalizeEmail(value)));
     }
   };
 
   // Form validation
   const isFormValid = () => {
-    return email.trim() !== "" && emailRegex.test(email);
+    const normalizedEmail = normalizeEmail(email);
+    return normalizedEmail !== "" && emailRegex.test(normalizedEmail);
   };
 
   // ✅ YENİ: Backend entegrasyonu
   const handleSubmit = async () => {
+    if (submitLockRef.current) return;
+
+    const normalizedEmail = normalizeEmail(email);
     setTouched(true);
-    const validationError = validateEmail(email);
+    const validationError = validateEmail(normalizedEmail);
 
     if (validationError) {
       setError(validationError);
       return;
     }
 
+    submitLockRef.current = true;
     setLoading(true);
     setError("");
 
     try {
-      const result = await forgotPassword(email.trim());
+      const result = await forgotPassword(normalizedEmail);
 
       if (result.success) {
-        console.log("✅ Şifre sıfırlama emaili gönderildi:", email);
-        navigation.navigate("EmailSentSuccessMessage", { email });
+        console.log("✅ Şifre sıfırlama isteği tamamlandı:", normalizedEmail);
+        navigation.navigate("EmailSentSuccessMessage", {
+          email: normalizedEmail,
+        });
       } else {
-        // Backend hatası
-        if (
-          result.error?.includes("not found") ||
-          result.error?.includes("bulunamadı")
-        ) {
-          setError("Bu e-mail adresi kayıtlı değil.");
+        if (result.isNetworkError) {
+          setError("İnternet bağlantınızı kontrol edip tekrar deneyin.");
+        } else if (result.status >= 500) {
+          setError(
+            "Şu anda şifre yenileme e-postası gönderilemiyor. Lütfen kısa bir süre sonra tekrar deneyin.",
+          );
         } else {
-          setError(result.error || "Bir hata oluştu. Lütfen tekrar deneyin.");
+          setError("İşlem tamamlanamadı. Lütfen tekrar deneyin.");
         }
       }
     } catch (error) {
       console.error("❌ ForgotPassword error:", error);
-      setError("Bir hata oluştu. Lütfen tekrar deneyin.");
+      setError("İşlem tamamlanamadı. Lütfen tekrar deneyin.");
     } finally {
+      submitLockRef.current = false;
       setLoading(false);
     }
   };

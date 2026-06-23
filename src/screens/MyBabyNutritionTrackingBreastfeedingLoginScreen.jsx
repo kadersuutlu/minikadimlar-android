@@ -439,11 +439,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setCurrentNutritionId(null);
         setActiveSide(null);
         setLeftElapsedTime(0);
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
 
         if (result.data) {
           setNutritionRecords((prev) => {
@@ -452,7 +447,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             return [...prev, result.data];
           });
         }
-        await fetchNutritionRecords();
+        fetchNutritionRecords(false);
       } else {
         console.error("❌ Sol emzirme durdurulamadı:", result.error);
         Alert.alert(
@@ -533,12 +528,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         setActiveSide(null);
         setRightElapsedTime(0);
 
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
-
         if (result.data) {
           setNutritionRecords((prev) => {
             const exists = prev.some((r) => r.id === result.data.id);
@@ -549,7 +538,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           });
         }
 
-        await fetchNutritionRecords();
+        fetchNutritionRecords(false);
       } else {
         console.error("❌ Sağ emzirme durdurulamadı:", result.error);
         Alert.alert(
@@ -600,14 +589,18 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   };
 
   // FIX 2: hata durumunda mevcut listeyi silme
-  const fetchNutritionRecords = async () => {
+  const fetchNutritionRecords = async (showLoading = true) => {
     if (!babyId) return;
 
-    setLoading(true);
+    if (showLoading) setLoading(true);
+    const activeNutritionIdPromise = AsyncStorage.getItem(
+      "currentNutritionId",
+    );
     const d = selectedDate;
     const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
     const result = await getNutritionTrackingByDate(babyId, localDateStr);
+    const activeNutritionId = await activeNutritionIdPromise;
 
     if (result.success) {
       let records = [];
@@ -643,11 +636,17 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         }
       }
 
-      setNutritionRecords(records);
+      const completedRecords = records.filter(
+        (record) =>
+          record.type !== "BREAST" ||
+          (record.endedAt &&
+            String(record.id) !== String(activeNutritionId)),
+      );
+      setNutritionRecords(completedRecords);
     }
     // FIX 2: hata durumunda mevcut listeye dokunma
 
-    setLoading(false);
+    if (showLoading) setLoading(false);
   };
 
   const handleDeletePress = (record) => {
@@ -701,10 +700,24 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     return {
       hours: Math.floor(total / 3600000),
       minutes: Math.floor((total % 3600000) / 60000),
+      seconds: Math.floor((total % 60000) / 1000),
     };
   };
 
   const totalFeeding = calculateTotalFeeding();
+
+  const formatBreastfeedingDuration = (startedAt, endedAt) => {
+    const totalSeconds = Math.max(
+      0,
+      Math.floor((new Date(endedAt) - new Date(startedAt)) / 1000),
+    );
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    if (minutes === 0) return `${seconds} Saniye`;
+    if (seconds === 0) return `${minutes} Dakika`;
+    return `${minutes} Dakika ${seconds} Saniye`;
+  };
 
   // ====================================
   // EFFECTS
@@ -716,25 +729,35 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   useEffect(() => {
     const restoreTimer = async () => {
-      const savedNutritionId = await AsyncStorage.getItem("currentNutritionId");
-      const savedStartTime = await AsyncStorage.getItem("nutritionStartTime");
-      const savedSide = await AsyncStorage.getItem("nutritionSide");
-      const token = await AsyncStorage.getItem("accessToken");
+      const storedValues = await AsyncStorage.multiGet([
+        "currentNutritionId",
+        "nutritionStartTime",
+        "nutritionSide",
+        "accessToken",
+      ]);
+      const values = Object.fromEntries(storedValues);
+      const savedNutritionId = values.currentNutritionId;
+      const savedStartTime = values.nutritionStartTime;
+      const savedSide = values.nutritionSide;
+      const token = values.accessToken;
 
       if (savedNutritionId && savedStartTime && savedSide && token) {
         setCurrentNutritionId(String(savedNutritionId));
         setActiveSide(savedSide);
         const startTime = new Date(savedStartTime).getTime();
+        const elapsedTime = Date.now() - startTime;
 
         if (savedSide === "LEFT") {
           setIsLeftActive(true);
           leftStartTimeRef.current = startTime;
+          setLeftElapsedTime(elapsedTime);
           leftIntervalRef.current = setInterval(() => {
             setLeftElapsedTime(Date.now() - startTime);
           }, 1000);
         } else if (savedSide === "RIGHT") {
           setIsRightActive(true);
           rightStartTimeRef.current = startTime;
+          setRightElapsedTime(elapsedTime);
           rightIntervalRef.current = setInterval(() => {
             setRightElapsedTime(Date.now() - startTime);
           }, 1000);
@@ -902,7 +925,10 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             </View>
             <Text style={styles.historyItemDuration}>
               {record.type === "BREAST"
-                ? `${Math.floor((new Date(record.endedAt) - new Date(record.startedAt)) / 60000)} Dakika`
+                ? formatBreastfeedingDuration(
+                    record.startedAt,
+                    record.endedAt,
+                  )
                 : `${record.amountMl || 0} ml`}
             </Text>
           </View>
@@ -1038,7 +1064,8 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     style={styles.totalValue}
                   >
                     {String(totalFeeding.hours).padStart(2, "0")}:
-                    {String(totalFeeding.minutes).padStart(2, "0")}
+                    {String(totalFeeding.minutes).padStart(2, "0")}:
+                    {String(totalFeeding.seconds).padStart(2, "0")}
                   </Text>
                 </View>
                 <View style={styles.timerSection}>

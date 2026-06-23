@@ -7,9 +7,9 @@ import {
   TouchableWithoutFeedback,
   StatusBar,
   ActivityIndicator,
-  Dimensions,
   PanResponder,
   BackHandler,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -20,26 +20,83 @@ import Slide1Bg from "../../assets/recap/slide1-bg.svg";
 import Slide2Bg from "../../assets/recap/slide2-bg.svg";
 import Slide3Bg from "../../assets/recap/slide3-bg.svg";
 import Slide4Bg from "../../assets/recap/slide4-bg.svg";
-import Slide5Bg from "../../assets/recap/slide5-bg.svg"; // ✅ Özet slide (içinde X var)
+import Slide5Bg from "../../assets/recap/slide5-bg.svg";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
-// ✅ 5 SLIDE — sıra: Uyku → Beslenme → Kilo → Boy → Özet
+// Sıra: Uyku → Beslenme → Kilo → Boy → Özet
 const SLIDE_THEMES = [
-  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide1Bg }, // 1. Uyku
-  { bg: "#BFDDFF", title: "#1A5AC4", BgComp: Slide2Bg }, // 2. Beslenme
-  { bg: "#EAE0F5", title: "#6F5495", BgComp: Slide3Bg }, // 3. Kilo
-  { bg: "#DCEAEB", title: "#527663", BgComp: Slide4Bg }, // 4. Boy
-  { bg: "#FD978B", title: "#FFFFFF", BgComp: Slide5Bg }, // 5. Özet (X butonu SVG içinde)
+  { bg: "#FFEAE0", title: "#D16C60", BgComp: Slide1Bg },
+  { bg: "#BFDDFF", title: "#1A5AC4", BgComp: Slide2Bg },
+  { bg: "#EAE0F5", title: "#6F5495", BgComp: Slide3Bg },
+  { bg: "#DCEAEB", title: "#527663", BgComp: Slide4Bg },
+  { bg: "#FD978B", title: "#FFFFFF", BgComp: Slide5Bg },
 ];
 
 const TOTAL_SLIDES = 5;
+const FIGMA_WIDTH = 375;
+const FIGMA_HEIGHT = 812;
+
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+const formatNumber = (value, maximumFractionDigits = 1) =>
+  new Intl.NumberFormat("tr-TR", {
+    maximumFractionDigits,
+  }).format(Number(value) || 0);
+
+const formatDuration = (totalMinutes) => {
+  const safeMinutes = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  const days = Math.floor(safeMinutes / 1440);
+  const hours = Math.floor((safeMinutes % 1440) / 60);
+  const minutes = safeMinutes % 60;
+  const parts = [];
+
+  if (days > 0) parts.push(`${days} gün`);
+  if (hours > 0) parts.push(`${hours} saat`);
+  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} dakika`);
+
+  return parts.join(" ");
+};
+
+const formatBreastfeedingDuration = (totalMinutes) =>
+  formatDuration(totalMinutes);
+
+const formatBottleLiters = (totalBottleMl) => {
+  const milliliters = Math.max(0, Number(totalBottleMl) || 0);
+  const liters = milliliters / 1000;
+  const fractionDigits =
+    liters === 0 || liters % 1 === 0 ? 0 : liters < 1 ? 2 : 1;
+  return `${formatNumber(liters, fractionDigits)} L`;
+};
+
+const createRecapTexts = (data = {}) => {
+  const sleepDuration = formatDuration(data.totalSleepMinutes);
+  const bottleAmount = formatBottleLiters(data.totalBottleMl);
+  const breastfeedingDuration = formatBreastfeedingDuration(
+    data.totalBreastfeedingMinutes,
+  );
+
+  const sleepSlideText = `Toplam ${sleepDuration}\nuyuyarak geçirdi`;
+  const sleepSummaryText = `Toplam ${sleepDuration} uyudu`;
+  const feedingSlideText = `Toplam ${bottleAmount} beslendi\nve\n${breastfeedingDuration} süt\nemerek geçirdi`;
+  const feedingSummaryText = `Toplam ${bottleAmount} beslendi ve ${breastfeedingDuration} süt emerek geçirdi`;
+  const weightText = `Toplam ${formatNumber(data.weightGainKg)} kg aldı`;
+  const heightText = `Toplam ${formatNumber(data.heightGainCm)} cm uzadı`;
+
+  return {
+    sleepSlideText,
+    sleepSummaryText,
+    feedingSlideText,
+    feedingSummaryText,
+    weightText,
+    heightText,
+  };
+};
 
 const buildPossessive = (name) => {
   if (!name) return "";
   const lastChar = name[name.length - 1].toLocaleLowerCase("tr-TR");
   const vowels = "aeıioöuü";
   let lastVowel = null;
+
   for (let i = name.length - 1; i >= 0; i--) {
     const ch = name[i].toLocaleLowerCase("tr-TR");
     if (vowels.includes(ch)) {
@@ -47,6 +104,7 @@ const buildPossessive = (name) => {
       break;
     }
   }
+
   let suffix;
   switch (lastVowel) {
     case "a":
@@ -68,12 +126,14 @@ const buildPossessive = (name) => {
     default:
       suffix = "ın";
   }
+
   const isVowelEnding = vowels.includes(lastChar);
   return isVowelEnding ? `'n${suffix}` : `'${suffix}`;
 };
 
 const RecapScreen = ({ route, navigation }) => {
-  const { babyId } = route.params || {};
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { babyId, quarterMonth } = route.params || {};
   const { babies, fetchQuarterlyRecap, markRecapAsShown } = useAuth();
 
   const baby = babies.find((b) => b.id === babyId) || babies[0];
@@ -86,11 +146,6 @@ const RecapScreen = ({ route, navigation }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (baby?.id) {
-      markRecapAsShown(baby.id).then(() => {
-        console.log("✅ Recap mark edildi:", baby.id);
-      });
-    }
     loadRecap();
   }, []);
 
@@ -109,38 +164,28 @@ const RecapScreen = ({ route, navigation }) => {
       setLoading(false);
       return;
     }
+
     setLoading(true);
     const result = await fetchQuarterlyRecap(baby.id, 3);
+
     if (result.success) {
-      const data = result.data;
-      const hasData =
-        data.sleepText ||
-        data.totalFedText ||
-        data.weightGainText ||
-        data.heightGainText;
-      if (!hasData) {
-        handleClose();
-        setLoading(false);
-        return;
+      setRecapData(result.data);
+      if (Number.isFinite(Number(quarterMonth))) {
+        await markRecapAsShown(baby.id, Number(quarterMonth));
       }
-      setRecapData(data);
     } else {
-      // 400 veya herhangi bir hata → kapat
-      handleClose();
+      setError(result.error || "Özet verileri alınamadı.");
     }
+
     setLoading(false);
   };
 
   const goToNext = () => {
-    if (currentSlide < TOTAL_SLIDES - 1) {
-      setCurrentSlide(currentSlide + 1);
-    }
+    setCurrentSlide((slide) => Math.min(slide + 1, TOTAL_SLIDES - 1));
   };
 
   const goToPrev = () => {
-    if (currentSlide > 0) {
-      setCurrentSlide(currentSlide - 1);
-    }
+    setCurrentSlide((slide) => Math.max(slide - 1, 0));
   };
 
   const handleClose = () => {
@@ -157,7 +202,7 @@ const RecapScreen = ({ route, navigation }) => {
 
   const handleTap = (event) => {
     const { locationX } = event.nativeEvent;
-    if (locationX < SCREEN_WIDTH * 0.33) goToPrev();
+    if (locationX < screenWidth * 0.33) goToPrev();
     else goToNext();
   };
 
@@ -198,12 +243,35 @@ const RecapScreen = ({ route, navigation }) => {
   const theme = SLIDE_THEMES[currentSlide];
   const BgComp = theme.BgComp;
   const isSummary = currentSlide === TOTAL_SLIDES - 1;
+  const compactLayout = screenHeight < 740 || screenWidth < 360;
+  const figmaScale = Math.min(
+    screenWidth / FIGMA_WIDTH,
+    screenHeight / FIGMA_HEIGHT,
+  );
+  const recapTexts = createRecapTexts(recapData);
+
+  const titleDynamicStyle = {
+    top: screenHeight * (114 / FIGMA_HEIGHT),
+    fontSize: clamp(35 * figmaScale, compactLayout ? 30 : 33, 36),
+    lineHeight: clamp(42 * figmaScale, compactLayout ? 36 : 39, 43),
+  };
+
+  const bodyWrapperDynamicStyle = {
+    top: screenHeight * (330 / FIGMA_HEIGHT),
+    height: screenHeight * (112 / FIGMA_HEIGHT),
+  };
+
+  const slideTextStyle = {
+    width: screenWidth * (225 / FIGMA_WIDTH),
+    fontSize: clamp(21 * figmaScale, compactLayout ? 17 : 19, 22),
+    lineHeight: clamp(27 * figmaScale, compactLayout ? 22 : 25, 28),
+  };
 
   const slideTexts = [
-    recapData.sleepText,
-    buildFeedingText(recapData),
-    recapData.weightGainText,
-    recapData.heightGainText,
+    recapTexts.sleepSlideText,
+    recapTexts.feedingSlideText,
+    recapTexts.weightText,
+    recapTexts.heightText,
   ];
 
   return (
@@ -213,14 +281,12 @@ const RecapScreen = ({ route, navigation }) => {
     >
       <StatusBar barStyle="dark-content" backgroundColor={theme.bg} />
 
-      {/* SVG arka plan */}
       {BgComp && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <BgComp width="100%" height="100%" />
         </View>
       )}
 
-      {/* Tap zonları — özet slide'da yok (X için) */}
       {!isSummary && (
         <TouchableWithoutFeedback onPress={handleTap}>
           <View style={StyleSheet.absoluteFill} />
@@ -228,7 +294,6 @@ const RecapScreen = ({ route, navigation }) => {
       )}
 
       <SafeAreaView style={styles.safeArea} pointerEvents="box-none">
-        {/* Progress bar — özet slide'da yok */}
         {!isSummary && (
           <View style={styles.progressContainer} pointerEvents="none">
             {Array.from({ length: TOTAL_SLIDES - 1 }).map((_, i) => (
@@ -240,7 +305,7 @@ const RecapScreen = ({ route, navigation }) => {
                     backgroundColor:
                       i <= currentSlide
                         ? "#FFFFFF"
-                        : "rgba(200, 200, 200, 0.78)",
+                        : "rgba(255, 255, 255, 0.42)",
                   },
                 ]}
               />
@@ -248,7 +313,6 @@ const RecapScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ✅ Özet slide — SVG'deki X üzerine GÖRÜNMEZ tıklanabilir alan */}
         {isSummary && (
           <TouchableOpacity
             style={styles.invisibleCloseHitArea}
@@ -257,13 +321,21 @@ const RecapScreen = ({ route, navigation }) => {
           />
         )}
 
-        <View style={styles.content} pointerEvents="box-none">
+        <View
+          style={[styles.content, isSummary && styles.summaryContent]}
+          pointerEvents="box-none"
+        >
           {!isSummary ? (
             <>
               <Text
+                maxFontSizeMultiplier={1.05}
+                adjustsFontSizeToFit
+                minimumFontScale={0.86}
+                numberOfLines={2}
                 style={[
                   RecapTextStyles.slideTitle,
                   styles.titleCentered,
+                  titleDynamicStyle,
                   { color: theme.title },
                 ]}
               >
@@ -272,14 +344,29 @@ const RecapScreen = ({ route, navigation }) => {
                 {"\n"}3 Aylık Gelişimi
               </Text>
 
-              <View style={styles.bodyWrapper} pointerEvents="none">
-                <Text style={styles.bodyText}>
+              <View
+                style={[styles.bodyWrapper, bodyWrapperDynamicStyle]}
+                pointerEvents="none"
+              >
+                <Text
+                  maxFontSizeMultiplier={1.05}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  numberOfLines={currentSlide === 1 ? 4 : 3}
+                  style={[styles.bodyText, slideTextStyle]}
+                >
                   {slideTexts[currentSlide] || "Veri yok"}
                 </Text>
               </View>
             </>
           ) : (
-            <SummarySlide babyName={babyName} recapData={recapData} />
+            <SummarySlide
+              babyName={babyName}
+              recapTexts={recapTexts}
+              compact={compactLayout}
+              screenWidth={screenWidth}
+              screenHeight={screenHeight}
+            />
           )}
         </View>
       </SafeAreaView>
@@ -287,30 +374,54 @@ const RecapScreen = ({ route, navigation }) => {
   );
 };
 
-const buildFeedingText = (recapData) => {
-  const ml = recapData.totalFedText;
-  const hour = recapData.totalFedHourText;
-  if (ml && hour) {
-    return `${ml}\nve\n${hour}`;
-  }
-  return ml || hour || "Veri yok";
-};
-
-const SummarySlide = ({ babyName, recapData }) => {
+const SummarySlide = ({
+  babyName,
+  recapTexts,
+  compact,
+  screenWidth,
+  screenHeight,
+}) => {
+  const figmaScale = Math.min(screenWidth / FIGMA_WIDTH, screenHeight / FIGMA_HEIGHT);
   const items = [
-    recapData.sleepText,
-    buildFeedingText(recapData), // totalFedText + totalFedHourText
-    recapData.weightGainText,
-    recapData.heightGainText,
-  ].filter(Boolean);
+    recapTexts.sleepSummaryText,
+    recapTexts.feedingSummaryText,
+    recapTexts.weightText,
+    recapTexts.heightText,
+  ];
+
+  const containerDynamicStyle = {
+    paddingTop: screenHeight * (132 / FIGMA_HEIGHT),
+    paddingHorizontal: screenWidth * (16 / FIGMA_WIDTH),
+  };
+
+  const titleDynamicStyle = {
+    fontSize: clamp(28 * figmaScale, compact ? 24 : 26, 29),
+    lineHeight: clamp(35 * figmaScale, compact ? 29 : 32, 36),
+    marginBottom: screenHeight * (30 / FIGMA_HEIGHT),
+  };
+
+  const cardDynamicStyle = {
+    height: screenHeight * (374 / FIGMA_HEIGHT),
+    borderRadius: 24 * figmaScale,
+    paddingHorizontal: screenWidth * (22 / FIGMA_WIDTH),
+    paddingVertical: screenHeight * (27 / FIGMA_HEIGHT),
+  };
+
+  const itemTextDynamicStyle = {
+    fontSize: clamp(18 * figmaScale, compact ? 15 : 17, 19),
+    lineHeight: clamp(24 * figmaScale, compact ? 20 : 22, 25),
+  };
 
   return (
-    <View style={summaryStyles.container}>
-      <Text style={[RecapTextStyles.summaryTitle, summaryStyles.title]}>
+    <View style={[summaryStyles.container, containerDynamicStyle]}>
+      <Text
+        maxFontSizeMultiplier={1.05}
+        style={[RecapTextStyles.summaryTitle, summaryStyles.title, titleDynamicStyle]}
+      >
         {babyName} son 3 ayda;
       </Text>
 
-      <View style={summaryStyles.card}>
+      <View style={[summaryStyles.card, cardDynamicStyle]}>
         {items.map((text, i) => (
           <View key={i} style={summaryStyles.row}>
             <View style={summaryStyles.bulletOuter}>
@@ -318,7 +429,15 @@ const SummarySlide = ({ babyName, recapData }) => {
                 <View style={summaryStyles.bulletInner} />
               </View>
             </View>
-            <Text style={summaryStyles.itemText}>{text}</Text>
+            <Text
+              maxFontSizeMultiplier={1.05}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              numberOfLines={i === 1 ? 3 : 2}
+              style={[summaryStyles.itemText, itemTextDynamicStyle]}
+            >
+              {text}
+            </Text>
           </View>
         ))}
       </View>
@@ -336,37 +455,33 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     gap: 4,
   },
-  progressSegment: { flex: 1, height: 3, borderRadius: 2 },
-
-  // ✅ Görünmez tıklanabilir alan — SVG'deki X butonunun üstünde
-  // SVG'de X sağ üstte yaklaşık (right: 20, top: 16, 28x28 boyutunda)
+  progressSegment: { flex: 1, height: 2, borderRadius: 2 },
   invisibleCloseHitArea: {
     position: "absolute",
-    top: 68,
-    right: 12,
-    width: 60, // Daha geniş hit area, kullanıcı kolay bassın
-    height: 60,
+    top: 58,
+    right: 4,
+    width: 64,
+    height: 64,
     zIndex: 10,
-    // backgroundColor: "rgba(255,0,0,0.3)", // DEBUG: kırmızı yapıp test edebilirsin
   },
-
   content: { flex: 1, paddingHorizontal: 24 },
+  summaryContent: { paddingHorizontal: 0 },
   titleCentered: {
+    position: "absolute",
+    left: 0,
+    right: 0,
     textAlign: "center",
-    marginTop: 32,
   },
   bodyWrapper: {
     position: "absolute",
-    top: "42%",
     left: 0,
     right: 0,
     alignItems: "center",
-    paddingHorizontal: 32,
+    justifyContent: "center",
+    paddingHorizontal: 0,
   },
   bodyText: {
     fontFamily: "Inter-SemiBold",
-    fontSize: 22,
-    lineHeight: 30,
     letterSpacing: 0,
     color: "#FFFFFF",
     textAlign: "center",
@@ -389,46 +504,45 @@ const styles = StyleSheet.create({
 const summaryStyles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 80,
-    paddingHorizontal: 24,
+    justifyContent: "flex-start",
   },
   title: {
-    marginBottom: 32,
+    color: "#FFFFFF",
   },
   card: {
     backgroundColor: "rgba(255, 255, 255, 0.22)",
-    borderRadius: 20,
-    padding: 24,
-    gap: 24,
+    justifyContent: "space-between",
   },
-  row: { flexDirection: "row", alignItems: "center", gap: 14 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    columnGap: 12,
+  },
   bulletOuter: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "rgba(255, 255, 255, 0.35)",
     justifyContent: "center",
     alignItems: "center",
   },
   bulletMiddle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: "rgba(255, 255, 255, 0.55)",
     justifyContent: "center",
     alignItems: "center",
   },
   bulletInner: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: "#FFFFFF",
   },
   itemText: {
     flex: 1,
     fontFamily: "Inter-Regular",
-    fontSize: 18,
-    lineHeight: 24,
     color: "#FFFFFF",
   },
 });

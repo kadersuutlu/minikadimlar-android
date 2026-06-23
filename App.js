@@ -15,6 +15,8 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as LocalNotifications from "expo-notifications";
+import { initializeCalendarNotifications } from "./src/services/calendarNotificationService";
 
 // ✅ OneSignal Service Import — yeni helper'larla
 import {
@@ -505,6 +507,9 @@ export default function App() {
   useEffect(() => {
     console.log("🔔 OneSignal başlatılıyor...");
     initializeOneSignal();
+    initializeCalendarNotifications().catch((error) =>
+      console.warn("Takvim bildirimleri başlatılamadı:", error),
+    );
 
     // ✅ Click handler — bildirime tıklandığında (uygulama açık/kapalı fark etmez)
     setNotificationClickHandler((notification, parsedData) => {
@@ -529,7 +534,16 @@ export default function App() {
       tryRoute();
     });
 
+    const localNotificationSubscription =
+      LocalNotifications.addNotificationResponseReceivedListener(() => {
+        navigationRef.current?.navigate("Main", {
+          screen: "Calendar",
+          params: { screen: "CalendarMain" },
+        });
+      });
+
     console.log("✅ OneSignal handlers ayarlandı");
+    return () => localNotificationSubscription.remove();
   }, []);
 
   if (showSplash) {

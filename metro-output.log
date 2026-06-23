@@ -1,0 +1,168 @@
+
+> minik-adimlar@1.0.0 start
+> expo start --dev-client --clear
+
+Starting project at D:\Projects\minikAdimlar-android
+Starting Metro Bundler
+warning: Bundler cache is empty, rebuilding (this may take a minute)
+Waiting on http://localhost:8081
+Logs for your project will appear below.
+Android .\index.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Android .\index.js ▓▓░░░░░░░░░░░░░░ 14.1% ( 37/180)
+Android .\index.js ▓▓▓▓▓░░░░░░░░░░░ 31.6% (278/531)
+Android .\index.js ▓▓▓▓▓▓░░░░░░░░░░ 42.0% (507/818)
+Android .\index.js ▓▓▓▓▓▓▓▓▓░░░░░░░ 61.8% ( 849/1111)
+Android .\index.js ▓▓▓▓▓▓▓▓▓▓▓▓░░░░ 78.0% (1286/1456)
+Android .\index.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 99.9% (1853/1854)
+Android Bundled 22152ms index.js (1854 modules)
+ WARN  Require cycle: src/context/AuthContext.js -> src/hooks/useQuarterlyRecapCheck.js -> src/context/AuthContext.js
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  📱 DEVICE INFO: {"height": 865.9047619047619, "physicalWidth": 1080, "pixelRatio": 2.625, "platform": "android", "width": 411.42857142857144}
+ LOG  🔔 OneSignal başlatılıyor...
+ LOG  🔔 OneSignal başlatılıyor... App ID: c7e4a053-6fc1-4384-ad50-60777d428356
+ LOG  ✅ OneSignal başlatıldı
+ LOG  ✅ Bildirim click handler ayarlandı
+ LOG  ✅ OneSignal handlers ayarlandı
+ LOG  ✅ Fontlar yüklendi
+ LOG  ✅ Kullanıcı oturumu devam ediyor: cerenturkon@gmail.com
+ LOG  🔍 ========== INITIAL ROUTE KONTROLÜ ==========
+ LOG  🔐 isAuthenticated: true
+ LOG  ✅ Kullanıcı login, baby kontrolü yapılıyor...
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  👶 Baby var mı? true
+ LOG  📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  
+ LOG  🔍🔍🔍 ====== RECAP CHECK BAŞLADI ======
+ LOG  👶 babies.length: 1
+ LOG  🔍 fetchContentByCategory çağrıldı: BABY
+ LOG  ✅ Navigation hazır
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  🔬 [Eligibility] Başladı
+ LOG  🔬 [Eligibility] Bugün: 2026-06-22T17:27:40.570Z
+ LOG  🔬 [Eligibility] state.babies.length: 1
+ LOG  🔬 [Eligibility] === Bebek: Aylin ===
+ LOG  🔬 [Eligibility] baby.id: 107
+ LOG  🔬 [Eligibility] baby.birthDate (raw): 2026-01-14
+ LOG  🔬 [Eligibility] baby.birthDate (type): string
+ LOG  🔬 [Eligibility] Parsed birth: 2026-01-14T00:00:00.000Z isValid: true
+ LOG  🔬 [Eligibility] ageInMonths: 5
+ LOG  🔬 [Eligibility] ❌ 3'ün katı değil, atlanıyor
+ LOG  🔬 [Eligibility] Hiçbiri hak kazanmadı, null dönüyor
+ LOG  📊 Eligibility: null
+ LOG  ❌ Hak kazanan bebek yok
+ LOG  API Istek: GET /api/content/by-audience?audience=BABY
+ LOG  API Istek: GET /api/growth-tracking/heights/babies/107
+ LOG  📞 fetchBabies API çağrısı yapılıyor, userId: 117
+ LOG  API Istek: GET /api/notifications
+ LOG  API Istek: GET /api/baby/user/117
+ LOG  API Basarili: /api/content/by-audience?audience=BABY [{"data": [[Object], [Object], [Object], [Object], [Object]]}]
+ LOG  ✅ BABY içerikleri yüklendi: 5
+ LOG  🔍 fetchContentByCategory çağrıldı: PARENT
+ LOG  API Istek: GET /api/content/by-audience?audience=PARENT
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/baby/user/117 [{"birthDate": "2026-01-14", "gender": "FEMALE", "id": 107, "name": "Aylin", "photo": null, "relationship": "MOTHER", "userId": 117}]
+ LOG  API Basarili: /api/notifications {"notifications": []}
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/growth-tracking/heights/babies/107 [{"babyId": 107, "data": [[Object], [Object], [Object]]}]
+ LOG  API Istek: GET /api/growth-tracking/weights/babies/107
+ LOG  API Basarili: /api/content/by-audience?audience=PARENT [{"data": [[Object], [Object], [Object], [Object], [Object]]}]
+ LOG  ✅ PARENT içerikleri yüklendi: 5
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Istek: GET /api/content
+ LOG  API Basarili: /api/growth-tracking/weights/babies/107 [{"babyId": 107, "data": [[Object], [Object]]}]
+ LOG  API Basarili: /api/content [{"data": [[Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object]]}]
+ LOG  API Istek: GET /api/reading-list?audience=BABY
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/reading-list?audience=BABY {"data": [{"contentId": 4, "userId": 117}, {"contentId": 8, "userId": 117}], "userId": 117}
+ LOG  API Istek: GET /api/reading-list?audience=PARENT
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/reading-list?audience=PARENT {"data": [{"contentId": 1, "userId": 117}], "userId": 117}
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  🔍 ========== INITIAL ROUTE KONTROLÜ ==========
+ LOG  🔐 isAuthenticated: true
+ LOG  ✅ Kullanıcı login, baby kontrolü yapılıyor...
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  🔔 OneSignal başlatılıyor...
+ LOG  🔔 OneSignal başlatılıyor... App ID: c7e4a053-6fc1-4384-ad50-60777d428356
+ LOG  ✅ OneSignal başlatıldı
+ LOG  ✅ Bildirim click handler ayarlandı
+ LOG  ✅ OneSignal handlers ayarlandı
+ LOG  ✅ Fontlar yüklendi
+ LOG  👶 Baby var mı? true
+ LOG  📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)
+ LOG  Takvim bildirim test sonucu: {"notificationId": "2be2dd98-709d-440b-a683-dc72e4839d7d", "success": true}
+Android .\index.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Android Bundled 95ms index.js (1 module)
+ WARN  Require cycle: src/context/AuthContext.js -> src/hooks/useQuarterlyRecapCheck.js -> src/context/AuthContext.js
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  📱 DEVICE INFO: {"height": 865.9047619047619, "physicalWidth": 1080, "pixelRatio": 2.625, "platform": "android", "width": 411.42857142857144}
+ LOG  🔔 OneSignal başlatılıyor...
+ LOG  🔔 OneSignal başlatılıyor... App ID: c7e4a053-6fc1-4384-ad50-60777d428356
+ LOG  ✅ OneSignal başlatıldı
+ LOG  ✅ Bildirim click handler ayarlandı
+ LOG  ✅ OneSignal handlers ayarlandı
+ LOG  ✅ Fontlar yüklendi
+ LOG  ✅ Kullanıcı oturumu devam ediyor: cerenturkon@gmail.com
+ LOG  🔍 ========== INITIAL ROUTE KONTROLÜ ==========
+ LOG  🔐 isAuthenticated: true
+ LOG  ✅ Kullanıcı login, baby kontrolü yapılıyor...
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  👶 Baby var mı? true
+ LOG  📌 ✅ Yönlendirme: MAIN (Kullanıcı + Baby var)
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  
+ LOG  🔍🔍🔍 ====== RECAP CHECK BAŞLADI ======
+ LOG  👶 babies.length: 1
+ LOG  🔍 fetchContentByCategory çağrıldı: BABY
+ LOG  ✅ Navigation hazır
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  🔬 [Eligibility] Başladı
+ LOG  🔬 [Eligibility] Bugün: 2026-06-22T17:29:33.469Z
+ LOG  🔬 [Eligibility] state.babies.length: 1
+ LOG  🔬 [Eligibility] === Bebek: Aylin ===
+ LOG  🔬 [Eligibility] baby.id: 107
+ LOG  🔬 [Eligibility] baby.birthDate (raw): 2026-01-14
+ LOG  🔬 [Eligibility] baby.birthDate (type): string
+ LOG  🔬 [Eligibility] Parsed birth: 2026-01-14T00:00:00.000Z isValid: true
+ LOG  🔬 [Eligibility] ageInMonths: 5
+ LOG  🔬 [Eligibility] ❌ 3'ün katı değil, atlanıyor
+ LOG  🔬 [Eligibility] Hiçbiri hak kazanmadı, null dönüyor
+ LOG  📊 Eligibility: null
+ LOG  ❌ Hak kazanan bebek yok
+ LOG  API Istek: GET /api/content/by-audience?audience=BABY
+ LOG  API Istek: GET /api/growth-tracking/heights/babies/107
+ LOG  📞 fetchBabies API çağrısı yapılıyor, userId: 117
+ LOG  API Istek: GET /api/notifications
+ LOG  API Istek: GET /api/baby/user/117
+ LOG  API Basarili: /api/content/by-audience?audience=BABY [{"data": [[Object], [Object], [Object], [Object], [Object]]}]
+ LOG  ✅ BABY içerikleri yüklendi: 5
+ LOG  🔍 fetchContentByCategory çağrıldı: PARENT
+ LOG  API Basarili: /api/notifications {"notifications": []}
+ LOG  API Istek: GET /api/content/by-audience?audience=PARENT
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/baby/user/117 [{"birthDate": "2026-01-14", "gender": "FEMALE", "id": 107, "name": "Aylin", "photo": null, "relationship": "MOTHER", "userId": 117}]
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/growth-tracking/heights/babies/107 [{"babyId": 107, "data": [[Object], [Object], [Object]]}]
+ LOG  API Istek: GET /api/growth-tracking/weights/babies/107
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/content/by-audience?audience=PARENT [{"data": [[Object], [Object], [Object], [Object], [Object]]}]
+ LOG  ✅ PARENT içerikleri yüklendi: 5
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Istek: GET /api/content
+ LOG  API Basarili: /api/growth-tracking/weights/babies/107 [{"babyId": 107, "data": [[Object], [Object]]}]
+ LOG  API Basarili: /api/content [{"data": [[Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object], [Object]]}]
+ LOG  API Istek: GET /api/reading-list?audience=BABY
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/reading-list?audience=BABY {"data": [{"contentId": 4, "userId": 117}, {"contentId": 8, "userId": 117}], "userId": 117}
+ LOG  API Istek: GET /api/reading-list?audience=PARENT
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Basarili: /api/reading-list?audience=PARENT {"data": [{"contentId": 1, "userId": 117}], "userId": 117}
+ LOG  ✅ Foreground notification handler ayarlandı
+ LOG  API Istek: GET /api/calendar/babies/107/by-date?date=2026-06-22
+ LOG  API Istek: GET /api/calendar/babies/107/by-date?date=2026-06-22
+ LOG  API Basarili: /api/calendar/babies/107/by-date?date=2026-06-22 {"babyId": 107, "date": "2026-06-22T00:00:00.000+03:00", "items": [{"category": "DIAPER", "lines": [Array]}, {"category": "SLEEP", "lines": [Array]}, {"category": "GROWTH", "lines": [Array]}, {"category": "FIRST_MOMENT", "lines": [Array]}]}
+ LOG  API Basarili: /api/calendar/babies/107/by-date?date=2026-06-22 {"babyId": 107, "date": "2026-06-22T00:00:00.000+03:00", "items": [{"category": "DIAPER", "lines": [Array]}, {"category": "SLEEP", "lines": [Array]}, {"category": "GROWTH", "lines": [Array]}, {"category": "FIRST_MOMENT", "lines": [Array]}]}

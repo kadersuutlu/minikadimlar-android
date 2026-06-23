@@ -1,5 +1,5 @@
 // screens/MyBabyFirstMomentDetailScreen.js
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -23,6 +23,7 @@ import { scale, verticalScale, fontScale } from "../utils/responsive";
 
 // Context
 import { useAuth } from "../context/AuthContext";
+import { tokenManager } from "../services/api";
 
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -36,6 +37,11 @@ const MyBabyFirstMomentDetailScreen = () => {
 
   const { updateFirstMoment, deleteFirstMoment, getUnreadNotificationCount } =
     useAuth();
+  const [photoAccessToken, setPhotoAccessToken] = useState(null);
+
+  useEffect(() => {
+    tokenManager.getAccessToken().then(setPhotoAccessToken);
+  }, []);
 
   const handleBackPress = () => navigation.goBack();
 
@@ -120,12 +126,16 @@ const MyBabyFirstMomentDetailScreen = () => {
       >
         <View style={styles.content}>
           <View style={styles.whiteContainer}>
-            {(record.photo || record.photoUrl || record.photo_url) && (
+            {(record.photo || record.photoUrl || record.photo_url) &&
+              photoAccessToken && (
               <Image
                 testID="firsts_detail_photo"
                 accessibilityLabel="firsts_detail_photo"
                 source={{
                   uri: record.photo || record.photoUrl || record.photo_url,
+                  headers: {
+                    Authorization: `Bearer ${photoAccessToken}`,
+                  },
                 }}
                 style={styles.mainImage}
                 onError={(e) => {

@@ -1,6 +1,7 @@
 // screens/AddYourFirstBabyScreen.js
-import React, { useState } from "react";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import {
+  BackHandler,
   StyleSheet,
   Text,
   View,
@@ -18,7 +19,11 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
@@ -52,6 +57,7 @@ import { useAuth } from "../context/AuthContext";
 
 // Assets
 import AddBaby from "../../assets/icons/AddBabyProfile.svg";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
@@ -62,6 +68,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
 const AddYourFirstBabyScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { addBaby } = useAuth();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -76,6 +83,36 @@ const AddYourFirstBabyScreen = () => {
   const [errors, setErrors] = useState({});
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [loading, setLoading] = useState(false);
+  const isInitialSetup = route.name === "AddYourFirstBaby";
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ gestureEnabled: !isInitialSetup });
+  }, [isInitialSetup, navigation]);
+
+  const handleBackPress = useCallback(() => {
+    if (showPhotoOptions) {
+      setShowPhotoOptions(false);
+      return true;
+    }
+
+    // İlk kayıt tamamlandıktan sonra kayıt formuna geri dönülmemeli.
+    // Profil içinden açılan yeni bebek modalında ise geri davranışı korunur.
+    if (isInitialSetup) return true;
+
+    navigation.goBack();
+
+    return true;
+  }, [isInitialSetup, navigation, showPhotoOptions]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        handleBackPress,
+      );
+      return () => subscription.remove();
+    }, [handleBackPress]),
+  );
 
   // Bottom padding
   const bottomPadding =
@@ -248,13 +285,27 @@ const AddYourFirstBabyScreen = () => {
           >
             <View style={styles.content}>
               {/* Title */}
-              <Text
-                testID="add_baby_title"
-                accessibilityLabel="add_baby_title"
-                style={styles.pageTitle}
-              >
-                Bebek Bilgileri
-              </Text>
+              <View style={styles.titleContainer}>
+                {!isInitialSetup && (
+                  <TouchableOpacity
+                    testID="add_baby_back_button"
+                    accessibilityLabel="Geri"
+                    accessibilityRole="button"
+                    onPress={handleBackPress}
+                    style={styles.backButton}
+                    activeOpacity={0.7}
+                  >
+                    <ArrowLeft width={scale(24)} height={scale(24)} />
+                  </TouchableOpacity>
+                )}
+                <Text
+                  testID="add_baby_title"
+                  accessibilityLabel="add_baby_title"
+                  style={styles.pageTitle}
+                >
+                  Bebek Bilgileri
+                </Text>
+              </View>
 
               {/* Avatar - GÜNCELLEME: Fotoğraf gösterimi */}
               <View style={styles.avatarContainer}>
@@ -462,11 +513,27 @@ const styles = StyleSheet.create({
   },
 
   // ==================== Title ====================
+  titleContainer: {
+    position: "relative",
+    justifyContent: "center",
+    marginTop: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing.xl,
+    minHeight: moderateScale(40),
+  },
+  backButton: {
+    position: "absolute",
+    left: 0,
+    zIndex: 1,
+    width: moderateScale(40),
+    height: moderateScale(40),
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: moderateScale(20),
+    backgroundColor: "rgba(255, 255, 255, 0.3)",
+  },
   pageTitle: {
     ...TextStyles.h6SemiBold,
     textAlign: "center",
-    marginTop: VerticalSpacing.xs,
-    marginBottom: VerticalSpacing.xl,
     color: palette.gray500,
   },
 

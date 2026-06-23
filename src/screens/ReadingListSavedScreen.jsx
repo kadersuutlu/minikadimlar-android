@@ -243,9 +243,11 @@ const ReadingListSavedScreen = () => {
             <TouchableOpacity
               testID="reading_list_notification_icon"
               accessibilityLabel="reading_list_notification_icon"
+              accessibilityRole="button"
               style={styles.notificationButton}
               onPress={() => navigation.navigate("Notifications")}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
             >
               <View style={{ position: "relative" }}>
                 <Notification width={scale(32)} height={scale(32)} />
@@ -370,7 +372,10 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   backButton: { marginLeft: HorizontalSpacing.xs, zIndex: 3 },
-  notificationButton: { padding: HorizontalSpacing.xs },
+  notificationButton: {
+    padding: HorizontalSpacing.xs,
+    zIndex: 3,
+  },
   tabContainer: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xs,
