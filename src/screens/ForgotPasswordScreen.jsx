@@ -185,8 +185,7 @@ const ForgotPasswordScreen = () => {
                   accessibilityLabel="forgot_password_subtitle"
                   style={styles.subtitle}
                 >
-                  Şifre yenileme linkini gönderebilmemez için e-mail adresinize
-                  ihtiyacımız var.
+                  Şifre yenileme talebi için e-mail adresinizi girin.
                 </Text>
               </View>
 

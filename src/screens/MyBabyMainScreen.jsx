@@ -15,7 +15,6 @@ import {
   StatusBar as RNStatusBar,
   Image,
   TouchableOpacity,
-  Dimensions,
   useWindowDimensions,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -54,13 +53,9 @@ import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
 const isCompact = deviceSize === "xs" || deviceSize === "small";
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
 const CARD_GAP = HorizontalSpacing.sm;
-const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
-const CARD_WIDTH = AVAILABLE_WIDTH / 2;
 
 const BABY_CARD_HEIGHT = verticalScale(135);
 const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
@@ -72,6 +67,7 @@ const ACTIVITY_CARD_HEIGHT = isCompact ? verticalScale(128) : verticalScale(142)
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
+  const activityCardWidth = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
   const {
     babies,
@@ -515,7 +511,7 @@ const MyBabyMainScreen = () => {
 
       <View style={styles.headerContainer}>
         <HomeRectangle
-          width={SCREEN_WIDTH + HorizontalSpacing.lg}
+          width={width + HorizontalSpacing.lg}
           height={HEADER_HEIGHT}
           style={styles.waveBackground}
           preserveAspectRatio="none"
@@ -579,6 +575,7 @@ const MyBabyMainScreen = () => {
                   accessibilityLabel={card.testID}
                   style={[
                     styles.card,
+                    { width: activityCardWidth },
                     { backgroundColor: card.backgroundColor },
                   ]}
                   onPress={() => navigation.navigate(card.route, card.params)}
@@ -873,7 +870,6 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    width: CARD_WIDTH,
     height: ACTIVITY_CARD_HEIGHT,
     borderRadius: HorizontalSpacing.sm,
     paddingHorizontal: HorizontalSpacing.xs,

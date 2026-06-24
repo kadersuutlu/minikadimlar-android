@@ -79,7 +79,8 @@ const AppTheme = {
 const linking = {
   prefixes: [
     "minikadimlar://",
-    "https://minik-adimlar-backend-1096648943554.europe-west1.run.app",
+    "https://app.minikadimlar.com",
+    "https://minikadimlar.site",
   ],
   config: {
     screens: {

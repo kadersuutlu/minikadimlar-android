@@ -37,6 +37,7 @@
       <intent-filter android:autoVerify="true" data-generated="true">
         <action android:name="android.intent.action.VIEW"/>
         <data android:scheme="https" android:host="app.minikadimlar.com" android:pathPrefix="/reset-password"/>
+        <data android:scheme="https" android:host="minikadimlar.site" android:pathPrefix="/reset-password"/>
         <data android:scheme="minikadimlar"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <category android:name="android.intent.category.DEFAULT"/>

@@ -115,23 +115,22 @@ const EmailSentSuccessMessage = () => {
                   accessibilityLabel="reset_link_sent_title"
                   style={styles.title}
                 >
-                  Şifre Yenileme Bağlantınızı{"\n"}Gönderdik
+                  Şifre Yenileme Talebinizi{"\n"}Aldık
                 </Text>
                 <Text
                   testID="reset_link_sent_subtitle"
                   accessibilityLabel="reset_link_sent_subtitle"
                   style={styles.subtitle}
                 >
-                  {email} mail adresinize şifre yenileme{"\n"}bağlantınızı
-                  gönderdik.
+                  {email} mail adresi sistemimizde kayıtlıysa şifre yenileme{"\n"}
+                  bağlantısı gönderilecektir.
                 </Text>
                 <Text
                   testID="reset_link_sent_info_text"
                   accessibilityLabel="reset_link_sent_info_text"
                   style={styles.infoText}
                 >
-                  Lütfen email kutunuzu kontrol edin ve linke tıklayarak
-                  şifrenizi sıfırlayın.
+                  Lütfen gelen kutunuzu ve spam klasörünüzü kontrol edin.
                 </Text>
               </View>
 

@@ -17,7 +17,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.juniors.minikadimlarapp",
-      "buildNumber": "14",
+      "buildNumber": "15",
       "supportsTablet": false,
       "requireFullScreen": true,
       "deploymentTarget": "13.4",
@@ -28,10 +28,13 @@
     "NSPhotoLibraryUsageDescription": "Fotoğraf seçmek için galeri erişimi gerekiyor.",
     "NSUserNotificationsUsageDescription": "Hatırlatıcı ve randevu bildirimlerini almak için bildirim izni gerekiyor."
       },
-      "associatedDomains": ["applinks:app.minikadimlar.com"]
+      "associatedDomains": [
+        "applinks:app.minikadimlar.com",
+        "applinks:minikadimlar.site"
+      ]
     },
     "android": {
-      "versionCode": 5,
+      "versionCode": 6,
       "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": [
@@ -59,6 +62,11 @@
             {
               "scheme": "https",
               "host": "app.minikadimlar.com",
+              "pathPrefix": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "minikadimlar.site",
               "pathPrefix": "/reset-password"
             },
             {
@@ -103,7 +111,9 @@
         },
         "projectId": "042a3ea1-febd-46d9-9bb2-bccb7ba9fa7c"
       },
-      "oneSignalAppId": "c7e4a053-6fc1-4384-ad50-60777d428356"
+      "oneSignalAppId": "c7e4a053-6fc1-4384-ad50-60777d428356",
+      "appEnv": "test",
+      "apiBaseUrl": "https://minik-adimlar-backend-1096648943554.europe-west1.run.app"
     }
   }
 }

@@ -6,6 +6,7 @@
 // ✅ FIX: register null body — Content-Type header'dan bağımsız body parse eklendi
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import {
   cacheDirectory,
   deleteAsync,
@@ -15,8 +16,37 @@ import {
 
 // ip de canlı ortam için >>> "http://31.214.152.134"
 // export const BASE_URL = "https://minikadimlar.site"; // CANLI ORTAM
-export const BASE_URL =
-  "https://minik-adimlar-backend-1096648943554.europe-west1.run.app"; // TEST ORTAMI
+// Backend ortamları:
+// TEST ORTAMI  -> geliştirme, preview APK ve QA testleri
+// CANLI ORTAM  -> store/release build
+//
+// Önceki not: canlıya alırken backend canlı URL olmalı.
+// Eski canlı IP notu: "http://31.214.152.134"
+//
+// Profesyonel akış:
+// - eas build --profile preview     => TEST_API_BASE_URL
+// - eas build --profile production  => LIVE_API_BASE_URL
+// Gerekirse lokal override için EXPO_PUBLIC_API_BASE_URL kullanılabilir.
+export const LIVE_API_BASE_URL = "https://minikadimlar.site";
+export const TEST_API_BASE_URL =
+  "https://minik-adimlar-backend-1096648943554.europe-west1.run.app";
+
+const normalizeBaseUrl = (url) => String(url || "").replace(/\/+$/, "");
+
+export const API_ENV =
+  process.env.EXPO_PUBLIC_APP_ENV ||
+  Constants.expoConfig?.extra?.appEnv ||
+  (__DEV__ ? "test" : "production");
+
+const configuredApiBaseUrl =
+  process.env.EXPO_PUBLIC_API_BASE_URL || Constants.expoConfig?.extra?.apiBaseUrl;
+
+export const BASE_URL = normalizeBaseUrl(
+  configuredApiBaseUrl ||
+    (API_ENV === "production"
+      ? LIVE_API_BASE_URL
+      : TEST_API_BASE_URL),
+);
 
 const getToken = async () => {
   try {
