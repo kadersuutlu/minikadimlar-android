@@ -8,10 +8,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readAsStringAsync } from "expo-file-system/legacy";
 
-// ip de canlı ortam için >>> "http://31.214.152.134"
-// export const BASE_URL = "https://minikadimlar.site"; // CANLI ORTAM
-export const BASE_URL =
-  "https://minik-adimlar-backend-1096648943554.europe-west1.run.app"; // TEST ORTAMI
+export const BASE_URL = "https://minikadimlar.site"; // CANLI ORTAM
+// export const BASE_URL =
+//   "https://minik-adimlar-backend-1096648943554.europe-west1.run.app"; // TEST ORTAMI
 
 const getToken = async () => {
   try {
@@ -100,6 +99,9 @@ const EXPECTED_EMPTY_PATTERNS = [
   "No head circumference records found",
   "No records found",
   "records found for this baby",
+  "Henüz bebeğinizin kilosunu kaydetmediniz",
+  "Henüz bebeğinizin boyunu kaydetmediniz",
+  "Henüz bebeğinizin baş çevresini kaydetmediniz",
 ];
 
 const isExpectedEmpty = (detail) => {
@@ -164,7 +166,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       );
       return {
         success: false,
-        error: detail || data?.message || "Bad Request",
+        error: detail ? `${detail}: ${JSON.stringify(data)}` : (data?.message || "Bad Request"),
       };
     }
 
@@ -566,7 +568,11 @@ export const notificationAPI = {
       "/api/device-tokens/register",
       {
         method: "POST",
-        body: JSON.stringify({ "onesignal-player-id": token, platform }),
+        body: JSON.stringify({
+          "onesignal-player-id": token,
+          "token": token,
+          "platform": platform,
+        }),
       },
       true,
     ),

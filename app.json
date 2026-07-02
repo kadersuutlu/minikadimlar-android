@@ -8,7 +8,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "scheme": "minikadimlar",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -24,18 +26,21 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Uygulamamız, yakınınızdaki etkinlikleri ve kreşleri size gösterebilmek için konum iznine ihtiyaç duyar.",
-    "NSCameraUsageDescription": "Fotoğraf eklemek için kamera erişimi gerekiyor.",
-    "NSPhotoLibraryUsageDescription": "Fotoğraf seçmek için galeri erişimi gerekiyor.",
-    "NSUserNotificationsUsageDescription": "Hatırlatıcı ve randevu bildirimlerini almak için bildirim izni gerekiyor."
+        "NSCameraUsageDescription": "Fotoğraf eklemek için kamera erişimi gerekiyor.",
+        "NSPhotoLibraryUsageDescription": "Fotoğraf seçmek için galeri erişimi gerekiyor.",
+        "NSUserNotificationsUsageDescription": "Hatırlatıcı ve randevu bildirimlerini almak için bildirim izni gerekiyor."
       },
-      "associatedDomains": ["applinks:app.minikadimlar.com"]
+      "associatedDomains": [
+        "applinks:app.minikadimlar.com"
+      ],
+      "appleTeamId": "2VUGQ9CD3Y"
     },
     "android": {
       "versionCode": 5,
       "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": [
-        "ACCESS_COARSE_LOCATION", 
+        "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
         "READ_MEDIA_IMAGES",
@@ -65,7 +70,10 @@
               "scheme": "minikadimlar"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },

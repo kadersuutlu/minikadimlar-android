@@ -286,6 +286,8 @@ const SignInScreen = () => {
                   onChangeText={handleEmailChange}
                   onBlur={handleEmailBlur}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   helperText={touched.email && emailError ? emailError : ""}
                   required
                 />

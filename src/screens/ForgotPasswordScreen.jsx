@@ -190,6 +190,8 @@ const ForgotPasswordScreen = () => {
                   value={email}
                   onChangeText={handleEmailChange}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   helperText={error}
                   editable={!loading}
                 />

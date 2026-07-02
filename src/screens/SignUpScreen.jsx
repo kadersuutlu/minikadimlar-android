@@ -332,6 +332,8 @@ const SignUpScreen = () => {
                   onChangeText={(t) => handleChange("email", t)}
                   onBlur={() => handleBlur("email")}
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   helperText={touched.email && errors.email ? errors.email : ""}
                   style={styles.inputSpacing}
                 />

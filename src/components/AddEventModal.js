@@ -361,9 +361,11 @@ const AddEventModal = ({
     if (type === "date") {
       setShowDatePicker(!showDatePicker);
       setShowTimePicker(false);
+      setDateDisplayed(true);
     } else {
       setShowTimePicker(!showTimePicker);
       setShowDatePicker(false);
+      setTimeDisplayed(true);
     }
   };
 

@@ -478,6 +478,11 @@ export const AuthProvider = ({ children }) => {
           await fetchAllContent();
           await fetchReadingList("baby");
           await fetchReadingList("parent");
+          try {
+            await registerDeviceToken();
+          } catch (e) {
+            console.warn("⚠️ Startup device token register hatası:", e);
+          }
         }, 1000);
       }
 
