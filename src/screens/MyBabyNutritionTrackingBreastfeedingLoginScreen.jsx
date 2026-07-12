@@ -575,13 +575,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       bottleTime.minute,
     );
 
-    // FIX 5: Gelecek tarihli giriş engeli
-    const now = new Date();
-    if (dateTime > now) {
-      Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
-      return;
-    }
-
     // FIX 4: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
     const startedAt = toLocalISOString(dateTime);
     const result = await addBottleFeeding(babyId, startedAt, bottleAmount);
@@ -685,6 +678,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   const calculateTotalFeeding = () => {
     const totalMs = nutritionRecords.reduce((acc, record) => {
+      // Aktif devam eden kaydı toplam süreye ekleme
+      if ((isLeftActive || isRightActive) && String(record.id) === String(currentNutritionId)) {
+        return acc;
+      }
+
       if (record.type === "BREAST" && record.startedAt && record.endedAt) {
         const start = new Date(record.startedAt);
         const end = new Date(record.endedAt);
@@ -845,6 +843,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     </TouchableOpacity>
   );
 
+  const formatDuration = (start, end) => {
+    const totalSeconds = Math.max(0, Math.floor((new Date(end) - new Date(start)) / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (minutes === 0) return `${seconds} Saniye`;
+    if (seconds === 0) return `${minutes} Dakika`;
+    return `${minutes} Dk ${seconds} Sn`;
+  };
+
   const renderHistory = () => {
     if (loading) {
       return (
@@ -870,6 +877,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
 
     return nutritionRecords
+      .filter(record => !((isLeftActive || isRightActive) && String(record.id) === String(currentNutritionId)))
       .slice()
       .reverse()
       .map((record, index) => (
@@ -902,7 +910,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             </View>
             <Text style={styles.historyItemDuration}>
               {record.type === "BREAST"
-                ? `${Math.floor((new Date(record.endedAt) - new Date(record.startedAt)) / 60000)} Dakika`
+                ? formatDuration(record.startedAt, record.endedAt)
                 : `${record.amountMl || 0} ml`}
             </Text>
           </View>

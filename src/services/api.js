@@ -160,7 +160,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       if (isExpectedEmpty(detail)) {
         return { success: false, error: detail };
       }
-      console.error(
+      console.warn(
         `400 HATA [${endpoint}] status=${response.status}:`,
         JSON.stringify(data),
       );
@@ -170,10 +170,25 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       };
     }
 
+    // Login endpoint'inde 403 = e-mail kayıtlı değil
+    if (response.status === 403 && endpoint.includes("/auth/login")) {
+      const detail = (data?.detail || "").toLowerCase();
+      console.warn("Login 403:", data?.detail);
+      if (detail.includes("not registered") || detail.includes("kayıtlı değil")) {
+        return { success: false, error: "email_not_registered" };
+      }
+      return { success: false, error: data?.detail || "Forbidden" };
+    }
+
     if (response.status === 401) {
       if (endpoint.includes("/auth/refresh")) {
-        console.error("Refresh endpoint 401 dondu");
+        console.warn("Refresh endpoint 401 dondu");
         return { success: false, error: "Unauthorized" };
+      }
+      // Login endpoint'inde 401 = kullanıcı bulunamadı, token yenileme yapma
+      if (endpoint.includes("/auth/login")) {
+        console.warn("Login 401 - Kullanıcı bulunamadı");
+        return { success: false, error: "user_not_found" };
       }
       console.log("401 Unauthorized - Token yenileniyor...");
       if (!isRefreshing || !refreshPromise) {
@@ -204,7 +219,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
             retryData?.detail || retryData?.message || "Istek tekrarlanamiyor",
         };
       } else {
-        console.error("Token yenilenemedi:", refreshResult?.error);
+        console.warn("Token yenilenemedi:", refreshResult?.error);
         return {
           success: false,
           error: "Oturum suresiz doldu. Lutfen tekrar giris yapin.",
@@ -213,7 +228,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     }
 
     // ✅ FIX: Daha detaylı hata logu — null yerine status + body göster
-    console.error(
+    console.warn(
       `API Hatasi [${endpoint}] status=${response.status}:`,
       JSON.stringify(data),
     );
@@ -222,7 +237,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       error: data?.detail || data?.message || "Bir hata olustu",
     };
   } catch (error) {
-    console.error(`API Istek Hatasi: ${endpoint}`, error);
+    console.warn(`API Istek Hatasi: ${endpoint}`, error);
     return { success: false, error: error.message || "Baglanti hatasi" };
   }
 };
@@ -277,87 +292,41 @@ export const babyAPI = {
       const token = await getToken();
       if (!token)
         return { success: false, error: "Unauthorized: Token bulunamadi" };
-      const request = {
+      const request = JSON.stringify({
         name: babyData.name,
         birthDate: babyData.birthDate,
         gender: babyData.gender.toUpperCase(),
-        relationship: babyData.relationship.toUpperCase(),
-      };
-      if (!babyData.photo || !babyData.photo.startsWith("file://")) {
-        const boundary = "----ReactNativeBoundary" + Date.now();
-        let body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n--${boundary}--\r\n`;
-        const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": `multipart/form-data; boundary=${boundary}`,
-            Accept: "application/json",
-          },
-          body,
+        relationship: babyData.relationship ? babyData.relationship.toUpperCase() : "OTHER",
+      });
+      const formData = new FormData();
+      formData.append("request", {
+        string: request,
+        type: "application/json",
+      });
+
+      if (babyData.photo && babyData.photo.startsWith("file://")) {
+        const filename = babyData.photo.split("/").pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+        formData.append("photo", {
+          uri: babyData.photo,
+          name: filename,
+          type: mimeType,
         });
-        const data = await response.json();
-        if (response.ok) return { success: true, data };
-        console.error("addBaby HATA:", response.status, JSON.stringify(data));
-        return { success: false, error: data.detail || "Baby eklenemedi" };
       }
-      const filename = babyData.photo.split("/").pop();
-      const match = /\.(\w+)$/.exec(filename);
-      const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
-      let base64Data;
-      try {
-        base64Data = await readAsStringAsync(babyData.photo, {
-          encoding: "base64",
-        });
-      } catch (fsError) {
-        return { success: false, error: "Fotoğraf okunamadı" };
-      }
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      const encode = (str) => {
-        const arr = [];
-        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
-        return new Uint8Array(arr);
-      };
-      const b64ToUint8 = (b64) => {
-        const binary = atob(b64);
-        const arr = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
-        return arr;
-      };
-      const jsonBytes = encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n`,
-      );
-      const photoHeaderBytes = encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
-      );
-      const photoBytes = b64ToUint8(base64Data);
-      const closingBytes = encode(`\r\n--${boundary}--\r\n`);
-      const bodyBuffer = new Uint8Array(
-        jsonBytes.length +
-          photoHeaderBytes.length +
-          photoBytes.length +
-          closingBytes.length,
-      );
-      let offset = 0;
-      bodyBuffer.set(jsonBytes, offset);
-      offset += jsonBytes.length;
-      bodyBuffer.set(photoHeaderBytes, offset);
-      offset += photoHeaderBytes.length;
-      bodyBuffer.set(photoBytes, offset);
-      offset += photoBytes.length;
-      bodyBuffer.set(closingBytes, offset);
+
       const response = await fetch(`${BASE_URL}/api/baby/addBaby`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": `multipart/form-data; boundary=${boundary}`,
           Accept: "application/json",
         },
-        body: bodyBuffer,
+        body: formData,
       });
-      const data = await response.json();
+      const data = await parseResponseBody(response);
       if (response.ok) return { success: true, data };
       console.error("addBaby HATA:", response.status, JSON.stringify(data));
-      return { success: false, error: data.detail || "Baby eklenemedi" };
+      return { success: false, error: data?.detail || "Baby eklenemedi" };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -368,95 +337,49 @@ export const babyAPI = {
       const token = await getToken();
       if (!token)
         return { success: false, error: "Unauthorized: Token bulunamadi" };
-      const request = {
+      const request = JSON.stringify({
         name: babyData.name,
         birthDate: babyData.birthDate,
         gender: babyData.gender.toUpperCase(),
-        relationship: babyData.relationship
-          ? babyData.relationship.toUpperCase()
-          : "OTHER",
-      };
+        relationship: babyData.relationship ? babyData.relationship.toUpperCase() : "OTHER",
+      });
+
+      const formData = new FormData();
+      formData.append("request", {
+        string: request,
+        type: "application/json",
+      });
+
       if (babyData.photo && babyData.photo.startsWith("file://")) {
         const filename = babyData.photo.split("/").pop();
         const match = /\.(\w+)$/.exec(filename);
         const mimeType = match
           ? `image/${match[1].toLowerCase()}`
           : "image/jpeg";
-        let base64Data;
-        try {
-          base64Data = await readAsStringAsync(babyData.photo, {
-            encoding: "base64",
-          });
-        } catch (fsError) {
-          return { success: false, error: "Fotoğraf okunamadı" };
-        }
-        const boundary = "----ReactNativeBoundary" + Date.now();
-        const encode = (str) => {
-          const arr = [];
-          for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
-          return new Uint8Array(arr);
-        };
-        const b64ToUint8 = (b64) => {
-          const binary = atob(b64);
-          const arr = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
-          return arr;
-        };
-        const jsonBytes = encode(
-          `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n`,
-        );
-        const photoHeaderBytes = encode(
-          `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
-        );
-        const photoBytes = b64ToUint8(base64Data);
-        const closingBytes = encode(`\r\n--${boundary}--\r\n`);
-        const bodyBuffer = new Uint8Array(
-          jsonBytes.length +
-            photoHeaderBytes.length +
-            photoBytes.length +
-            closingBytes.length,
-        );
-        let offset = 0;
-        bodyBuffer.set(jsonBytes, offset);
-        offset += jsonBytes.length;
-        bodyBuffer.set(photoHeaderBytes, offset);
-        offset += photoHeaderBytes.length;
-        bodyBuffer.set(photoBytes, offset);
-        offset += photoBytes.length;
-        bodyBuffer.set(closingBytes, offset);
-        const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": `multipart/form-data; boundary=${boundary}`,
-            Accept: "application/json",
-          },
-          body: bodyBuffer,
+
+        formData.append("photo", {
+          uri: babyData.photo,
+          name: filename,
+          type: mimeType,
         });
-        const data = await response.json();
-        if (response.ok) return { success: true, data };
-        console.error(
-          "updateBaby HATA:",
-          response.status,
-          JSON.stringify(data),
-        );
-        return { success: false, error: data.detail || "Baby guncellenemedi" };
       }
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(request)}\r\n--${boundary}--\r\n`;
+
       const response = await fetch(`${BASE_URL}/api/baby/${babyId}`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": `multipart/form-data; boundary=${boundary}`,
           Accept: "application/json",
         },
-        body,
+        body: formData,
       });
-      const data = await response.json();
+      const data = await parseResponseBody(response);
       if (response.ok) return { success: true, data };
-      console.error("updateBaby HATA:", response.status, JSON.stringify(data));
-      return { success: false, error: data.detail || "Baby guncellenemedi" };
+      console.error(
+        "updateBaby HATA:",
+        response.status,
+        JSON.stringify(data),
+      );
+      return { success: false, error: data?.detail || "Baby guncellenemedi" };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -807,91 +730,61 @@ export const firstMomentsAPI = {
       const token = await getToken();
       if (!token) return { success: false, error: "Token bulunamadi" };
 
-      const uri = photoUri?.uri || photoUri;
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      const requestBody = JSON.stringify({
+      const requestJson = JSON.stringify({
         babyId,
         title,
         notes: description || "",
         date,
       });
 
+      const uri = photoUri?.uri || photoUri;
+
       if (!uri || !uri.startsWith("file://")) {
-        const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestBody}\r\n--${boundary}--\r\n`;
+        // No photo, just send JSON
         const response = await fetch(`${BASE_URL}/api/first-moments`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body,
+          body: requestJson,
         });
-        const data = await response.json();
+        const data = await parseResponseBody(response);
         if (response.ok) return { success: true, data };
         return {
           success: false,
-          error: data.detail || "First moment eklenemedi",
+          error: data?.detail || "First moment eklenemedi",
         };
       }
 
-      const filename = uri.split("/").pop();
+      // We have a photo, use FormData
+      const formData = new FormData();
+      formData.append("request", {
+        string: requestJson,
+        type: "application/json",
+      });
+
+      const filename = photoUri?.name || uri.split("/").pop() || `moment_${Date.now()}.jpg`;
       const match = /\.(\w+)$/.exec(filename);
-      const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+      const mimeType = photoUri?.type || (match ? `image/${match[1].toLowerCase()}` : "image/jpeg");
 
-      let base64Data;
-      try {
-        base64Data = await readAsStringAsync(uri, { encoding: "base64" });
-      } catch (fsError) {
-        return { success: false, error: "Fotoğraf okunamadı" };
-      }
-
-      const encode = (str) => {
-        const arr = [];
-        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
-        return new Uint8Array(arr);
-      };
-      const b64ToUint8 = (b64) => {
-        const binary = atob(b64);
-        const arr = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
-        return arr;
-      };
-
-      const jsonBytes = encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestBody}\r\n`,
-      );
-      const photoHeaderBytes = encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
-      );
-      const photoBytes = b64ToUint8(base64Data);
-      const closingBytes = encode(`\r\n--${boundary}--\r\n`);
-
-      const bodyBuffer = new Uint8Array(
-        jsonBytes.length +
-          photoHeaderBytes.length +
-          photoBytes.length +
-          closingBytes.length,
-      );
-      let offset = 0;
-      bodyBuffer.set(jsonBytes, offset);
-      offset += jsonBytes.length;
-      bodyBuffer.set(photoHeaderBytes, offset);
-      offset += photoHeaderBytes.length;
-      bodyBuffer.set(photoBytes, offset);
-      offset += photoBytes.length;
-      bodyBuffer.set(closingBytes, offset);
+      formData.append("photo", {
+        uri: uri,
+        name: filename,
+        type: mimeType,
+      });
 
       const response = await fetch(`${BASE_URL}/api/first-moments`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": `multipart/form-data; boundary=${boundary}`,
           Accept: "application/json",
         },
-        body: bodyBuffer,
+        body: formData,
       });
-      const data = await response.json();
+
+      const data = await parseResponseBody(response);
       if (response.ok) return { success: true, data };
       console.error(
         "addFirstMoment HATA:",
@@ -915,18 +808,6 @@ export const firstMomentsAPI = {
         notes: updateData.notes || "",
         date: updateData.date,
       });
-      const boundary = "----ReactNativeBoundary" + Date.now();
-      const encode = (str) => {
-        const arr = [];
-        for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i));
-        return new Uint8Array(arr);
-      };
-      const b64ToUint8 = (b64) => {
-        const binary = atob(b64);
-        const arr = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
-        return arr;
-      };
 
       const photoUri =
         typeof updateData.photo === "string" &&
@@ -935,53 +816,34 @@ export const firstMomentsAPI = {
           : updateData.photo?.uri || null;
 
       if (photoUri) {
-        const filename = photoUri.split("/").pop();
-        const ext = filename.split(".").pop().toLowerCase();
-        const mimeType = `image/${ext === "jpg" ? "jpeg" : ext}`;
-        let base64Data;
-        try {
-          base64Data = await readAsStringAsync(photoUri, {
-            encoding: "base64",
-          });
-        } catch {
-          return { success: false, error: "Fotoğraf okunamadı" };
-        }
+        const formData = new FormData();
+        formData.append("request", {
+          string: requestJson,
+          type: "application/json",
+        });
 
-        const jsonBytes = encode(
-          `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestJson}\r\n`,
-        );
-        const photoHeaderBytes = encode(
-          `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
-        );
-        const photoBytes = b64ToUint8(base64Data);
-        const closingBytes = encode(`\r\n--${boundary}--\r\n`);
-        const bodyBuffer = new Uint8Array(
-          jsonBytes.length +
-            photoHeaderBytes.length +
-            photoBytes.length +
-            closingBytes.length,
-        );
-        let offset = 0;
-        bodyBuffer.set(jsonBytes, offset);
-        offset += jsonBytes.length;
-        bodyBuffer.set(photoHeaderBytes, offset);
-        offset += photoHeaderBytes.length;
-        bodyBuffer.set(photoBytes, offset);
-        offset += photoBytes.length;
-        bodyBuffer.set(closingBytes, offset);
+        const filename = updateData.photo?.name || photoUri.split("/").pop() || `moment_${Date.now()}.jpg`;
+        const ext = filename.split(".").pop().toLowerCase();
+        const mimeType = updateData.photo?.type || `image/${ext === "jpg" ? "jpeg" : ext}`;
+
+        formData.append("photo", {
+          uri: photoUri,
+          name: filename,
+          type: mimeType,
+        });
+
         const response = await fetch(
           `${BASE_URL}/api/first-moments/${momentId}`,
           {
             method: "PUT",
             headers: {
               Authorization: `Bearer ${token}`,
-              "Content-Type": `multipart/form-data; boundary=${boundary}`,
               Accept: "application/json",
             },
-            body: bodyBuffer,
+            body: formData,
           },
         );
-        const data = await response.json();
+        const data = await parseResponseBody(response);
         if (response.ok) return { success: true, data };
         console.error(
           "updateFirstMoment (photo) HATA:",
@@ -990,24 +852,24 @@ export const firstMomentsAPI = {
         );
         return {
           success: false,
-          error: data.detail || "First moment guncellenemedi",
+          error: data?.detail || "First moment guncellenemedi",
         };
       }
 
-      const body = `--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n${requestJson}\r\n--${boundary}--\r\n`;
+      // No new photo, just send JSON
       const response = await fetch(
         `${BASE_URL}/api/first-moments/${momentId}`,
         {
           method: "PUT",
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": `multipart/form-data; boundary=${boundary}`,
+            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body,
+          body: requestJson,
         },
       );
-      const data = await response.json();
+      const data = await parseResponseBody(response);
       if (response.ok) return { success: true, data };
       console.error(
         "updateFirstMoment HATA:",
@@ -1016,7 +878,7 @@ export const firstMomentsAPI = {
       );
       return {
         success: false,
-        error: data.detail || "First moment guncellenemedi",
+        error: data?.detail || "First moment guncellenemedi",
       };
     } catch (error) {
       return { success: false, error: error.message };

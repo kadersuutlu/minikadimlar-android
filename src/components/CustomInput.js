@@ -86,6 +86,8 @@ const CustomInput = ({
           }}
           editable={!isDisabled}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
+          textAlignVertical="center"
+          includeFontPadding={false}
           {...props}
         />
 

@@ -346,23 +346,10 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       const endDateTime = getFullDateTime(endDate, endTime);
       const now = new Date();
 
-      if (startDateTime > now) {
-        Alert.alert(
-          "Geçersiz Tarih",
-          "Başlangıç zamanı ileri bir tarih olamaz.",
-        );
-        return;
-      }
-
-      if (endDateTime > now) {
-        Alert.alert("Geçersiz Tarih", "Bitiş zamanı ileri bir tarih olamaz.");
-        return;
-      }
-
       if (endDateTime <= startDateTime) {
         Alert.alert(
-          "Geçersiz Saat",
-          "Bitiş zamanı başlangıç zamanından sonra olmalıdır.",
+          "Geçersiz Tarih",
+          "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
         );
         return;
       }

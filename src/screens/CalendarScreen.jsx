@@ -300,7 +300,7 @@ const CalendarScreen = ({ navigation }) => {
             [dateStr + "_loaded"]: true,
           }));
           setCalendarErrorDates((prev) => ({ ...prev, [dateStr]: true }));
-          console.error("❌ Takvim verileri alınamadı:", result.error);
+          console.warn("⚠️ Takvim verileri alınamadı:", result.error);
         }
       } catch (e) {
         setCalendarCache((prev) => ({
@@ -309,7 +309,7 @@ const CalendarScreen = ({ navigation }) => {
           [dateStr + "_loaded"]: true,
         }));
         setCalendarErrorDates((prev) => ({ ...prev, [dateStr]: true }));
-        console.error("❌ loadDate exception:", e);
+        console.warn("⚠️ loadDate exception:", e);
       }
     },
     [babies],
@@ -686,13 +686,6 @@ const CalendarScreen = ({ navigation }) => {
           }
         }
 
-        setCalendarCache((prev) => {
-          const n = { ...prev };
-          delete n[eventData.date];
-          delete n[eventData.date + "_loaded"];
-          return n;
-        });
-        setRefreshKey((p) => p + 1);
         setEditEventData(null);
 
         try {
@@ -700,16 +693,38 @@ const CalendarScreen = ({ navigation }) => {
             babies[0].id,
             eventData.date,
           );
-          if (!calResult.success) {
+          if (calResult.success && calResult.data) {
+            setCalendarCache((prev) => ({
+              ...prev,
+              [eventData.date]: calResult.data,
+              [eventData.date + "_loaded"]: true,
+            }));
+            // selectedDate güncellenmiş veriyi hemen görsün
+            setRefreshKey((p) => p + 1);
+          } else {
+            setCalendarCache((prev) => {
+              const n = { ...prev };
+              delete n[eventData.date];
+              delete n[eventData.date + "_loaded"];
+              return n;
+            });
+            setRefreshKey((p) => p + 1);
             Alert.alert(
               "Kayıt Eklendi",
-              "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an yüklenemiyor. Lütfen daha sonra tekrar kontrol edin.",
+              "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an güncellenemedi. Sayfayı yenilemek için başka bir tarihe gidip gelebilirsiniz.",
             );
           }
         } catch (calError) {
+          setCalendarCache((prev) => {
+            const n = { ...prev };
+            delete n[eventData.date];
+            delete n[eventData.date + "_loaded"];
+            return n;
+          });
+          setRefreshKey((p) => p + 1);
           Alert.alert(
             "Kayıt Eklendi",
-            "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an yüklenemiyor. Lütfen daha sonra tekrar kontrol edin.",
+            "Etkinliğiniz başarıyla kaydedildi ancak takvim verileri şu an güncellenemedi. Sayfayı yenilemek için başka bir tarihe gidip gelebilirsiniz.",
           );
         }
         if (
@@ -888,6 +903,7 @@ const CalendarScreen = ({ navigation }) => {
         onSave={handleSaveEvent}
         eventType={selectedEventType}
         editData={editEventData}
+        initialDate={selectedDate}
       />
       <EventDetailModal
         visible={showEventDetailModal}
@@ -1010,7 +1026,7 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     right: HorizontalSpacing.lg,
-    bottom: VerticalSpacing.xl,
+    bottom: VerticalSpacing.xl + scale(8),
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),

@@ -306,36 +306,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
     const dateStr = `${selectedDate.year}-${String(selectedDate.month + 1).padStart(2, "0")}-${String(selectedDate.day).padStart(2, "0")}`;
 
-    const today = new Date();
-    const selectedDateObj = new Date(
-      selectedDate.year,
-      selectedDate.month,
-      selectedDate.day,
-      isMedicineType && selectedTime ? selectedTime.hour : 23,
-      isMedicineType && selectedTime ? selectedTime.minute : 59,
-    );
 
-    if (isMedicineType) {
-      if (selectedDateObj > today) {
-        Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
-        return;
-      }
-    } else {
-      const todayDateOnly = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate(),
-      );
-      const selectedDateOnly = new Date(
-        selectedDate.year,
-        selectedDate.month,
-        selectedDate.day,
-      );
-      if (selectedDateOnly > todayDateOnly) {
-        Alert.alert("Geçersiz Tarih", "Gelecek tarihli giriş yapılamaz.");
-        return;
-      }
-    }
 
     const validationError = validateTrackingDate(
       dateStr,
@@ -366,7 +337,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
     setIsSaving(false);
 
     if (result.success) {
-      navigation.goBack();
+      Alert.alert("Başarılı", "Sağlık kaydı başarıyla kaydedildi.", [
+        {
+          text: "Tamam",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
     } else {
       Alert.alert(
         "Kayıt Başarısız",

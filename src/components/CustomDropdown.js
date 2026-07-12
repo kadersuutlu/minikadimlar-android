@@ -10,6 +10,7 @@ import {
   Dimensions,
   StyleSheet,
   Platform,
+  Keyboard,
 } from "react-native";
 import { scale, verticalScale } from "../utils/responsive";
 import { palette } from "../constants/Colors";
@@ -49,6 +50,7 @@ const CustomDropdown = ({
   const toggleDropdown = () => {
     if (!disabled) {
       if (!isOpen && dropdownRef.current) {
+        Keyboard.dismiss();
         dropdownRef.current.measure((x, y, width, height, pageX, pageY) => {
           setDropdownLayout({
             x: pageX,
@@ -165,11 +167,10 @@ const CustomDropdown = ({
                 style={{ maxHeight: maxMenuHeight }}
               >
                 {options.map((option, index) => (
-                  <React.Fragment
-                    key={option.value}
-                    testID={testID ? `${testID}_option_${index}` : undefined}
-                  >
+                  <React.Fragment key={option.value}>
                     <TouchableOpacity
+                      testID={testID ? `${testID}_option_${index}` : undefined}
+                      accessibilityLabel={testID ? `${testID}_option_${index}` : undefined}
                       style={[
                         styles.menuItem,
                         value === option.value && styles.menuItemSelected,

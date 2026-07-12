@@ -1,4 +1,3 @@
-// screens/SignUpScreen.js
 import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   Dimensions,
   Alert,
   Linking,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -91,22 +91,32 @@ const SignUpScreen = () => {
     const numbers = value.replace(/\D/g, "");
     const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
 
-    if (cleanNumbers.length >= 10) {
+    if (cleanNumbers.length === 0) {
+      return "";
+    }
+    if (cleanNumbers.length > 10) {
+      const truncated = cleanNumbers.slice(0, 10);
+      return `+90 (${truncated.slice(0, 3)}) ${truncated.slice(
+        3,
+        6,
+      )} ${truncated.slice(6, 8)} ${truncated.slice(8, 10)}`;
+    }
+    if (cleanNumbers.length > 8) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
         6,
-      )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8, 10)}`;
-    } else if (cleanNumbers.length >= 6) {
+      )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8)}`;
+    }
+    if (cleanNumbers.length > 6) {
       return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
         3,
         6,
       )} ${cleanNumbers.slice(6)}`;
-    } else if (cleanNumbers.length >= 3) {
-      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
-    } else if (cleanNumbers.length > 0) {
-      return `+90 (${cleanNumbers}`;
     }
-    return "";
+    if (cleanNumbers.length > 3) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
+    }
+    return `+90 (${cleanNumbers}`;
   };
 
   // Field validation
@@ -129,19 +139,22 @@ const SignUpScreen = () => {
         if (!/[a-z]/.test(value))
           return "Şifre en az 1 küçük harf içermelidir.";
         if (!/[0-9]/.test(value)) return "Şifre en az 1 rakam içermelidir.";
+        if (!/[^A-Za-z0-9]/.test(value))
+          return "Şifre en az 1 özel karakter içermelidir.";
 
         return undefined;
 
       case "number":
-        if (value && value.trim()) {
-          const numbers = value.replace(/\D/g, "");
-          const cleanNumbers = numbers.startsWith("90")
-            ? numbers.slice(2)
-            : numbers;
-          if (cleanNumbers.length < 10)
-            return "Telefon numarası 10 haneli olmalıdır.";
-          if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
+        if (!value || !value.trim()) {
+          return "Telefon numarası zorunludur.";
         }
+        const numbers = value.replace(/\D/g, "");
+        const cleanNumbers = numbers.startsWith("90")
+          ? numbers.slice(2)
+          : numbers;
+        if (cleanNumbers.length < 10)
+          return "Telefon numarası eksik veya geçersiz.";
+        if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
         return undefined;
 
       default:
@@ -151,13 +164,19 @@ const SignUpScreen = () => {
 
   // Handle input change
   const handleChange = (field, value) => {
-    if (field === "name") setName(value);
+    let finalValue = value;
+
+    if (field === "name") {
+      // Sadece harfler (Türkçe dahil) ve boşluk karakterine izin ver, rakamları ve özel karakterleri sil
+      finalValue = value.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, "");
+      setName(finalValue);
+    }
     if (field === "email") setEmail(value);
     if (field === "password") setPassword(value);
     if (field === "number") setNumber(value);
 
     if (touched[field]) {
-      const error = validateField(field, value);
+      const error = validateField(field, finalValue);
       setErrors((prev) => ({ ...prev, [field]: error }));
     }
   };
@@ -217,8 +236,20 @@ const SignUpScreen = () => {
 
       if (result.success) {
         console.log("Kayıt başarılı");
-        navigation.navigate("AddYourFirstBaby");
+        setIsLoading(false);
+        Alert.alert(
+          "Kayıt Başarılı",
+          "Hesabınız başarıyla oluşturuldu!",
+          [
+            {
+              text: "Devam Et",
+              onPress: () => navigation.navigate("AddYourFirstBaby"),
+            },
+          ],
+          { cancelable: false }
+        );
       } else {
+        setIsLoading(false);
         Alert.alert(
           "Kayıt Başarısız",
           result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
@@ -227,13 +258,12 @@ const SignUpScreen = () => {
       }
     } catch (error) {
       console.error("❌ Register error:", error);
+      setIsLoading(false);
       Alert.alert(
         "Bağlantı Hatası",
         "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
         [{ text: "Tamam" }],
       );
-    } finally {
-      setIsLoading(false);
     }
   };
   // Dynamic styles
@@ -318,6 +348,8 @@ const SignUpScreen = () => {
                   placeholder="Ad ve Soyadınızı Girin"
                   value={name}
                   onChangeText={(t) => handleChange("name", t)}
+                  onBlur={() => handleBlur("name")}
+                  helperText={touched.name && errors.name ? errors.name : ""}
                   style={styles.inputSpacing}
                 />
 
@@ -343,10 +375,12 @@ const SignUpScreen = () => {
                   testID="signup_phone_input"
                   accessibilityLabel="signup_phone_input"
                   variant="filled"
-                  label="Telefon Numarası"
+                  label="Telefon Numarası*"
                   placeholder="+90 (5__) ___ __ __"
                   value={number}
                   onChangeText={handlePhoneChange}
+                  onBlur={() => handleBlur("number")}
+                  helperText={touched.number && errors.number ? errors.number : ""}
                   keyboardType="numeric"
                   style={styles.inputSpacing}
                 />
@@ -444,6 +478,19 @@ const SignUpScreen = () => {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
+
+      {/* Loading Overlay */}
+      {isLoading && (
+        <Modal transparent={true} animationType="fade" visible={isLoading}>
+          <View style={styles.loadingOverlay}>
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="large" color={palette.blue500 || "#54A2FE"} />
+              <Text style={styles.loadingText}>Kayıt oluşturuluyor...</Text>
+              <Text style={styles.loadingSubtext}>Lütfen bekleyiniz</Text>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 };
@@ -563,6 +610,36 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallMedium,
     color: palette.blue600,
     textDecorationLine: "underline",
+  },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingBox: {
+    backgroundColor: palette.white,
+    padding: scale(24),
+    borderRadius: scale(16),
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    minWidth: scale(200),
+  },
+  loadingText: {
+    ...TextStyles.bodyMediumSemiBold,
+    color: palette.gray900,
+    marginTop: scale(16),
+    textAlign: "center",
+  },
+  loadingSubtext: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    marginTop: scale(4),
+    textAlign: "center",
   },
 });
 

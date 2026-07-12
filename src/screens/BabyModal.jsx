@@ -413,16 +413,12 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         style={styles.avatarImage}
                       />
                     ) : (
-                      <LinearGradient
-                        colors={["#E8F4FD", "#F0E8FD", "#FDE8F4"]}
-                        style={styles.avatarCircle}
-                      >
-                        <AddBaby
-                          testID="baby_modal_photo_add_icon"
-                          accessibilityLabel="baby_modal_photo_add_icon"
-                          style={styles.babyIcon}
-                        />
-                      </LinearGradient>
+                      <AddBaby
+                        testID="baby_modal_photo_add_icon"
+                        accessibilityLabel="baby_modal_photo_add_icon"
+                        width={moderateScale(110)}
+                        height={moderateScale(110)}
+                      />
                     )}
                   </TouchableOpacity>
                 </View>

@@ -151,7 +151,7 @@ const ReadingListScreen = () => {
 
   const handleToggleBookmark = async (contentId) => {
     if (!contentId) {
-      console.error("❌ contentId yok!");
+      console.warn("⚠️ contentId yok!");
       return;
     }
     if (togglingId === contentId) return;
@@ -162,10 +162,10 @@ const ReadingListScreen = () => {
     try {
       const result = await toggleBookmark(contentId);
       if (!result.success) {
-        console.error("❌ Bookmark hatası:", result.error);
+        console.warn("⚠️ Bookmark hatası:", result.error);
       }
     } catch (error) {
-      console.error("❌ Bookmark toggle hatası:", error);
+      console.warn("⚠️ Bookmark toggle hatası:", error);
     } finally {
       setTogglingId(null);
     }
@@ -361,6 +361,8 @@ const ReadingListScreen = () => {
         <TouchableOpacity
           testID="content_list_tab_for_baby"
           accessibilityLabel="content_list_tab_for_baby"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "baby" }}
           style={styles.tab}
           onPress={() => handleTabChange("baby")}
           activeOpacity={0.7}
@@ -378,6 +380,8 @@ const ReadingListScreen = () => {
         <TouchableOpacity
           testID="content_list_tab_for_parent"
           accessibilityLabel="content_list_tab_for_parent"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "parent" }}
           style={styles.tab}
           onPress={() => handleTabChange("parent")}
           activeOpacity={0.7}

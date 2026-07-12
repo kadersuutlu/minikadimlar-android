@@ -52,11 +52,46 @@ const UserAgreementScreen = () => {
     }
   };
 
-  const userAgreementContent = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut facilisis libero ipsum, et bibendum elit egestas ac. Nam porttitor justo et lorem consequat pellentesque. Quisque laoreet vel est id vulputate. Aenean diam arcu, venenatis eu odio a, consequat convallis ligula. Donec feugiat ligula non mi suscipit suscipit. Nulla vel erat quis magna congue efficitur non at arcu. Suspendisse tristique diam vel mi pretium, eu tempor leo vestibulum. Quisque sagittis urna interdum tincidunt hendrerit. Cras porta magna at augue tristique mollis. Maecenas fermentum nisi posuere mauris luctus cursus. Donec eu maximus orci, sit amet rutrum augue. Cras commodo nunc eu justo mattis, non pharetra enim iaculis. Donec viverra, ex ut sollicitudin accumsan, magna lectus eleifend ipsum, eget tempor turpis felis ut velit.
+  const userAgreementContent = `Bu Kullanım Koşulları, JUNIORS Ticaret Yazılım Limited Şirketi ("Juniors", "biz") tarafından geliştirilen Minik Adımlar mobil uygulamasını ("Uygulama") kullanımınıza ilişkin koşulları düzenlemektedir. Uygulamayı kullanarak bu koşulları kabul etmiş sayılırsınız.
 
-Donec consequat vulputate porta. Donec et velit in dolor facilisis aliquet sit amet ut dolor. Donec et accumsan arcu. Morbi id hendrerit lorem, eu elementum mi. Mauris eu tellus ex. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Proin molestie interdum viverra. Sed in faucibus nunc. Quisque vel turpis suscipit massa fermentum congue vel nec velit. Nunc pretium lacinia dui, non finibus sapien.
+1. Kabul
+Uygulamayı indirerek veya kullanarak bu Kullanım Koşulları'nı ve Gizlilik Politikamızı kabul etmiş olursunuz. Koşulları kabul etmiyorsanız Uygulamayı kullanmayınız.
 
-Proin sagittis risus mauris, vitae rhoncus diam venenatis ac. Donec at pellentesque nunc. Integer vulputate convallis ligula, ac vehicula magna aliquet id. Mauris vitae risus tellus. Maecenas egestas elit id nibh condimentum, a fermentum ipsum pulvinar. Nullam non dapibus sapien, vitae consectetur dolor. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Morbi molestie euismod justo, at interdum urna. Cras non feugiat ipsum.`;
+2. Kullanım Şartları
+Uygulamayı yalnızca kişisel ve ticari olmayan amaçlarla kullanabilirsiniz. Aşağıdaki eylemler yasaktır:
+- Uygulamayı kötüye kullanmak, tersine mühendislik uygulamak veya kaynak koduna erişmeye çalışmak
+- Başkalarının verilerine izinsiz erişmeye çalışmak
+- Uygulamayı yasadışı amaçlarla kullanmak
+- Uygulamanın güvenliğini tehlikeye atacak herhangi bir eylemde bulunmak
+
+3. Hesap
+Uygulamayı kullanmak için bir hesap oluşturmanız gerekmektedir. Hesabınızın güvenliğinden ve hesabınız üzerinden gerçekleştirilen tüm işlemlerden siz sorumlusunuz. Hesap bilgilerinizi üçüncü şahıslarla paylaşmayınız. 18 yaşından küçük kişiler uygulamayı kullanamaz.
+
+4. İçerik ve Veriler
+Uygulamaya girdiğiniz tüm veriler (bebek profili, günlük takip bilgileri, fotoğraflar vb.) size aittir. Bu verileri yalnızca size hizmet sunmak amacıyla kullanıyoruz. Verilerinizin nasıl işlendiğine ilişkin ayrıntılar için Gizlilik Politikamızı inceleyiniz.
+
+5. Hizmetin Kullanılabilirliği
+Uygulamayı kesintisiz ve hatasız sunmak için azami çabayı göstermekteyiz. Ancak bakım, güncelleme veya teknik nedenlerle hizmette geçici kesintiler yaşanabilir. Bu tür kesintilerden doğan zararlardan sorumlu tutulamayız.
+
+6. Fikri Mülkiyet
+Uygulamaya ait tüm içerik, tasarım, logo ve yazılım JUNIORS Ticaret Yazılım Limited Şirketi'ne aittir ve telif hukuku kapsamında korunmaktadır. İzinsiz kullanım yasaktır.
+
+7. Sorumluluk Sınırlaması
+ÖNEMLİ: Minik Adımlar bir bebek takip uygulamasıdır. Sunduğumuz bilgiler yalnızca kayıt ve takip amaçlıdır, tıbbi tavsiye niteliği taşımaz. Sağlık konularında mutlaka bir uzmana danışınız.
+Uygulamanın kullanımından doğabilecek doğrudan veya dolaylı zararlardan, yasal olarak zorunlu olmadıkça, sorumlu tutulamayız.
+
+8. Hesap Silme
+Hesabınızı istediğiniz zaman silebilirsiniz. Hesap silme talebiniz için info@minikadimlar.site adresine e-posta gönderebilir veya minikadimlar.site/hesap-silme adresini ziyaret edebilirsiniz. Verileriniz 30 gün içinde kalıcı olarak silinir.
+
+9. Değişiklikler
+Bu koşulları zaman zaman güncelleyebiliriz. Önemli değişikliklerde uygulama içi bildirim veya e-posta ile bilgilendireceğiz. Güncel koşullara her zaman minikadimlar.site/kullanim-kosullari adresinden ulaşabilirsiniz.
+
+10. Uygulanacak Hukuk
+Bu Kullanım Koşulları Türk hukukuna tabidir. Uyuşmazlıklarda İstanbul Mahkemeleri ve İcra Daireleri yetkilidir.
+
+İletişim
+E-posta: info@minikadimlar.site
+Web: minikadimlar.site`;
 
   return (
     <View style={styles.container}>

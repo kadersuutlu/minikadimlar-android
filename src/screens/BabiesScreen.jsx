@@ -11,7 +11,9 @@ import {
   FlatList,
   Image,
   useWindowDimensions,
+  Modal,
 } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -43,6 +45,8 @@ import Notification from "../../assets/icons/Notification.svg";
 import Edit from "../../assets/icons/Edit.svg";
 import Clouds from "../../assets/icons/Clouds.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
+import RedCross from "../../assets/icons/RedCross.svg";
+import Warning from "../../assets/icons/Warning.svg";
 
 const BabiesScreen = () => {
   const navigation = useNavigation();
@@ -53,12 +57,15 @@ const BabiesScreen = () => {
     fetchBabies,
     updateBaby,
     addBaby,
+    deleteBaby,
     getUnreadNotificationCount,
   } = useAuth();
 
   // Modal states
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedBaby, setSelectedBaby] = useState(null);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [babyToDelete, setBabyToDelete] = useState(null);
 
   useEffect(() => {
     console.log("📍 BabiesScreen - İlk yükleme fetchBabies");
@@ -165,8 +172,39 @@ const BabiesScreen = () => {
     navigation.navigate("Notifications");
   };
 
+  const handleConfirmDelete = async () => {
+    if (babyToDelete) {
+      const result = await deleteBaby(babyToDelete.id);
+      if (result.success) {
+        setDeleteModalVisible(false);
+        setBabyToDelete(null);
+        fetchBabies();
+      }
+    }
+  };
+
+  const renderRightActions = (item) => {
+    return (
+      <View style={styles.deleteActionContainer}>
+        <TouchableOpacity
+          onPress={() => {
+            setBabyToDelete(item);
+            setDeleteModalVisible(true);
+          }}
+          activeOpacity={0.7}
+        >
+          <RedCross width={scale(46)} height={verticalScale(64)} />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
   const renderBabyItem = ({ item, index }) => (
-    <View style={styles.babyItem}>
+    <Swipeable
+      renderRightActions={() => renderRightActions(item)}
+      rightThreshold={40}
+    >
+      <View style={styles.babyItem}>
       <View style={styles.babyInfo}>
         {item.photo && item.photo !== "" ? (
           <Image source={{ uri: item.photo }} style={styles.babyPhoto} />
@@ -192,6 +230,7 @@ const BabiesScreen = () => {
         <Edit width={28} height={28} style={styles.editIcon} />
       </TouchableOpacity>
     </View>
+    </Swipeable>
   );
 
   const renderEmptyState = () => (
@@ -293,6 +332,47 @@ const BabiesScreen = () => {
         onSave={handleSaveBaby}
         initialData={selectedBaby}
       />
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={deleteModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setDeleteModalVisible(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.warningIconContainer}>
+              <Warning width={scale(44)} height={scale(44)} />
+            </View>
+            <Text style={styles.deleteModalTitle}>Silmek istediğine emin misin?</Text>
+            <Text style={styles.deleteModalSubtitle}>Bu işlem geri alınmaz!</Text>
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
+                style={styles.deleteButtonOutlined}
+                onPress={handleConfirmDelete}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.deleteButtonOutlinedText}>Sil</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.cancelButtonFilled}
+                onPress={() => setDeleteModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.cancelButtonGradient}
+                >
+                  <Text style={styles.cancelButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <StatusBar
         backgroundColor="transparent"
@@ -467,5 +547,71 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  deleteActionContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(60),
+  },
+  deleteModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "90%",
+    alignItems: "center",
+  },
+  warningIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  deleteModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    gap: scale(12),
+  },
+  deleteButtonOutlined: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "rgb(87, 158, 252)",
+    borderRadius: scale(12),
+    height: verticalScale(44),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteButtonOutlinedText: {
+    ...TextStyles.bodyMediumMedium,
+    color: "rgb(87, 158, 252)",
+  },
+  cancelButtonFilled: {
+    flex: 1,
+    height: verticalScale(44),
+  },
+  cancelButtonGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelButtonFilledText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });

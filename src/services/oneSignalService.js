@@ -125,6 +125,10 @@ export const setExternalUserId = async (userId) => {
       console.log("⚠️ setExternalUserId: userId yok");
       return;
     }
+    
+    // Olası Alias çakışmalarını (409 Conflict) önlemek için önce mevcut state'i temizle
+    OneSignal.logout();
+    
     OneSignal.login(String(userId));
     console.log("✅ OneSignal External User ID set edildi:", userId);
   } catch (error) {

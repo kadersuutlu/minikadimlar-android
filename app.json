@@ -87,7 +87,8 @@
         {
           "mode": "production"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {

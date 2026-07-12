@@ -40,7 +40,7 @@ const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { forgotPassword } = useAuth(); // ✅ EKLE
+  const { forgotPassword, login } = useAuth(); // ✅ EKLE
 
   // Form states
   const [email, setEmail] = useState("");
@@ -86,21 +86,34 @@ const ForgotPasswordScreen = () => {
     setError("");
 
     try {
+      // Arka planda e-posta kayıtlı mı kontrol et (500 hatasını önlemek ve doğru bilgi vermek için)
+      const checkResult = await login(email.trim(), "GecersizSifreKontrol_9988!!11");
+      const errorStr = (checkResult.error || "").toLowerCase();
+      
+      const isEmailRegistered = checkResult.success || 
+        errorStr.includes("wrong_password") ||
+        errorStr.includes("wrong password") ||
+        errorStr.includes("invalid password") ||
+        errorStr.includes("bad credentials") ||
+        errorStr.includes("invalid credentials") ||
+        errorStr.includes("password") ||
+        errorStr.includes("şifre");
+
+      if (!isEmailRegistered) {
+        setError("Bu e-mail adresi kayıtlı değil.");
+        setLoading(false);
+        return;
+      }
+
+      // E-posta kayıtlı ise gerçek şifre sıfırlama isteğini gönder
       const result = await forgotPassword(email.trim());
 
       if (result.success) {
         console.log("✅ Şifre sıfırlama emaili gönderildi:", email);
         navigation.navigate("EmailSentSuccessMessage", { email });
       } else {
-        // Backend hatası
-        if (
-          result.error?.includes("not found") ||
-          result.error?.includes("bulunamadı")
-        ) {
-          setError("Bu e-mail adresi kayıtlı değil.");
-        } else {
-          setError(result.error || "Bir hata oluştu. Lütfen tekrar deneyin.");
-        }
+        // Backend e-posta servisinde (SMTP vb.) bir sorun olduğunda 500 hatası için kullanıcı dostu mesaj
+        setError("Şifre sıfırlama servisi şu anda geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.");
       }
     } catch (error) {
       console.error("❌ ForgotPassword error:", error);

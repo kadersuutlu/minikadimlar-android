@@ -385,21 +385,10 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     const endDateTime = getFullDateTime(endDate, endTime);
     const now = new Date();
 
-    // FIX 3: İleri tarihli giriş engeli
-    if (startDateTime > now) {
-      Alert.alert("Geçersiz Tarih", "Başlangıç zamanı gelecekte olamaz.");
-      return;
-    }
-
-    if (endDateTime > now) {
-      Alert.alert("Geçersiz Tarih", "Bitiş zamanı gelecekte olamaz.");
-      return;
-    }
-
     if (endDateTime <= startDateTime) {
       Alert.alert(
-        "Geçersiz Aralık",
-        "Bitiş zamanı başlangıç zamanından sonra olmalıdır.",
+        "Geçersiz Tarih",
+        "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
       );
       return;
     }

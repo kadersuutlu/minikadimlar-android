@@ -579,6 +579,29 @@ export const AuthProvider = ({ children }) => {
       console.log("🚀 Register başlıyor...");
       dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
+      // E-posta adresi zaten kayıtlı mı kontrol et (Backend açığını kapatmak için)
+      console.log("🔍 E-posta adresi kontrol ediliyor...");
+      const checkResult = await authAPI.login(userData.email, "GecersizSifreKontrol_9988!!11");
+      
+      const errorStr = (checkResult.error || "").toLowerCase();
+      const isEmailRegistered = checkResult.success || 
+        errorStr.includes("wrong_password") ||
+        errorStr.includes("wrong password") ||
+        errorStr.includes("invalid password") ||
+        errorStr.includes("bad credentials") ||
+        errorStr.includes("invalid credentials") ||
+        errorStr.includes("password") ||
+        errorStr.includes("şifre");
+
+      if (isEmailRegistered) {
+        console.log("⚠️ E-posta adresi zaten kayıtlı:", userData.email);
+        dispatch({
+          type: AUTH_ACTIONS.REGISTER_FAILURE,
+          payload: "Bu e-mail adresi zaten kullanımda.",
+        });
+        return { success: false, error: "Bu e-mail adresi zaten kullanımda." };
+      }
+
       const result = await authAPI.register({
         userName: userData.name,
         email: userData.email,

@@ -1,20 +1,29 @@
 // App.js - INSTAGRAM MANTIĞI - DOĞRU AKIŞ
-// ✅ FIX: Notification type matching büyük/küçük harf esnek
-// ✅ FIX: data string parse mantığı (parseNotificationData helper kullanılıyor)
-// ✅ FIX: Foreground'da bildirim alınca AppState'i takip eden bir bayrak set edilir
+// FIX: Notification type matching büyük/küçük harf esnek
+//  FIX: data string parse mantığı (parseNotificationData helper kullanılıyor)
+// FIX: Foreground'da bildirim alınca AppState'i takip eden bir bayrak set edilir
 //        (NotificationsScreen focus olunca otomatik refresh çalışacak — kendi kodunda zaten var)
 
+// Production modda tüm console loglarını kapatarak performansı maksimize et
+if (!__DEV__) {
+  console.log = () => {};
+  console.warn = () => {};
+  console.error = () => {};
+  console.info = () => {};
+}
+
 import { DefaultTheme } from "@react-navigation/native";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, Text, ActivityIndicator, Linking } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Font from "expo-font";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 // ✅ OneSignal Service Import — yeni helper'larla
 import {
@@ -205,10 +214,24 @@ function TabNavigator() {
 // ✅ INITIAL ROUTE CHECKER
 // ============================================
 function InitialRouteChecker() {
+  const navigation = useNavigation();
   const { isAuthenticated, checkHasBabies, loading, fetchNotifications } =
     useAuth();
   const [initialRoute, setInitialRoute] = useState(null);
   const [isChecking, setIsChecking] = useState(true);
+
+  const prevAuth = useRef(isAuthenticated);
+
+  useEffect(() => {
+    if (!loading && !isAuthenticated && prevAuth.current === true) {
+      console.log("🚪 Kullanıcı çıkış yaptı, login ekranına resetleniyor...");
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "SignUpSignIn" }],
+      });
+    }
+    prevAuth.current = isAuthenticated;
+  }, [loading, isAuthenticated]);
 
   useEffect(() => {
     if (!loading) {
@@ -534,28 +557,32 @@ export default function App() {
 
   if (showSplash) {
     return (
-      <SafeAreaProvider>
-        <SplashScreen />
-      </SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <SplashScreen />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
     );
   }
 
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar translucent backgroundColor="transparent" style="dark" />
-        <NavigationContainer
-          theme={AppTheme}
-          ref={navigationRef}
-          linking={linking}
-          onReady={() => {
-            console.log("✅ Navigation hazır");
-            setIsNavigationReady(true);
-          }}
-        >
-          <InitialRouteChecker />
-        </NavigationContainer>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <StatusBar translucent backgroundColor="transparent" style="dark" />
+          <NavigationContainer
+            theme={AppTheme}
+            ref={navigationRef}
+            linking={linking}
+            onReady={() => {
+              console.log("✅ Navigation hazır");
+              setIsNavigationReady(true);
+            }}
+          >
+            <InitialRouteChecker />
+          </NavigationContainer>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

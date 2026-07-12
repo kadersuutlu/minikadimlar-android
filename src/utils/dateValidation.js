@@ -83,12 +83,6 @@ export const toLocalISOString = (date = new Date()) => {
 export const validateTrackingDate = (dateStr, birthDate) => {
   if (!dateStr) return "Lütfen bir tarih seçin.";
 
-  const todayStr = getLocalDateString(); // LOCAL tarih, UTC değil
-
-  if (dateStr > todayStr) {
-    return "Gelecek bir tarih seçemezsiniz.";
-  }
-
   if (birthDate) {
     // FIX: "2026-01-03T00:00:00" → "2026-01-03" al, string karşılaştırma yap
     const birthDateOnly = birthDate.split("T")[0];
@@ -116,11 +110,6 @@ export const validateTrackingDate = (dateStr, birthDate) => {
 export const validateTrackingDatetime = (datetime, birthDate) => {
   const date = typeof datetime === "string" ? new Date(datetime) : datetime;
   if (!date || isNaN(date.getTime())) return "Geçersiz tarih/saat.";
-
-  const now = new Date();
-  if (date > now) {
-    return "Gelecek bir zaman seçemezsiniz.";
-  }
 
   if (birthDate) {
     // FIX: birthDate datetime içerebilir → split ile sadece date al, LOCAL parse et

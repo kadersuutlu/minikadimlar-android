@@ -1,4 +1,3 @@
-// screens/ProfileScreen.js
 import React, { useState, useCallback } from "react";
 import {
   StyleSheet,
@@ -76,15 +75,12 @@ const ProfileScreen = () => {
 
     try {
       await logout();
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "SignUpSignIn" }],
-      });
     } catch (error) {
       console.error("❌ Logout hatası:", error);
+    } finally {
       setIsLoggingOut(false);
     }
-  }, [logout, navigation]);
+  }, [logout]);
 
   const handleCancelLogout = useCallback(() => {
     console.log("Cancel logout triggered");
@@ -343,25 +339,14 @@ const ProfileScreen = () => {
                 disabled={isLoggingOut}
               />
 
-              <View style={styles.gradientBorderWrapper}>
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.gradientBorder}
-                >
-                  <CustomButton
-                    testID="logout_confirm_cancel_button"
-                    accessibilityLabel="logout_confirm_cancel_button"
-                    title="Vazgeç"
-                    variant="off"
-                    onPress={handleCancelLogout}
-                    style={styles.gradientBorderButton}
-                    textStyle={styles.cancelButtonText}
-                    disabled={isLoggingOut}
-                  />
-                </LinearGradient>
-              </View>
+              <CustomButton
+                testID="logout_confirm_cancel_button"
+                accessibilityLabel="logout_confirm_cancel_button"
+                title="Vazgeç"
+                variant="variant4"
+                onPress={handleCancelLogout}
+                disabled={isLoggingOut}
+              />
             </View>
           </View>
         </View>
@@ -638,25 +623,6 @@ const styles = StyleSheet.create({
   modalButtonText: {
     ...TextStyles.h6Medium,
     color: palette.white,
-    textAlign: "center",
-  },
-  gradientBorderWrapper: {
-    width: "100%",
-  },
-  gradientBorder: {
-    borderRadius: scale(24),
-    padding: 0.5,
-    borderColor: palette.gradients.gradient1,
-  },
-  gradientBorderButton: {
-    backgroundColor: palette.white,
-    borderRadius: scale(24),
-    margin: 0,
-    borderWidth: 0.5,
-  },
-  cancelButtonText: {
-    ...TextStyles.h6Medium,
-    color: palette.blue500,
     textAlign: "center",
   },
   notificationBadge: {

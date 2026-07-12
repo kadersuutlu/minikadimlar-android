@@ -122,7 +122,7 @@ export const InputVariants = {
       borderWidth: scale(1),
       borderColor: InputBorder.filled,
       borderRadius: scale(8),
-      height: verticalScale(44),
+      height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
@@ -147,7 +147,7 @@ export const InputVariants = {
       borderWidth: scale(1),
       borderColor: InputBorder.filled,
       borderRadius: scale(8),
-      height: verticalScale(44),
+      height: verticalScale(48),
       paddingHorizontal: scale(16),
       flexDirection: "row",
       alignItems: "center",
@@ -321,6 +321,7 @@ export const CustomInputStyles = {
   input: {
     flex: 1,
     ...TextStyles.bodyLargeRegular,
+    lineHeight: undefined,
     color: palette.gray900,
     paddingVertical: 0,
     paddingLeft: scale(4),
@@ -329,6 +330,7 @@ export const CustomInputStyles = {
   inputFilled: {
     flex: 1,
     ...TextStyles.bodyLargeRegular,
+    lineHeight: undefined,
     color: palette.gray900,
     paddingVertical: 0,
   },
@@ -336,6 +338,7 @@ export const CustomInputStyles = {
   inputDisabled: {
     flex: 1,
     ...TextStyles.bodyLargeRegular,
+    lineHeight: undefined,
     color: palette.gray300,
     paddingVertical: 0,
   },
@@ -343,6 +346,7 @@ export const CustomInputStyles = {
   inputError: {
     flex: 1,
     ...TextStyles.bodyLargeRegular,
+    lineHeight: undefined,
     color: palette.gray900,
     paddingVertical: 0,
   },

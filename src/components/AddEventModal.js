@@ -79,10 +79,14 @@ const parseTimeFromEditData = (data) => {
   return new Date();
 };
 
-const parseDateFromEditData = (data) => {
-  if (!data?.date) return new Date();
+const parseDateFromEditData = (data, initialDate) => {
+  let targetDate = data?.date;
+  if (!targetDate && typeof initialDate === "string") {
+    targetDate = initialDate;
+  }
+  if (!targetDate) return new Date();
   try {
-    const parts = data.date.split("-");
+    const parts = targetDate.split("-");
     if (parts.length === 3) {
       const d = new Date(
         parseInt(parts[0], 10),
@@ -103,6 +107,7 @@ const AddEventModal = ({
   onSave,
   eventType = "randevu",
   editData = null,
+  initialDate = null,
 }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -111,7 +116,7 @@ const AddEventModal = ({
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [selectedDate, setSelectedDate] = useState(() =>
-    parseDateFromEditData(editData),
+    parseDateFromEditData(editData, initialDate),
   );
   const [selectedTime, setSelectedTime] = useState(() =>
     parseTimeFromEditData(editData),
@@ -122,8 +127,8 @@ const AddEventModal = ({
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [dateDisplayed, setDateDisplayed] = useState(false);
-  const [timeDisplayed, setTimeDisplayed] = useState(false);
+  const [dateDisplayed, setDateDisplayed] = useState(() => !!editData || !!initialDate);
+  const [timeDisplayed, setTimeDisplayed] = useState(() => !!editData);
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
@@ -149,7 +154,7 @@ const AddEventModal = ({
           cleanTitle = cleanTitle.replace("Hatırlatma - ", "");
         setTitle(cleanTitle);
         setNote(editData.note ?? editData.notes ?? "");
-        const parsedDate = parseDateFromEditData(editData);
+        const parsedDate = parseDateFromEditData(editData, initialDate);
         setSelectedDate(parsedDate);
         setDateDisplayed(true);
         const parsedTime = parseTimeFromEditData(editData);
@@ -159,16 +164,16 @@ const AddEventModal = ({
         resetForm();
       }
     }
-  }, [visible, editData]);
+  }, [visible, editData, initialDate]);
 
   const resetForm = () => {
     setTitle("");
     setNote("");
-    setSelectedDate(new Date());
+    setSelectedDate(parseDateFromEditData(null, initialDate));
     setSelectedTime(new Date());
     setShowDatePicker(false);
     setShowTimePicker(false);
-    setDateDisplayed(false);
+    setDateDisplayed(!!initialDate);
     setTimeDisplayed(false);
     setIsEditMode(false);
     setIsNotesFocused(false);

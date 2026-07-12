@@ -58,10 +58,34 @@ const PersonalInfoScreen = () => {
 
   const formatPhoneNumber = (value) => {
     const numbers = value.replace(/\D/g, "");
-    if (numbers.length === 0) return "";
-    if (!value.startsWith("+90")) return `+90${numbers}`;
-    if (numbers.length > 12) return `+90${numbers.slice(2, 12)}`;
-    return value;
+    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
+
+    if (cleanNumbers.length === 0) {
+      return "";
+    }
+    if (cleanNumbers.length > 10) {
+      const truncated = cleanNumbers.slice(0, 10);
+      return `+90 (${truncated.slice(0, 3)}) ${truncated.slice(
+        3,
+        6,
+      )} ${truncated.slice(6, 8)} ${truncated.slice(8, 10)}`;
+    }
+    if (cleanNumbers.length > 8) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
+        3,
+        6,
+      )} ${cleanNumbers.slice(6, 8)} ${cleanNumbers.slice(8)}`;
+    }
+    if (cleanNumbers.length > 6) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(
+        3,
+        6,
+      )} ${cleanNumbers.slice(6)}`;
+    }
+    if (cleanNumbers.length > 3) {
+      return `+90 (${cleanNumbers.slice(0, 3)}) ${cleanNumbers.slice(3)}`;
+    }
+    return `+90 (${cleanNumbers}`;
   };
 
   useEffect(() => {

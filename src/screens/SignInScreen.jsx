@@ -83,9 +83,9 @@ const SignInScreen = () => {
     setEmail(text);
     if (touched.email) {
       if (!text.trim()) {
-        setEmailError("Bu e-mail adresi kayıtlı değil.");
+        setEmailError("Lütfen e-mail adresinizi girin.");
       } else if (!isValidEmail(text)) {
-        setEmailError("Bu e-mail adresi kayıtlı değil.");
+        setEmailError("Geçersiz e-mail adresi.");
       } else {
         setEmailError("");
       }
@@ -96,7 +96,7 @@ const SignInScreen = () => {
     setPassword(text);
     if (touched.password) {
       if (!text.trim()) {
-        setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+        setPasswordError("Lütfen şifrenizi girin.");
       } else {
         setPasswordError("");
       }
@@ -106,9 +106,9 @@ const SignInScreen = () => {
   const handleEmailBlur = () => {
     setTouched((prev) => ({ ...prev, email: true }));
     if (!email.trim()) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      setEmailError("Lütfen e-mail adresinizi girin.");
     } else if (!isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
+      setEmailError("Geçersiz e-mail adresi.");
     } else {
       setEmailError("");
     }
@@ -117,7 +117,7 @@ const SignInScreen = () => {
   const handlePasswordBlur = () => {
     setTouched((prev) => ({ ...prev, password: true }));
     if (!password.trim()) {
-      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+      setPasswordError("Lütfen şifrenizi girin.");
     } else {
       setPasswordError("");
     }
@@ -129,13 +129,16 @@ const SignInScreen = () => {
     let hasError = false;
     setTouched({ email: true, password: true });
 
-    if (!email.trim() || !isValidEmail(email)) {
-      setEmailError("Bu e-mail adresi kayıtlı değil.");
+    if (!email.trim()) {
+      setEmailError("Lütfen e-mail adresinizi girin.");
+      hasError = true;
+    } else if (!isValidEmail(email)) {
+      setEmailError("Geçersiz e-mail adresi.");
       hasError = true;
     }
 
     if (!password.trim()) {
-      setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+      setPasswordError("Lütfen şifrenizi girin.");
       hasError = true;
     }
 
@@ -158,7 +161,19 @@ const SignInScreen = () => {
         }
       } else {
         const errorStr = (result.error || "").toLowerCase();
+        console.log("🔴 Login error:", result.error);
+        
         if (
+          errorStr.includes("email_not_registered") ||
+          errorStr.includes("not registered") ||
+          errorStr.includes("user_not_found") ||
+          errorStr.includes("user not found") ||
+          errorStr.includes("kayıtlı değil")
+        ) {
+          // E-mail kayıtlı değil — inline hata göster
+          setEmailError("Bu e-mail adresi kayıtlı değil.");
+          setTouched((prev) => ({ ...prev, email: true }));
+        } else if (
           errorStr.includes("wrong_password") ||
           errorStr.includes("wrong password") ||
           errorStr.includes("invalid password") ||
@@ -167,20 +182,9 @@ const SignInScreen = () => {
           errorStr.includes("password") ||
           errorStr.includes("şifre")
         ) {
-          Alert.alert(
-            "Giriş Başarısız",
-            "Şifrenizi eksik ya da hatalı girdiniz.",
-            [{ text: "Tamam" }],
-          );
-        } else if (
-          errorStr.includes("user_not_found") ||
-          errorStr.includes("user not found") ||
-          errorStr.includes("not found") ||
-          errorStr.includes("kayıtlı değil")
-        ) {
-          Alert.alert("Giriş Başarısız", "Bu e-mail adresi kayıtlı değil.", [
-            { text: "Tamam" },
-          ]);
+          // Şifre hatalı — inline hata göster
+          setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+          setTouched((prev) => ({ ...prev, password: true }));
         } else {
           Alert.alert(
             "Giriş Başarısız",

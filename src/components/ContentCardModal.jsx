@@ -127,7 +127,7 @@ const ContentCardModal = ({
     const result = await toggleBookmark(content.id);
 
     if (!result.success) {
-      console.error("❌ Bookmark hatası:", result.error);
+      console.warn("⚠️ Bookmark hatası:", result.error);
     }
   };
 

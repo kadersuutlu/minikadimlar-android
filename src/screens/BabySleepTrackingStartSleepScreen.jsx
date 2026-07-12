@@ -296,6 +296,9 @@ const BabySleepTrackingStartSleepScreen = () => {
 
   const calculateTotalSleep = () => {
     const totalMs = sleepRecords.reduce((acc, record) => {
+      // Eğer bu kayıt şu anda kronometrede çalışıyorsa, geçmişe ve sabit toplama ekleme
+      if (isTimerRunning && String(record.id) === String(currentSleepId)) return acc;
+      
       if (!record.startedAt || !record.endedAt) return acc;
       const start = parseLocalDateTime(record.startedAt);
       const end = parseLocalDateTime(record.endedAt);
@@ -528,7 +531,10 @@ const BabySleepTrackingStartSleepScreen = () => {
               style={styles.recordsList}
               showsVerticalScrollIndicator={false}
             >
-              {[...sleepRecords].reverse().map((record, index) => {
+              {[...sleepRecords]
+                .filter(record => !(isTimerRunning && String(record.id) === String(currentSleepId)))
+                .reverse()
+                .map((record, index) => {
                 const start = parseLocalDateTime(record.startedAt);
                 const end = parseLocalDateTime(record.endedAt);
                 const duration = Math.floor((end - start) / (1000 * 60));

@@ -265,6 +265,8 @@ const ReadingListSavedScreen = () => {
         <TouchableOpacity
           testID="reading_list_tab_for_baby"
           accessibilityLabel="reading_list_tab_for_baby"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "baby" }}
           style={styles.tab}
           onPress={() => setActiveTab("baby")}
           activeOpacity={0.7}
@@ -286,6 +288,8 @@ const ReadingListSavedScreen = () => {
         <TouchableOpacity
           testID="reading_list_tab_for_myself"
           accessibilityLabel="reading_list_tab_for_myself"
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "parent" }}
           style={styles.tab}
           onPress={() => setActiveTab("parent")}
           activeOpacity={0.7}
@@ -367,10 +371,9 @@ const styles = StyleSheet.create({
     right: 0,
     textAlign: "center",
     zIndex: 1,
-    pointerEvents: "none",
   },
   backButton: { marginLeft: HorizontalSpacing.xs, zIndex: 3 },
-  notificationButton: { padding: HorizontalSpacing.xs },
+  notificationButton: { padding: HorizontalSpacing.xs, zIndex: 3 },
   tabContainer: {
     flexDirection: "row",
     marginTop: VerticalSpacing.xs,
