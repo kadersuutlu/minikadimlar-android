@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     height: scale(20),
     borderRadius: scale(10),
     borderWidth: 1.0,
-    borderColor: "black",
+    borderColor: palette.gray300 || "#CCCCCC",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "transparent",
