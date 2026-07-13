@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: verticalScale(60),
     backgroundColor: "#FAFAFA",
-    borderRadius: scale(20),
+    borderRadius: scale(24),
     borderWidth: 1.0,
     borderColor: "rgba(0, 0, 0, 0.05)",
     flexDirection: "row",
