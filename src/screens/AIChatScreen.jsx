@@ -285,8 +285,8 @@ const styles = StyleSheet.create({
     paddingBottom: verticalScale(30),
   },
   maskedView: {
-    width: "90%",
-    height: verticalScale(140),
+    width: "100%",
+    height: verticalScale(170),
   },
   welcomeText: {
     fontSize: scale(24),
@@ -296,8 +296,8 @@ const styles = StyleSheet.create({
   },
   sparkleImage: {
     position: "absolute",
-    right: scale(45),
-    bottom: verticalScale(10),
+    right: scale(20),
+    bottom: verticalScale(15),
     width: scale(28),
     height: scale(26.05),
     resizeMode: "contain",
