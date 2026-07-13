@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E8F1FF",
     borderColor: "#B3D4FF",
     borderWidth: 1.2,
-    borderRadius: scale(20),
+    borderRadius: scale(10),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
