@@ -312,7 +312,9 @@ const AIChatScreen = ({ route, navigation }) => {
                   }
                 >
                   <LinearGradient
-                    colors={palette.gradients.gradient2 || ["#6481F6", "#EA7589"]}
+                    colors={
+                      palette.gradients.gradient2 || ["#6481F6", "#EA7589"]
+                    }
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0.8 }}
                     style={{ flex: 1 }}
@@ -398,8 +400,8 @@ const AIChatScreen = ({ route, navigation }) => {
                       />
                     </MaskedView>
                     <Text style={styles.proCardSubText}>
-                      Ücretsiz sohbet hakkınızın{"\n"}yenilenme tarihi 5 Haziran,
-                      2026
+                      Ücretsiz sohbet hakkınızın{"\n"}yenilenme tarihi 5
+                      Haziran, 2026
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -845,7 +847,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(6),
     justifyContent: "center",
     alignItems: "center",
-    transform: [{ translateY: verticalScale(-3) }],
+    transform: [{ translateY: verticalScale(-8) }],
   },
   upgradeButtonText: {
     color: "#FFFFFF",
