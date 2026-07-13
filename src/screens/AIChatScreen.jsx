@@ -89,19 +89,25 @@ const AIChatScreen = ({ route, navigation }) => {
               end={{ x: 1, y: 0 }}
               style={styles.badge}
             >
-              <MaskedView
-                style={styles.badgeMaskedView}
-                maskElement={
-                  <Text style={styles.badgeText}>Free ✨</Text>
-                }
-              >
-                <LinearGradient
-                  colors={["#6481F6", "#EA7589"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={{ flex: 1 }}
+              <View style={styles.badgeContent}>
+                <MaskedView
+                  style={styles.badgeMaskedView}
+                  maskElement={
+                    <Text style={styles.badgeText}>Free</Text>
+                  }
+                >
+                  <LinearGradient
+                    colors={["#6481F6", "#EA7589"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ flex: 1 }}
+                  />
+                </MaskedView>
+                <Image
+                  source={require("../../assets/Star2.png")}
+                  style={styles.badgeStar}
                 />
-              </MaskedView>
+              </View>
             </LinearGradient>
 
             {/* Bebek Dropdown / Adı */}
@@ -259,8 +265,18 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   badgeMaskedView: {
-    width: scale(50),
+    width: scale(30),
     height: verticalScale(16),
+  },
+  badgeContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(3),
+  },
+  badgeStar: {
+    width: scale(10),
+    height: scale(10),
+    resizeMode: "contain",
   },
   dropdownButton: {
     flexDirection: "row",
