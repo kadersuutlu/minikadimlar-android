@@ -165,16 +165,16 @@ const AIChatScreen = ({ route, navigation }) => {
               </Text>
               <View style={styles.rightsRight}>
                 <Text style={styles.rightsCount}>0/15</Text>
-                <Svg width={18} height={18} viewBox="0 0 20 20">
-                  <Circle
-                    cx="10"
-                    cy="10"
-                    r="8"
-                    stroke="#D3E5FE"
-                    strokeWidth="2"
-                    fill="none"
-                  />
-                </Svg>
+                 <View
+                   style={{
+                     width: scale(14),
+                     height: scale(14),
+                     borderRadius: scale(7),
+                     borderWidth: 2,
+                     borderColor: "#BCBCBC",
+                     backgroundColor: "transparent",
+                   }}
+                 />
               </View>
             </View>
 
