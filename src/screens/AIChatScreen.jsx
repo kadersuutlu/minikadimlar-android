@@ -127,6 +127,7 @@ const AIChatScreen = ({ route, navigation }) => {
   const strokeRadius = 12;
   const strokeDasharray = 2 * Math.PI * strokeRadius;
   const strokeDashoffset = strokeDasharray - strokeDasharray * percentage;
+  const isLowOnRights = totalMessages - usedMessages <= 3;
 
   const displayName =
     currentBabyType === "general" ? "Genel Sohbet" : currentBabyName || "Bebek";
@@ -378,7 +379,15 @@ const AIChatScreen = ({ route, navigation }) => {
           <View style={styles.footer}>
             {/* Kalan Hak Çubuğu */}
             {!isPremium && (
-              <View style={styles.rightsBar}>
+              <View
+                style={[
+                  styles.rightsBar,
+                  isLowOnRights && {
+                    backgroundColor: "#FCE8E6",
+                    borderColor: "#E8877D",
+                  },
+                ]}
+              >
                 <Text style={styles.rightsText}>
                   Bu ay için kalan sohbet hakkınız
                 </Text>
