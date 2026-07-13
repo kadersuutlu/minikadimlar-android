@@ -518,8 +518,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    gap: VerticalSpacing.xl,
-    paddingBottom: HorizontalSpacing.lg,
+    gap: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.md,
     justifyContent: "space-between",
   },
   content: {
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: VerticalSpacing["2xl"],
+    marginBottom: VerticalSpacing.md,
   },
   title: {
     ...TextStyles.h5SemiBold,
@@ -549,15 +549,15 @@ const styles = StyleSheet.create({
 
   // Profile Section
   profileContainer: {
-    marginTop: VerticalSpacing["4xl"],
-    marginBottom: VerticalSpacing.xs,
+    marginTop: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing["2xs"],
   },
   profileTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
   },
   sectionContainer: {
-    marginTop: VerticalSpacing.md,
+    marginTop: VerticalSpacing.xs,
   },
   sectionTitle: {
     ...TextStyles.h6Medium,
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: VerticalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: palette.gray50 || "#EFEFEF",
   },
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   // Delete Account
   deleteAccountContainer: {
     paddingHorizontal: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.lg,
+    marginBottom: VerticalSpacing.xs,
   },
   deleteAccountButton: {
     borderWidth: 1,
