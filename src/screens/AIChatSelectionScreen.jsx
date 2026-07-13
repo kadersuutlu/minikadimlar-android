@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   optionCard: {
     width: "100%",
     height: verticalScale(60),
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
+    backgroundColor: "#FAFAFA",
     borderRadius: scale(20),
     borderWidth: 1.0,
     borderColor: "rgba(0, 0, 0, 0.05)",
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   optionCardSelected: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FAFAFA",
     borderColor: "#6781F5",
     borderWidth: 1.2,
     shadowOpacity: 0.04,
