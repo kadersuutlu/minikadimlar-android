@@ -71,7 +71,7 @@ const AIChatSelectionScreen = ({ navigation }) => {
   const handleContinue = () => {
     if (selectedOption) {
       const selected = options.find((opt) => opt.id === selectedOption);
-      navigation.navigate("AIChat", {
+      navigation.replace("AIChat", {
         selectedBabyName: selected.name,
         selectedBabyType: selected.type,
       });
