@@ -161,7 +161,7 @@ const AIChatScreen = ({ route, navigation }) => {
       const aiMessageId = Math.random().toString();
       const aiMsg = {
         id: aiMessageId,
-        text: "Bebeğinizin gece uyanması oldukça normal bir durumdur. Genellikle gelişimsel ataklar, diş çıkarma dönemleri ya da uyku döngüleri arasındaki geçişlerde uyanmalar sıklaşabilir. Bebeğinizin uyku rutini oluşturarak bu süreci daha rahat atlatmasını sağlayabilirsiniz.",
+        text: "Bebeklerde gece uyanmaları genellikle gelişimsel bir sürecin parçasıdır. İşte süreci kolaylaştıracak kısa ipuçları:\n\n• Rutin Oluşturun: Her akşam aynı saatte banyo, masaj veya kitap gibi sakin aktivitelerle uykuya hazırlık yapın.\n\n• Uyku Ortamı: Odanın karanlık, sessiz ve ideal sıcaklıkta (20-22°C) olduğundan emin olun.\n\n• Düşük Etkileşim: Gece uyandığında ışığı açmadan ve fazla konuşmadan ihtiyaçlarını giderin ki tekrar uykuya geçmesi kolaylaşsın.\n\n• Hemen Müdahale Etmeyin: Kendi kendine dalmayı öğrenmesi için mızmızlandığında birkaç dakika bekleyip gözlemleyin.",
         sender: "ai",
         timestamp: new Date(),
       };
@@ -723,12 +723,17 @@ const styles = StyleSheet.create({
     maxWidth: "80%",
   },
   aiBubble: {
-    backgroundColor: "#F0F2F6",
+    backgroundColor: "#FFFFFF",
     paddingVertical: verticalScale(12),
     paddingHorizontal: scale(16),
     borderRadius: scale(16),
     borderBottomLeftRadius: scale(4),
-    maxWidth: "80%",
+    maxWidth: "85%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
   },
   messageText: {
     fontSize: scale(14),
