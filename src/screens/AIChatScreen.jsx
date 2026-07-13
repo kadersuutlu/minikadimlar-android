@@ -433,10 +433,7 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(8),
   },
   plusButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(18),
-    backgroundColor: "#F9F9F9",
+    padding: scale(6),
     justifyContent: "center",
     alignItems: "center",
   },
