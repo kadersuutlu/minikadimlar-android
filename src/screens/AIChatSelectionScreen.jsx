@@ -73,8 +73,10 @@ const AIChatSelectionScreen = ({ navigation }) => {
   const handleContinue = () => {
     if (selectedOption) {
       const selected = options.find((opt) => opt.id === selectedOption);
-      console.log("Seçilen Soru Hedefi:", selected);
-      // İleride chatbot sohbet ekranına yönlendirme
+      navigation.navigate("AIChat", {
+        selectedBabyName: selected.name,
+        selectedBabyType: selected.type,
+      });
     }
   };
 

@@ -1,0 +1,390 @@
+import React, { useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  SafeAreaView,
+  TextInput,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import MaskedView from "@react-native-masked-view/masked-view";
+import Svg, { Path, Circle } from "react-native-svg";
+import { palette } from "../constants/Colors";
+import { scale, verticalScale } from "../utils/responsive";
+
+// İkonlar
+const CloseIcon = () => (
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M18 6L6 18M6 6l12 12"
+      stroke={palette.gray500}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ChevronDownIcon = () => (
+  <Svg width={12} height={8} viewBox="0 0 12 8" fill="none">
+    <Path
+      d="M1.5 1.5L6 6L10.5 1.5"
+      stroke={palette.gray600}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const PlusIcon = () => (
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 5V19M5 12H19"
+      stroke={palette.gray500}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const SendIcon = () => (
+  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M22 2L11 13M22 2L15 22L11 13M11 13L2 9L22 2"
+      stroke="#FFFFFF"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const AIChatScreen = ({ route, navigation }) => {
+  const { selectedBabyName, selectedBabyType } = route.params || {};
+  const [inputText, setInputText] = useState("");
+
+  const displayName = selectedBabyType === "general" ? "Genel Soru" : (selectedBabyName || "Bebek");
+
+  return (
+    <LinearGradient
+      colors={palette.gradients.onboarding || ["#FFFFFF", "#FCEDF0"]}
+      style={styles.container}
+    >
+      <SafeAreaView style={styles.safeArea}>
+        {/* Üst Kısım (Header) */}
+        <View style={styles.header}>
+          <View style={styles.headerCenter}>
+            {/* Free Rozeti */}
+            <LinearGradient
+              colors={["#F4EAFF", "#FCEBFF"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.badge}
+            >
+              <Text style={styles.badgeText}>Free ✨</Text>
+            </LinearGradient>
+
+            {/* Bebek Dropdown / Adı */}
+            <TouchableOpacity style={styles.dropdownButton} activeOpacity={0.7}>
+              <Text style={styles.dropdownText}>{displayName}</Text>
+              <ChevronDownIcon />
+            </TouchableOpacity>
+          </View>
+
+          {/* Kapatma Butonu */}
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={() => navigation.navigate("Main")}
+            activeOpacity={0.7}
+          >
+            <CloseIcon />
+          </TouchableOpacity>
+        </View>
+
+        {/* Gövde - Karşılama Alanı */}
+        <KeyboardAvoidingView
+          style={styles.body}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          keyboardVerticalOffset={Platform.OS === "ios" ? scale(10) : 0}
+        >
+          <View style={styles.welcomeContainer}>
+            <View style={styles.welcomeTextWrapper}>
+              <MaskedView
+                style={styles.maskedView}
+                maskElement={
+                  <Text style={styles.welcomeText}>
+                    Merhaba,{"\n"}bebeğinin gelişim{"\n"}yolculuğunda sana nasıl{"\n"}yardımcı olabilirim?
+                  </Text>
+                }
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient2 || ["#6481F6", "#EA7589"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0.8 }}
+                  style={{ flex: 1 }}
+                />
+              </MaskedView>
+              <Image
+                source={require("../../assets/Group512837.png")}
+                style={styles.sparkleImage}
+              />
+            </View>
+          </View>
+
+          {/* Alt Kısım Paneli */}
+          <View style={styles.footer}>
+            {/* Kalan Hak Çubuğu */}
+            <View style={styles.rightsBar}>
+              <Text style={styles.rightsText}>
+                Bu ay için kalan sohbet hakkınız
+              </Text>
+              <View style={styles.rightsRight}>
+                <Text style={styles.rightsCount}>0/15</Text>
+                <Svg width={18} height={18} viewBox="0 0 20 20">
+                  <Circle
+                    cx="10"
+                    cy="10"
+                    r="8"
+                    stroke="#D3E5FE"
+                    strokeWidth="2"
+                    fill="none"
+                  />
+                </Svg>
+              </View>
+            </View>
+
+            {/* Input Box */}
+            <View style={styles.inputBox}>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Bana soru sor..."
+                placeholderTextColor={palette.gray400 || "#A0A0A0"}
+                value={inputText}
+                onChangeText={setInputText}
+                multiline={true}
+              />
+              <View style={styles.inputButtonsRow}>
+                {/* Artı Butonu */}
+                <TouchableOpacity style={styles.plusButton} activeOpacity={0.7}>
+                  <PlusIcon />
+                </TouchableOpacity>
+
+                {/* Gönder Butonu */}
+                <TouchableOpacity
+                  style={[
+                    styles.sendButton,
+                    !inputText.trim() && styles.sendButtonDisabled,
+                  ]}
+                  activeOpacity={0.7}
+                  disabled={!inputText.trim()}
+                >
+                  <LinearGradient
+                    colors={
+                      inputText.trim()
+                        ? palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]
+                        : ["#B3C7FC", "#B3C7FC"]
+                    }
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.sendGradient}
+                  >
+                    <SendIcon />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  header: {
+    width: "100%",
+    height: verticalScale(60),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(20),
+    position: "relative",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 0, 0, 0.03)",
+    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: verticalScale(4),
+  },
+  badge: {
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(2),
+    borderRadius: scale(12),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  badgeText: {
+    fontSize: scale(11),
+    fontFamily: "Montserrat-SemiBold",
+    color: "#C56DF4",
+  },
+  dropdownButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
+  },
+  dropdownText: {
+    fontSize: scale(15),
+    fontFamily: "Montserrat-SemiBold",
+    color: palette.gray900 || "#2C3E50",
+  },
+  closeButton: {
+    position: "absolute",
+    right: scale(20),
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  body: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  welcomeContainer: {
+    flex: 1,
+    paddingHorizontal: scale(24),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  welcomeTextWrapper: {
+    position: "relative",
+    width: "100%",
+    paddingBottom: verticalScale(30),
+  },
+  maskedView: {
+    width: "90%",
+    height: verticalScale(140),
+  },
+  welcomeText: {
+    fontSize: scale(24),
+    fontFamily: "Montserrat-Bold",
+    lineHeight: scale(34),
+    backgroundColor: "transparent",
+  },
+  sparkleImage: {
+    position: "absolute",
+    right: scale(45),
+    bottom: verticalScale(10),
+    width: scale(28),
+    height: scale(26.05),
+    resizeMode: "contain",
+  },
+  footer: {
+    paddingHorizontal: scale(24),
+    paddingBottom: verticalScale(20),
+    gap: verticalScale(12),
+  },
+  rightsBar: {
+    width: "100%",
+    height: verticalScale(40),
+    backgroundColor: "#E8F1FF",
+    borderColor: "#B3D4FF",
+    borderWidth: 1.2,
+    borderRadius: scale(20),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+  },
+  rightsText: {
+    fontSize: scale(13),
+    fontFamily: "Montserrat-Medium",
+    color: "#4A82F6",
+  },
+  rightsRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
+  },
+  rightsCount: {
+    fontSize: scale(13),
+    fontFamily: "Montserrat-Bold",
+    color: "#4A82F6",
+  },
+  inputBox: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(20),
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(12),
+    paddingBottom: verticalScale(12),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 3,
+    gap: verticalScale(10),
+  },
+  textInput: {
+    fontSize: scale(14),
+    fontFamily: "Montserrat-Regular",
+    color: palette.gray800 || "#333333",
+    maxHeight: verticalScale(100),
+    textAlignVertical: "top",
+    padding: 0,
+  },
+  inputButtonsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0, 0, 0, 0.03)",
+    paddingTop: verticalScale(8),
+  },
+  plusButton: {
+    width: scale(36),
+    height: scale(36),
+    borderRadius: scale(18),
+    backgroundColor: "#F9F9F9",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  sendButton: {
+    width: scale(36),
+    height: scale(36),
+    borderRadius: scale(18),
+    overflow: "hidden",
+  },
+  sendGradient: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  sendButtonDisabled: {
+    opacity: 0.9,
+  },
+});
+
+export default AIChatScreen;
