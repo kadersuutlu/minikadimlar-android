@@ -378,53 +378,89 @@ const AIChatScreen = ({ route, navigation }) => {
           {/* Alt Kısım Paneli */}
           <View style={styles.footer}>
             {/* Kalan Hak Çubuğu */}
-            {!isPremium && (
-              <View
-                style={[
-                  styles.rightsBar,
-                  isLowOnRights && {
-                    backgroundColor: "#FCE8E6",
-                    borderColor: "#E8877D",
-                  },
-                ]}
-              >
-                <Text style={styles.rightsText}>
-                  Bu ay için kalan sohbet hakkınız
-                </Text>
-                <View style={styles.rightsRight}>
-                  <Text style={styles.rightsCount}>
-                    {usedMessages}
-                    <Text style={styles.rightsTotal}>/{totalMessages}</Text>
+            {!isPremium &&
+              (usedMessages >= totalMessages ? (
+                <View style={styles.proCard}>
+                  <View style={styles.proCardLeft}>
+                    <MaskedView
+                      style={styles.proTitleMaskedView}
+                      maskElement={
+                        <Text style={styles.proCardTitle}>
+                          Minik Adımlar Pro
+                        </Text>
+                      }
+                    >
+                      <LinearGradient
+                        colors={["#6481F6", "#EA7589"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={{ flex: 1 }}
+                      />
+                    </MaskedView>
+                    <Text style={styles.proCardSubText}>
+                      Ücretsiz sohbet hakkınızın{"\n"}yenilenme tarihi 5 Haziran,
+                      2026
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.upgradeButton}
+                    activeOpacity={0.8}
+                    onPress={() => console.log("Yükselt tıklandı")}
+                  >
+                    <Text style={styles.upgradeButtonText}>Yükselt</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.rightsBar,
+                    isLowOnRights && {
+                      backgroundColor: "#FCE8E6",
+                      borderColor: "#E8877D",
+                    },
+                  ]}
+                >
+                  <Text style={styles.rightsText}>
+                    Bu ay için kalan sohbet hakkınız
                   </Text>
-                  <Svg width={scale(26)} height={scale(26)} viewBox="0 0 30 30">
-                    {/* Arka plan halkası - boş kısım */}
-                    <Circle
-                      cx="15"
-                      cy="15"
-                      r={strokeRadius}
-                      stroke="#BCBCBC"
-                      strokeWidth="2.5"
-                      fill="none"
-                    />
-                    {/* İlerleme halkası - dolan kısım */}
-                    {percentage > 0 && (
+                  <View style={styles.rightsRight}>
+                    <Text style={styles.rightsCount}>
+                      {usedMessages}
+                      <Text style={styles.rightsTotal}>/{totalMessages}</Text>
+                    </Text>
+                    <Svg
+                      width={scale(26)}
+                      height={scale(26)}
+                      viewBox="0 0 30 30"
+                    >
+                      {/* Arka plan halkası - boş kısım */}
                       <Circle
                         cx="15"
                         cy="15"
                         r={strokeRadius}
-                        stroke="#363F48"
+                        stroke="#BCBCBC"
                         strokeWidth="2.5"
                         fill="none"
-                        strokeDasharray={strokeDasharray}
-                        strokeDashoffset={strokeDashoffset}
-                        strokeLinecap="round"
-                        transform="rotate(-90 15 15)"
                       />
-                    )}
-                  </Svg>
+                      {/* İlerleme halkası - dolan kısım */}
+                      {percentage > 0 && (
+                        <Circle
+                          cx="15"
+                          cy="15"
+                          r={strokeRadius}
+                          stroke="#363F48"
+                          strokeWidth="2.5"
+                          fill="none"
+                          strokeDasharray={strokeDasharray}
+                          strokeDashoffset={strokeDashoffset}
+                          strokeLinecap="round"
+                          transform="rotate(-90 15 15)"
+                        />
+                      )}
+                    </Svg>
+                  </View>
                 </View>
-              </View>
-            )}
+              ))}
 
             {/* Input Box */}
             <View style={styles.inputBox}>
@@ -765,6 +801,55 @@ const styles = StyleSheet.create({
   },
   typingDotMiddle: {
     opacity: 0.6,
+  },
+  proCard: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderColor: "rgba(0,0,0,0.05)",
+    borderWidth: 1.2,
+    borderRadius: scale(12),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(14),
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  proCardLeft: {
+    flex: 1,
+    gap: verticalScale(4),
+  },
+  proTitleMaskedView: {
+    height: verticalScale(20),
+    width: scale(150),
+  },
+  proCardTitle: {
+    fontSize: scale(15),
+    fontFamily: "Montserrat-Bold",
+    backgroundColor: "transparent",
+  },
+  proCardSubText: {
+    fontSize: scale(11),
+    fontFamily: "Montserrat-Regular",
+    color: "#595959",
+    lineHeight: scale(16),
+  },
+  upgradeButton: {
+    backgroundColor: "#000000",
+    borderRadius: scale(20),
+    paddingHorizontal: scale(18),
+    paddingVertical: verticalScale(8),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  upgradeButtonText: {
+    color: "#FFFFFF",
+    fontSize: scale(13),
+    fontFamily: "Montserrat-SemiBold",
   },
 });
 
