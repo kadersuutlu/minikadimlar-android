@@ -116,7 +116,7 @@ const AIChatSelectionScreen = ({ navigation }) => {
               </MaskedView>
               <View style={styles.sparkleWrapper}>
                 <Image
-                  source={require("../../assets/Group 512837.png")}
+                  source={require("../../assets/Group512837.png")}
                   style={styles.sparkleImage}
                 />
               </View>
