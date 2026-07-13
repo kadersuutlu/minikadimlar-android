@@ -16,6 +16,7 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Path, Circle } from "react-native-svg";
 import { palette } from "../constants/Colors";
 import { scale, verticalScale } from "../utils/responsive";
+import { useAuth } from "../context/AuthContext";
 
 // İkonlar
 const CloseIcon = () => (
@@ -83,6 +84,8 @@ const AIChatScreen = ({ route, navigation }) => {
   const [inputText, setInputText] = useState("");
   const [usedMessages, setUsedMessages] = useState(0);
   const totalMessages = 15;
+  const { user } = useAuth();
+  const isPremium = user?.isPremium || false;
 
   const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
   const strokeRadius = 12;
@@ -110,8 +113,15 @@ const AIChatScreen = ({ route, navigation }) => {
             >
               <View style={styles.badgeContent}>
                 <MaskedView
-                  style={styles.badgeMaskedView}
-                  maskElement={<Text style={styles.badgeText}>Free</Text>}
+                  style={[
+                    styles.badgeMaskedView,
+                    { width: isPremium ? scale(60) : scale(30) },
+                  ]}
+                  maskElement={
+                    <Text style={styles.badgeText}>
+                      {isPremium ? "Premium" : "Free"}
+                    </Text>
+                  }
                 >
                   <LinearGradient
                     colors={["#6481F6", "#EA7589"]}
@@ -178,42 +188,44 @@ const AIChatScreen = ({ route, navigation }) => {
           {/* Alt Kısım Paneli */}
           <View style={styles.footer}>
             {/* Kalan Hak Çubuğu */}
-            <View style={styles.rightsBar}>
-              <Text style={styles.rightsText}>
-                Bu ay için kalan sohbet hakkınız
-              </Text>
-              <View style={styles.rightsRight}>
-                <Text style={styles.rightsCount}>
-                  {usedMessages}<Text style={styles.rightsTotal}>/{totalMessages}</Text>
+            {!isPremium && (
+              <View style={styles.rightsBar}>
+                <Text style={styles.rightsText}>
+                  Bu ay için kalan sohbet hakkınız
                 </Text>
-                <Svg width={scale(26)} height={scale(26)} viewBox="0 0 30 30">
-                  {/* Arka plan halkası - boş kısım */}
-                  <Circle
-                    cx="15"
-                    cy="15"
-                    r={strokeRadius}
-                    stroke="#BCBCBC"
-                    strokeWidth="2.5"
-                    fill="none"
-                  />
-                  {/* İlerleme halkası - dolan kısım */}
-                  {percentage > 0 && (
+                <View style={styles.rightsRight}>
+                  <Text style={styles.rightsCount}>
+                    {usedMessages}<Text style={styles.rightsTotal}>/{totalMessages}</Text>
+                  </Text>
+                  <Svg width={scale(26)} height={scale(26)} viewBox="0 0 30 30">
+                    {/* Arka plan halkası - boş kısım */}
                     <Circle
                       cx="15"
                       cy="15"
                       r={strokeRadius}
-                      stroke="#363F48"
+                      stroke="#BCBCBC"
                       strokeWidth="2.5"
                       fill="none"
-                      strokeDasharray={strokeDasharray}
-                      strokeDashoffset={strokeDashoffset}
-                      strokeLinecap="round"
-                      transform="rotate(-90 15 15)"
                     />
-                  )}
-                </Svg>
+                    {/* İlerleme halkası - dolan kısım */}
+                    {percentage > 0 && (
+                      <Circle
+                        cx="15"
+                        cy="15"
+                        r={strokeRadius}
+                        stroke="#363F48"
+                        strokeWidth="2.5"
+                        fill="none"
+                        strokeDasharray={strokeDasharray}
+                        strokeDashoffset={strokeDashoffset}
+                        strokeLinecap="round"
+                        transform="rotate(-90 15 15)"
+                      />
+                    )}
+                  </Svg>
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Input Box */}
             <View style={styles.inputBox}>
