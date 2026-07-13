@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -37,6 +38,30 @@ const ChevronDownIcon = () => (
       d="M1.5 1.5L6 6L10.5 1.5"
       stroke={palette.gray600}
       strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ChevronUpIcon = () => (
+  <Svg width={12} height={8} viewBox="0 0 12 8" fill="none">
+    <Path
+      d="M10.5 6.5L6 2L1.5 6.5"
+      stroke={palette.gray600}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const CheckIcon = () => (
+  <Svg width={14} height={10} viewBox="0 0 14 10" fill="none">
+    <Path
+      d="M1.5 5L5 8.5L12.5 1"
+      stroke="#6481F6"
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -84,8 +109,13 @@ const AIChatScreen = ({ route, navigation }) => {
   const [inputText, setInputText] = useState("");
   const [usedMessages, setUsedMessages] = useState(0);
   const totalMessages = 15;
-  const { user } = useAuth();
+  const { user, babies = [] } = useAuth();
   const isPremium = true; // user?.isPremium || false;
+
+  // Yerel seçili bebek ve dropdown durumları
+  const [currentBabyName, setCurrentBabyName] = useState(selectedBabyName || "Bebek");
+  const [currentBabyType, setCurrentBabyType] = useState(selectedBabyType || "general");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
   const strokeRadius = 12;
@@ -93,13 +123,24 @@ const AIChatScreen = ({ route, navigation }) => {
   const strokeDashoffset = strokeDasharray - (strokeDasharray * percentage);
 
   const displayName =
-    selectedBabyType === "general" ? "Genel Soru" : selectedBabyName || "Bebek";
+    currentBabyType === "general" ? "Genel Sohbet" : currentBabyName || "Bebek";
+
+  const handleSelectBaby = (name, type) => {
+    setCurrentBabyName(name);
+    setCurrentBabyType(type);
+    setIsDropdownOpen(false);
+  };
 
   return (
     <LinearGradient
       colors={palette.gradients.onboarding || ["#FFFFFF", "#FCEDF0"]}
       style={styles.container}
     >
+      {isDropdownOpen && (
+        <TouchableWithoutFeedback onPress={() => setIsDropdownOpen(false)}>
+          <View style={StyleSheet.absoluteFill} />
+        </TouchableWithoutFeedback>
+      )}
       <SafeAreaView style={styles.safeArea}>
         {/* Üst Kısım (Header) */}
         <View style={styles.header}>
@@ -138,10 +179,67 @@ const AIChatScreen = ({ route, navigation }) => {
             </LinearGradient>
 
             {/* Bebek Dropdown / Adı */}
-            <TouchableOpacity style={styles.dropdownButton} activeOpacity={0.7}>
+            <TouchableOpacity
+              style={styles.dropdownButton}
+              activeOpacity={0.7}
+              onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+            >
               <Text style={styles.dropdownText}>{displayName}</Text>
-              <ChevronDownIcon />
+              {isDropdownOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </TouchableOpacity>
+
+            {/* Dropdown Seçenek Kutusu */}
+            {isDropdownOpen && (
+              <View style={styles.dropdownContainer}>
+                {/* Bebekler listesi */}
+                {babies.map((baby, index) => {
+                  const isSelected =
+                    currentBabyType === "baby" && currentBabyName === baby.name;
+                  return (
+                    <TouchableOpacity
+                      key={baby.id || index}
+                      style={styles.dropdownItem}
+                      onPress={() => handleSelectBaby(baby.name, "baby")}
+                      activeOpacity={0.7}
+                    >
+                      <View style={styles.checkWrapper}>
+                        {isSelected && <CheckIcon />}
+                      </View>
+                      <Text
+                        style={[
+                          styles.dropdownItemText,
+                          isSelected && styles.selectedItemText,
+                        ]}
+                      >
+                        {baby.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {/* Genel Sohbet ayracı */}
+                {babies.length > 0 && <View style={styles.dropdownDivider} />}
+
+                {/* Genel Sohbet seçeneği */}
+                <TouchableOpacity
+                  style={styles.dropdownItem}
+                  onPress={() => handleSelectBaby("Genel Sohbet", "general")}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.checkWrapper}>
+                    {currentBabyType === "general" && <CheckIcon />}
+                  </View>
+                  <Text
+                    style={[
+                      styles.dropdownItemText,
+                      currentBabyType === "general" && styles.selectedItemText,
+                    ]}
+                  >
+                    Genel Sohbet
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           {/* Kapatma Butonu */}
@@ -166,8 +264,9 @@ const AIChatScreen = ({ route, navigation }) => {
                 style={styles.maskedView}
                 maskElement={
                   <Text style={styles.welcomeText}>
-                    Merhaba,{"\n"}bebeğinin gelişim{"\n"}yolculuğunda sana nasıl
-                    {"\n"}yardımcı olabilirim?
+                    {currentBabyType === "general"
+                      ? `Merhaba,\nsana nasıl\nyardımcı olabilirim?`
+                      : `Merhaba,\n${currentBabyName} bebeğin gelişim\nyolculuğunda sana nasıl\nyardımcı olabilirim?`}
                   </Text>
                 }
               >
@@ -462,6 +561,46 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     opacity: 0.9,
+  },
+  dropdownContainer: {
+    position: "absolute",
+    top: verticalScale(34),
+    width: scale(180),
+    backgroundColor: palette.white,
+    borderRadius: scale(12),
+    borderWidth: 1.0,
+    borderColor: "rgba(0,0,0,0.05)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+    zIndex: 9999,
+    paddingVertical: verticalScale(4),
+  },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: scale(12),
+  },
+  checkWrapper: {
+    width: scale(20),
+    justifyContent: "center",
+    alignItems: "flex-start",
+  },
+  dropdownItemText: {
+    fontSize: scale(14),
+    fontFamily: "Montserrat-Regular",
+    color: "#363F48",
+  },
+  selectedItemText: {
+    fontFamily: "Montserrat-Medium",
+  },
+  dropdownDivider: {
+    height: 1,
+    backgroundColor: "rgba(0,0,0,0.05)",
+    marginVertical: verticalScale(2),
   },
 });
 
