@@ -70,7 +70,8 @@ const AIChatScreen = ({ route, navigation }) => {
   const { selectedBabyName, selectedBabyType } = route.params || {};
   const [inputText, setInputText] = useState("");
 
-  const displayName = selectedBabyType === "general" ? "Genel Soru" : (selectedBabyName || "Bebek");
+  const displayName =
+    selectedBabyType === "general" ? "Genel Soru" : selectedBabyName || "Bebek";
 
   return (
     <LinearGradient
@@ -88,7 +89,19 @@ const AIChatScreen = ({ route, navigation }) => {
               end={{ x: 1, y: 0 }}
               style={styles.badge}
             >
-              <Text style={styles.badgeText}>Free ✨</Text>
+              <MaskedView
+                style={styles.badgeMaskedView}
+                maskElement={
+                  <Text style={styles.badgeText}>Free ✨</Text>
+                }
+              >
+                <LinearGradient
+                  colors={["#6481F6", "#EA7589"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{ flex: 1 }}
+                />
+              </MaskedView>
             </LinearGradient>
 
             {/* Bebek Dropdown / Adı */}
@@ -120,7 +133,8 @@ const AIChatScreen = ({ route, navigation }) => {
                 style={styles.maskedView}
                 maskElement={
                   <Text style={styles.welcomeText}>
-                    Merhaba,{"\n"}bebeğinin gelişim{"\n"}yolculuğunda sana nasıl{"\n"}yardımcı olabilirim?
+                    Merhaba,{"\n"}bebeğinin gelişim{"\n"}yolculuğunda sana nasıl
+                    {"\n"}yardımcı olabilirim?
                   </Text>
                 }
               >
@@ -242,7 +256,11 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: scale(11),
     fontFamily: "Montserrat-SemiBold",
-    color: "#C56DF4",
+    backgroundColor: "transparent",
+  },
+  badgeMaskedView: {
+    width: scale(50),
+    height: verticalScale(16),
   },
   dropdownButton: {
     flexDirection: "row",
@@ -296,8 +314,8 @@ const styles = StyleSheet.create({
   },
   sparkleImage: {
     position: "absolute",
-    right: scale(20),
-    bottom: verticalScale(15),
+    right: scale(50),
+    bottom: verticalScale(35),
     width: scale(28),
     height: scale(26.05),
     resizeMode: "contain",
