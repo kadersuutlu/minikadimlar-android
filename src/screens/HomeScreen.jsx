@@ -848,7 +848,7 @@ const HomeScreen = () => {
       <TouchableOpacity
         style={styles.chatbotButton}
         onPress={() => {
-          console.log("Chatbot pressed");
+          navigation.navigate("AIChatSelection");
         }}
         activeOpacity={0.8}
       >

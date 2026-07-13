@@ -58,6 +58,7 @@ import MyBabyMainScreen from "./src/screens/MyBabyMainScreen";
 import CalendarScreen from "./src/screens/CalendarScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
 import RecapScreen from "./src/screens/QuarterlyRecapScreen.jsx";
+import AIChatSelectionScreen from "./src/screens/AIChatSelectionScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -442,6 +443,16 @@ function InitialRouteChecker() {
       <Stack.Screen
         name="MyBabyFirstMomentDetail"
         component={MyBabyFirstMomentDetailScreen}
+      />
+      <Stack.Screen
+        name="AIChatSelection"
+        component={AIChatSelectionScreen}
+        options={{
+          presentation: "transparentModal",
+          headerShown: false,
+          gestureEnabled: true,
+          animation: "fade",
+        }}
       />
     </Stack.Navigator>
   );
