@@ -85,7 +85,7 @@ const AIChatScreen = ({ route, navigation }) => {
   const [usedMessages, setUsedMessages] = useState(0);
   const totalMessages = 15;
   const { user } = useAuth();
-  const isPremium = user?.isPremium || false;
+  const isPremium = true; // user?.isPremium || false;
 
   const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
   const strokeRadius = 12;

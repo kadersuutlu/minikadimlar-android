@@ -12,8 +12,10 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import MaskedView from "@react-native-masked-view/masked-view";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -50,7 +52,8 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { logout, getUnreadNotificationCount, deleteAccount } = useAuth();
+  const { logout, getUnreadNotificationCount, deleteAccount, user } = useAuth();
+  const isPremium = user?.isPremium || false;
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -141,8 +144,48 @@ const ProfileScreen = () => {
   const handlePrivacyPolicy = () =>
     Linking.openURL("https://minikadimlar.site/gizlilik-politikasi.html");
 
+  const renderBadge = () => (
+    <LinearGradient
+      colors={["#F4EAFF", "#FCEBFF"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={styles.badge}
+    >
+      <View style={styles.badgeContent}>
+        <MaskedView
+          style={[
+            styles.badgeMaskedView,
+            { width: isPremium ? scale(60) : scale(30) },
+          ]}
+          maskElement={
+            <Text style={styles.badgeText}>
+              {isPremium ? "Premium" : "Free"}
+            </Text>
+          }
+        >
+          <LinearGradient
+            colors={["#6481F6", "#EA7589"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ flex: 1 }}
+          />
+        </MaskedView>
+        <Image
+          source={require("../../assets/Star2.png")}
+          style={styles.badgeStar}
+        />
+      </View>
+    </LinearGradient>
+  );
+
   // Menu item component
-  const MenuItem = ({ title, onPress, isLast = false, testID }) => (
+  const MenuItem = ({
+    title,
+    onPress,
+    isLast = false,
+    testID,
+    rightElement = null,
+  }) => (
     <TouchableOpacity
       testID={testID}
       accessibilityLabel={testID}
@@ -151,7 +194,16 @@ const ProfileScreen = () => {
       activeOpacity={0.7}
     >
       <Text style={styles.menuText}>{title}</Text>
-      <ArrowRight width={24} height={24} style={styles.arrowRightIcon} />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: scale(8),
+        }}
+      >
+        {rightElement}
+        <ArrowRight width={24} height={24} style={styles.arrowRightIcon} />
+      </View>
     </TouchableOpacity>
   );
 
@@ -244,6 +296,13 @@ const ProfileScreen = () => {
                 accessibilityLabel="profile_change_password_button"
                 title="Şifremi Değiştir"
                 onPress={handleChangePassword}
+              />
+              <MenuItem
+                testID="profile_membership_button"
+                accessibilityLabel="profile_membership_button"
+                title="Üyeliğim"
+                onPress={() => console.log("Üyeliğim tıklandı")}
+                rightElement={renderBadge()}
                 isLast={true}
               />
               <TouchableOpacity
@@ -633,5 +692,30 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  badge: {
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(2),
+    borderRadius: scale(12),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  badgeText: {
+    fontSize: scale(11),
+    fontFamily: "Montserrat-SemiBold",
+    backgroundColor: "transparent",
+  },
+  badgeMaskedView: {
+    height: verticalScale(16),
+  },
+  badgeContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(3),
+  },
+  badgeStar: {
+    width: scale(10),
+    height: scale(10),
+    resizeMode: "contain",
   },
 });
