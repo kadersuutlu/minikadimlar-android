@@ -31,8 +31,6 @@ const CloseIcon = () => (
   </Svg>
 );
 
-
-
 const CheckIcon = () => (
   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
     <Path
@@ -122,7 +120,6 @@ const AIChatSelectionScreen = ({ navigation }) => {
                   style={styles.sparkleImage}
                 />
               </View>
-
             </View>
           </View>
 
@@ -181,7 +178,10 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "flex-end",
     paddingHorizontal: scale(20),
-    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight + scale(10) : scale(10),
+    paddingTop:
+      Platform.OS === "android"
+        ? StatusBar.currentHeight + scale(10)
+        : scale(10),
   },
   closeButton: {
     width: scale(40),
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: verticalScale(60),
     backgroundColor: "#FAFAFA",
-    borderRadius: scale(24),
+    borderRadius: scale(30),
     borderWidth: 1.0,
     borderColor: "rgba(0, 0, 0, 0.05)",
     flexDirection: "row",
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     height: scale(24),
     borderRadius: scale(12),
     borderWidth: 1.0,
-    borderColor: "rgba(0, 0, 0, 0.15)",
+    borderColor: "black",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "transparent",
