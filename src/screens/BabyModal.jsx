@@ -311,23 +311,23 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
       const result = await onSave(babyData);
 
-      // ✅ FIX 5: onSave başarısız olursa notification gösterme
-      // BabiesScreen'deki handleSaveBaby result.success kontrolü yapıyor
-      // onSave throw etmezse buraya düşer — result kontrolü onSave içinde
-      setNotificationMessage(
-        initialData
-          ? "Bebek başarı ile güncellendi"
-          : "Bebek başarı ile eklendi",
-      );
-      setShowNotification(true);
+      if (result && result.success) {
+        setNotificationMessage(
+          initialData
+            ? "Bebek başarı ile güncellendi"
+            : "Bebek başarı ile eklendi",
+        );
+        setShowNotification(true);
 
-      // ✅ FIX 3: onClose önce → resetForm sonra
-      setTimeout(() => {
-        setShowNotification(false);
-        setNotificationMessage("");
-        onClose();
-        setTimeout(() => resetForm(), 50);
-      }, 2000);
+        setTimeout(() => {
+          setShowNotification(false);
+          setNotificationMessage("");
+          onClose();
+          setTimeout(() => resetForm(), 50);
+        }, 2000);
+      } else {
+        alert(result?.error || "Kayıt sırasında bir hata oluştu.");
+      }
     } catch (error) {
       console.error("❌ Bebek kaydetme hatası:", error);
       if (error.message && error.message.includes("Unauthorized")) {

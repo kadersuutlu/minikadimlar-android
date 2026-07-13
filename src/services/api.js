@@ -304,10 +304,17 @@ export const babyAPI = {
         type: "application/json",
       });
 
-      if (babyData.photo && babyData.photo.startsWith("file://")) {
-        const filename = babyData.photo.split("/").pop();
+      if (babyData.photo && (babyData.photo.startsWith("file://") || babyData.photo.startsWith("content://"))) {
+        let filename = babyData.photo.split("/").pop();
+        if (filename.includes("?")) filename = filename.split("?")[0];
         const match = /\.(\w+)$/.exec(filename);
-        const mimeType = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+        let mimeType = "image/jpeg";
+        if (match) {
+          mimeType = `image/${match[1].toLowerCase()}`;
+        } else {
+          filename = filename + ".jpg";
+        }
+        
         formData.append("photo", {
           uri: babyData.photo,
           name: filename,
@@ -350,12 +357,16 @@ export const babyAPI = {
         type: "application/json",
       });
 
-      if (babyData.photo && babyData.photo.startsWith("file://")) {
-        const filename = babyData.photo.split("/").pop();
+      if (babyData.photo && (babyData.photo.startsWith("file://") || babyData.photo.startsWith("content://"))) {
+        let filename = babyData.photo.split("/").pop();
+        if (filename.includes("?")) filename = filename.split("?")[0];
         const match = /\.(\w+)$/.exec(filename);
-        const mimeType = match
-          ? `image/${match[1].toLowerCase()}`
-          : "image/jpeg";
+        let mimeType = "image/jpeg";
+        if (match) {
+          mimeType = `image/${match[1].toLowerCase()}`;
+        } else {
+          filename = filename + ".jpg";
+        }
 
         formData.append("photo", {
           uri: babyData.photo,

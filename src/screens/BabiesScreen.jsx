@@ -156,9 +156,11 @@ const BabiesScreen = () => {
       if (result.success) {
         await fetchBabies();
         handleCloseModal();
-      } else {
       }
-    } catch (error) {}
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
   };
 
   const handleAddBaby = () => {
