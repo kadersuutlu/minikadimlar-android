@@ -424,8 +424,6 @@ const styles = StyleSheet.create({
   },
   arrowLeftIcon: {
     fill: palette.gray500,
-    borderColor: palette.gray500,
-    borderWidth: 1.5,
   },
   notificationIcon: {
     fill: palette.gray500,
