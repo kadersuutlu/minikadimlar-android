@@ -11,6 +11,7 @@ import {
   Platform,
   StatusBar,
   TouchableWithoutFeedback,
+  ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -110,17 +111,21 @@ const AIChatScreen = ({ route, navigation }) => {
   const [usedMessages, setUsedMessages] = useState(0);
   const totalMessages = 15;
   const { user, babies = [] } = useAuth();
-  const isPremium = true; // user?.isPremium || false;
+  const isPremium = false; // user?.isPremium || false;
 
   // Yerel seçili bebek ve dropdown durumları
-  const [currentBabyName, setCurrentBabyName] = useState(selectedBabyName || "Bebek");
-  const [currentBabyType, setCurrentBabyType] = useState(selectedBabyType || "general");
+  const [currentBabyName, setCurrentBabyName] = useState(
+    selectedBabyName || "Bebek",
+  );
+  const [currentBabyType, setCurrentBabyType] = useState(
+    selectedBabyType || "general",
+  );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
   const strokeRadius = 12;
   const strokeDasharray = 2 * Math.PI * strokeRadius;
-  const strokeDashoffset = strokeDasharray - (strokeDasharray * percentage);
+  const strokeDashoffset = strokeDasharray - strokeDasharray * percentage;
 
   const displayName =
     currentBabyType === "general" ? "Genel Sohbet" : currentBabyName || "Bebek";
@@ -129,6 +134,39 @@ const AIChatScreen = ({ route, navigation }) => {
     setCurrentBabyName(name);
     setCurrentBabyType(type);
     setIsDropdownOpen(false);
+  };
+
+  const [messages, setMessages] = useState([]);
+  const [isTyping, setIsTyping] = useState(false);
+
+  const handleSendMessage = () => {
+    if (!inputText.trim()) return;
+
+    const userMessageId = Math.random().toString();
+    const newMsg = {
+      id: userMessageId,
+      text: inputText.trim(),
+      sender: "user",
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, newMsg]);
+    setInputText("");
+    setUsedMessages((prev) => Math.min(prev + 1, totalMessages));
+    setIsTyping(true);
+
+    // AI cevabını simüle et
+    setTimeout(() => {
+      const aiMessageId = Math.random().toString();
+      const aiMsg = {
+        id: aiMessageId,
+        text: "Bebeğinizin gece uyanması oldukça normal bir durumdur. Genellikle gelişimsel ataklar, diş çıkarma dönemleri ya da uyku döngüleri arasındaki geçişlerde uyanmalar sıklaşabilir. Bebeğinizin uyku rutini oluşturarak bu süreci daha rahat atlatmasını sağlayabilirsiniz.",
+        sender: "ai",
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+      setIsTyping(false);
+    }, 2500);
   };
 
   return (
@@ -258,31 +296,84 @@ const AIChatScreen = ({ route, navigation }) => {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           keyboardVerticalOffset={Platform.OS === "ios" ? scale(10) : 0}
         >
-          <View style={styles.welcomeContainer}>
-            <View style={styles.welcomeTextWrapper}>
-              <MaskedView
-                style={styles.maskedView}
-                maskElement={
-                  <Text style={styles.welcomeText}>
-                    {currentBabyType === "general"
-                      ? `Merhaba,\nsana nasıl\nyardımcı olabilirim?`
-                      : `Merhaba,\n${currentBabyName} bebeğin gelişim\nyolculuğunda sana nasıl\nyardımcı olabilirim?`}
-                  </Text>
-                }
-              >
-                <LinearGradient
-                  colors={palette.gradients.gradient2 || ["#6481F6", "#EA7589"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0.8 }}
-                  style={{ flex: 1 }}
+          {messages.length === 0 ? (
+            <View style={styles.welcomeContainer}>
+              <View style={styles.welcomeTextWrapper}>
+                <MaskedView
+                  style={styles.maskedView}
+                  maskElement={
+                    <Text style={styles.welcomeText}>
+                      {currentBabyType === "general"
+                        ? `Merhaba,\nsana nasıl\nyardımcı olabilirim?`
+                        : `Merhaba,\n${currentBabyName} bebeğin gelişim\nyolculuğunda sana nasıl\nyardımcı olabilirim?`}
+                    </Text>
+                  }
+                >
+                  <LinearGradient
+                    colors={palette.gradients.gradient2 || ["#6481F6", "#EA7589"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0.8 }}
+                    style={{ flex: 1 }}
+                  />
+                </MaskedView>
+                <Image
+                  source={require("../../assets/Group512837.png")}
+                  style={styles.sparkleImage}
                 />
-              </MaskedView>
-              <Image
-                source={require("../../assets/Group512837.png")}
-                style={styles.sparkleImage}
-              />
+              </View>
             </View>
-          </View>
+          ) : (
+            <ScrollView
+              style={styles.chatList}
+              contentContainerStyle={styles.chatListContent}
+              showsVerticalScrollIndicator={false}
+              ref={(ref) => {
+                this.scrollView = ref;
+              }}
+              onContentSizeChange={() =>
+                this.scrollView?.scrollToEnd({ animated: true })
+              }
+            >
+              {messages.map((item) => {
+                const isUser = item.sender === "user";
+                return (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.messageRow,
+                      isUser ? styles.userRow : styles.aiRow,
+                    ]}
+                  >
+                    {isUser ? (
+                      <LinearGradient
+                        colors={["#D6E4FF", "#FDE0FF"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.userBubble}
+                      >
+                        <Text style={styles.messageText}>{item.text}</Text>
+                      </LinearGradient>
+                    ) : (
+                      <View style={styles.aiBubble}>
+                        <Text style={styles.messageText}>{item.text}</Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+
+              {/* AI Yazıyor Göstergesi */}
+              {isTyping && (
+                <View style={[styles.messageRow, styles.aiRow]}>
+                  <View style={styles.typingContainer}>
+                    <View style={styles.typingDot} />
+                    <View style={[styles.typingDot, styles.typingDotMiddle]} />
+                    <View style={styles.typingDot} />
+                  </View>
+                </View>
+              )}
+            </ScrollView>
+          )}
 
           {/* Alt Kısım Paneli */}
           <View style={styles.footer}>
@@ -294,7 +385,8 @@ const AIChatScreen = ({ route, navigation }) => {
                 </Text>
                 <View style={styles.rightsRight}>
                   <Text style={styles.rightsCount}>
-                    {usedMessages}<Text style={styles.rightsTotal}>/{totalMessages}</Text>
+                    {usedMessages}
+                    <Text style={styles.rightsTotal}>/{totalMessages}</Text>
                   </Text>
                   <Svg width={scale(26)} height={scale(26)} viewBox="0 0 30 30">
                     {/* Arka plan halkası - boş kısım */}
@@ -335,6 +427,7 @@ const AIChatScreen = ({ route, navigation }) => {
                 value={inputText}
                 onChangeText={setInputText}
                 multiline={true}
+                onSubmitEditing={handleSendMessage}
               />
               <View style={styles.inputButtonsRow}>
                 {/* Artı Butonu */}
@@ -350,6 +443,7 @@ const AIChatScreen = ({ route, navigation }) => {
                   ]}
                   activeOpacity={0.7}
                   disabled={!inputText.trim()}
+                  onPress={handleSendMessage}
                 >
                   <LinearGradient
                     colors={
@@ -601,6 +695,63 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "rgba(0,0,0,0.05)",
     marginVertical: verticalScale(2),
+  },
+  chatList: {
+    flex: 1,
+    width: "100%",
+  },
+  chatListContent: {
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(16),
+    gap: verticalScale(12),
+  },
+  messageRow: {
+    width: "100%",
+    flexDirection: "row",
+    marginVertical: verticalScale(4),
+  },
+  userRow: {
+    justifyContent: "flex-end",
+  },
+  aiRow: {
+    justifyContent: "flex-start",
+  },
+  userBubble: {
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(16),
+    borderRadius: scale(16),
+    borderBottomRightRadius: scale(4),
+    maxWidth: "80%",
+  },
+  aiBubble: {
+    backgroundColor: "#F0F2F6",
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(16),
+    borderRadius: scale(16),
+    borderBottomLeftRadius: scale(4),
+    maxWidth: "80%",
+  },
+  messageText: {
+    fontSize: scale(14),
+    fontFamily: "Montserrat-Regular",
+    color: "#363F48",
+    lineHeight: scale(20),
+  },
+  typingContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(4),
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(16),
+  },
+  typingDot: {
+    width: scale(8),
+    height: scale(8),
+    borderRadius: scale(4),
+    backgroundColor: "#D0D0D0",
+  },
+  typingDotMiddle: {
+    opacity: 0.6,
   },
 });
 
