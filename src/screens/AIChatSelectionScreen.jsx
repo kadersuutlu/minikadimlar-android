@@ -114,6 +114,12 @@ const AIChatSelectionScreen = ({ navigation }) => {
                   style={{ flex: 1 }}
                 />
               </MaskedView>
+              <View style={styles.sparkleWrapper}>
+                <Image
+                  source={require("../../assets/Group512837.png")}
+                  style={styles.sparkleImage}
+                />
+              </View>
 
             </View>
           </View>
@@ -158,10 +164,6 @@ const AIChatSelectionScreen = ({ navigation }) => {
           />
         </View>
       </SafeAreaView>
-      <Image
-        source={require("../../assets/Group512837.png")}
-        style={styles.sparkleImageAbsolute}
-      />
     </LinearGradient>
   );
 };
@@ -216,10 +218,12 @@ const styles = StyleSheet.create({
     lineHeight: scale(34),
     backgroundColor: "transparent",
   },
-  sparkleImageAbsolute: {
+  sparkleWrapper: {
     position: "absolute",
-    left: scale(285),
-    top: verticalScale(236),
+    left: scale(175),
+    bottom: verticalScale(8),
+  },
+  sparkleImage: {
     width: scale(28),
     height: scale(26.05),
     resizeMode: "contain",
