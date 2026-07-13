@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -121,6 +121,7 @@ const AIChatScreen = ({ route, navigation }) => {
     selectedBabyType || "general",
   );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const scrollViewRef = useRef(null);
 
   const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
   const strokeRadius = 12;
@@ -327,11 +328,9 @@ const AIChatScreen = ({ route, navigation }) => {
               style={styles.chatList}
               contentContainerStyle={styles.chatListContent}
               showsVerticalScrollIndicator={false}
-              ref={(ref) => {
-                this.scrollView = ref;
-              }}
+              ref={scrollViewRef}
               onContentSizeChange={() =>
-                this.scrollView?.scrollToEnd({ animated: true })
+                scrollViewRef.current?.scrollToEnd({ animated: true })
               }
             >
               {messages.map((item) => {
