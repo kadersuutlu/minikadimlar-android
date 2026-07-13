@@ -55,7 +55,7 @@ const PlusIcon = () => (
 );
 
 const SendIcon = () => (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" style={{ transform: [{ rotate: "45deg" }] }}>
     <Path
       d="M22 2L11 13M22 2L15 22L11 13M11 13L2 9L22 2"
       stroke="#FFFFFF"
