@@ -164,7 +164,9 @@ const AIChatScreen = ({ route, navigation }) => {
                 Bu ay için kalan sohbet hakkınız
               </Text>
               <View style={styles.rightsRight}>
-                <Text style={styles.rightsCount}>0/15</Text>
+                <Text style={styles.rightsCount}>
+                  0<Text style={styles.rightsTotal}>/15</Text>
+                </Text>
                  <View
                    style={{
                      width: scale(26),
@@ -360,6 +362,9 @@ const styles = StyleSheet.create({
     fontSize: scale(13),
     fontFamily: "Montserrat-Bold",
     color: "#4A82F6",
+  },
+  rightsTotal: {
+    color: "#BCBCBC",
   },
   inputBox: {
     backgroundColor: "#FFFFFF",
