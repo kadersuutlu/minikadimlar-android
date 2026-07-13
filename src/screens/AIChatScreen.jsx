@@ -284,9 +284,11 @@ const styles = StyleSheet.create({
     gap: scale(6),
   },
   dropdownText: {
-    fontSize: scale(15),
-    fontFamily: "Montserrat-SemiBold",
-    color: palette.gray900 || "#2C3E50",
+    fontSize: scale(16),
+    fontFamily: "Montserrat-Medium",
+    color: "#363F48",
+    lineHeight: scale(20),
+    letterSpacing: -0.32,
   },
   closeButton: {
     position: "absolute",
