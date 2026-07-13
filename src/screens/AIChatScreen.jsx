@@ -92,9 +92,7 @@ const AIChatScreen = ({ route, navigation }) => {
               <View style={styles.badgeContent}>
                 <MaskedView
                   style={styles.badgeMaskedView}
-                  maskElement={
-                    <Text style={styles.badgeText}>Free</Text>
-                  }
+                  maskElement={<Text style={styles.badgeText}>Free</Text>}
                 >
                   <LinearGradient
                     colors={["#6481F6", "#EA7589"]}
@@ -293,7 +291,7 @@ const styles = StyleSheet.create({
   closeButton: {
     position: "absolute",
     right: scale(20),
-    bottom: verticalScale(8),
+    bottom: verticalScale(1),
     padding: scale(6),
     justifyContent: "center",
     alignItems: "center",
@@ -349,9 +347,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
   },
   rightsText: {
-    fontSize: scale(13),
-    fontFamily: "Montserrat-Medium",
-    color: "#4A82F6",
+    fontSize: scale(12),
+    fontFamily: "Montserrat-Regular",
+    color: "#595959",
   },
   rightsRight: {
     flexDirection: "row",
