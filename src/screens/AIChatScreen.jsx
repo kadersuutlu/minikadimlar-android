@@ -840,15 +840,16 @@ const styles = StyleSheet.create({
   },
   upgradeButton: {
     backgroundColor: "#000000",
-    borderRadius: scale(20),
-    paddingHorizontal: scale(18),
-    paddingVertical: verticalScale(8),
+    borderRadius: scale(16),
+    paddingHorizontal: scale(14),
+    paddingVertical: verticalScale(6),
     justifyContent: "center",
     alignItems: "center",
+    transform: [{ translateY: verticalScale(-3) }],
   },
   upgradeButtonText: {
     color: "#FFFFFF",
-    fontSize: scale(13),
+    fontSize: scale(12),
     fontFamily: "Montserrat-SemiBold",
   },
 });
