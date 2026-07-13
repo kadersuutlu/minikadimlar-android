@@ -69,6 +69,13 @@ const SendIcon = () => (
 const AIChatScreen = ({ route, navigation }) => {
   const { selectedBabyName, selectedBabyType } = route.params || {};
   const [inputText, setInputText] = useState("");
+  const [usedMessages, setUsedMessages] = useState(0);
+  const totalMessages = 15;
+
+  const percentage = totalMessages > 0 ? usedMessages / totalMessages : 0;
+  const strokeRadius = 12;
+  const strokeDasharray = 2 * Math.PI * strokeRadius;
+  const strokeDashoffset = strokeDasharray - (strokeDasharray * percentage);
 
   const displayName =
     selectedBabyType === "general" ? "Genel Soru" : selectedBabyName || "Bebek";
@@ -165,18 +172,34 @@ const AIChatScreen = ({ route, navigation }) => {
               </Text>
               <View style={styles.rightsRight}>
                 <Text style={styles.rightsCount}>
-                  0<Text style={styles.rightsTotal}>/15</Text>
+                  {usedMessages}<Text style={styles.rightsTotal}>/{totalMessages}</Text>
                 </Text>
-                 <View
-                   style={{
-                     width: scale(26),
-                     height: scale(26),
-                     borderRadius: scale(13),
-                     borderWidth: 2,
-                     borderColor: "#BCBCBC",
-                     backgroundColor: "transparent",
-                   }}
-                 />
+                <Svg width={scale(26)} height={scale(26)} viewBox="0 0 30 30">
+                  {/* Arka plan halkası - boş kısım */}
+                  <Circle
+                    cx="15"
+                    cy="15"
+                    r={strokeRadius}
+                    stroke="#BCBCBC"
+                    strokeWidth="2.5"
+                    fill="none"
+                  />
+                  {/* İlerleme halkası - dolan kısım */}
+                  {percentage > 0 && (
+                    <Circle
+                      cx="15"
+                      cy="15"
+                      r={strokeRadius}
+                      stroke="#363F48"
+                      strokeWidth="2.5"
+                      fill="none"
+                      strokeDasharray={strokeDasharray}
+                      strokeDashoffset={strokeDashoffset}
+                      strokeLinecap="round"
+                      transform="rotate(-90 15 15)"
+                    />
+                  )}
+                </Svg>
               </View>
             </View>
 
