@@ -847,7 +847,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(6),
     justifyContent: "center",
     alignItems: "center",
-    transform: [{ translateY: verticalScale(-8) }],
+    transform: [{ translateY: verticalScale(-12) }],
   },
   upgradeButtonText: {
     color: "#FFFFFF",
