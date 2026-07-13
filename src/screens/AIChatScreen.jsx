@@ -167,9 +167,9 @@ const AIChatScreen = ({ route, navigation }) => {
                 <Text style={styles.rightsCount}>0/15</Text>
                  <View
                    style={{
-                     width: scale(14),
-                     height: scale(14),
-                     borderRadius: scale(7),
+                     width: scale(26),
+                     height: scale(26),
+                     borderRadius: scale(13),
                      borderWidth: 2,
                      borderColor: "#BCBCBC",
                      backgroundColor: "transparent",
