@@ -843,6 +843,18 @@ const HomeScreen = () => {
       />
 
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
+
+      {/* Chatbot Button */}
+      <TouchableOpacity
+        style={styles.chatbotButton}
+        onPress={() => {
+          console.log("Chatbot pressed");
+        }}
+        activeOpacity={0.8}
+      >
+        <Image source={require("../../assets/Ellipse916.png")} style={styles.chatbotBg} />
+        <Image source={require("../../assets/Star_35.png")} style={styles.chatbotStar} />
+      </TouchableOpacity>
     </View>
   );
 };
@@ -1182,5 +1194,31 @@ const styles = StyleSheet.create({
     color: palette.gray400,
     textAlign: "center",
     paddingVertical: VerticalSpacing.md,
+  },
+  chatbotButton: {
+    position: "absolute",
+    bottom: verticalScale(70),
+    right: scale(16),
+    width: scale(71),
+    height: scale(68),
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 9999,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  chatbotBg: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain",
+  },
+  chatbotStar: {
+    position: "absolute",
+    width: scale(28),
+    height: scale(28),
+    resizeMode: "contain",
   },
 });
