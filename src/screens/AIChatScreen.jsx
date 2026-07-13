@@ -108,10 +108,10 @@ const SendIcon = () => (
 const AIChatScreen = ({ route, navigation }) => {
   const { selectedBabyName, selectedBabyType } = route.params || {};
   const [inputText, setInputText] = useState("");
-  const [usedMessages, setUsedMessages] = useState(0);
+  const [usedMessages, setUsedMessages] = useState(15); // Test için başlangıçta haklar bitik yapıldı
   const totalMessages = 15;
   const { user, babies = [] } = useAuth();
-  const isPremium = false; // user?.isPremium || false;
+  const isPremium = true; // user?.isPremium || false;
 
   // Yerel seçili bebek ve dropdown durumları
   const [currentBabyName, setCurrentBabyName] = useState(
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: verticalScale(4),
+    gap: verticalScale(8),
   },
   badge: {
     paddingHorizontal: scale(10),
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
   },
   dropdownContainer: {
     position: "absolute",
-    top: verticalScale(34),
+    top: verticalScale(40),
     width: scale(180),
     backgroundColor: palette.white,
     borderRadius: scale(12),
