@@ -359,9 +359,11 @@ const styles = StyleSheet.create({
     gap: scale(6),
   },
   rightsCount: {
-    fontSize: scale(13),
-    fontFamily: "Montserrat-Bold",
-    color: "#4A82F6",
+    fontSize: scale(14),
+    fontFamily: "Montserrat-Regular",
+    color: "#363F48",
+    lineHeight: scale(16),
+    letterSpacing: -0.28,
   },
   rightsTotal: {
     color: "#BCBCBC",
