@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   },
   sparkleWrapper: {
     position: "absolute",
-    left: scale(175),
+    left: scale(215),
     bottom: verticalScale(8),
   },
   sparkleImage: {
