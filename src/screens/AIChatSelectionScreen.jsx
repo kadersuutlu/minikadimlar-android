@@ -32,7 +32,7 @@ const CloseIcon = () => (
 );
 
 const CheckIcon = () => (
-  <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
+  <Svg width={10} height={10} viewBox="0 0 24 24" fill="none">
     <Path
       d="M20 6L9 17L4 12"
       stroke="#FFFFFF"
@@ -263,9 +263,9 @@ const styles = StyleSheet.create({
     color: palette.gray700 || "#2C3E50",
   },
   radioCircle: {
-    width: scale(24),
-    height: scale(24),
-    borderRadius: scale(12),
+    width: scale(20),
+    height: scale(20),
+    borderRadius: scale(10),
     borderWidth: 1.0,
     borderColor: "black",
     justifyContent: "center",
