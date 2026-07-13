@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: verticalScale(8),
+    gap: verticalScale(15),
   },
   badge: {
     paddingHorizontal: scale(10),

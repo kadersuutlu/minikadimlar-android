@@ -155,11 +155,11 @@ const ProfileScreen = () => {
         <MaskedView
           style={[
             styles.badgeMaskedView,
-            { width: isPremium ? scale(60) : scale(30) },
+            { width: isPremium ? scale(25) : scale(30) },
           ]}
           maskElement={
             <Text style={styles.badgeText}>
-              {isPremium ? "Premium" : "Free"}
+              {isPremium ? "Pro" : "Free"}
             </Text>
           }
         >
