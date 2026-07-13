@@ -250,20 +250,46 @@ const SignUpScreen = () => {
         );
       } else {
         setIsLoading(false);
-        Alert.alert(
-          "Kayıt Başarısız",
-          result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
-          [{ text: "Tamam" }],
-        );
+        let errStr = result.error || "Bir hata oluştu. Lütfen tekrar deneyin.";
+        setTouched({ name: true, email: true, password: true, number: true });
+        
+        if (typeof errStr === "string") {
+          const detailMatch = errStr.match(/"detail"\s*:\s*"([^"]+)"/);
+          if (detailMatch && detailMatch[1]) {
+            errStr = detailMatch[1];
+          } else {
+            const titleMatch = errStr.match(/"title"\s*:\s*"([^"]+)"/);
+            if (titleMatch && titleMatch[1]) {
+              errStr = titleMatch[1];
+            }
+          }
+        }
+        
+        if (
+          errStr.toLowerCase().includes("e-mail") ||
+          errStr.toLowerCase().includes("email") ||
+          errStr.toLowerCase().includes("posta")
+        ) {
+          setErrors((prev) => ({ ...prev, email: errStr }));
+        } else if (
+          errStr.toLowerCase().includes("telefon") ||
+          errStr.toLowerCase().includes("numara") ||
+          errStr.toLowerCase().includes("phone")
+        ) {
+          setErrors((prev) => ({ ...prev, number: errStr }));
+        } else {
+          setErrors((prev) => ({ ...prev, email: errStr }));
+        }
       }
     } catch (error) {
       console.error("❌ Register error:", error);
       setIsLoading(false);
-      Alert.alert(
-        "Bağlantı Hatası",
-        "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
-        [{ text: "Tamam" }],
-      );
+      setTouched({ name: true, email: true, password: true, number: true });
+      setErrors((prev) => ({
+        ...prev,
+        email:
+          "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
+      }));
     }
   };
   // Dynamic styles
