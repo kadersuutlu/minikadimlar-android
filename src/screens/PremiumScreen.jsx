@@ -9,6 +9,7 @@ import {
   Dimensions,
   Platform,
   StatusBar,
+  ImageBackground,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
@@ -61,10 +62,12 @@ const PremiumScreen = ({ navigation }) => {
   const handleNotificationPress = () => navigation.navigate("Notifications");
 
   return (
-    <LinearGradient
-      colors={palette.gradients.onboarding || ["#FFFFFF", "#FCEDF0"]}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      {/* Arka Plan Elipsi (Ellipse 906) */}
+      <Image
+        source={require("../../assets/Ellipse-906.png")}
+        style={styles.backgroundImage}
+      />
       <SafeAreaView style={styles.safeArea}>
         {/* Header */}
         <View style={styles.header}>
@@ -119,7 +122,7 @@ const PremiumScreen = ({ navigation }) => {
                 }
               >
                 <LinearGradient
-                  colors={["#6481F6", "#EA7589"]}
+                  colors={["#7C8BF5", "#EA7589"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={{ flex: 1 }}
@@ -131,11 +134,15 @@ const PremiumScreen = ({ navigation }) => {
           </View>
 
           {/* Vurgulu Pembe Metin Bandı */}
-          <View style={styles.promoBand}>
+          <ImageBackground
+            source={require("../../assets/Vector-365.png")}
+            style={styles.promoBrushContainer}
+            resizeMode="stretch"
+          >
             <Text style={styles.promoText}>
-              Bebeğinizin gelişim yolculuğu boyunca ayrıcalıklardan yararlanmak için şimdi Minik Adımlar Premium’u keşfedin!
+              Bebeğinizin gelişim yolculuğu boyunca{"\n"}ayrıcalıklardan yararlanmak için{"\n"}şimdi Minik Adımlar Premium'u keşfedin!
             </Text>
-          </View>
+          </ImageBackground>
 
           {/* Özellikler Listesi */}
           <View style={styles.featuresList}>
@@ -184,9 +191,14 @@ const PremiumScreen = ({ navigation }) => {
             
             {/* Abonelik Kutu Seçeneği */}
             <View style={styles.subscriptionBox}>
-              <View style={styles.planBadge}>
+              <LinearGradient
+                colors={["#7C8BF5", "#EA7589"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.planBadge}
+              >
                 <Text style={styles.planBadgeText}>Premium Plan</Text>
-              </View>
+              </LinearGradient>
               <Text style={styles.subscriptionName}>Aylık Abonelik</Text>
               <Text style={styles.subscriptionPrice}>₺ 60,00</Text>
             </View>
@@ -195,9 +207,14 @@ const PremiumScreen = ({ navigation }) => {
             <TouchableOpacity
               style={styles.premiumButton}
               activeOpacity={0.9}
-              onPress={() => console.log("Premium'a geç tıklandı")}
+              onPress={() => navigation.navigate("PremiumSuccess")}
             >
-              <SparkleIcon />
+              <View style={styles.buttonSparkleContainer}>
+                <Image
+                  source={require("../../assets/Star_1.png")}
+                  style={styles.buttonSparkleImage}
+                />
+              </View>
               <Text style={styles.premiumButtonText}>Premium'a Geç</Text>
             </TouchableOpacity>
 
@@ -205,16 +222,28 @@ const PremiumScreen = ({ navigation }) => {
 
         </View>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  backgroundImage: {
+    position: "absolute",
+    left: scale(10),
+    top: verticalScale(30),
+    width: scale(380),
+    height: verticalScale(380),
+    resizeMode: "contain",
+    opacity: 0.9,
+    zIndex: 0,
   },
   safeArea: {
     flex: 1,
+    zIndex: 1,
   },
   header: {
     width: "100%",
@@ -261,18 +290,18 @@ const styles = StyleSheet.create({
   },
   sparkleLeft: {
     position: "absolute",
-    left: scale(12),
-    top: verticalScale(46),
-    width: scale(22),
-    height: scale(22),
+    left: scale(8),
+    top: verticalScale(90),
+    width: scale(28),
+    height: scale(28),
     resizeMode: "contain",
   },
   sparkleRight: {
     position: "absolute",
-    right: scale(12),
-    bottom: verticalScale(20),
-    width: scale(34),
-    height: scale(34),
+    right: scale(8),
+    top: verticalScale(130),
+    width: scale(44),
+    height: scale(44),
     resizeMode: "contain",
   },
   titleTop: {
@@ -307,22 +336,21 @@ const styles = StyleSheet.create({
     lineHeight: scale(44),
     letterSpacing: scale(-0.64),
   },
-  promoBand: {
-    backgroundColor: "#FDECEB",
-    borderRadius: scale(16),
-    paddingHorizontal: scale(16),
+  promoBrushContainer: {
+    width: scale(340),
     paddingVertical: verticalScale(12),
-    width: "100%",
-    marginVertical: verticalScale(14),
-    alignItems: "center",
+    paddingHorizontal: scale(20),
     justifyContent: "center",
+    alignItems: "center",
+    alignSelf: "center",
+    marginVertical: verticalScale(14),
   },
   promoText: {
-    fontSize: scale(12),
+    fontSize: scale(13),
     fontFamily: "Montserrat-Medium",
-    color: "#595959",
+    color: "#363F48",
     textAlign: "center",
-    lineHeight: scale(18),
+    lineHeight: scale(20),
   },
   featuresList: {
     width: "100%",
@@ -355,7 +383,7 @@ const styles = StyleSheet.create({
   },
   planCard: {
     width: "100%",
-    backgroundColor: "#E2EBFF",
+    backgroundColor: "#DDDBFF",
     borderRadius: scale(20),
     padding: scale(16),
     gap: verticalScale(16),
@@ -369,27 +397,29 @@ const styles = StyleSheet.create({
   },
   subscriptionBox: {
     width: "100%",
-    backgroundColor: "#EFF4FF",
+    backgroundColor: "#ECEBFF",
     borderRadius: scale(14),
     paddingVertical: verticalScale(16),
     alignItems: "center",
     position: "relative",
     borderWidth: 1.0,
-    borderColor: "#D3E3FF",
+    borderColor: "#C5C2FF",
   },
   planBadge: {
     position: "absolute",
     left: scale(12),
-    top: verticalScale(-8),
-    backgroundColor: "#E8877D",
-    borderRadius: scale(6),
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
+    top: verticalScale(-10),
+    width: scale(88),
+    height: verticalScale(21),
+    borderRadius: scale(12),
+    justifyContent: "center",
+    alignItems: "center",
   },
   planBadgeText: {
     color: "#FFFFFF",
-    fontSize: scale(10),
+    fontSize: scale(9.5),
     fontFamily: "Montserrat-SemiBold",
+    textAlign: "center",
   },
   subscriptionName: {
     fontSize: scale(15),
@@ -406,12 +436,25 @@ const styles = StyleSheet.create({
   premiumButton: {
     backgroundColor: "#1F222B",
     borderRadius: scale(25),
-    height: verticalScale(48),
+    height: verticalScale(42),
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: scale(8),
     width: "100%",
+  },
+  buttonSparkleContainer: {
+    width: scale(26),
+    height: scale(26),
+    borderRadius: scale(8),
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: scale(10),
+  },
+  buttonSparkleImage: {
+    width: scale(16),
+    height: scale(16),
+    resizeMode: "contain",
   },
   premiumButtonText: {
     color: "#FFFFFF",

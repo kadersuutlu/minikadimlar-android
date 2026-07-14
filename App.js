@@ -61,6 +61,7 @@ import RecapScreen from "./src/screens/QuarterlyRecapScreen.jsx";
 import AIChatSelectionScreen from "./src/screens/AIChatSelectionScreen";
 import AIChatScreen from "./src/screens/AIChatScreen";
 import PremiumScreen from "./src/screens/PremiumScreen";
+import PremiumSuccessScreen from "./src/screens/PremiumSuccessScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -472,6 +473,16 @@ function InitialRouteChecker() {
           presentation: "card",
           headerShown: false,
           gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="PremiumSuccess"
+        component={PremiumSuccessScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: false,
+          animation: "fade",
         }}
       />
     </Stack.Navigator>
