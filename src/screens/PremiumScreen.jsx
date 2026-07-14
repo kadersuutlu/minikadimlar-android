@@ -14,7 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Path } from "react-native-svg";
 import { scale, verticalScale } from "../utils/responsive";
-import { palette } from "../constants/theme";
+import { palette } from "../constants/Colors";
 
 const { width } = Dimensions.get("window");
 
