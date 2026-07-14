@@ -15,6 +15,8 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Path } from "react-native-svg";
 import { scale, verticalScale } from "../utils/responsive";
 import { palette } from "../constants/Colors";
+import { useAuth } from "../context/AuthContext";
+import Notification from "../../assets/icons/Notification.svg";
 
 const { width } = Dimensions.get("window");
 
@@ -55,6 +57,9 @@ const SparkleIcon = () => (
 );
 
 const PremiumScreen = ({ navigation }) => {
+  const { getUnreadNotificationCount } = useAuth();
+  const handleNotificationPress = () => navigation.navigate("Notifications");
+
   return (
     <LinearGradient
       colors={palette.gradients.onboarding || ["#FFFFFF", "#FCEDF0"]}
@@ -71,7 +76,21 @@ const PremiumScreen = ({ navigation }) => {
             <ChevronLeftIcon />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Üyeliğim</Text>
-          <View style={styles.headerRightSpace} />
+          <TouchableOpacity
+            onPress={handleNotificationPress}
+            activeOpacity={0.7}
+            style={styles.notificationButton}
+          >
+            <View style={{ position: "relative" }}>
+              <Notification width={scale(32)} height={scale(32)} />
+              {getUnreadNotificationCount() > 0 && (
+                <LinearGradient
+                  colors={palette.gradients.gradient1 || ["#6481F6", "#EA7589"]}
+                  style={styles.notificationBadge}
+                />
+              )}
+            </View>
+          </TouchableOpacity>
         </View>
 
         {/* İçerik */}
@@ -210,12 +229,23 @@ const styles = StyleSheet.create({
     padding: scale(4),
   },
   headerTitle: {
-    fontSize: scale(18),
-    fontFamily: "Montserrat-Bold",
+    fontSize: scale(20),
+    fontFamily: "Montserrat-SemiBold",
     color: "#363F48",
+    lineHeight: scale(30),
+    textAlign: "center",
   },
-  headerRightSpace: {
-    width: scale(32),
+  notificationBadge: {
+    position: "absolute",
+    top: scale(4),
+    right: scale(3),
+    width: scale(12),
+    height: scale(12),
+    borderRadius: scale(6),
+    elevation: 4,
+  },
+  notificationButton: {
+    padding: scale(4),
   },
   content: {
     flex: 1,
