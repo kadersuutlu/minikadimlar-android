@@ -98,14 +98,14 @@ const PremiumScreen = ({ navigation }) => {
           
           {/* Sparkles Arka Planı ve Başlık Grubu */}
           <View style={styles.titleContainer}>
-            {/* Sol üst parıltı görseli */}
+            {/* Sol yıldız görseli */}
             <Image
-              source={require("../../assets/Group512837.png")}
+              source={require("../../assets/Star-1.png")}
               style={styles.sparkleLeft}
             />
-            {/* Sağ alt parıltı görseli */}
+            {/* Sağ yıldız görseli */}
             <Image
-              source={require("../../assets/Group512837.png")}
+              source={require("../../assets/Star-2.png")}
               style={styles.sparkleRight}
             />
 
@@ -261,21 +261,19 @@ const styles = StyleSheet.create({
   },
   sparkleLeft: {
     position: "absolute",
-    left: scale(20),
-    top: verticalScale(24),
-    width: scale(24),
-    height: scale(24),
+    left: scale(12),
+    top: verticalScale(46),
+    width: scale(22),
+    height: scale(22),
     resizeMode: "contain",
-    opacity: 0.8,
   },
   sparkleRight: {
     position: "absolute",
-    right: scale(10),
+    right: scale(12),
     bottom: verticalScale(20),
-    width: scale(28),
-    height: scale(28),
+    width: scale(34),
+    height: scale(34),
     resizeMode: "contain",
-    opacity: 0.8,
   },
   titleTop: {
     fontSize: scale(32),
