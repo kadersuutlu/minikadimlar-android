@@ -59,6 +59,27 @@ import BabyCardButton from "../../assets/icons/BabyCardButton.svg";
 import DefaultBabyProfil from "../../assets/icons/DefaultBabyProfile.svg";
 import useQuarterlyRecapCheck from "../hooks/useQuarterlyRecapCheck";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Svg, { Path } from "react-native-svg";
+
+// Daire içermeyen, sadece ünlem işareti olan SVG
+const AlertIcon = ({ color = "#FF725E" }) => (
+  <Svg width={scale(26)} height={scale(27)} viewBox="0 0 26 27" fill="none">
+    <Path
+      d="M13 5V16"
+      stroke={color}
+      strokeWidth={3.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M13 21.5V22"
+      stroke={color}
+      strokeWidth={4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // ✅ FIX v8: Module-level flag — component remount olsa bile sıfırlanmaz
 // Önceki kod: onboardingChecked = useRef(false) → her remount'ta false oluyordu
@@ -74,6 +95,7 @@ const HomeScreen = () => {
 
   const [layout, setLayout] = React.useState({});
   const [showOnboarding, setShowOnboarding] = React.useState(false);
+  const [showPaymentFailedAlert, setShowPaymentFailedAlert] = React.useState(true);
 
   // Ref'ler
   const profileAreaRef = React.useRef(null);
@@ -103,6 +125,22 @@ const HomeScreen = () => {
     getUnreadNotificationCount,
     fetchNotifications,
   } = useAuth();
+
+  const isSuspended = user?.subscriptionStatus === "suspended";
+  const isExpired = user?.subscriptionStatus === "expired";
+
+  // Dinamik kart stilleri ve metinleri
+  const alertCardBg = isSuspended ? "#FCEEE3" : "#F5F7FE";
+  const alertCardBorder = isSuspended ? "#F5C7A3" : "#E3E9FC";
+  const alertIconColor = isSuspended ? "#FF725E" : "#4D80F5";
+  const alertTitleText = isSuspended ? "Ödeme Başarısız" : "Premium üyeliğin sona erdi";
+  const alertDescText = isSuspended 
+    ? "Premium üyeliğiniz için ödeme alınamadı. 7 gün içinde düzeltilmezse üyeliğiniz iptal edilir" 
+    : "Artık ayda 15 soru hakkınız var. Tekrar abone olarak sınırsız erişime ulaşabilirsiniz.";
+  const alertBtnText = isSuspended ? "Hemen Düzelt" : "Yeniden Abone Ol";
+  const alertBtnBg = isSuspended ? "#FFFFFF" : "#54A2FE";
+  const alertBtnTextColor = isSuspended ? "#363F48" : "#FFFFFF";
+  const alertBtnWidth = isSuspended ? scale(124) : scale(138);
 
   const [showBabyModal, setShowBabyModal] = React.useState(false);
   const [currentBabyIndex, setCurrentBabyIndex] = React.useState(0);
@@ -624,6 +662,47 @@ const HomeScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {(isSuspended || isExpired) && showPaymentFailedAlert && (
+          <View
+            style={[
+              styles.paymentFailedAlertCard,
+              {
+                backgroundColor: alertCardBg,
+                borderColor: alertCardBorder,
+              },
+            ]}
+          >
+            <View style={styles.alertIconWrapper}>
+              <AlertIcon color={alertIconColor} />
+            </View>
+            <View style={styles.alertContent}>
+              <Text style={styles.alertHeader}>{alertTitleText}</Text>
+              <Text style={styles.alertDescription}>{alertDescText}</Text>
+              <TouchableOpacity
+                style={[
+                  styles.alertFixButton,
+                  {
+                    backgroundColor: alertBtnBg,
+                    width: alertBtnWidth,
+                  },
+                ]}
+                onPress={() => navigation.navigate("Profile", { screen: "ActiveSubscription" })}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.alertFixButtonText, { color: alertBtnTextColor }]}>
+                  {alertBtnText}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.alertCloseButton}
+              onPress={() => setShowPaymentFailedAlert(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.alertCloseButtonText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <View
           ref={activitySectionRef}
           collapsable={false}
@@ -1220,5 +1299,73 @@ const styles = StyleSheet.create({
     width: scale(28),
     height: scale(28),
     resizeMode: "contain",
+  },
+  paymentFailedAlertCard: {
+    width: scale(343),
+    backgroundColor: "#FCEEE3",
+    borderColor: "#F5C7A3",
+    borderWidth: 1,
+    borderRadius: scale(8),
+    padding: scale(16),
+    flexDirection: "row",
+    marginBottom: verticalScale(16),
+    position: "relative",
+    alignSelf: "center",
+  },
+  alertIconWrapper: {
+    width: scale(26),
+    height: scale(27),
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: scale(12),
+    marginTop: verticalScale(2),
+  },
+  alertContent: {
+    flex: 1,
+  },
+  alertHeader: {
+    fontSize: scale(16),
+    fontFamily: "Montserrat-SemiBold",
+    color: "#363F48",
+    lineHeight: scale(24),
+  },
+  alertDescription: {
+    fontSize: scale(12),
+    fontFamily: "Montserrat-Regular",
+    color: "#5E656D",
+    lineHeight: scale(18),
+    marginTop: verticalScale(4),
+    marginBottom: verticalScale(12),
+  },
+  alertFixButton: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(100),
+    height: verticalScale(28),
+    width: scale(124),
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  alertFixButtonText: {
+    fontSize: scale(12),
+    fontFamily: "Montserrat-Medium",
+    color: "#363F48",
+  },
+  alertCloseButton: {
+    position: "absolute",
+    right: scale(12),
+    top: scale(12),
+    width: scale(24),
+    height: scale(24),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  alertCloseButtonText: {
+    fontSize: scale(14),
+    color: "#8C8C8C",
   },
 });

@@ -62,6 +62,7 @@ import AIChatSelectionScreen from "./src/screens/AIChatSelectionScreen";
 import AIChatScreen from "./src/screens/AIChatScreen";
 import PremiumScreen from "./src/screens/PremiumScreen";
 import PremiumSuccessScreen from "./src/screens/PremiumSuccessScreen";
+import ActiveSubscriptionScreen from "./src/screens/ActiveSubscriptionScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -483,6 +484,15 @@ function InitialRouteChecker() {
           headerShown: false,
           gestureEnabled: false,
           animation: "fade",
+        }}
+      />
+      <Stack.Screen
+        name="ActiveSubscription"
+        component={ActiveSubscriptionScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: true,
         }}
       />
     </Stack.Navigator>

@@ -53,7 +53,7 @@ const ProfileScreen = () => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { logout, getUnreadNotificationCount, deleteAccount, user } = useAuth();
-  const isPremium = user?.isPremium || false;
+  const isPremium = (user?.isPremium || false) && user?.subscriptionStatus !== "expired";
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -302,10 +302,14 @@ const ProfileScreen = () => {
                 accessibilityLabel="profile_membership_button"
                 title="Üyeliğim"
                 onPress={() => {
-                  console.log("🚀 Üyeliğim tıklandı, Premium ekranına gidiliyor...");
+                  console.log("🚀 Üyeliğim tıklandı...");
                   navigation.goBack();
                   setTimeout(() => {
-                    navigation.navigate("Premium");
+                    if (isPremium) {
+                      navigation.navigate("ActiveSubscription");
+                    } else {
+                      navigation.navigate("Premium");
+                    }
                   }, 100);
                 }}
                 rightElement={renderBadge()}

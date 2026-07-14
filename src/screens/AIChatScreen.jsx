@@ -111,7 +111,7 @@ const AIChatScreen = ({ route, navigation }) => {
   const [usedMessages, setUsedMessages] = useState(15); // Test için başlangıçta haklar bitik yapıldı
   const totalMessages = 15;
   const { user, babies = [] } = useAuth();
-  const isPremium = user?.isPremium || false;
+  const isPremium = (user?.isPremium || false) && user?.subscriptionStatus !== "expired";
 
   // Yerel seçili bebek ve dropdown durumları
   const [currentBabyName, setCurrentBabyName] = useState(

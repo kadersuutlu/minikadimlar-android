@@ -471,7 +471,8 @@ export const AuthProvider = ({ children }) => {
 
       if (accessToken && userData) {
         const user = JSON.parse(userData);
-        user.isPremium = false; // Yerel test için burayı true/false yapabilirsiniz
+        user.isPremium = true; // Yerel test için burayı true/false yapabilirsiniz
+        user.subscriptionStatus = "expired"; // Test için "active" | "suspended" | "cancelled" | "expired" yapılabilir
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
         console.log("✅ Kullanıcı oturumu devam ediyor:", user.email);
 
