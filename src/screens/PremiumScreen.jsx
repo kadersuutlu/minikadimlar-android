@@ -13,7 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Path } from "react-native-svg";
-import { scale, verticalScale } from "../utils/scale";
+import { scale, verticalScale } from "../utils/responsive";
 import { palette } from "../constants/theme";
 
 const { width } = Dimensions.get("window");
