@@ -471,6 +471,7 @@ export const AuthProvider = ({ children }) => {
 
       if (accessToken && userData) {
         const user = JSON.parse(userData);
+        user.isPremium = false; // Yerel test için burayı true/false yapabilirsiniz
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: user });
         console.log("✅ Kullanıcı oturumu devam ediyor:", user.email);
 
@@ -581,10 +582,14 @@ export const AuthProvider = ({ children }) => {
 
       // E-posta adresi zaten kayıtlı mı kontrol et (Backend açığını kapatmak için)
       console.log("🔍 E-posta adresi kontrol ediliyor...");
-      const checkResult = await authAPI.login(userData.email, "GecersizSifreKontrol_9988!!11");
-      
+      const checkResult = await authAPI.login(
+        userData.email,
+        "GecersizSifreKontrol_9988!!11",
+      );
+
       const errorStr = (checkResult.error || "").toLowerCase();
-      const isEmailRegistered = checkResult.success || 
+      const isEmailRegistered =
+        checkResult.success ||
         errorStr.includes("wrong_password") ||
         errorStr.includes("wrong password") ||
         errorStr.includes("invalid password") ||
@@ -724,6 +729,7 @@ export const AuthProvider = ({ children }) => {
             name: userName,
             phone: decoded.phoneNumber || decoded.phone || "",
             createdAt: new Date().toISOString(),
+            isPremium: true, // Buradan true/false yaparak tüm uygulamada test edebilirsiniz
           };
 
           await AsyncStorage.setItem("userData", JSON.stringify(user));
@@ -924,6 +930,7 @@ export const AuthProvider = ({ children }) => {
           name: result.data.userName,
           email: result.data.email,
           phone: result.data.phoneNumber || "",
+          isPremium: true, // Buradan true/false yaparak tüm uygulamada test edebilirsiniz
         };
         await AsyncStorage.setItem("userData", JSON.stringify(userData));
         dispatch({ type: AUTH_ACTIONS.SET_USER, payload: userData });

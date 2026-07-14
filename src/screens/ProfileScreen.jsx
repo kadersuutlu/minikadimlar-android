@@ -301,7 +301,7 @@ const ProfileScreen = () => {
                 testID="profile_membership_button"
                 accessibilityLabel="profile_membership_button"
                 title="Üyeliğim"
-                onPress={() => console.log("Üyeliğim tıklandı")}
+                onPress={() => navigation.navigate("Premium")}
                 rightElement={renderBadge()}
                 isLast={true}
               />

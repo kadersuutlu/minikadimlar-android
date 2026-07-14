@@ -60,6 +60,7 @@ import NotificationsScreen from "./src/screens/NotificationsScreen";
 import RecapScreen from "./src/screens/QuarterlyRecapScreen.jsx";
 import AIChatSelectionScreen from "./src/screens/AIChatSelectionScreen";
 import AIChatScreen from "./src/screens/AIChatScreen";
+import PremiumScreen from "./src/screens/PremiumScreen";
 
 // Components
 import TabBar from "./src/components/TabBar";
@@ -458,6 +459,15 @@ function InitialRouteChecker() {
       <Stack.Screen
         name="AIChat"
         component={AIChatScreen}
+        options={{
+          presentation: "card",
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="Premium"
+        component={PremiumScreen}
         options={{
           presentation: "card",
           headerShown: false,

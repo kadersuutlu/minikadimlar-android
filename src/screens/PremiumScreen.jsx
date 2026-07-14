@@ -1,0 +1,392 @@
+import React from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  TouchableOpacity,
+  SafeAreaView,
+  Image,
+  Dimensions,
+  Platform,
+  StatusBar,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import MaskedView from "@react-native-masked-view/masked-view";
+import Svg, { Path } from "react-native-svg";
+import { scale, verticalScale } from "../utils/scale";
+import { palette } from "../constants/theme";
+
+const { width } = Dimensions.get("window");
+
+// Sol yön oku
+const ChevronLeftIcon = () => (
+  <Svg width={scale(24)} height={scale(24)} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M15 19L8 12L15 5"
+      stroke="#363F48"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// Mavi Onay İkonu
+const CheckIcon = () => (
+  <Svg width={scale(18)} height={scale(18)} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M20 6L9 17L4 12"
+      stroke="#4D80F5"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// Beyaz Parıltı İkonu
+const SparkleIcon = () => (
+  <Svg width={scale(16)} height={scale(16)} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 2L14.85 9.15L22 12L14.85 14.85L12 22L9.15 14.85L2 12L9.15 9.15L12 2Z"
+      fill="#FFFFFF"
+    />
+  </Svg>
+);
+
+const PremiumScreen = ({ navigation }) => {
+  return (
+    <LinearGradient
+      colors={palette.gradients.onboarding || ["#FFFFFF", "#FCEDF0"]}
+      style={styles.container}
+    >
+      <SafeAreaView style={styles.safeArea}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
+          >
+            <ChevronLeftIcon />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Üyeliğim</Text>
+          <View style={styles.headerRightSpace} />
+        </View>
+
+        {/* İçerik */}
+        <View style={styles.content}>
+          
+          {/* Sparkles Arka Planı ve Başlık Grubu */}
+          <View style={styles.titleContainer}>
+            {/* Sol üst parıltı görseli */}
+            <Image
+              source={require("../../assets/Group512837.png")}
+              style={styles.sparkleLeft}
+            />
+            {/* Sağ alt parıltı görseli */}
+            <Image
+              source={require("../../assets/Group512837.png")}
+              style={styles.sparkleRight}
+            />
+
+            <Text style={styles.titleTop}>Premium üyelikle</Text>
+            
+            <View style={styles.maskedTitleWrapper}>
+              <MaskedView
+                style={styles.maskedView}
+                maskElement={
+                  <Text style={styles.titleGradient}>Minik Adımlar’a</Text>
+                }
+              >
+                <LinearGradient
+                  colors={["#6481F6", "#EA7589"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{ flex: 1 }}
+                />
+              </MaskedView>
+            </View>
+
+            <Text style={styles.titleBottom}>Sınırsız Erişim</Text>
+          </View>
+
+          {/* Vurgulu Pembe Metin Bandı */}
+          <View style={styles.promoBand}>
+            <Text style={styles.promoText}>
+              Bebeğinizin gelişim yolculuğu boyunca ayrıcalıklardan yararlanmak için şimdi Minik Adımlar Premium’u keşfedin!
+            </Text>
+          </View>
+
+          {/* Özellikler Listesi */}
+          <View style={styles.featuresList}>
+            {/* Özellik 1 */}
+            <View style={styles.featureItem}>
+              <View style={styles.checkWrapper}>
+                <CheckIcon />
+              </View>
+              <View style={styles.featureTextWrapper}>
+                <Text style={styles.featureTitle}>Sınırsız Soru hakkı</Text>
+                <Text style={styles.featureDesc}>
+                  Ayda 15 soru hakkı yerine sınırsız konuşun
+                </Text>
+              </View>
+            </View>
+
+            {/* Özellik 2 */}
+            <View style={styles.featureItem}>
+              <View style={styles.checkWrapper}>
+                <CheckIcon />
+              </View>
+              <View style={styles.featureTextWrapper}>
+                <Text style={styles.featureTitle}>Haftalık AI özeti</Text>
+                <Text style={styles.featureDesc}>
+                  Haftalık bebeğinin gelişim özetini al
+                </Text>
+              </View>
+            </View>
+
+            {/* Özellik 3 */}
+            <View style={styles.featureItem}>
+              <View style={styles.checkWrapper}>
+                <CheckIcon />
+              </View>
+              <View style={styles.featureTextWrapper}>
+                <Text style={styles.featureTitle}>Günlük AI uyarıları</Text>
+                <Text style={styles.featureDesc}>
+                  Kişiselleştirilmiş öneriler al
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Plan Kartı Alanı */}
+          <View style={styles.planCard}>
+            
+            {/* Abonelik Kutu Seçeneği */}
+            <View style={styles.subscriptionBox}>
+              <View style={styles.planBadge}>
+                <Text style={styles.planBadgeText}>Premium Plan</Text>
+              </View>
+              <Text style={styles.subscriptionName}>Aylık Abonelik</Text>
+              <Text style={styles.subscriptionPrice}>₺ 60,00</Text>
+            </View>
+
+            {/* Premium'a Geç Siyah Buton */}
+            <TouchableOpacity
+              style={styles.premiumButton}
+              activeOpacity={0.9}
+              onPress={() => console.log("Premium'a geç tıklandı")}
+            >
+              <SparkleIcon />
+              <Text style={styles.premiumButtonText}>Premium'a Geç</Text>
+            </TouchableOpacity>
+
+          </View>
+
+        </View>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  header: {
+    width: "100%",
+    height: verticalScale(50),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(20),
+    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
+  },
+  backButton: {
+    padding: scale(4),
+  },
+  headerTitle: {
+    fontSize: scale(18),
+    fontFamily: "Montserrat-Bold",
+    color: "#363F48",
+  },
+  headerRightSpace: {
+    width: scale(32),
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: scale(24),
+    paddingTop: verticalScale(10),
+    alignItems: "center",
+  },
+  titleContainer: {
+    alignItems: "center",
+    position: "relative",
+    width: "100%",
+    paddingVertical: verticalScale(20),
+  },
+  sparkleLeft: {
+    position: "absolute",
+    left: scale(20),
+    top: verticalScale(24),
+    width: scale(24),
+    height: scale(24),
+    resizeMode: "contain",
+    opacity: 0.8,
+  },
+  sparkleRight: {
+    position: "absolute",
+    right: scale(10),
+    bottom: verticalScale(20),
+    width: scale(28),
+    height: scale(28),
+    resizeMode: "contain",
+    opacity: 0.8,
+  },
+  titleTop: {
+    fontSize: scale(24),
+    fontFamily: "Montserrat-Bold",
+    color: "#363F48",
+    lineHeight: scale(30),
+  },
+  maskedTitleWrapper: {
+    height: verticalScale(34),
+    width: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  maskedView: {
+    height: "100%",
+    width: "100%",
+  },
+  titleGradient: {
+    fontSize: scale(24),
+    fontFamily: "Montserrat-Bold",
+    textAlign: "center",
+    backgroundColor: "transparent",
+    lineHeight: scale(32),
+  },
+  titleBottom: {
+    fontSize: scale(24),
+    fontFamily: "Montserrat-Bold",
+    color: "#363F48",
+    lineHeight: scale(30),
+  },
+  promoBand: {
+    backgroundColor: "#FDECEB",
+    borderRadius: scale(16),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
+    width: "100%",
+    marginVertical: verticalScale(14),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  promoText: {
+    fontSize: scale(12),
+    fontFamily: "Montserrat-Medium",
+    color: "#595959",
+    textAlign: "center",
+    lineHeight: scale(18),
+  },
+  featuresList: {
+    width: "100%",
+    gap: verticalScale(16),
+    marginVertical: verticalScale(16),
+  },
+  featureItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: scale(12),
+  },
+  checkWrapper: {
+    marginTop: verticalScale(2),
+  },
+  featureTextWrapper: {
+    flex: 1,
+  },
+  featureTitle: {
+    fontSize: scale(14),
+    fontFamily: "Montserrat-SemiBold",
+    color: "#363F48",
+    lineHeight: scale(18),
+  },
+  featureDesc: {
+    fontSize: scale(12),
+    fontFamily: "Montserrat-Regular",
+    color: "#8C8C8C",
+    marginTop: verticalScale(2),
+    lineHeight: scale(16),
+  },
+  planCard: {
+    width: "100%",
+    backgroundColor: "#E2EBFF",
+    borderRadius: scale(20),
+    padding: scale(16),
+    gap: verticalScale(16),
+    marginTop: "auto",
+    marginBottom: verticalScale(20),
+    shadowColor: "#4D80F5",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  subscriptionBox: {
+    width: "100%",
+    backgroundColor: "#EFF4FF",
+    borderRadius: scale(14),
+    paddingVertical: verticalScale(16),
+    alignItems: "center",
+    position: "relative",
+    borderWidth: 1.0,
+    borderColor: "#D3E3FF",
+  },
+  planBadge: {
+    position: "absolute",
+    left: scale(12),
+    top: verticalScale(-8),
+    backgroundColor: "#E8877D",
+    borderRadius: scale(6),
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(2),
+  },
+  planBadgeText: {
+    color: "#FFFFFF",
+    fontSize: scale(10),
+    fontFamily: "Montserrat-SemiBold",
+  },
+  subscriptionName: {
+    fontSize: scale(15),
+    fontFamily: "Montserrat-SemiBold",
+    color: "#363F48",
+    marginTop: verticalScale(4),
+  },
+  subscriptionPrice: {
+    fontSize: scale(16),
+    fontFamily: "Montserrat-Bold",
+    color: "#363F48",
+    marginTop: verticalScale(4),
+  },
+  premiumButton: {
+    backgroundColor: "#1F222B",
+    borderRadius: scale(25),
+    height: verticalScale(48),
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: scale(8),
+    width: "100%",
+  },
+  premiumButtonText: {
+    color: "#FFFFFF",
+    fontSize: scale(14),
+    fontFamily: "Montserrat-SemiBold",
+  },
+});
+
+export default PremiumScreen;
