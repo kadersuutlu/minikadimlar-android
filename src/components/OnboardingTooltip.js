@@ -559,10 +559,10 @@ const OnboardingTooltip = ({
               </View>
               <TouchableOpacity
                 testID={
-                  isLast ? "onboarding_done_button" : "onboarding_next_button"
+                  isLast ? "onboarding_done_button" : `onboarding_next_button_${step + 1}`
                 }
                 accessibilityLabel={
-                  isLast ? "onboarding_done_button" : "onboarding_next_button"
+                  isLast ? "onboarding_done_button" : `onboarding_next_button_${step + 1}`
                 }
                 style={styles.btn}
                 onPress={handleNext}
