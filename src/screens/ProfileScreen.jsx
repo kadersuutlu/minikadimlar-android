@@ -303,7 +303,10 @@ const ProfileScreen = () => {
                 title="Üyeliğim"
                 onPress={() => {
                   console.log("🚀 Üyeliğim tıklandı, Premium ekranına gidiliyor...");
-                  navigation.navigate("Premium");
+                  navigation.goBack();
+                  setTimeout(() => {
+                    navigation.navigate("Premium");
+                  }, 100);
                 }}
                 rightElement={renderBadge()}
                 isLast={true}
