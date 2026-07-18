@@ -155,14 +155,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    width: "100%",
+    position: "relative",
   },
   iconWrapper: {
-    marginRight: scale(8),
+    position: "absolute",
+    left: scale(16),
   },
   labelText: {
     ...TextStyles.h7Regular,
     includeFontPadding: false,
     textAlignVertical: "center",
+    textAlign: "center",
   },
   labelInactive: {
     color: palette.gray500,

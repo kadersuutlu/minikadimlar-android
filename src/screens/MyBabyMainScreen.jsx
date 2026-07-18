@@ -54,21 +54,16 @@ const isCompact = deviceSize === "xs" || deviceSize === "small";
 const isMedium = deviceSize === "medium";
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
 const CARD_GAP = HorizontalSpacing.sm;
-const AVAILABLE_WIDTH = SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_GAP;
-const CARD_WIDTH = AVAILABLE_WIDTH / 2;
-const CARD_HEIGHT = isCompact
-  ? moderateScale(95)
-  : isMedium
-    ? moderateScale(124)
-    : moderateScale(135);
+const CARD_WIDTH = scale(167);
+const CARD_HEIGHT = verticalScale(116);
 const BABY_CARD_HEIGHT = isCompact
   ? moderateScale(125)
   : isMedium
     ? moderateScale(140)
     : moderateScale(160);
 const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
-const ACTIVITY_ICON_SIZE = isCompact ? scale(65) : scale(94);
-const ACTIVITY_ICON_HEIGHT = isCompact ? scale(48) : scale(70);
+const ACTIVITY_ICON_SIZE = isCompact ? scale(52) : scale(64);
+const ACTIVITY_ICON_HEIGHT = isCompact ? scale(38) : scale(48);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
@@ -569,7 +564,7 @@ const styles = StyleSheet.create({
   headerContainer: {
     position: "relative",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
+    paddingTop: isCompact ? VerticalSpacing.sm : verticalScale(44),
     paddingBottom: isCompact ? VerticalSpacing.xs : VerticalSpacing.sm,
   },
   userInfo: {
@@ -617,21 +612,24 @@ const styles = StyleSheet.create({
   },
   babyCardInner: {
     borderRadius: HorizontalSpacing.md,
-    padding: isCompact ? HorizontalSpacing.md : HorizontalSpacing.lg,
+    paddingLeft: scale(16),
+    paddingTop: verticalScale(18),
+    paddingRight: isCompact ? HorizontalSpacing.md : HorizontalSpacing.lg,
+    paddingBottom: isCompact ? HorizontalSpacing.md : HorizontalSpacing.lg,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     position: "relative",
     flex: 1,
   },
-  babyInfo: { flexDirection: "row", alignItems: "center", flex: 1 },
+  babyInfo: { flexDirection: "row", alignItems: "flex-start", flex: 1 },
   babyAvatar: {
-    marginTop: isCompact ? verticalScale(-12) : verticalScale(-20),
+    marginTop: 0,
   },
   babyDetails: {
     flex: 1,
     marginLeft: isCompact ? HorizontalSpacing.sm : HorizontalSpacing.md,
-    marginTop: isCompact ? verticalScale(-4) : verticalScale(-8),
+    marginTop: 0,
   },
   babyName: {
     ...(isCompact ? TextStyles.h6SemiBold : TextStyles.h5SemiBold),
@@ -712,7 +710,8 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background50 || "#F5F5F5",
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.xs,
-    paddingBottom: VerticalSpacing.sm,
+    paddingBottom: verticalScale(10),
+    marginTop: verticalScale(28),
   },
   cardTitle: {
     ...(isCompact ? TextStyles.h7SemiBold : TextStyles.h6SemiBold),
@@ -725,12 +724,14 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     marginTop: isCompact ? VerticalSpacing["2xs"] : VerticalSpacing.xs,
     justifyContent: "space-between",
-    rowGap: isCompact ? VerticalGap.sm : VerticalGap.md,
+    rowGap: VerticalGap.sm,
   },
   card: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: isCompact ? HorizontalSpacing.sm : HorizontalSpacing.md,
+    borderRadius: scale(16),
+    borderWidth: 1,
+    borderColor: "#DED6D3",
     paddingHorizontal: HorizontalSpacing.xs,
     overflow: "hidden",
   },

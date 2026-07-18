@@ -1023,6 +1023,7 @@ export const AuthProvider = ({ children }) => {
             relationship: baby.relationship
               ? baby.relationship.toLowerCase()
               : "",
+            createdAt: baby.createdAt || existing?.createdAt || null,
           };
         });
         await AsyncStorage.setItem("babies", JSON.stringify(babies));
@@ -2486,6 +2487,21 @@ export const AuthProvider = ({ children }) => {
 
         const ageInMonths = monthsBetween(birth, now);
         console.log("🔬 [Eligibility] ageInMonths:", ageInMonths);
+
+        // Bebeğin eklenme tarihini kontrol et. Ekleneli 3 ay olmamışsa recap gösterme
+        const createdDate = baby.createdAt ? new Date(baby.createdAt) : null;
+        if (createdDate && !isNaN(createdDate.getTime())) {
+          const monthsSinceCreation = monthsBetween(createdDate, now);
+          console.log("🔬 [Eligibility] monthsSinceCreation:", monthsSinceCreation);
+          if (monthsSinceCreation < 3) {
+            console.log(
+              "🔬 [Eligibility] ❌ Bebek sisteme ekleneli henüz 3 ay olmamış (" +
+                monthsSinceCreation +
+                " ay), atlanıyor"
+            );
+            continue;
+          }
+        }
 
         if (ageInMonths < 3) {
           console.log(

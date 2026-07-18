@@ -843,10 +843,10 @@ const MyBabyGrowthTrackingScreen = () => {
               >
                 <Text style={styles.inputLabel}>
                   {activeTab === "boy"
-                    ? "Bebeğinizin Boyu (cm)"
+                    ? "Bebeğinizin Boyu"
                     : activeTab === "kilo"
-                      ? "Bebeğinizin Kilosu (kg)"
-                      : "Bebeğinizin Baş Çevresi (cm)"}
+                      ? "Bebeğinizin Kilosu"
+                      : "Bebeğinizin Baş Çevresi"}
                 </Text>
                 <TextInput
                   testID="growth_tracking_value_input"
@@ -861,10 +861,10 @@ const MyBabyGrowthTrackingScreen = () => {
                         ? "kg"
                         : "cm"
                       : activeTab === "boy"
-                        ? "Bebeğinizin Boyunu Yazın"
+                        ? "Bebeğinizin Boyunu Yazın (cm)"
                         : activeTab === "kilo"
                           ? "Bebeğinizin Kilosunu Yazın (kg)"
-                          : "Bebeğinizin Baş Ölçüsünü Yazın"
+                          : "Bebeğinizin Baş Ölçüsünü Yazın (cm)"
                   }
                   placeholderTextColor={palette.gray300}
                   keyboardType="decimal-pad"
@@ -899,9 +899,10 @@ const MyBabyGrowthTrackingScreen = () => {
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
+            </View>
 
-              <View style={styles.recordsSection}>
-                <View style={styles.recordsHeader}>
+            <View style={styles.recordsSection}>
+              <View style={styles.recordsHeader}>
                   <Text style={styles.recordsTitle}>Kaydedilen Büyüme</Text>
                 </View>
                 {loading ? (
@@ -937,7 +938,6 @@ const MyBabyGrowthTrackingScreen = () => {
                   />
                 )}
               </View>
-            </View>
           </ScrollView>
         </KeyboardAvoidingView>
 
@@ -980,31 +980,37 @@ const styles = StyleSheet.create({
   notificationButton: { width: scale(40), alignItems: "flex-end" },
   tabContainer: {
     flexDirection: "row",
-    justifyContent: "space-around",
     backgroundColor: palette.white,
     borderRadius: scale(25),
     marginHorizontal: HorizontalSpacing.lg,
-    padding: HorizontalSpacing["2xs"],
+    paddingHorizontal: scale(4),
     borderWidth: 1,
     borderColor: palette.gray50 || "#F2F2F2",
     marginTop: VerticalSpacing.md,
+    height: verticalScale(44),
+    alignItems: "center",
   },
   tabWrapper: {
     flex: 1,
+    height: verticalScale(36),
     borderRadius: scale(20),
     overflow: "hidden",
-    marginHorizontal: HorizontalSpacing["2xs"],
+    marginHorizontal: scale(2),
   },
   activeGradient: {
-    paddingVertical: VerticalSpacing.xs,
+    height: "100%",
+    width: "100%",
     borderRadius: scale(20),
     alignItems: "center",
+    justifyContent: "center",
   },
   inactiveTab: {
     backgroundColor: "transparent",
-    paddingVertical: VerticalSpacing.xs,
+    height: "100%",
+    width: "100%",
     borderRadius: scale(20),
     alignItems: "center",
+    justifyContent: "center",
   },
   tabText: { fontWeight: "600", fontSize: moderateScale(14) },
   activeTabText: { ...TextStyles.bodyMediumMedium, color: palette.white },
@@ -1058,14 +1064,35 @@ const styles = StyleSheet.create({
     gap: Gap.md,
   },
   manualButtonText: { ...TextStyles.h5Medium, color: palette.white },
-  recordsSection: { marginTop: VerticalSpacing.md },
+  recordsSection: {
+    backgroundColor: palette.white,
+    borderTopLeftRadius: scale(30),
+    borderTopRightRadius: scale(30),
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xl,
+    paddingBottom: VerticalSpacing.xl,
+    marginTop: VerticalSpacing["2xl"],
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 4 },
+    }),
+  },
   recordsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: VerticalSpacing.md,
   },
-  recordsTitle: { ...TextStyles.h6SemiBold, color: palette.gray500 },
+  recordsTitle: {
+    ...TextStyles.h6SemiBold,
+    color: palette.gray500,
+    marginLeft: HorizontalSpacing.md,
+  },
   recordItem: {
     flexDirection: "row",
     alignItems: "center",

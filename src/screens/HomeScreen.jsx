@@ -427,28 +427,22 @@ const HomeScreen = () => {
                 <Text style={styles.babyAge}>
                   {formatAge(calculateAge(baby.birthDate))}
                 </Text>
-                {(heightValue != null || weightValueKg != null) && (
-                  <View style={styles.babyStats}>
-                    {heightValue != null && (
-                      <Text style={styles.statContainer}>
-                        <Text style={styles.statLabel}>Boy: </Text>
-                        <Text style={styles.measurementNumber}>
-                          {heightValue}
-                        </Text>
-                        <Text style={styles.measurementText}> cm</Text>
-                      </Text>
-                    )}
-                    {weightValueKg != null && (
-                      <Text style={styles.statContainer}>
-                        <Text style={styles.statLabel}>Kilo: </Text>
-                        <Text style={styles.measurementNumber}>
-                          {weightValueKg}
-                        </Text>
-                        <Text style={styles.measurementText}> kg</Text>
-                      </Text>
-                    )}
-                  </View>
-                )}
+                <View style={styles.babyStats}>
+                  <Text style={styles.statContainer}>
+                    <Text style={styles.statLabel}>Boy: </Text>
+                    <Text style={styles.measurementNumber}>
+                      {heightValue != null ? heightValue : "--"}
+                    </Text>
+                    <Text style={styles.measurementText}> cm</Text>
+                  </Text>
+                  <Text style={styles.statContainer}>
+                    <Text style={styles.statLabel}>Kilo: </Text>
+                    <Text style={styles.measurementNumber}>
+                      {weightValueKg != null ? weightValueKg : "--"}
+                    </Text>
+                    <Text style={styles.measurementText}> kg</Text>
+                  </Text>
+                </View>
               </View>
             </View>
             <TouchableOpacity
@@ -548,7 +542,7 @@ const HomeScreen = () => {
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
-          height={verticalScale(280)}
+          height={verticalScale(258)}
           style={styles.headerBackground}
           preserveAspectRatio="xMidYMid slice"
         />
@@ -913,7 +907,10 @@ const styles = StyleSheet.create({
   },
   babyCardInner: {
     borderRadius: HorizontalSpacing.md,
-    padding: HorizontalSpacing.lg,
+    paddingLeft: scale(14),
+    paddingRight: HorizontalSpacing.lg,
+    paddingBottom: HorizontalSpacing.lg,
+    paddingTop: verticalScale(14),
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
@@ -921,11 +918,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   babyInfo: { flexDirection: "row", alignItems: "flex-start", flex: 1 },
-  babyAvatar: { marginTop: verticalScale(4) },
+  babyAvatar: { marginTop: 0 },
   babyDetails: {
     flex: 1,
     marginLeft: HorizontalSpacing.md,
-    marginTop: verticalScale(4),
+    marginTop: 0,
   },
   babyName: {
     ...TextStyles.h5SemiBold,
@@ -981,7 +978,7 @@ const styles = StyleSheet.create({
     position: "relative",
     zIndex: 2,
     marginTop: verticalScale(-32),
-    marginBottom: VerticalSpacing.sm,
+    marginBottom: VerticalSpacing.xs,
   },
   dot: {
     width: scale(8),
@@ -1031,7 +1028,7 @@ const styles = StyleSheet.create({
   contentCardContainer: {
     backgroundColor: palette.white,
     marginHorizontal: HorizontalSpacing.md,
-    marginTop: VerticalSpacing.md,
+    marginTop: VerticalSpacing.xs,
     borderRadius: HorizontalSpacing.md,
     padding: HorizontalSpacing.md,
     borderColor: palette.gray50,

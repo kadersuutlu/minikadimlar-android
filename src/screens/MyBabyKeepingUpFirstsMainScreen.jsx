@@ -635,29 +635,35 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 activeOpacity={1}
               >
                 <Text style={styles.inputLabel}>Notlarınız</Text>
-                <TextInput
-                  testID="firsts_main_notes_input"
-                  accessibilityLabel="firsts_main_notes_input"
-                  ref={notesInputRef}
+                <View
                   style={[
-                    styles.textAreaInput,
-                    styles.inputText,
+                    styles.textAreaInputContainer,
                     isNotesFocused && styles.textAreaInputFocused,
                   ]}
-                  value={notes}
-                  onChangeText={setNotes}
-                  onFocus={() => setIsNotesFocused(true)}
-                  onBlur={() => setIsNotesFocused(false)}
-                  placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
-                  placeholderTextColor={palette.gray300}
-                  multiline
-                  maxLength={200}
-                  textAlignVertical="top"
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-                <Text style={styles.charCount}>{notes.length}/200</Text>
+                >
+                  <TextInput
+                    testID="firsts_main_notes_input"
+                    accessibilityLabel="firsts_main_notes_input"
+                    ref={notesInputRef}
+                    style={[
+                      styles.textAreaInputInner,
+                      styles.inputText,
+                    ]}
+                    value={notes}
+                    onChangeText={setNotes}
+                    onFocus={() => setIsNotesFocused(true)}
+                    onBlur={() => setIsNotesFocused(false)}
+                    placeholder="Bebeğinizin unutulmaz anının detaylarını buraya ekleyebilirsiniz."
+                    placeholderTextColor={palette.gray300}
+                    multiline
+                    maxLength={200}
+                    textAlignVertical="top"
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                  />
+                  <Text style={styles.charCountInBox}>{notes.length}/200</Text>
+                </View>
               </TouchableOpacity>
 
               <View style={styles.photoSection}>
@@ -684,11 +690,14 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                     accessibilityLabel="firsts_main_add_photo_button"
                     style={styles.addPhotoButton}
                     onPress={handlePhotoModalOpen}
+                    activeOpacity={0.9}
                   >
-                    <View style={styles.addPhotoCircle}>
-                      <ButtonPlus width={scale(32)} height={scale(32)} />
+                    <View style={styles.addPhotoInnerContainer}>
+                      <View style={styles.addPhotoCircle}>
+                        <ButtonPlus width={scale(32)} height={scale(32)} />
+                      </View>
+                      <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
                     </View>
-                    <Text style={styles.addPhotoText}>Fotoğraf Ekle</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -888,7 +897,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 export default MyBabyKeepingUpFirstsMainScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
+  container: { flex: 1, backgroundColor: "#F8F9FD" },
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
@@ -915,35 +924,60 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],
-    backgroundColor: palette.white,
+    gap: verticalScale(12),
   },
-  inputWrapper: { marginTop: VerticalSpacing.sm },
+  inputWrapper: { marginTop: 0 },
   inputLabel: {
     marginBottom: VerticalSpacing["2xs"],
     ...TextStyles.h7Medium,
     color: palette.gray500,
   },
   inputField: {
-    borderWidth: 1,
-    borderColor: palette.gray100 || "#E5E7EB",
+    borderWidth: 0,
     borderRadius: scale(12),
-    paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.md,
+    height: verticalScale(44),
+    justifyContent: "center",
+    paddingHorizontal: scale(16),
     backgroundColor: palette.white,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+      },
+      android: { elevation: 2 },
+    }),
   },
-  textAreaInput: {
+  textAreaInputContainer: {
     borderWidth: 1,
-    borderColor: palette.gray100 || "#E5E7EB",
-    borderRadius: scale(12),
-    paddingVertical: VerticalSpacing.md,
-    paddingHorizontal: HorizontalSpacing.md,
+    borderColor: "#5B98E8",
+    borderRadius: scale(16),
     backgroundColor: palette.white,
-    minHeight: verticalScale(120),
+    height: verticalScale(156),
+    position: "relative",
+    paddingTop: VerticalSpacing.md,
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingBottom: verticalScale(28),
+  },
+  textAreaInputInner: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    padding: 0,
+    textAlignVertical: "top",
     ...TextStyles.bodyMediumRegular,
   },
+  charCountInBox: {
+    position: "absolute",
+    bottom: verticalScale(8),
+    right: scale(12),
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray300,
+  },
   textAreaInputFocused: {
-    borderColor: palette.blue500 || "#5B98E8",
-    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderWidth: 1.5,
   },
   inputText: { ...TextStyles.bodyMediumRegular, color: palette.gray500 },
   placeholderText: { color: palette.gray300 },
@@ -953,22 +987,31 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginTop: VerticalSpacing["2xs"],
   },
-  charCount: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
-    textAlign: "right",
-    marginTop: VerticalSpacing["2xs"],
-  },
-  photoSection: { marginTop: VerticalSpacing.md, alignItems: "center" },
+  photoSection: { alignItems: "center" },
   addPhotoButton: {
     width: "100%",
-    height: moderateScale(180),
-    alignItems: "center",
-    borderWidth: scale(12),
-    borderColor: palette.gray50 || "#FAFAFA",
-    borderRadius: scale(12),
-    paddingVertical: VerticalSpacing.xl,
+    height: verticalScale(190),
+    borderRadius: scale(8),
     backgroundColor: palette.white,
+    padding: scale(6),
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  addPhotoInnerContainer: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    borderRadius: scale(6),
+    backgroundColor: "#FAFAFA",
+    justifyContent: "center",
+    alignItems: "center",
   },
   addPhotoCircle: {
     width: scale(60),
@@ -978,12 +1021,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: VerticalSpacing.xs,
   },
-  addPhotoText: { ...TextStyles.h7Regular, color: palette.gray400 },
+  addPhotoText: {
+    ...TextStyles.bodyMediumMedium,
+    color: "#6781F5",
+  },
   photoContainer: { position: "relative", width: "100%" },
   photoImage: {
     width: "100%",
-    height: verticalScale(200),
-    borderRadius: scale(12),
+    height: verticalScale(190),
+    borderRadius: scale(8),
   },
   removePhotoButton: {
     position: "absolute",
@@ -997,7 +1043,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   removePhotoText: { fontSize: moderateScale(18), color: palette.gray500 },
-  saveButton: { marginTop: VerticalSpacing.xl },
+  saveButton: { marginTop: 0 },
   saveButtonText: { ...TextStyles.h6Medium, color: palette.white },
   historySection: {
     flex: 1,

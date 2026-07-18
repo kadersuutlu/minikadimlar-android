@@ -38,8 +38,8 @@ import Img2 from "../../assets/icons/ForYourContentImg2.png";
 import Img3 from "../../assets/icons/ForYourContentImg3.png";
 import Img4 from "../../assets/icons/ForYourContentImg4.png";
 import Img5 from "../../assets/icons/ForYourContentImg5.png";
-import EmptyParentIllustration from "../../assets/illustrations/EmptyParent.png";
-import EmptyBabyIllustration from "../../assets/illustrations/EmptyBaby.png";
+import Illustration1S from "../../assets/Illustration1S.svg";
+import Illustration2S from "../../assets/Illustration2S.svg";
 
 const BG_COLORS = ["#EDE9E8", "#F2E7F4", "#DCE6FA", "#ECEEFE", "#E5F0ED"];
 
@@ -178,11 +178,19 @@ const ReadingListSavedScreen = () => {
     const isParent = activeTab === "parent";
     return (
       <View style={styles.emptyStateContainer}>
-        <Image
-          source={isParent ? EmptyParentIllustration : EmptyBabyIllustration}
-          style={styles.emptyIllustration}
-          resizeMode="contain"
-        />
+        {isParent ? (
+          <Illustration1S
+            width={scale(260)}
+            height={verticalScale(190)}
+            style={{ marginBottom: VerticalSpacing["4xl"] }}
+          />
+        ) : (
+          <Illustration2S
+            width={scale(260)}
+            height={verticalScale(190)}
+            style={{ marginBottom: VerticalSpacing["4xl"] }}
+          />
+        )}
         <Text
           testID={
             isParent

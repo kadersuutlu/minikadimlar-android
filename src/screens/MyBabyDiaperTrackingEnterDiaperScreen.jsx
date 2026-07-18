@@ -917,11 +917,16 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     padding: HorizontalSpacing.md,
   },
-  historyItemContent: { flex: 1, marginLeft: HorizontalSpacing.md },
+  historyItemContent: {
+    flex: 1,
+    marginLeft: HorizontalSpacing.md,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   historyItemTitle: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: VerticalSpacing["2xs"],
   },
   historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray400 },
   deleteAction: {

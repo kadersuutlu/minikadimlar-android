@@ -38,6 +38,7 @@ import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import { takePhoto, pickImage } from "../utils/imagePickerHelper";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
+import { ButtonDimensions } from "../constants/CustomButtonStyles";
 import CustomRadioButton from "../components/CustomRadioButton";
 import CustomDropdown from "../components/CustomDropdown";
 import SuccessNotification from "../components/SuccessNotification";
@@ -513,9 +514,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     testID="baby_modal_save_button"
                     accessibilityLabel="baby_modal_save_button"
                     title={loading ? "Kaydediliyor..." : "Kaydet"}
-                    variant={isFormValid() && !loading ? "active" : "disabled"}
-                    onPress={handleSave}
-                    disabled={!isFormValid() || loading}
+                    variant="active"
+                    onPress={() => {
+                      if (isFormValid() && !loading) {
+                        handleSave();
+                      }
+                    }}
+                    disabled={false}
                     fullWidth
                   />
 
@@ -696,7 +701,7 @@ const styles = StyleSheet.create({
     width: moderateScale(70),
     height: moderateScale(70),
   },
-  form: { gap: VerticalGap["2xs"] },
+  form: { gap: VerticalGap.md },
   genderContainer: { marginBottom: VerticalSpacing.xs },
   labelStyle: {
     ...TextStyles.labelMedium,
@@ -718,11 +723,12 @@ const styles = StyleSheet.create({
   gradientBorder: {
     borderRadius: ComponentSpacing.button.borderRadius,
     padding: 1.5,
+    height: ButtonDimensions.height,
   },
   innerButton: {
     backgroundColor: palette.white,
     borderRadius: ComponentSpacing.button.borderRadius - 1.5,
-    height: moderateScale(48),
+    flex: 1,
     justifyContent: "center",
   },
   maskedViewButton: {
