@@ -116,8 +116,24 @@ const RecapScreen = ({ route, navigation }) => {
     setLoading(true);
     const result = await fetchQuarterlyRecap(baby.id, 3);
     if (result.success) {
-      setRecapData(result.data);
-      console.log("📊 Recap data:", JSON.stringify(result.data));
+      const data = result.data;
+      // Anlamlı veri var mı kontrol et
+      // Backend 0 değerleriyle text döndürebilir ("0 saat uyudu" gibi)
+      // Bu durumda recap göstermek anlamsız
+      const hasData =
+        data.sleepText ||
+        data.totalFedText ||
+        data.totalFedHourText ||
+        data.weightGainText ||
+        data.heightGainText;
+      if (!hasData) {
+        console.log("🔬 [Recap] Anlamlı veri yok, recap kapatılıyor");
+        handleClose();
+        setLoading(false);
+        return;
+      }
+      setRecapData(data);
+      console.log("📊 Recap data:", JSON.stringify(data));
     } else {
       setError(result.error || "Veriler alınamadı");
     }

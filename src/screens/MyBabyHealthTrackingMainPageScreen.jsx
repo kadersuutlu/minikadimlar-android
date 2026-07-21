@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
   },
   notificationButton: { alignItems: "flex-end" },
   scrollView: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing.xl },
+  scrollContent: { flexGrow: 1 },
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["2xl"],

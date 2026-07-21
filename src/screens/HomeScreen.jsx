@@ -542,7 +542,7 @@ const HomeScreen = () => {
       <View style={styles.headerWrapper}>
         <HomeRectangle
           width={width}
-          height={verticalScale(258)}
+          height={verticalScale(233)}
           style={styles.headerBackground}
           preserveAspectRatio="xMidYMid slice"
         />
@@ -853,12 +853,12 @@ const styles = StyleSheet.create({
   scrollContainer: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: VerticalSpacing["2xs"] },
   headerWrapper: { position: "relative" },
-  headerBackground: { position: "absolute", top: 0, left: 0, right: 0 },
+  headerBackground: { position: "absolute", top: verticalScale(-15), left: 0, right: 0 },
   headerContainer: {
     position: "relative",
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.md,
-    paddingBottom: VerticalSpacing.sm,
+    paddingBottom: VerticalSpacing.xs,
     zIndex: 1,
   },
   userInfo: {
@@ -990,7 +990,6 @@ const styles = StyleSheet.create({
   activityCardContainer: {
     backgroundColor: palette.white,
     marginHorizontal: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing["2xs"],
     borderRadius: HorizontalSpacing.xs,
     paddingHorizontal: HorizontalSpacing.md,
     paddingVertical: VerticalSpacing.sm,
@@ -1028,7 +1027,7 @@ const styles = StyleSheet.create({
   contentCardContainer: {
     backgroundColor: palette.white,
     marginHorizontal: HorizontalSpacing.md,
-    marginTop: VerticalSpacing.xs,
+    marginTop: VerticalSpacing["2xs"],
     borderRadius: HorizontalSpacing.md,
     padding: HorizontalSpacing.md,
     borderColor: palette.gray50,
@@ -1038,11 +1037,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: VerticalSpacing.sm,
+    marginBottom: VerticalSpacing.xs,
   },
   sectionTitle: {
     ...TextStyles.h7SemiBold,
-    marginBottom: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing["2xs"],
     color: palette.gray600,
   },
   seeAllText: { ...TextStyles.labelSmallRegular, color: palette.gray500 },
@@ -1094,8 +1093,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: VerticalSpacing.xl,
-    marginBottom: VerticalSpacing.sm,
+    marginTop: VerticalSpacing.md,
+    marginBottom: VerticalSpacing.xs,
   },
   parentContentCard: {
     width: moderateScale(200),

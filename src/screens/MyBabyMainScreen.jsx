@@ -53,8 +53,8 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isCompact = deviceSize === "xs" || deviceSize === "small";
 const isMedium = deviceSize === "medium";
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
-const CARD_GAP = HorizontalSpacing.sm;
-const CARD_WIDTH = scale(167);
+const CARD_COLUMN_GAP = scale(9); // Figma'daki iki sütun arası boşluk
+const CARD_WIDTH = (SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_COLUMN_GAP) / 2 - 2;
 const CARD_HEIGHT = verticalScale(116);
 const BABY_CARD_HEIGHT = isCompact
   ? moderateScale(125)
@@ -465,6 +465,12 @@ const MyBabyMainScreen = () => {
     },
   ];
 
+  // activityCards'ı 2'şerli gruplara (satırlara) bölelim
+  const activityRows = [];
+  for (let i = 0; i < activityCards.length; i += 2) {
+    activityRows.push(activityCards.slice(i, i + 2));
+  }
+
   return (
     <View style={styles.container}>
       <RNStatusBar
@@ -508,37 +514,45 @@ const MyBabyMainScreen = () => {
         {renderBabyCards()}
         {renderDots()}
       </View>
-      <View style={styles.activitySection}>
+      <ScrollView 
+        style={styles.activitySection}
+        contentContainerStyle={styles.activityScrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.cardTitle}>Günlük Aktiviteler ve Semptomlar</Text>
         <View style={styles.cardsGrid}>
-          {activityCards.map((card) => {
-            const IconComponent = card.icon;
-            return (
-              <TouchableOpacity
-                key={card.id}
-                testID={card.testID}
-                accessibilityLabel={card.testID}
-                style={[styles.card, { backgroundColor: card.backgroundColor }]}
-                onPress={() => navigation.navigate(card.route, card.params)}
-              >
-                <Text style={styles.cardsubTitle}>{card.title}</Text>
-                <View style={styles.cardImg}>
-                  <IconComponent
-                    width={ACTIVITY_ICON_SIZE}
-                    height={ACTIVITY_ICON_HEIGHT}
-                    style={styles.rafiki}
-                  />
-                  <ArrowRightSmall
-                    width={scale(isCompact ? 20 : 24)}
-                    height={scale(isCompact ? 20 : 24)}
-                    style={styles.arrowrightSmall}
-                  />
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+          {activityRows.map((row, rowIndex) => (
+            <View key={`row-${rowIndex}`} style={styles.cardsRow}>
+              {row.map((card) => {
+                const IconComponent = card.icon;
+                return (
+                  <TouchableOpacity
+                    key={card.id}
+                    testID={card.testID}
+                    accessibilityLabel={card.testID}
+                    style={[styles.card, { backgroundColor: card.backgroundColor }]}
+                    onPress={() => navigation.navigate(card.route, card.params)}
+                  >
+                    <Text style={styles.cardsubTitle}>{card.title}</Text>
+                    <View style={styles.cardImg}>
+                      <IconComponent
+                        width={ACTIVITY_ICON_SIZE}
+                        height={ACTIVITY_ICON_HEIGHT}
+                        style={styles.rafiki}
+                      />
+                      <ArrowRightSmall
+                        width={scale(isCompact ? 20 : 24)}
+                        height={scale(isCompact ? 20 : 24)}
+                        style={styles.arrowrightSmall}
+                      />
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ))}
         </View>
-      </View>
+      </ScrollView>
       <BabyModal
         visible={showBabyModal}
         onClose={handleModalClose}
@@ -555,7 +569,7 @@ const styles = StyleSheet.create({
   safeAreaTop: { flex: 0 },
   waveBackground: {
     position: "absolute",
-    top: 0,
+    top: verticalScale(-15),
     left: -HorizontalSpacing.xs,
     right: -HorizontalSpacing.xs,
     height: HEADER_HEIGHT,
@@ -597,7 +611,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   babyCardScrollView: {
-    marginBottom: isCompact ? VerticalSpacing.sm : VerticalSpacing.md,
+    marginBottom: isCompact ? VerticalSpacing.xs : VerticalSpacing.sm,
   },
   babyCard: {
     borderRadius: HorizontalSpacing.sm,
@@ -707,11 +721,14 @@ const styles = StyleSheet.create({
   },
   activeDot: { backgroundColor: "rgba(255,255,255,0.9)" },
   activitySection: {
+    flex: 1,
     backgroundColor: palette.background50 || "#F5F5F5",
+    marginTop: verticalScale(24),
+  },
+  activityScrollContent: {
     paddingHorizontal: HorizontalSpacing.md,
-    paddingTop: VerticalSpacing.xs,
-    paddingBottom: verticalScale(10),
-    marginTop: verticalScale(28),
+    paddingTop: VerticalSpacing["2xs"],
+    paddingBottom: verticalScale(24),
   },
   cardTitle: {
     ...(isCompact ? TextStyles.h7SemiBold : TextStyles.h6SemiBold),
@@ -720,14 +737,16 @@ const styles = StyleSheet.create({
     marginLeft: HorizontalSpacing["2xs"],
   },
   cardsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: isCompact ? VerticalSpacing["2xs"] : VerticalSpacing.xs,
-    justifyContent: "space-between",
+    marginTop: isCompact ? VerticalSpacing["2xs"] : VerticalSpacing.sm,
     rowGap: VerticalGap.sm,
   },
+  cardsRow: {
+    flexDirection: "row",
+    gap: CARD_COLUMN_GAP,
+    width: "100%",
+  },
   card: {
-    width: CARD_WIDTH,
+    flex: 1,
     height: CARD_HEIGHT,
     borderRadius: scale(16),
     borderWidth: 1,

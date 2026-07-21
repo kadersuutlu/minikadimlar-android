@@ -75,14 +75,19 @@ const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
         console.log("👶 babies.length:", babiesRef.current.length);
 
         // Tooltip kontrolü
-        try {
-          const tooltipCompleted = await AsyncStorage.getItem(HOME_TOOLTIP_KEY);
-          if (tooltipCompleted !== "true") {
-            console.log("⏸️ Home tooltip henüz tamamlanmamış");
-            return;
+        const hasTestBaby = babiesRef.current?.some((b) => b.name && b.name.toLowerCase().includes("test"));
+        if (!hasTestBaby) {
+          try {
+            const tooltipCompleted = await AsyncStorage.getItem(HOME_TOOLTIP_KEY);
+            if (tooltipCompleted !== "true") {
+              console.log("⏸️ Home tooltip henüz tamamlanmamış");
+              return;
+            }
+          } catch (e) {
+            console.warn("⚠️ Tooltip okuma hatası:", e);
           }
-        } catch (e) {
-          console.warn("⚠️ Tooltip okuma hatası:", e);
+        } else {
+          console.log("🔬 [Recap Check] 🧪 Test bebeği mevcut, tooltip kontrolü bypass ediliyor");
         }
 
         if (cancelled) return;

@@ -956,7 +956,7 @@ const MyBabyGrowthTrackingScreen = () => {
 export default MyBabyGrowthTrackingScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.white },
+  container: { flex: 1, backgroundColor: palette.background50 || "#FAFAFA" },
   gradientContainer: {
     width: "100%",
     paddingBottom: VerticalSpacing.xl,
@@ -981,26 +981,23 @@ const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: "row",
     backgroundColor: palette.white,
-    borderRadius: scale(25),
+    borderRadius: scale(22),
     marginHorizontal: HorizontalSpacing.lg,
-    paddingHorizontal: scale(4),
     borderWidth: 1,
     borderColor: palette.gray50 || "#F2F2F2",
     marginTop: VerticalSpacing.md,
     height: verticalScale(44),
     alignItems: "center",
+    overflow: "hidden",
   },
   tabWrapper: {
     flex: 1,
-    height: verticalScale(36),
-    borderRadius: scale(20),
-    overflow: "hidden",
-    marginHorizontal: scale(2),
+    height: "100%",
   },
   activeGradient: {
     height: "100%",
     width: "100%",
-    borderRadius: scale(20),
+    borderRadius: scale(22),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1008,7 +1005,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     height: "100%",
     width: "100%",
-    borderRadius: scale(20),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1016,7 +1012,7 @@ const styles = StyleSheet.create({
   activeTabText: { ...TextStyles.bodyMediumMedium, color: palette.white },
   inactiveTabText: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
   scrollView: { flex: 1 },
-  scrollViewContent: { paddingBottom: VerticalSpacing["3xl"] },
+  scrollViewContent: { flexGrow: 1 },
   content: {
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing.sm,
@@ -1065,6 +1061,7 @@ const styles = StyleSheet.create({
   },
   manualButtonText: { ...TextStyles.h5Medium, color: palette.white },
   recordsSection: {
+    flex: 1,
     backgroundColor: palette.white,
     borderTopLeftRadius: scale(30),
     borderTopRightRadius: scale(30),
