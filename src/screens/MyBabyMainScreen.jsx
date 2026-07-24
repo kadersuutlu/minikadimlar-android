@@ -54,16 +54,15 @@ const isCompact = deviceSize === "xs" || deviceSize === "small";
 const isMedium = deviceSize === "medium";
 const HORIZONTAL_PADDING = HorizontalSpacing.md;
 const CARD_COLUMN_GAP = scale(9); // Figma'daki iki sütun arası boşluk
-const CARD_WIDTH = (SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_COLUMN_GAP) / 2 - 2;
+const CARD_WIDTH =
+  (SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - CARD_COLUMN_GAP) / 2 - 2;
 const CARD_HEIGHT = verticalScale(116);
 const BABY_CARD_HEIGHT = isCompact
   ? moderateScale(125)
   : isMedium
-    ? moderateScale(140)
-    : moderateScale(160);
+  ? moderateScale(140)
+  : moderateScale(160);
 const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
-const ACTIVITY_ICON_SIZE = isCompact ? scale(52) : scale(64);
-const ACTIVITY_ICON_HEIGHT = isCompact ? scale(38) : scale(48);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
@@ -122,7 +121,7 @@ const MyBabyMainScreen = () => {
   useFocusEffect(
     useCallback(() => {
       if (user) fetchBabies();
-    }, [user]),
+    }, [user])
   );
   useEffect(() => {
     if (babies.length > 0) babies.forEach((b) => fetchBabyGrowthData(b.id));
@@ -181,7 +180,7 @@ const MyBabyMainScreen = () => {
         alert("Beklenmeyen bir hata oluştu");
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby],
+    [updateBaby, addBaby, fetchBabies, selectedBaby]
   );
 
   const calculateAge = useCallback((birthDate) => {
@@ -318,7 +317,7 @@ const MyBabyMainScreen = () => {
         </LinearGradient>
       );
     },
-    [growthData, calculateAge, formatAge, handleAddBaby, cardWidth],
+    [growthData, calculateAge, formatAge, handleAddBaby, cardWidth]
   );
 
   const renderBabyCards = useCallback(() => {
@@ -407,6 +406,8 @@ const MyBabyMainScreen = () => {
       id: 1,
       title: "Uyku Takibi",
       icon: Rafiki,
+      iconWidth: scale(94),
+      iconHeight: scale(69),
       backgroundColor: "#E9E4E2",
       route: "BabySleepTrackingStartSleep",
       params: { babyId: currentBaby?.id },
@@ -417,6 +418,8 @@ const MyBabyMainScreen = () => {
       id: 2,
       title: "Beslenme Takibi",
       icon: NutritionTracking,
+      iconWidth: scale(80),
+      iconHeight: scale(65),
       backgroundColor: "#ECDCEF",
       route: "NutritionTracking",
       params: { babyId: currentBaby?.id },
@@ -427,6 +430,8 @@ const MyBabyMainScreen = () => {
       id: 3,
       title: "Bez Takibi",
       icon: DiaperTracker,
+      iconWidth: scale(89),
+      iconHeight: scale(56.18),
       backgroundColor: "#D2DFF9",
       route: "DiaperTracking",
       params: { babyId: currentBaby?.id },
@@ -437,6 +442,8 @@ const MyBabyMainScreen = () => {
       id: 4,
       title: "Büyüme Takibi",
       icon: GrowthTracking,
+      iconWidth: scale(78),
+      iconHeight: scale(78.32),
       backgroundColor: "#CFD4FC",
       route: "GrowthTracking",
       params: { babyId: currentBaby?.id },
@@ -447,6 +454,8 @@ const MyBabyMainScreen = () => {
       id: 5,
       title: "Sağlık Takibi",
       icon: HealthTracking,
+      iconWidth: scale(90),
+      iconHeight: scale(65),
       backgroundColor: "#DFECE9",
       route: "HealthTracking",
       params: { babyId: currentBaby?.id },
@@ -457,6 +466,8 @@ const MyBabyMainScreen = () => {
       id: 6,
       title: "İlklerin Takibi",
       icon: TrackingFirsts,
+      iconWidth: scale(94),
+      iconHeight: scale(71),
       backgroundColor: "#E9E4E2",
       route: "FirstsTracking",
       params: { babyId: currentBaby?.id },
@@ -514,7 +525,7 @@ const MyBabyMainScreen = () => {
         {renderBabyCards()}
         {renderDots()}
       </View>
-      <ScrollView 
+      <ScrollView
         style={styles.activitySection}
         contentContainerStyle={styles.activityScrollContent}
         showsVerticalScrollIndicator={false}
@@ -530,15 +541,17 @@ const MyBabyMainScreen = () => {
                     key={card.id}
                     testID={card.testID}
                     accessibilityLabel={card.testID}
-                    style={[styles.card, { backgroundColor: card.backgroundColor }]}
+                    style={[
+                      styles.card,
+                      { backgroundColor: card.backgroundColor },
+                    ]}
                     onPress={() => navigation.navigate(card.route, card.params)}
                   >
                     <Text style={styles.cardsubTitle}>{card.title}</Text>
                     <View style={styles.cardImg}>
                       <IconComponent
-                        width={ACTIVITY_ICON_SIZE}
-                        height={ACTIVITY_ICON_HEIGHT}
-                        style={styles.rafiki}
+                        width={card.iconWidth}
+                        height={card.iconHeight}
                       />
                       <ArrowRightSmall
                         width={scale(isCompact ? 20 : 24)}
@@ -762,11 +775,11 @@ const styles = StyleSheet.create({
   },
   cardImg: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
     flex: 1,
+    paddingBottom: verticalScale(6),
   },
-  rafiki: { marginLeft: -HorizontalSpacing["2xs"] },
   arrowrightSmall: {
     marginRight: isCompact ? HorizontalSpacing["2xs"] : HorizontalSpacing.md,
     alignSelf: "flex-end",
