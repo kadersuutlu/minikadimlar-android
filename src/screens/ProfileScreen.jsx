@@ -393,31 +393,20 @@ const ProfileScreen = () => {
                 title={"Hesabı Sil"}
                 variant="active"
                 onPress={handleConfirmDeleteAccount}
-                style={[styles.modalButtons, styles.deleteConfirmButton]}
+                style={styles.deleteConfirmButton}
                 textStyle={styles.modalButtonText}
                 loading={isDeletingAccount}
                 disabled={isDeletingAccount}
               />
 
-              <View style={styles.gradientBorderWrapper}>
-                <LinearGradient
-                  colors={palette.gradients.gradient1}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.gradientBorder}
-                >
-                  <CustomButton
-                    testID="delete_account_cancel_button"
-                    accessibilityLabel="delete_account_cancel_button"
-                    title="Vazgeç"
-                    variant="off"
-                    onPress={handleCancelDeleteAccount}
-                    style={styles.gradientBorderButton}
-                    textStyle={styles.cancelButtonText}
-                    disabled={isDeletingAccount}
-                  />
-                </LinearGradient>
-              </View>
+              <CustomButton
+                testID="delete_account_cancel_button"
+                accessibilityLabel="delete_account_cancel_button"
+                title="Vazgeç"
+                variant="off"
+                onPress={handleCancelDeleteAccount}
+                disabled={isDeletingAccount}
+              />
             </View>
           </View>
         </View>
