@@ -51,6 +51,7 @@ import { useAuth } from "../context/AuthContext";
 // Assets
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
+import SuccessTick from "../../assets/icons/SuccessTick.svg";
 
 // Tam ekran yüksekliği (navigation bar dahil)
 const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
@@ -60,6 +61,7 @@ const SignUpScreen = () => {
   const { register } = useAuth();
   const { width, height } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Form states
   const [name, setName] = useState("");
@@ -237,17 +239,7 @@ const SignUpScreen = () => {
       if (result.success) {
         console.log("Kayıt başarılı");
         setIsLoading(false);
-        Alert.alert(
-          "Kayıt Başarılı",
-          "Hesabınız başarıyla oluşturuldu!",
-          [
-            {
-              text: "Devam Et",
-              onPress: () => navigation.navigate("AddYourFirstBaby"),
-            },
-          ],
-          { cancelable: false }
-        );
+        setShowSuccessModal(true);
       } else {
         setIsLoading(false);
         let errStr = result.error || "Bir hata oluştu. Lütfen tekrar deneyin.";
@@ -517,6 +509,57 @@ const SignUpScreen = () => {
           </View>
         </Modal>
       )}
+
+      {/* Success Modal */}
+      <Modal
+        visible={showSuccessModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {
+          setShowSuccessModal(false);
+          navigation.navigate("AddYourFirstBaby");
+        }}
+        statusBarTranslucent={true}
+      >
+        <View style={styles.successModalOverlay}>
+          <View style={styles.successModalContent}>
+            <View style={styles.successIconContainer}>
+              <SuccessTick width={scale(44)} height={scale(44)} />
+            </View>
+            <Text
+              testID="signup_success_title"
+              accessibilityLabel="signup_success_title"
+              style={styles.successModalTitle}
+            >
+              Kayıt Başarılı
+            </Text>
+            <Text style={styles.successModalSubtitle}>
+              Hesabınız başarıyla oluşturuldu!
+            </Text>
+            <View style={styles.successModalButtons}>
+              <TouchableOpacity
+                testID="signup_success_confirm_button"
+                accessibilityLabel="signup_success_confirm_button"
+                style={styles.successButtonFilled}
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  navigation.navigate("AddYourFirstBaby");
+                }}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.successButtonGradient}
+                >
+                  <Text style={styles.successButtonFilledText}>Devam Et</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -666,6 +709,51 @@ const styles = StyleSheet.create({
     color: palette.gray400,
     marginTop: scale(4),
     textAlign: "center",
+  },
+  successModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  successModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "90%",
+    alignItems: "center",
+  },
+  successIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  successModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  successModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+  },
+  successModalButtons: {
+    width: "100%",
+  },
+  successButtonFilled: {
+    width: "100%",
+    height: verticalScale(44),
+  },
+  successButtonGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  successButtonFilledText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });
 

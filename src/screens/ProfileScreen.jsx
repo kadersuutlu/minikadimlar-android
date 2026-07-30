@@ -45,6 +45,7 @@ import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import Logout from "../../assets/icons/Logout.svg";
+import Warning from "../../assets/icons/Warning.svg";
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
@@ -93,11 +94,11 @@ const ProfileScreen = () => {
 
   const handleConfirmDeleteAccount = useCallback(async () => {
     setIsDeletingAccount(true);
-    setShowDeleteModal(false);
     try {
       const result = await deleteAccount();
-      if (!result.success) {
-        setIsDeletingAccount(false);
+      setIsDeletingAccount(false);
+      setShowDeleteModal(false);
+      if (!result?.success) {
         Alert.alert(
           "Hesap Silinemedi",
           result?.error ||
@@ -105,24 +106,14 @@ const ProfileScreen = () => {
         );
         return;
       }
-      Alert.alert(
-        "Hesap Silindi",
-        "Hesabınız başarıyla silindi. Yeni bir hesap oluşturabilirsiniz.",
-        [
-          {
-            text: "Tamam",
-            onPress: () => {
-              navigation.reset({
-                index: 0,
-                routes: [{ name: "SignUpSignIn" }],
-              });
-            },
-          },
-        ],
-      );
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "SignUpSignIn" }],
+      });
     } catch (error) {
       console.error("❌ Hesap silme hatası:", error);
       setIsDeletingAccount(false);
+      setShowDeleteModal(false);
       Alert.alert("Hata", "Hesap silinirken beklenmeyen bir hata oluştu.");
     }
   }, [deleteAccount, navigation]);
@@ -356,57 +347,57 @@ const ProfileScreen = () => {
       <Modal
         visible={showDeleteModal}
         transparent={true}
-        animationType="slide"
+        animationType="fade"
         onRequestClose={handleCancelDeleteAccount}
         statusBarTranslucent={true}
       >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalBackground}
-            activeOpacity={1}
-            onPress={handleCancelDeleteAccount}
-          />
-          <View
-            style={[
-              styles.modalContent,
-              {
-                paddingBottom:
-                  insets.bottom > 0
-                    ? insets.bottom + VerticalSpacing.md
-                    : VerticalSpacing.xl,
-              },
-            ]}
-          >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <View style={styles.warningIconContainer}>
+              <Warning width={scale(44)} height={scale(44)} />
+            </View>
             <Text
               testID="delete_account_confirm_title"
               accessibilityLabel="delete_account_confirm_title"
-              style={styles.modalTitle}
+              style={styles.deleteModalTitle}
             >
-              Hesabınızı Silmek İstediğinize
+              Silmek istediğine emin misin?
             </Text>
-            <Text style={styles.modalTitle}>Emin Misiniz?</Text>
-
-            <View style={styles.modalButtons}>
-              <CustomButton
+            <Text style={styles.deleteModalSubtitle}>
+              Bu işlem geri alınmaz!
+            </Text>
+            <View style={styles.deleteModalButtons}>
+              <TouchableOpacity
                 testID="delete_account_confirm_button"
                 accessibilityLabel="delete_account_confirm_button"
-                title={"Hesabı Sil"}
-                variant="active"
+                style={styles.deleteButtonOutlined}
                 onPress={handleConfirmDeleteAccount}
-                style={styles.deleteConfirmButton}
-                textStyle={styles.modalButtonText}
-                loading={isDeletingAccount}
+                activeOpacity={0.7}
                 disabled={isDeletingAccount}
-              />
-
-              <CustomButton
+              >
+                {isDeletingAccount ? (
+                  <ActivityIndicator color="rgb(87, 158, 252)" size="small" />
+                ) : (
+                  <Text style={styles.deleteButtonOutlinedText}>Sil</Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
                 testID="delete_account_cancel_button"
                 accessibilityLabel="delete_account_cancel_button"
-                title="Vazgeç"
-                variant="off"
+                style={styles.cancelButtonFilled}
                 onPress={handleCancelDeleteAccount}
+                activeOpacity={0.7}
                 disabled={isDeletingAccount}
-              />
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.cancelButtonGradient}
+                >
+                  <Text style={styles.cancelButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -622,5 +613,66 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  deleteModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  deleteModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "90%",
+    alignItems: "center",
+  },
+  warningIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  deleteModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  deleteModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    gap: scale(12),
+  },
+  deleteButtonOutlined: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "rgb(87, 158, 252)",
+    borderRadius: scale(12),
+    height: verticalScale(44),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteButtonOutlinedText: {
+    ...TextStyles.bodyMediumMedium,
+    color: "rgb(87, 158, 252)",
+  },
+  cancelButtonFilled: {
+    flex: 1,
+    height: verticalScale(44),
+  },
+  cancelButtonGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelButtonFilledText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });
