@@ -456,6 +456,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
         <SafeAreaView edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity
+              testID="sleep_add_back_button"
               onPress={handleBackPress}
               style={styles.backButton}
             >
@@ -469,6 +470,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
               Uyku Takibi
             </Text>
             <TouchableOpacity
+              testID="sleep_add_notification_button"
               style={styles.notificationButton}
               onPress={handleNotificationPress}
             >
@@ -493,11 +495,21 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       >
         <View style={styles.content}>
           <View style={styles.topSection}>
-            <Text style={styles.pageTitle}>Geçmiş Uyku Girişi</Text>
+            <Text
+              testID="sleep_add_page_title"
+              style={styles.pageTitle}
+            >
+              Geçmiş Uyku Girişi
+            </Text>
             <SleepingBabyEmpty width={scale(105)} height={scale(105)} />
           </View>
           <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Uyku Başlangıç Zamanı</Text>
+            <Text
+              testID="sleep_add_start_time_label"
+              style={styles.inputLabel}
+            >
+              Uyku Başlangıç Zamanı
+            </Text>
             <View style={styles.selectorRow}>
               <TouchableOpacity
                 testID="sleep_add_start_date_button"
@@ -536,7 +548,12 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
             </View>
           </View>
           <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Uyku Bitiş Zamanı</Text>
+            <Text
+              testID="sleep_add_end_time_label"
+              style={styles.inputLabel}
+            >
+              Uyku Bitiş Zamanı
+            </Text>
             <View style={styles.selectorRow}>
               <TouchableOpacity
                 testID="sleep_add_end_date_button"

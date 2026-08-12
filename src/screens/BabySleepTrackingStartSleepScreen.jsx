@@ -406,7 +406,11 @@ const BabySleepTrackingStartSleepScreen = () => {
         >
           <SafeAreaView style={styles.safeArea} edges={["top"]}>
             <View style={styles.header}>
-              <TouchableOpacity onPress={handleBackPress} activeOpacity={0.7}>
+              <TouchableOpacity
+                testID="sleep_tracking_back_button"
+                onPress={handleBackPress}
+                activeOpacity={0.7}
+              >
                 <ArrowLeft width={scale(24)} height={scale(24)} />
               </TouchableOpacity>
               <Text
@@ -417,6 +421,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                 Uyku Takibi
               </Text>
               <TouchableOpacity
+                testID="sleep_tracking_notification_button"
                 style={styles.notificationButton}
                 onPress={handleNotificationPress}
               >
@@ -507,7 +512,12 @@ const BabySleepTrackingStartSleepScreen = () => {
         </LinearGradient>
 
         <View style={styles.sleephistoryCard}>
-          <Text style={styles.sleephistoryTitle}>Uyku Geçmişi</Text>
+          <Text
+            testID="sleep_tracking_history_title"
+            style={styles.sleephistoryTitle}
+          >
+            Uyku Geçmişi
+          </Text>
           {loading ? (
             <View style={styles.sleephistoryContent}>
               <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
@@ -548,7 +558,10 @@ const BabySleepTrackingStartSleepScreen = () => {
                     rightThreshold={40}
                     overshootRight={false}
                   >
-                    <View style={styles.recordItem}>
+                    <View
+                      testID={`sleep_tracking_history_item_${record.id}`}
+                      style={styles.recordItem}
+                    >
                       <SleepingBabyEmptyRectangle
                         width={scale(44)}
                         height={scale(44)}
