@@ -36,14 +36,13 @@
       "appleTeamId": "2VUGQ9CD3Y"
     },
     "android": {
-      "versionCode": 5,
+      "versionCode": 7,
       "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
-        "READ_MEDIA_IMAGES",
         "POST_NOTIFICATIONS"
       ],
       "softwareKeyboardLayoutMode": "pan",

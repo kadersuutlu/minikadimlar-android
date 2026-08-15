@@ -146,18 +146,22 @@ const SignUpScreen = () => {
 
         return undefined;
 
-      case "number":
+      case "number": {
         if (!value || !value.trim()) {
-          return "Telefon numarası zorunludur.";
+          return undefined;
         }
         const numbers = value.replace(/\D/g, "");
         const cleanNumbers = numbers.startsWith("90")
           ? numbers.slice(2)
           : numbers;
+        if (cleanNumbers.length === 0) {
+          return undefined;
+        }
         if (cleanNumbers.length < 10)
           return "Telefon numarası eksik veya geçersiz.";
         if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
         return undefined;
+      }
 
       default:
         return undefined;
@@ -393,7 +397,7 @@ const SignUpScreen = () => {
                   testID="signup_phone_input"
                   accessibilityLabel="signup_phone_input"
                   variant="filled"
-                  label="Telefon Numarası*"
+                  label="Telefon Numarası"
                   placeholder="+90 (5__) ___ __ __"
                   value={number}
                   onChangeText={handlePhoneChange}
