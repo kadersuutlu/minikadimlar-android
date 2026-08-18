@@ -237,7 +237,7 @@ const SignUpScreen = () => {
         name,
         email,
         password,
-        phone: cleanPhone || "",
+        phone: cleanPhone ? cleanPhone : null,
       });
 
       if (result.success) {

@@ -606,7 +606,8 @@ export const AuthProvider = ({ children }) => {
         userName: userData.name,
         email: userData.email,
         password: userData.password,
-        phoneNumber: userData.phone || "",
+        phoneNumber:
+          userData.phone && userData.phone.trim() ? userData.phone.trim() : null,
       });
 
       if (result.success) {
