@@ -751,15 +751,22 @@ export const firstMomentsAPI = {
       const uri = photoUri?.uri || photoUri;
 
       if (!uri || !uri.startsWith("file://")) {
-        // No photo, just send JSON
+        // Fotoğrafsız kayıt: endpoint multipart/form-data bekler ("request" part'ı
+        // zorunlu, "photo" opsiyonel — babyAPI.addBaby ile aynı yapı). Düz
+        // application/json gönderilirse backend isteği reddeder ve kayıt oluşmaz.
+        // Content-Type header'ı bilerek verilmez: RN boundary'yi kendisi ekler.
+        const formData = new FormData();
+        formData.append("request", {
+          string: requestJson,
+          type: "application/json",
+        });
         const response = await fetch(`${BASE_URL}/api/first-moments`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: requestJson,
+          body: formData,
         });
         const data = await parseResponseBody(response);
         if (response.ok) return { success: true, data };
@@ -867,17 +874,21 @@ export const firstMomentsAPI = {
         };
       }
 
-      // No new photo, just send JSON
+      // Yeni fotoğraf yok: aynı endpoint multipart bekler ("request" part'ı yeterli)
+      const formData = new FormData();
+      formData.append("request", {
+        string: requestJson,
+        type: "application/json",
+      });
       const response = await fetch(
         `${BASE_URL}/api/first-moments/${momentId}`,
         {
           method: "PUT",
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: requestJson,
+          body: formData,
         },
       );
       const data = await parseResponseBody(response);

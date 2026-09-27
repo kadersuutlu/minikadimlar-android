@@ -33,6 +33,7 @@ import {
   clearExternalUserId,
 } from "../services/oneSignalService";
 import { toLocalISOString } from "../utils/dateValidation";
+import { clearAllActiveTimers } from "../utils/activeTimerStorage";
 
 const initialState = {
   user: null,
@@ -808,6 +809,8 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem("nutritionStartTime");
       await AsyncStorage.removeItem("nutritionSide");
       await AsyncStorage.removeItem("notifications");
+      // Bebek bazlı aktif sayaçlar (uyku / emzirme)
+      await clearAllActiveTimers();
 
       console.log("✅ Tüm veriler temizlendi");
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
@@ -851,6 +854,7 @@ export const AuthProvider = ({ children }) => {
         "notifications",
         "onboardingCompleted",
       ]);
+      await clearAllActiveTimers();
 
       console.log("✅ Hesap silindi, tüm veriler temizlendi");
       dispatch({ type: AUTH_ACTIONS.LOGOUT });
@@ -1761,9 +1765,8 @@ export const AuthProvider = ({ children }) => {
       const result = await trackingAPI.startSleep(babyId, startedAt);
 
       if (result.success) {
-        const sleepId = String(result.data.id);
-        await AsyncStorage.setItem("currentSleepId", sleepId);
-        await AsyncStorage.setItem("timerStartTime", startedAt);
+        // Aktif sayaç state'i (id + başlangıç) ekranda bebek bazlı saklanır
+        // (utils/activeTimerStorage) — global AsyncStorage anahtarı KULLANILMAZ.
         console.log("✅ Sleep tracking started:", result.data);
         return { success: true, data: result.data };
       }
@@ -1779,10 +1782,6 @@ export const AuthProvider = ({ children }) => {
   const endSleepTracking = async (sleepId, endedAt) => {
     try {
       const result = await trackingAPI.endSleep(sleepId, endedAt);
-      if (result.success) {
-        await AsyncStorage.removeItem("currentSleepId");
-        await AsyncStorage.removeItem("sleepStartTime");
-      }
       return result;
     } catch (error) {
       return {
@@ -1849,14 +1848,7 @@ export const AuthProvider = ({ children }) => {
         startedAt,
         upperSide,
       );
-      if (result.success) {
-        await AsyncStorage.setItem(
-          "currentNutritionId",
-          String(result.data.id),
-        );
-        await AsyncStorage.setItem("nutritionStartTime", startedAt);
-        await AsyncStorage.setItem("nutritionSide", upperSide);
-      }
+      // Aktif sayaç state'i ekranda bebek bazlı saklanır (utils/activeTimerStorage)
       return result;
     } catch (error) {
       return {
@@ -1869,11 +1861,6 @@ export const AuthProvider = ({ children }) => {
   const endBreastfeeding = async (nutritionId, endedAt) => {
     try {
       const result = await trackingAPI.endBreastFeeding(nutritionId, endedAt);
-      if (result.success) {
-        await AsyncStorage.removeItem("currentNutritionId");
-        await AsyncStorage.removeItem("nutritionStartTime");
-        await AsyncStorage.removeItem("nutritionSide");
-      }
       return result;
     } catch (error) {
       return {

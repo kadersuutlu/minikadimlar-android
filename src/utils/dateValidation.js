@@ -70,6 +70,24 @@ export const toLocalISOString = (date = new Date()) => {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHH}:${offsetMM}`;
 };
 
+export const FUTURE_DATE_ERROR = "Gelecek tarihli giriş yapılamaz.";
+
+/**
+ * Seçilen tarih/saatin şu andan ileride olup olmadığını kontrol eder.
+ * Bugün + gelecek saat ile geçmiş tarih + saat ayrımı yapılır; geçmiş tarihli
+ * kayıtlar etkilenmez.
+ *
+ * @param {Date} datetime - LOCAL Date nesnesi
+ * @returns {string|null} - Hata mesajı veya null (geçerliyse)
+ */
+export const validateNotFutureDatetime = (datetime) => {
+  if (!(datetime instanceof Date) || isNaN(datetime.getTime())) {
+    return "Geçersiz tarih/saat.";
+  }
+  if (datetime.getTime() > Date.now()) return FUTURE_DATE_ERROR;
+  return null;
+};
+
 /**
  * Sağlık takibi tarihini (YYYY-MM-DD string) doğrular.
  *
@@ -82,6 +100,9 @@ export const toLocalISOString = (date = new Date()) => {
  */
 export const validateTrackingDate = (dateStr, birthDate) => {
   if (!dateStr) return "Lütfen bir tarih seçin.";
+
+  // İleri tarihli kayıt engeli (YYYY-MM-DD string karşılaştırması, LOCAL gün)
+  if (dateStr > getLocalDateString()) return FUTURE_DATE_ERROR;
 
   if (birthDate) {
     // FIX: "2026-01-03T00:00:00" → "2026-01-03" al, string karşılaştırma yap

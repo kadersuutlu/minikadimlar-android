@@ -26,7 +26,10 @@ import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
-import { toLocalISOString } from "../utils/dateValidation";
+import {
+  toLocalISOString,
+  validateNotFutureDatetime,
+} from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -383,7 +386,19 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
-    const now = new Date();
+
+    // FIX 3: İleri tarihli giriş engeli (13 Temmuz'da kaldırılan kontrolün geri getirilmesi)
+    const futureStartError = validateNotFutureDatetime(startDateTime);
+    if (futureStartError) {
+      Alert.alert("Geçersiz Tarih", futureStartError);
+      return;
+    }
+
+    const futureEndError = validateNotFutureDatetime(endDateTime);
+    if (futureEndError) {
+      Alert.alert("Geçersiz Tarih", futureEndError);
+      return;
+    }
 
     if (endDateTime <= startDateTime) {
       Alert.alert(

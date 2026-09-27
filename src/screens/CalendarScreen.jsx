@@ -261,8 +261,13 @@ const CALENDAR_THEME = {
 };
 
 const CalendarScreen = ({ navigation }) => {
-  const { babies, addReminder, addAppointment, getUnreadNotificationCount } =
-    useAuth();
+  const {
+    babies,
+    addReminder,
+    addAppointment,
+    deleteCalendarEvent,
+    getUnreadNotificationCount,
+  } = useAuth();
   const todayStr = getTodayString();
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -368,6 +373,7 @@ const CalendarScreen = ({ navigation }) => {
             AGENDA_ORDER.indexOf(a.category) - AGENDA_ORDER.indexOf(b.category),
         );
       if (!items.length) return [];
+
       return items.slice(0, 3).map((i, idx) => ({
         key: `${i.category}_${idx}`,
         color: CATEGORY_COLORS[i.category] || "#9CA3AF",
@@ -763,6 +769,70 @@ const CalendarScreen = ({ navigation }) => {
     [selectedEventType, addAppointment, addReminder, babies],
   );
 
+  // Hatırlatma / Randevu silme: backend'den silinir, AuthContext state'i güncellenir,
+  // ardından gün detayı ve ay önizlemesi (calendarCache) yeniden oluşturulur.
+  const handleDeleteEvent = useCallback(
+    async (event) => {
+      if (!event?.id) return false;
+      const eventType = event.type === "hatirlatma" ? "reminders" : "appointments";
+      const dateStr = event.date;
+
+      const result = await deleteCalendarEvent(eventType, event.id);
+      if (!result?.success) {
+        Alert.alert(
+          "Silme Başarısız",
+          result?.error || "Etkinlik silinirken bir hata oluştu.",
+        );
+        return false;
+      }
+
+      // Önce cache'ten kaldır → gün detayı ve önizleme noktaları hemen güncellenir
+      setCalendarCache((prev) => {
+        const day = prev[dateStr];
+        if (!day?.items) return prev;
+        const items = day.items
+          .map((item) =>
+            item.category === "REMINDER" || item.category === "APPOINTMENT"
+              ? {
+                  ...item,
+                  events: (item.events || []).filter(
+                    (ev) => String(ev.id) !== String(event.id),
+                  ),
+                }
+              : item,
+          )
+          .filter(
+            (item) =>
+              !(
+                (item.category === "REMINDER" ||
+                  item.category === "APPOINTMENT") &&
+                item.events.length === 0
+              ),
+          );
+        return { ...prev, [dateStr]: { ...day, items } };
+      });
+
+      // Sonra backend'deki güncel özet ile senkronize et (başarısızsa yerel sonuç kalır)
+      try {
+        const calResult = await calendarAPI.getDailySummary(
+          babies[0].id,
+          dateStr,
+        );
+        if (calResult.success && calResult.data) {
+          setCalendarCache((prev) => ({
+            ...prev,
+            [dateStr]: calResult.data,
+            [dateStr + "_loaded"]: true,
+          }));
+        }
+      } catch (e) {
+        console.warn("⚠️ Silme sonrası takvim yenilenemedi:", e);
+      }
+      return true;
+    },
+    [babies, deleteCalendarEvent],
+  );
+
   const handleEditEvent = useCallback((event) => {
     setSelectedEvent(null);
     setEditEventData({
@@ -913,6 +983,7 @@ const CalendarScreen = ({ navigation }) => {
         }}
         event={selectedEvent}
         onEdit={handleEditEvent}
+        onDelete={handleDeleteEvent}
       />
       <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
     </View>

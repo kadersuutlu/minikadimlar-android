@@ -43,6 +43,7 @@ import {
   validateTrackingDate,
   getLocalDateString,
 } from "../utils/dateValidation";
+import { sortGrowthRecordsByDateDesc } from "../utils/growthValidation";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -326,16 +327,20 @@ const MyBabyGrowthTrackingScreen = () => {
   // HELPERS
   // ====================================
 
+  // Liste ve "Son Ölçülen" backend'in dönüş (ekleme) sırasına değil, ÖLÇÜM TARİHİNE
+  // göre belirlenir: en yeni tarihli kayıt en üstte / "Son Ölçülen" olur.
   const getRecords = () => {
-    if (activeTab === "boy") return heightRecords;
-    if (activeTab === "kilo") return weightRecords;
-    return headRecords;
+    if (activeTab === "boy")
+      return sortGrowthRecordsByDateDesc(heightRecords, "heightDate");
+    if (activeTab === "kilo")
+      return sortGrowthRecordsByDateDesc(weightRecords, "weightDate");
+    return sortGrowthRecordsByDateDesc(headRecords, "headCircumferenceDate");
   };
 
   const getLastValue = () => {
     const records = getRecords();
     if (records.length === 0) return activeTab === "kilo" ? "0.0 kg" : "0.0 cm";
-    const last = records[records.length - 1];
+    const last = records[0];
     if (activeTab === "kilo")
       return last.weightKg ? `${last.weightKg} kg` : "0.0 kg";
     if (activeTab === "boy")

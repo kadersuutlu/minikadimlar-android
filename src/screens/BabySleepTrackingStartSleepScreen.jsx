@@ -37,6 +37,12 @@ import {
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 import { toLocalISOString } from "../utils/dateValidation";
+import {
+  ACTIVE_TIMER_TYPES,
+  saveActiveTimer,
+  loadActiveTimer,
+  clearActiveTimer,
+} from "../utils/activeTimerStorage";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
@@ -97,13 +103,30 @@ const BabySleepTrackingStartSleepScreen = () => {
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isTimerBusy, setIsTimerBusy] = useState(false);
 
   const intervalRef = useRef(null);
   const swipeableRefs = useRef({});
+  // Başlat/Bitir aksiyonunun kendisi tekrar girişe kapalı (çift dokunma / race condition)
+  const timerBusyRef = useRef(false);
 
   // ====================================
   // BACKEND FONKSİYONLARI
   // ====================================
+
+  // Çift dokunma: state güncellemesi (await sonrası) beklenmeden ikinci dokunuş
+  // aynı aksiyonu tekrar tetikleyemesin diye senkron ref ile korunur.
+  const runTimerAction = async (action) => {
+    if (timerBusyRef.current) return;
+    timerBusyRef.current = true;
+    setIsTimerBusy(true);
+    try {
+      await action();
+    } finally {
+      timerBusyRef.current = false;
+      setIsTimerBusy(false);
+    }
+  };
 
   // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
@@ -120,8 +143,11 @@ const BabySleepTrackingStartSleepScreen = () => {
       setCurrentSleepId(result.data.id);
       setIsTimerRunning(true);
       setTimerStartTime(new Date().getTime());
-      await AsyncStorage.setItem("currentSleepId", result.data.id.toString());
-      await AsyncStorage.setItem("timerStartTime", startTime);
+      // Sayaç, başlatıldığı bebeğe bağlı saklanır
+      await saveActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId, {
+        id: result.data.id.toString(),
+        startedAt: startTime,
+      });
     } else {
       Alert.alert(
         "Uyku Başlatılamadı",
@@ -137,8 +163,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       setCurrentSleepId(null);
       setElapsedTime(0);
       setTimerStartTime(null);
-      await AsyncStorage.removeItem("currentSleepId");
-      await AsyncStorage.removeItem("timerStartTime");
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
       Alert.alert("Uyarı", "Aktif uyku kaydı bulunamadı. Sayaç sıfırlandı.");
       return;
     }
@@ -153,8 +178,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       setCurrentSleepId(null);
       setElapsedTime(0);
       setTimerStartTime(null);
-      await AsyncStorage.removeItem("currentSleepId");
-      await AsyncStorage.removeItem("timerStartTime");
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
 
       // FIX 1: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
       if (result.data) {
@@ -202,8 +226,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       setCurrentSleepId(null);
       setElapsedTime(0);
       setTimerStartTime(null);
-      await AsyncStorage.removeItem("currentSleepId");
-      await AsyncStorage.removeItem("timerStartTime");
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
       Alert.alert(
         "Uyku Bitirilemedi",
         result?.error ||
@@ -323,22 +346,35 @@ const BabySleepTrackingStartSleepScreen = () => {
     if (babyId) fetchSleepRecords();
   }, [babyId, selectedDate]);
 
+  // Sayaç state'i bebeğe aittir: bebek değişince önceki bebeğin sayacı bu ekranda
+  // kalmaz; yalnızca bu bebeğe ait kayıtlı sayaç (varsa) geri yüklenir.
   useEffect(() => {
+    let cancelled = false;
+
+    setIsTimerRunning(false);
+    setCurrentSleepId(null);
+    setTimerStartTime(null);
+    setElapsedTime(0);
+
     const restoreTimer = async () => {
-      const savedSleepId = await AsyncStorage.getItem("currentSleepId");
-      const savedStartTime = await AsyncStorage.getItem("timerStartTime");
+      if (!babyId) return;
       const token = await AsyncStorage.getItem("accessToken");
-      if (savedSleepId && savedStartTime && token) {
-        setCurrentSleepId(savedSleepId);
-        setTimerStartTime(new Date(savedStartTime).getTime());
-        setIsTimerRunning(true);
-      } else if (savedSleepId && !token) {
-        await AsyncStorage.removeItem("currentSleepId");
-        await AsyncStorage.removeItem("timerStartTime");
+      if (!token) {
+        await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+        return;
       }
+      const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+      if (cancelled || !saved?.id || !saved?.startedAt) return;
+      setCurrentSleepId(String(saved.id));
+      setTimerStartTime(new Date(saved.startedAt).getTime());
+      setIsTimerRunning(true);
     };
     restoreTimer();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [babyId]);
 
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
@@ -464,7 +500,12 @@ const BabySleepTrackingStartSleepScreen = () => {
                       ? "sleep_tracking_stop_button"
                       : "sleep_tracking_start_button"
                   }
-                  onPress={isTimerRunning ? handleStopSleep : handleStartSleep}
+                  onPress={() =>
+                    runTimerAction(
+                      isTimerRunning ? handleStopSleep : handleStartSleep,
+                    )
+                  }
+                  disabled={isTimerBusy}
                   activeOpacity={0.9}
                 >
                   <View style={styles.outherRound}>

@@ -32,6 +32,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   toLocalISOString,
   validateTrackingDate,
+  validateNotFutureDatetime,
 } from "../utils/dateValidation";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -308,6 +309,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
 
 
+    // Gelecek gün + doğum tarihi öncesi kontrolü (validateTrackingDate)
     const validationError = validateTrackingDate(
       dateStr,
       currentBaby?.birthDate,
@@ -317,8 +319,6 @@ const MyBabyHealthTrackingDetailScreen = () => {
       return;
     }
 
-    setIsSaving(true);
-
     const dateObj = new Date(
       selectedDate.year,
       selectedDate.month,
@@ -326,6 +326,15 @@ const MyBabyHealthTrackingDetailScreen = () => {
       isMedicineType ? selectedTime.hour : 0,
       isMedicineType ? selectedTime.minute : 0,
     );
+
+    // İlaç kaydında saat de seçilir: bugün + gelecek saat de engellenir
+    const futureError = validateNotFutureDatetime(dateObj);
+    if (futureError) {
+      Alert.alert("Geçersiz Tarih", futureError);
+      return;
+    }
+
+    setIsSaving(true);
 
     const trackingDate = toLocalISOString(dateObj);
     const result = await addHealthRecord(

@@ -2,7 +2,7 @@
 // ✅ FIX: subtitleLines array desteği — GROWTH, SLEEP, NUTRITION, DIAPER, HEALTH, FIRST_MOMENT
 // ✅ FIX: Başlık gösterimi — "Hatırlatma - Başlık" yerine kategori etiketi + başlık ayrı satırda
 
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -23,8 +23,20 @@ import {
   isSmallDevice,
 } from "../utils/responsive";
 
-const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
+const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
   const { width } = useWindowDimensions();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Senkron guard: state güncellemesi beklenmeden gelen ikinci dokunuş ikinci
+  // bir DELETE isteği göndermesin.
+  const deleteInFlightRef = useRef(false);
+
+  // Modal kapanınca / başka etkinlik açılınca onay adımı sıfırlanır
+  useEffect(() => {
+    setConfirmingDelete(false);
+    setIsDeleting(false);
+  }, [visible, event?.id]);
+
   if (!event) return null;
 
   const isReminderOrAppointment =
@@ -85,6 +97,21 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
         });
       }, 300);
     }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleteInFlightRef.current || isDeleting || !onDelete) return;
+    deleteInFlightRef.current = true;
+    setIsDeleting(true);
+    let deleted = false;
+    try {
+      deleted = await onDelete(event);
+    } finally {
+      deleteInFlightRef.current = false;
+      setIsDeleting(false);
+      setConfirmingDelete(false);
+    }
+    if (deleted) onClose();
   };
 
   const eventTime =
@@ -180,23 +207,80 @@ const EventDetailModal = ({ visible, onClose, event, onEdit }) => {
               </View>
             </View>
 
-            {isReminderOrAppointment && (
-              <TouchableOpacity
-                testID={`${detailPrefix}_edit_button`}
-                accessibilityLabel={`${detailPrefix}_edit_button`}
-                style={styles.editButtonFull}
-                onPress={handleEdit}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={["#6781F5", "#54A2FE"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.editButtonGradient}
+            {isReminderOrAppointment && !confirmingDelete && (
+              <>
+                <TouchableOpacity
+                  testID={`${detailPrefix}_edit_button`}
+                  accessibilityLabel={`${detailPrefix}_edit_button`}
+                  style={styles.editButtonFull}
+                  onPress={handleEdit}
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.editButtonText}>Düzenle</Text>
-                </LinearGradient>
-              </TouchableOpacity>
+                  <LinearGradient
+                    colors={["#6781F5", "#54A2FE"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.editButtonGradient}
+                  >
+                    <Text style={styles.editButtonText}>Düzenle</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+                {onDelete && (
+                  <TouchableOpacity
+                    testID={`${detailPrefix}_delete_button`}
+                    accessibilityLabel={`${detailPrefix}_delete_button`}
+                    style={styles.deleteButtonFull}
+                    onPress={() => setConfirmingDelete(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.deleteButtonText}>Sil</Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+
+            {isReminderOrAppointment && confirmingDelete && (
+              <View style={styles.confirmContainer}>
+                <Text
+                  testID={`${detailPrefix}_delete_confirm_title`}
+                  accessibilityLabel={`${detailPrefix}_delete_confirm_title`}
+                  style={styles.confirmTitle}
+                >
+                  Silmek istediğine emin misin?
+                </Text>
+                <Text style={styles.confirmSubtitle}>
+                  Bu işlem geri alınmaz!
+                </Text>
+                <View style={styles.confirmButtons}>
+                  <TouchableOpacity
+                    testID={`${detailPrefix}_delete_confirm_button`}
+                    accessibilityLabel={`${detailPrefix}_delete_confirm_button`}
+                    style={styles.confirmButtonOutline}
+                    onPress={handleConfirmDelete}
+                    disabled={isDeleting}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.confirmButtonOutlineText}>Sil</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID={`${detailPrefix}_delete_cancel_button`}
+                    accessibilityLabel={`${detailPrefix}_delete_cancel_button`}
+                    style={styles.confirmButtonFilled}
+                    onPress={() => setConfirmingDelete(false)}
+                    disabled={isDeleting}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={["#6781F5", "#54A2FE"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.confirmButtonGradient}
+                    >
+                      <Text style={styles.confirmButtonFilledText}>Vazgeç</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
           </View>
         </View>
@@ -273,6 +357,62 @@ const styles = StyleSheet.create({
     color: palette.white,
     textAlign: "center",
   },
+  deleteButtonFull: {
+    width: "100%",
+    borderRadius: scale(100),
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    paddingVertical: VerticalSpacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: VerticalSpacing.sm,
+  },
+  deleteButtonText: {
+    ...TextStyles.h6Medium,
+    color: "#6781F5",
+    textAlign: "center",
+  },
+  confirmContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: VerticalSpacing.sm,
+  },
+  confirmTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    textAlign: "center",
+  },
+  confirmSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  confirmButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.lg,
+    gap: HorizontalSpacing.sm,
+    width: "100%",
+  },
+  confirmButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  confirmButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  confirmButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  confirmButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  confirmButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
 });
 
 export default EventDetailModal;

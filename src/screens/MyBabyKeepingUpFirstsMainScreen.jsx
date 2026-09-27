@@ -297,6 +297,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         setSelectedPhoto(null);
         navigation.setParams({ editingMoment: undefined });
         fetchFirstMoments();
+      } else {
+        Alert.alert(
+          "Kayıt Başarısız",
+          result?.error ||
+            "Kayıt güncellenirken bir hata oluştu. Lütfen tekrar deneyin.",
+        );
       }
     } else {
       const result = await addFirstMoment(
@@ -313,6 +319,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         setNotes("");
         setSelectedPhoto(null);
         await fetchFirstMoments();
+      } else {
+        Alert.alert(
+          "Kayıt Başarısız",
+          result?.error ||
+            "Kayıt eklenirken bir hata oluştu. Lütfen tekrar deneyin.",
+        );
       }
     }
   };

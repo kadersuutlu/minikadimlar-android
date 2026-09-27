@@ -31,7 +31,10 @@ import {
 } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
-import { toLocalISOString } from "../utils/dateValidation";
+import {
+  toLocalISOString,
+  validateNotFutureDatetime,
+} from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -344,13 +347,20 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
 
       const startDateTime = getFullDateTime(startDate, startTime);
       const endDateTime = getFullDateTime(endDate, endTime);
-      const now = new Date();
 
       if (endDateTime <= startDateTime) {
         Alert.alert(
           "Geçersiz Tarih",
           "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
         );
+        return;
+      }
+
+      // FIX 2: İleri tarihli giriş engeli (bez/sağlık modülleriyle tutarlı).
+      // Bitiş > başlangıç olduğundan bitişi kontrol etmek ikisini de kapsar.
+      const futureError = validateNotFutureDatetime(endDateTime);
+      if (futureError) {
+        Alert.alert("Geçersiz Tarih", futureError);
         return;
       }
 

@@ -42,7 +42,16 @@ import {
   VerticalGap,
 } from "../constants/Spacing";
 import { useAuth } from "../context/AuthContext";
-import { toLocalISOString } from "../utils/dateValidation";
+import {
+  toLocalISOString,
+  validateNotFutureDatetime,
+} from "../utils/dateValidation";
+import {
+  ACTIVE_TIMER_TYPES,
+  saveActiveTimer,
+  loadActiveTimer,
+  clearActiveTimer,
+} from "../utils/activeTimerStorage";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -332,6 +341,9 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const rightIntervalRef = useRef(null);
   const leftStartTimeRef = useRef(null);
   const rightStartTimeRef = useRef(null);
+  // Başlat/Durdur aksiyonu tekrar girişe kapalı (çift dokunma / race condition)
+  const timerBusyRef = useRef(false);
+  const [isTimerBusy, setIsTimerBusy] = useState(false);
 
   const [bottleAmount, setBottleAmount] = useState(null);
   const [bottleDate, setBottleDate] = useState(null);
@@ -379,186 +391,139 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  const handleLeftPress = async () => {
-    if (!babyId) return;
+  // Sayaç UI state'ini ve interval'leri sıfırlar (kalıcı kayda dokunmaz)
+  const resetTimerState = () => {
+    if (leftIntervalRef.current) clearInterval(leftIntervalRef.current);
+    if (rightIntervalRef.current) clearInterval(rightIntervalRef.current);
+    leftIntervalRef.current = null;
+    rightIntervalRef.current = null;
+    setIsLeftActive(false);
+    setIsRightActive(false);
+    setLeftElapsedTime(0);
+    setRightElapsedTime(0);
+    setCurrentNutritionId(null);
+    setActiveSide(null);
+  };
 
-    if (!isLeftActive && !isRightActive) {
-      const startTime = toLocalISOString(new Date());
-      const result = await startBreastfeeding(babyId, startTime, "LEFT");
-
-      // FIX 12a: result.data ve result.data.id null guard
-      if (result.success && result.data && result.data.id) {
-        setCurrentNutritionId(result.data.id);
-        setActiveSide("LEFT");
-        setIsLeftActive(true);
-        leftStartTimeRef.current = Date.now();
-        leftIntervalRef.current = setInterval(() => {
-          setLeftElapsedTime(Date.now() - leftStartTimeRef.current);
-        }, 1000);
-        await AsyncStorage.setItem(
-          "currentNutritionId",
-          result.data.id.toString(),
-        );
-        await AsyncStorage.setItem("nutritionStartTime", startTime);
-        await AsyncStorage.setItem("nutritionSide", "LEFT");
-      } else {
-        console.error("❌ Sol emzirme başlatılamadı:", result.error);
-        Alert.alert(
-          "İşlem Başarısız",
-          result?.error || "Sol emzirme başlatılırken bir hata oluştu.",
-        );
-      }
-    } else if (isLeftActive) {
-      if (!currentNutritionId) {
-        console.warn("⚠️ currentNutritionId yok, timer sıfırlanıyor");
-        clearInterval(leftIntervalRef.current);
-        setIsLeftActive(false);
-        setActiveSide(null);
-        setLeftElapsedTime(0);
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
-        Alert.alert(
-          "Uyarı",
-          "Aktif emzirme kaydı bulunamadı. Sayaç sıfırlandı.",
-        );
-        return;
-      }
-
-      const endTime = toLocalISOString(new Date());
-      const nutritionIdToSend = isNaN(Number(currentNutritionId))
-        ? currentNutritionId
-        : Number(currentNutritionId);
-      const result = await endBreastfeeding(nutritionIdToSend, endTime);
-
-      if (result.success) {
-        clearInterval(leftIntervalRef.current);
-        setIsLeftActive(false);
-        setCurrentNutritionId(null);
-        setActiveSide(null);
-        setLeftElapsedTime(0);
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
-
-        if (result.data) {
-          setNutritionRecords((prev) => {
-            const exists = prev.some((r) => r.id === result.data.id);
-            if (exists) return prev;
-            return [...prev, result.data];
-          });
-        }
-        await fetchNutritionRecords();
-      } else {
-        console.error("❌ Sol emzirme durdurulamadı:", result.error);
-        Alert.alert(
-          "İşlem Başarısız",
-          result?.error || "Sol emzirme durdurulurken bir hata oluştu.",
-        );
-      }
+  const startSideTimer = (side, startTimeMs) => {
+    if (side === "LEFT") {
+      setIsLeftActive(true);
+      leftStartTimeRef.current = startTimeMs;
+      setLeftElapsedTime(Math.max(0, Date.now() - startTimeMs));
+      leftIntervalRef.current = setInterval(() => {
+        setLeftElapsedTime(Date.now() - startTimeMs);
+      }, 1000);
+    } else {
+      setIsRightActive(true);
+      rightStartTimeRef.current = startTimeMs;
+      setRightElapsedTime(Math.max(0, Date.now() - startTimeMs));
+      rightIntervalRef.current = setInterval(() => {
+        setRightElapsedTime(Date.now() - startTimeMs);
+      }, 1000);
     }
   };
 
-  const handleRightPress = async () => {
-    if (!babyId) return;
-
-    if (!isLeftActive && !isRightActive) {
-      const startTime = toLocalISOString(new Date());
-      const result = await startBreastfeeding(babyId, startTime, "RIGHT");
-
-      if (result.success && result.data && result.data.id) {
-        setCurrentNutritionId(result.data.id);
-        setActiveSide("RIGHT");
-        setIsRightActive(true);
-
-        rightStartTimeRef.current = Date.now();
-
-        rightIntervalRef.current = setInterval(() => {
-          setRightElapsedTime(Date.now() - rightStartTimeRef.current);
-        }, 1000);
-
-        await AsyncStorage.setItem(
-          "currentNutritionId",
-          result.data.id.toString(),
-        );
-
-        await AsyncStorage.setItem("nutritionStartTime", startTime);
-        await AsyncStorage.setItem("nutritionSide", "RIGHT");
-      } else {
-        console.error("❌ Sağ emzirme başlatılamadı:", result.error);
-
-        Alert.alert(
-          "İşlem Başarısız",
-          result?.error || "Sağ emzirme başlatılırken bir hata oluştu.",
-        );
-      }
-    } else if (isRightActive) {
-      if (!currentNutritionId) {
-        console.warn("⚠️ currentNutritionId yok, timer sıfırlanıyor");
-
-        clearInterval(rightIntervalRef.current);
-
-        setIsRightActive(false);
-        setActiveSide(null);
-        setRightElapsedTime(0);
-
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
-
-        Alert.alert(
-          "Uyarı",
-          "Aktif emzirme kaydı bulunamadı. Sayaç sıfırlandı.",
-        );
-        return;
-      }
-
-      const endTime = toLocalISOString(new Date());
-      const nutritionIdToSend = isNaN(Number(currentNutritionId))
-        ? currentNutritionId
-        : Number(currentNutritionId);
-      const result = await endBreastfeeding(nutritionIdToSend, endTime);
-
-      if (result.success) {
-        clearInterval(rightIntervalRef.current);
-
-        setIsRightActive(false);
-        setCurrentNutritionId(null);
-        setActiveSide(null);
-        setRightElapsedTime(0);
-
-        await AsyncStorage.multiRemove([
-          "currentNutritionId",
-          "nutritionStartTime",
-          "nutritionSide",
-        ]);
-
-        if (result.data) {
-          setNutritionRecords((prev) => {
-            const exists = prev.some((r) => r.id === result.data.id);
-
-            if (exists) return prev;
-
-            return [...prev, result.data];
-          });
-        }
-
-        await fetchNutritionRecords();
-      } else {
-        console.error("❌ Sağ emzirme durdurulamadı:", result.error);
-        Alert.alert(
-          "İşlem Başarısız",
-          result?.error || "Sağ emzirme durdurulurken bir hata oluştu.",
-        );
-      }
+  // Aksiyonun kendisi guard'lı: state güncellemesi beklenmeden gelen ikinci
+  // dokunuş (start veya stop) yok sayılır → tek sayaç, tek kayıt.
+  const runTimerAction = async (action) => {
+    if (timerBusyRef.current) return;
+    timerBusyRef.current = true;
+    setIsTimerBusy(true);
+    try {
+      await action();
+    } finally {
+      timerBusyRef.current = false;
+      setIsTimerBusy(false);
     }
   };
+
+  const startSide = async (side) => {
+    const sideLabel = side === "LEFT" ? "Sol" : "Sağ";
+    const startTime = toLocalISOString(new Date());
+    const result = await startBreastfeeding(babyId, startTime, side);
+
+    // FIX 12a: result.data ve result.data.id null guard
+    if (result.success && result.data && result.data.id) {
+      setCurrentNutritionId(result.data.id);
+      setActiveSide(side);
+      startSideTimer(side, Date.now());
+      // Sayaç, başlatıldığı bebeğe bağlı saklanır
+      await saveActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId, {
+        id: result.data.id.toString(),
+        startedAt: startTime,
+        side,
+      });
+    } else {
+      console.error(`❌ ${sideLabel} emzirme başlatılamadı:`, result.error);
+      Alert.alert(
+        "İşlem Başarısız",
+        result?.error ||
+          `${sideLabel} emzirme başlatılırken bir hata oluştu.`,
+      );
+    }
+  };
+
+  const stopSide = async (side) => {
+    const sideLabel = side === "LEFT" ? "Sol" : "Sağ";
+    const intervalRef = side === "LEFT" ? leftIntervalRef : rightIntervalRef;
+
+    if (!currentNutritionId) {
+      console.warn("⚠️ currentNutritionId yok, timer sıfırlanıyor");
+      clearInterval(intervalRef.current);
+      resetTimerState();
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId);
+      Alert.alert(
+        "Uyarı",
+        "Aktif emzirme kaydı bulunamadı. Sayaç sıfırlandı.",
+      );
+      return;
+    }
+
+    const nutritionIdToSend = isNaN(Number(currentNutritionId))
+      ? currentNutritionId
+      : Number(currentNutritionId);
+
+    const endTime = toLocalISOString(new Date());
+    const result = await endBreastfeeding(nutritionIdToSend, endTime);
+
+    if (result.success) {
+      resetTimerState();
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId);
+
+      if (result.data) {
+        setNutritionRecords((prev) => {
+          const exists = prev.some((r) => r.id === result.data.id);
+          if (exists) return prev;
+          return [...prev, result.data];
+        });
+      }
+      await fetchNutritionRecords();
+    } else {
+      console.error(`❌ ${sideLabel} emzirme durdurulamadı:`, result.error);
+      Alert.alert(
+        "İşlem Başarısız",
+        result?.error ||
+          `${sideLabel} emzirme durdurulurken bir hata oluştu.`,
+      );
+    }
+  };
+
+  const handleSidePress = (side) =>
+    runTimerAction(async () => {
+      if (!babyId) return;
+      const isThisSideActive = side === "LEFT" ? isLeftActive : isRightActive;
+      const isOtherSideActive = side === "LEFT" ? isRightActive : isLeftActive;
+      if (isOtherSideActive) return;
+
+      if (!isThisSideActive) {
+        await startSide(side);
+      } else {
+        await stopSide(side);
+      }
+    });
+
+  const handleLeftPress = () => handleSidePress("LEFT");
+  const handleRightPress = () => handleSidePress("RIGHT");
 
   // FIX 4 & FIX 5: toLocalISOString + gelecek tarih engeli
   const handleBottleEntry = async () => {
@@ -574,6 +539,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       bottleTime.hour,
       bottleTime.minute,
     );
+
+    // FIX 5: gelecek tarih/saat engeli (bez/sağlık modülleriyle tutarlı)
+    const futureError = validateNotFutureDatetime(dateTime);
+    if (futureError) {
+      Alert.alert("Geçersiz Tarih", futureError);
+      return;
+    }
 
     // FIX 4: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
     const startedAt = toLocalISOString(dateTime);
@@ -712,45 +684,37 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     if (babyId) fetchNutritionRecords();
   }, [babyId, selectedDate]);
 
+  // Sayaç state'i bebeğe aittir: bebek değişince önceki bebeğin sayacı bu ekranda
+  // kalmaz; yalnızca bu bebeğe ait kayıtlı sayaç (varsa) geri yüklenir.
   useEffect(() => {
+    let cancelled = false;
+
+    resetTimerState();
+
     const restoreTimer = async () => {
-      const savedNutritionId = await AsyncStorage.getItem("currentNutritionId");
-      const savedStartTime = await AsyncStorage.getItem("nutritionStartTime");
-      const savedSide = await AsyncStorage.getItem("nutritionSide");
+      if (!babyId) return;
       const token = await AsyncStorage.getItem("accessToken");
-
-      if (savedNutritionId && savedStartTime && savedSide && token) {
-        setCurrentNutritionId(String(savedNutritionId));
-        setActiveSide(savedSide);
-        const startTime = new Date(savedStartTime).getTime();
-
-        if (savedSide === "LEFT") {
-          setIsLeftActive(true);
-          leftStartTimeRef.current = startTime;
-          leftIntervalRef.current = setInterval(() => {
-            setLeftElapsedTime(Date.now() - startTime);
-          }, 1000);
-        } else if (savedSide === "RIGHT") {
-          setIsRightActive(true);
-          rightStartTimeRef.current = startTime;
-          rightIntervalRef.current = setInterval(() => {
-            setRightElapsedTime(Date.now() - startTime);
-          }, 1000);
-        }
-      } else if (savedNutritionId && !token) {
-        await AsyncStorage.removeItem("currentNutritionId");
-        await AsyncStorage.removeItem("nutritionStartTime");
-        await AsyncStorage.removeItem("nutritionSide");
+      if (!token) {
+        await clearActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId);
+        return;
       }
+
+      const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId);
+      if (cancelled || !saved?.id || !saved?.startedAt || !saved?.side) return;
+
+      setCurrentNutritionId(String(saved.id));
+      setActiveSide(saved.side);
+      startSideTimer(saved.side, new Date(saved.startedAt).getTime());
     };
 
     restoreTimer();
 
     return () => {
+      cancelled = true;
       if (leftIntervalRef.current) clearInterval(leftIntervalRef.current);
       if (rightIntervalRef.current) clearInterval(rightIntervalRef.current);
     };
-  }, []);
+  }, [babyId]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -1060,7 +1024,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                         styles.breastButton,
                         isLeftActive && styles.activeBreastButton,
                       ]}
-                      disabled={isRightActive}
+                      disabled={isRightActive || isTimerBusy}
                     >
                       <Text
                         style={[
@@ -1092,7 +1056,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                         styles.breastButton,
                         isRightActive && styles.activeBreastButton,
                       ]}
-                      disabled={isLeftActive}
+                      disabled={isLeftActive || isTimerBusy}
                     >
                       <Text
                         style={[
