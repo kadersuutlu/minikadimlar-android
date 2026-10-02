@@ -57,6 +57,31 @@ const ChangePasswordScreen = () => {
   const [currentPasswordError, setCurrentPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const validatePassword = (pwd) => {
+    if (!pwd || !pwd.trim()) {
+      return "Yeni şifre zorunludur.";
+    }
+    if (pwd.length < 6) {
+      return "Yeni şifre en az 6 karakter olmalıdır.";
+    }
+    if (pwd.length > 64) {
+      return "Yeni şifre en fazla 64 karakter olabilir.";
+    }
+    if (!/[A-Z]/.test(pwd)) {
+      return "Şifre en az 1 büyük harf içermelidir.";
+    }
+    if (!/[a-z]/.test(pwd)) {
+      return "Şifre en az 1 küçük harf içermelidir.";
+    }
+    if (!/[0-9]/.test(pwd)) {
+      return "Şifre en az 1 rakam içermelidir.";
+    }
+    if (!/[^A-Za-z0-9]/.test(pwd)) {
+      return "Şifre en az 1 özel karakter içermelidir.";
+    }
+    return null;
+  };
+
   const getButtonVariant = () => {
     if (currentPassword && newPassword && confirmPassword && !loading) {
       return "active";
@@ -68,22 +93,29 @@ const ChangePasswordScreen = () => {
     setErrorMessage("");
     setCurrentPasswordError("");
 
-    if (
-      !currentPassword.trim() ||
-      !newPassword.trim() ||
-      !confirmPassword.trim()
-    ) {
+    if (!currentPassword.trim()) {
+      setCurrentPasswordError("Mevcut şifrenizi giriniz.");
+      return;
+    }
+
+    if (!newPassword.trim() || !confirmPassword.trim()) {
       setErrorMessage("Lütfen tüm alanları doldurun.");
       return;
     }
 
-    if (newPassword.length < 6) {
-      setErrorMessage("Yeni şifre en az 6 karakter olmalıdır.");
+    const passwordError = validatePassword(newPassword);
+    if (passwordError) {
+      setErrorMessage(passwordError);
       return;
     }
 
     if (newPassword !== confirmPassword) {
       setErrorMessage("Girdiğiniz şifreler eşleşmiyor.");
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      setErrorMessage("Yeni şifreniz mevcut şifrenizle aynı olamaz.");
       return;
     }
 
