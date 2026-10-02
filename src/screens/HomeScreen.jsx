@@ -646,7 +646,13 @@ const HomeScreen = () => {
           <TouchableOpacity
             style={styles.activityCard}
             onPress={() =>
-              navigation.navigate("Baby", { screen: "MyBabyMain" })
+              navigation.navigate("Baby", {
+                screen: "MyBabyMain",
+                params: {
+                  initialBabyIndex: currentBabyIndex,
+                  babyId: babies[currentBabyIndex]?.id,
+                },
+              })
             }
           >
             <View style={styles.activityIcon}>

@@ -14,7 +14,7 @@ import {
   Dimensions,
   useWindowDimensions,
 } from "react-native";
-import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { useNavigation, useFocusEffect, useRoute } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { palette } from "../constants/Colors";
@@ -66,6 +66,7 @@ const HEADER_HEIGHT = isCompact ? verticalScale(195) : verticalScale(233);
 
 const MyBabyMainScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width } = useWindowDimensions();
   const {
     babies,
@@ -144,6 +145,32 @@ const MyBabyMainScreen = () => {
     if (babies.length > 0 && currentBabyIndex >= babies.length)
       setCurrentBabyIndex(babies.length - 1);
   }, [babies.length, currentBabyIndex]);
+
+  useEffect(() => {
+    if (route.params?.initialBabyIndex != null) {
+      const idx = Number(route.params.initialBabyIndex);
+      if (!isNaN(idx) && idx >= 0 && idx < babies.length) {
+        setCurrentBabyIndex(idx);
+        setTimeout(() => {
+          babyScrollRef.current?.scrollTo({
+            x: idx * cardWidth,
+            animated: true,
+          });
+        }, 100);
+      }
+    } else if (route.params?.babyId != null) {
+      const idx = babies.findIndex((b) => b.id === route.params.babyId);
+      if (idx !== -1) {
+        setCurrentBabyIndex(idx);
+        setTimeout(() => {
+          babyScrollRef.current?.scrollTo({
+            x: idx * cardWidth,
+            animated: true,
+          });
+        }, 100);
+      }
+    }
+  }, [route.params, babies, cardWidth]);
 
   useEffect(() => {
     if (babies.length > previousBabiesLength && previousBabiesLength > 0) {

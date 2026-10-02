@@ -92,8 +92,17 @@ const BabySleepTrackingStartSleepScreen = () => {
     getUnreadNotificationCount,
   } = useAuth();
 
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [sleepRecords, setSleepRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -546,6 +555,42 @@ const BabySleepTrackingStartSleepScreen = () => {
               </TouchableOpacity>
             </View>
 
+            {babies && babies.length > 1 && (
+              <View style={styles.babySelectorWrapper}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.babySelectorContent}
+                >
+                  {babies.map((baby, idx) => {
+                    const isSelected = baby.id === selectedBabyId;
+                    return (
+                      <TouchableOpacity
+                        key={baby.id || idx}
+                        testID={`sleep_tracking_baby_tab_${baby.id}`}
+                        accessibilityLabel={`sleep_tracking_baby_tab_${baby.id}`}
+                        style={[
+                          styles.babyTab,
+                          isSelected && styles.babyTabActive,
+                        ]}
+                        onPress={() => setSelectedBabyId(baby.id)}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.babyTabText,
+                            isSelected && styles.babyTabTextActive,
+                          ]}
+                        >
+                          {baby.name || `Bebek ${idx + 1}`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+
             <View style={styles.allContent}>
               <View style={styles.topSection}>
                 <SleepingBaby width={scale(75)} height={scale(75)} />
@@ -818,9 +863,43 @@ const styles = StyleSheet.create({
   },
   headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
   notificationButton: { alignItems: "flex-end" },
+  babySelectorWrapper: {
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing["2xs"],
+  },
+  babySelectorContent: {
+    flexDirection: "row",
+    gap: Gap.xs,
+  },
+  babyTab: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing["2xs"],
+    borderRadius: scale(20),
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
+  },
+  babyTabActive: {
+    backgroundColor: palette.white,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  babyTabText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+  },
+  babyTabTextActive: {
+    ...TextStyles.bodyMediumSemiBold,
+    color: "#6781F5",
+  },
   allContent: {
     flex: 1,
-    paddingTop: VerticalSpacing.xl,
+    paddingTop: VerticalSpacing.lg,
     paddingHorizontal: HorizontalSpacing.md,
   },
   topSection: { flexDirection: "row", alignItems: "center", gap: Gap.xl },
