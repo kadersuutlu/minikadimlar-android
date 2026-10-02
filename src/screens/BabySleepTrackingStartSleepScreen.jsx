@@ -87,6 +87,7 @@ const BabySleepTrackingStartSleepScreen = () => {
     babies,
     startSleepTracking,
     endSleepTracking,
+    getSleepTracking,
     getSleepTrackingByDate,
     deleteSleepTracking,
     getUnreadNotificationCount,
@@ -263,21 +264,53 @@ const BabySleepTrackingStartSleepScreen = () => {
     setLoading(true);
     const d = selectedDate;
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const result = await getSleepTrackingByDate(babyId, dateStr);
-    if (result.success) {
-      let records = [];
-      if (Array.isArray(result.records) && result.records.length > 0) {
-        if (result.records[0]?.data && Array.isArray(result.records[0].data)) {
-          records = result.records[0].data;
-        } else {
-          records = result.records;
+    
+    try {
+      let rawList = [];
+      // Gece yarısını aşan kayıtların orijinal saat ve tarihlerini korumak için
+      if (typeof getSleepTracking === "function") {
+        const allResult = await getSleepTracking(babyId);
+        if (allResult.success && Array.isArray(allResult.records) && allResult.records.length > 0) {
+          rawList = (allResult.records[0]?.data && Array.isArray(allResult.records[0].data))
+            ? allResult.records[0].data
+            : allResult.records;
         }
       }
-      setSleepRecords(records);
-    } else {
+
+      if (!rawList || rawList.length === 0) {
+        const byDateResult = await getSleepTrackingByDate(babyId, dateStr);
+        if (byDateResult.success && Array.isArray(byDateResult.records)) {
+          rawList = (byDateResult.records[0]?.data && Array.isArray(byDateResult.records[0].data))
+            ? byDateResult.records[0].data
+            : byDateResult.records;
+        }
+      }
+
+      const filteredRecords = (rawList || []).filter((record) => {
+        if (!record.startedAt) return false;
+        const start = parseLocalDateTime(record.startedAt);
+        if (!start) return false;
+
+        const startDateStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
+        if (startDateStr === dateStr) return true;
+
+        if (record.endedAt) {
+          const end = parseLocalDateTime(record.endedAt);
+          if (end) {
+            const endDateStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+            if (endDateStr === dateStr) return true;
+          }
+        }
+        return false;
+      });
+
+      setSleepRecords(filteredRecords);
+    } catch (error) {
+      console.log("Uyku kayıtları yüklenirken hata:", error);
       setSleepRecords([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleDeletePress = (record) => {
@@ -320,14 +353,19 @@ const BabySleepTrackingStartSleepScreen = () => {
   // ====================================
   const parseLocalDateTime = (dateString) => {
     if (!dateString) return null;
+    if (typeof dateString !== "string") {
+      return dateString instanceof Date ? dateString : new Date(dateString);
+    }
     if (dateString.endsWith("Z")) {
       return new Date(dateString);
     }
-    const withoutTz = dateString.replace(/[+-]\d{2}:\d{2}$/, "");
-    const [datePart, timePart] = withoutTz.split("T");
+    const withoutTz = dateString.replace(/[+-]\d{2}:?\d{2}$/, "").trim();
+    const [datePart, timePart] = withoutTz.split(/[T ]/);
+    if (!datePart) return new Date(dateString);
     const [year, month, day] = datePart.split("-").map(Number);
+    if (!year || !month || !day) return new Date(dateString);
     if (timePart) {
-      const timeParts = timePart.split(":").map(Number);
+      const timeParts = timePart.split(":").map((v) => parseInt(v, 10) || 0);
       return new Date(
         year,
         month - 1,

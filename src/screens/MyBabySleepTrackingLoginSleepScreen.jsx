@@ -214,6 +214,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const {
     babies,
     addManualSleepTracking,
+    getSleepTracking,
     getSleepTrackingByDate,
     getUnreadNotificationCount,
   } = useAuth();
@@ -266,30 +267,63 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     "Aralık",
   ];
 
-  // FIX 1: startDate değiştiğinde o günün kayıtlarını çek
+  const parseLocalDateTime = (dateString) => {
+    if (!dateString) return null;
+    if (typeof dateString !== "string") {
+      return dateString instanceof Date ? dateString : new Date(dateString);
+    }
+    if (dateString.endsWith("Z")) {
+      return new Date(dateString);
+    }
+    const withoutTz = dateString.replace(/[+-]\d{2}:?\d{2}$/, "").trim();
+    const [datePart, timePart] = withoutTz.split(/[T ]/);
+    if (!datePart) return new Date(dateString);
+    const [year, month, day] = datePart.split("-").map(Number);
+    if (!year || !month || !day) return new Date(dateString);
+    if (timePart) {
+      const timeParts = timePart.split(":").map((v) => parseInt(v, 10) || 0);
+      return new Date(
+        year,
+        month - 1,
+        day,
+        timeParts[0] || 0,
+        timeParts[1] || 0,
+        timeParts[2] || 0,
+      );
+    }
+    return new Date(year, month - 1, day, 0, 0, 0);
+  };
+
+  // Bebeğin mevcut tüm kayıtlarını çek
   useEffect(() => {
-    const loadRecordsForDate = async () => {
-      if (!babyId || !startDate) return;
-      const dateStr = `${startDate.year}-${String(startDate.month + 1).padStart(2, "0")}-${String(startDate.day).padStart(2, "0")}`;
-      const result = await getSleepTrackingByDate(babyId, dateStr);
-      if (result.success) {
+    const loadRecords = async () => {
+      if (!babyId) return;
+      try {
         let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          if (
-            result.records[0]?.data &&
-            Array.isArray(result.records[0].data)
-          ) {
-            records = result.records[0].data;
-          } else {
-            records = result.records;
+        if (typeof getSleepTracking === "function") {
+          const result = await getSleepTracking(babyId);
+          if (result.success && Array.isArray(result.records) && result.records.length > 0) {
+            records = (result.records[0]?.data && Array.isArray(result.records[0].data))
+              ? result.records[0].data
+              : result.records;
+          }
+        }
+        if (records.length === 0 && startDate) {
+          const dateStr = `${startDate.year}-${String(startDate.month + 1).padStart(2, "0")}-${String(startDate.day).padStart(2, "0")}`;
+          const result = await getSleepTrackingByDate(babyId, dateStr);
+          if (result.success && Array.isArray(result.records) && result.records.length > 0) {
+            records = (result.records[0]?.data && Array.isArray(result.records[0].data))
+              ? result.records[0].data
+              : result.records;
           }
         }
         setSleepRecords(records);
-      } else {
+      } catch (err) {
+        console.log("Kayıtlar çekilirken hata:", err);
         setSleepRecords([]);
       }
     };
-    loadRecordsForDate();
+    loadRecords();
   }, [babyId, startDate]);
 
   const handleBackPress = () => navigation.goBack();
@@ -428,11 +462,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return;
     }
 
-    // FIX 1: sleepRecords artık startDate'in kayıtlarını içeriyor
     const hasOverlap = sleepRecords.some((record) => {
       if (!record.startedAt || !record.endedAt) return false;
-      const existStart = new Date(record.startedAt).getTime();
-      const existEnd = new Date(record.endedAt).getTime();
+      const startParsed = parseLocalDateTime(record.startedAt);
+      const endParsed = parseLocalDateTime(record.endedAt);
+      if (!startParsed || !endParsed) return false;
+      const existStart = startParsed.getTime();
+      const existEnd = endParsed.getTime();
       const newStart = startDateTime.getTime();
       const newEnd = endDateTime.getTime();
       return newStart < existEnd && newEnd > existStart;

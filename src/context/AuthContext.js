@@ -1807,6 +1807,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const getSleepTracking = async (babyId) => {
+    try {
+      const result = await trackingAPI.getSleepTracking(babyId, null);
+      if (result.success)
+        return { success: true, records: result.records || [] };
+      return result;
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Uyku kayıtları alınamadı",
+      };
+    }
+  };
+
   const getSleepTrackingByDate = async (babyId, date) => {
     try {
       const result = await trackingAPI.getSleepTracking(babyId, date);
@@ -2800,6 +2814,7 @@ export const AuthProvider = ({ children }) => {
     startSleepTracking,
     endSleepTracking,
     addManualSleepTracking,
+    getSleepTracking,
     getSleepTrackingByDate,
     deleteSleepTracking,
     startBreastfeeding,
