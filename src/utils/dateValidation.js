@@ -70,7 +70,7 @@ export const toLocalISOString = (date = new Date()) => {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHH}:${offsetMM}`;
 };
 
-export const FUTURE_DATE_ERROR = "Gelecek tarihli giriş yapılamaz.";
+export const FUTURE_DATE_ERROR = "Gelecek tarihli kayıt eklenemez.";
 
 /**
  * Seçilen tarih/saatin şu andan ileride olup olmadığını kontrol eder.
@@ -81,6 +81,7 @@ export const FUTURE_DATE_ERROR = "Gelecek tarihli giriş yapılamaz.";
  * @returns {string|null} - Hata mesajı veya null (geçerliyse)
  */
 export const validateNotFutureDatetime = (datetime) => {
+  if (!datetime) return "Lütfen tarih ve saat seçin.";
   if (!(datetime instanceof Date) || isNaN(datetime.getTime())) {
     return "Geçersiz tarih/saat.";
   }

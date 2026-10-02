@@ -526,10 +526,8 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const getDaysInMonth = (month, year) =>
     new Date(year, month + 1, 0).getDate();
   const days = generateArray(1, getDaysInMonth(tempMonth, tempYear));
-  const years = generateArray(
-    new Date().getFullYear() - 2,
-    new Date().getFullYear() + 2,
-  );
+  const currentYear = new Date().getFullYear();
+  const years = generateArray(currentYear - 2, currentYear + 5);
   const hours = generateArray(0, 23);
   const minutes = generateArray(0, 59);
 
