@@ -9,6 +9,7 @@ import {
   Platform,
   useWindowDimensions,
   Alert,
+  Modal as RNModal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -49,6 +50,7 @@ import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
 import SleepingBabyEmptyRectangle from "../../assets/icons/SleepingBabyEmptyRectangle.svg";
+import Warning from "../../assets/icons/Warning.svg";
 
 const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -105,6 +107,16 @@ const BabySleepTrackingStartSleepScreen = () => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [isTimerBusy, setIsTimerBusy] = useState(false);
 
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
+
   const intervalRef = useRef(null);
   const swipeableRefs = useRef({});
   // Başlat/Bitir aksiyonunun kendisi tekrar girişe kapalı (çift dokunma / race condition)
@@ -131,7 +143,7 @@ const BabySleepTrackingStartSleepScreen = () => {
   // FIX 3: toLocalISOString → UTC yerine lokal saat gönder (3 saatlik fark düzeltildi)
   const handleStartSleep = async () => {
     if (!babyId) {
-      Alert.alert(
+      showAlert(
         "Hata",
         "Bebek bilgisi bulunamadı. Lütfen bir bebek ekleyin.",
       );
@@ -149,7 +161,7 @@ const BabySleepTrackingStartSleepScreen = () => {
         startedAt: startTime,
       });
     } else {
-      Alert.alert(
+      showAlert(
         "Uyku Başlatılamadı",
         result?.error ||
           "Uyku takibi başlatılırken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -164,14 +176,35 @@ const BabySleepTrackingStartSleepScreen = () => {
       setElapsedTime(0);
       setTimerStartTime(null);
       await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-      Alert.alert("Uyarı", "Aktif uyku kaydı bulunamadı. Sayaç sıfırlandı.");
+      showAlert("Uyarı", "Aktif uyku kaydı bulunamadı. Sayaç sıfırlandı.");
+      return;
+    }
+
+    const durationMs = timerStartTime ? (Date.now() - timerStartTime) : elapsedTime;
+    const sleepIdToSend = isNaN(Number(currentSleepId))
+      ? currentSleepId
+      : Number(currentSleepId);
+
+    // 1 dakikadan (60.000 ms) kısa süreli uykularda anlamsız (0 dk) kayıt oluşmasını engelle
+    if (durationMs < 60000) {
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setElapsedTime(0);
+      setTimerStartTime(null);
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+
+      try {
+        await deleteSleepTracking(sleepIdToSend);
+      } catch (err) {
+        console.log("Kısa süreli uyku kaydı silinirken hata:", err);
+      }
+
+      await fetchSleepRecords();
+      showAlert("Kayıt Oluşturulmadı", "Uyku süresi 1 dakikadan kısa olduğu için kayıt kaydedilmedi.");
       return;
     }
 
     const endTime = toLocalISOString(new Date());
-    const sleepIdToSend = isNaN(Number(currentSleepId))
-      ? currentSleepId
-      : Number(currentSleepId);
     const result = await endSleepTracking(sleepIdToSend, endTime);
     if (result.success) {
       setIsTimerRunning(false);
@@ -188,7 +221,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       setElapsedTime(0);
       setTimerStartTime(null);
       await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-      Alert.alert(
+      showAlert(
         "Uyku Bitirilemedi",
         result?.error ||
           "Uyku kaydı sonlandırılırken bir hata oluştu. Sayaç sıfırlandı.",
@@ -654,6 +687,55 @@ const BabySleepTrackingStartSleepScreen = () => {
             </View>
           </View>
         </Modal>
+
+        {/* Modern UI/UX Alert / Warning Modal */}
+        <RNModal
+          visible={alertModalVisible}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setAlertModalVisible(false)}
+        >
+          <View style={styles.alertModalOverlay}>
+            <View style={styles.alertModalContent}>
+              <View style={styles.warningIconContainer}>
+                <Warning width={scale(44)} height={scale(44)} />
+              </View>
+              <Text
+                testID="sleep_tracking_alert_title"
+                accessibilityLabel="sleep_tracking_alert_title"
+                style={styles.alertModalTitle}
+              >
+                {alertModalTitle}
+              </Text>
+              <Text
+                testID="sleep_tracking_alert_message"
+                accessibilityLabel="sleep_tracking_alert_message"
+                style={styles.alertModalSubtitle}
+              >
+                {alertModalMessage}
+              </Text>
+              <View style={styles.alertModalButtonWrapper}>
+                <TouchableOpacity
+                  testID="sleep_tracking_alert_confirm_button"
+                  accessibilityLabel="sleep_tracking_alert_confirm_button"
+                  style={styles.alertModalConfirmButton}
+                  onPress={() => setAlertModalVisible(false)}
+                  activeOpacity={0.7}
+                >
+                  <LinearGradient
+                    colors={["#6781F5", "#54A2FE"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.alertModalConfirmGradient}
+                  >
+                    <Text style={styles.alertModalConfirmButtonText}>Tamam</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </RNModal>
+
         <SafeAreaView style={styles.bottomSafeArea} edges={["bottom"]} />
         <StatusBar
           backgroundColor="transparent"
@@ -864,5 +946,51 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  alertModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  alertModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "88%",
+    alignItems: "center",
+  },
+  warningIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  alertModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  alertModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  alertModalButtonWrapper: {
+    width: "100%",
+  },
+  alertModalConfirmButton: {
+    width: "100%",
+    height: verticalScale(44),
+  },
+  alertModalConfirmGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertModalConfirmButtonText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });
