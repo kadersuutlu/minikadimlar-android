@@ -363,10 +363,17 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       const endDateTime = getFullDateTime(endDate, endTime);
 
       if (endDateTime <= startDateTime) {
-        showAlert(
-          "Geçersiz Tarih",
-          "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
-        );
+        if (endDateTime.getTime() === startDateTime.getTime()) {
+          showAlert(
+            "Geçersiz Saat Aralığı",
+            "Başlangıç ve bitiş zamanı aynı olamaz. Lütfen geçerli bir beslenme aralığı belirleyin.",
+          );
+        } else {
+          showAlert(
+            "Geçersiz Zaman Aralığı",
+            "Bitiş zamanı, başlangıç zamanından önce olamaz.",
+          );
+        }
         return;
       }
 

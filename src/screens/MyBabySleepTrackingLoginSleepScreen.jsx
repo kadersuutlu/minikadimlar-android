@@ -414,10 +414,17 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     }
 
     if (endDateTime <= startDateTime) {
-      showAlert(
-        "Geçersiz Tarih",
-        "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
-      );
+      if (endDateTime.getTime() === startDateTime.getTime()) {
+        showAlert(
+          "Geçersiz Saat Aralığı",
+          "Başlangıç ve bitiş zamanı aynı olamaz. Lütfen geçerli bir uyku aralığı belirleyin.",
+        );
+      } else {
+        showAlert(
+          "Geçersiz Zaman Aralığı",
+          "Bitiş zamanı, başlangıç zamanından önce olamaz.",
+        );
+      }
       return;
     }
 
