@@ -121,19 +121,31 @@ const BabySleepTrackingStartSleepScreen = () => {
   const swipeableRefs = useRef({});
   // Başlat/Bitir aksiyonunun kendisi tekrar girişe kapalı (çift dokunma / race condition)
   const timerBusyRef = useRef(false);
+  const isTimerRunningRef = useRef(false);
+  const currentSleepIdRef = useRef(null);
+  const timerStartTimeRef = useRef(null);
+  const lastActionTimeRef = useRef(0);
 
   // ====================================
   // BACKEND FONKSİYONLARI
   // ====================================
 
-  // Çift dokunma: state güncellemesi (await sonrası) beklenmeden ikinci dokunuş
-  // aynı aksiyonu tekrar tetikleyemesin diye senkron ref ile korunur.
-  const runTimerAction = async (action) => {
+  // Çift dokunma koruması (Throttle + Synchronous Ref Lock)
+  const handleToggleTimer = async () => {
+    const now = Date.now();
+    if (now - lastActionTimeRef.current < 600) return;
     if (timerBusyRef.current) return;
+
+    lastActionTimeRef.current = now;
     timerBusyRef.current = true;
     setIsTimerBusy(true);
+
     try {
-      await action();
+      if (isTimerRunningRef.current) {
+        await handleStopSleep();
+      } else {
+        await handleStartSleep();
+      }
     } finally {
       timerBusyRef.current = false;
       setIsTimerBusy(false);
@@ -149,15 +161,25 @@ const BabySleepTrackingStartSleepScreen = () => {
       );
       return;
     }
+    if (isTimerRunningRef.current) return;
+
     const startTime = toLocalISOString(new Date());
+    const startMs = Date.now();
     const result = await startSleepTracking(babyId, startTime);
     if (result.success && result.data && result.data.id) {
-      setCurrentSleepId(result.data.id);
+      const newId = String(result.data.id);
+      currentSleepIdRef.current = newId;
+      timerStartTimeRef.current = startMs;
+      isTimerRunningRef.current = true;
+
+      setCurrentSleepId(newId);
+      setTimerStartTime(startMs);
+      setElapsedTime(0);
       setIsTimerRunning(true);
-      setTimerStartTime(new Date().getTime());
+
       // Sayaç, başlatıldığı bebeğe bağlı saklanır
       await saveActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId, {
-        id: result.data.id.toString(),
+        id: newId,
         startedAt: startTime,
       });
     } else {
@@ -170,29 +192,38 @@ const BabySleepTrackingStartSleepScreen = () => {
   };
 
   const handleStopSleep = async () => {
-    if (!currentSleepId) {
+    const sleepIdToStop = currentSleepIdRef.current;
+    if (!sleepIdToStop) {
+      isTimerRunningRef.current = false;
+      currentSleepIdRef.current = null;
+      timerStartTimeRef.current = null;
       setIsTimerRunning(false);
       setCurrentSleepId(null);
       setElapsedTime(0);
       setTimerStartTime(null);
       await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-      showAlert("Uyarı", "Aktif uyku kaydı bulunamadı. Sayaç sıfırlandı.");
       return;
     }
 
-    const durationMs = timerStartTime ? (Date.now() - timerStartTime) : elapsedTime;
-    const sleepIdToSend = isNaN(Number(currentSleepId))
-      ? currentSleepId
-      : Number(currentSleepId);
+    const startMs = timerStartTimeRef.current || timerStartTime;
+    const durationMs = startMs ? (Date.now() - startMs) : elapsedTime;
+    const sleepIdToSend = isNaN(Number(sleepIdToStop))
+      ? sleepIdToStop
+      : Number(sleepIdToStop);
+
+    // Hemen durdurulmuş olarak işaretle ki çift dokunuşta tekrar bu ID sonlandırılmaya çalışılmasın
+    isTimerRunningRef.current = false;
+    currentSleepIdRef.current = null;
+    timerStartTimeRef.current = null;
+
+    setIsTimerRunning(false);
+    setCurrentSleepId(null);
+    setElapsedTime(0);
+    setTimerStartTime(null);
+    await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
 
     // 1 saniyeden (< 1000 ms) kısa süreli anlık bas-bırak durumunda 0 saniyelik anlamsız kayıt oluşmasını engelle
     if (durationMs < 1000) {
-      setIsTimerRunning(false);
-      setCurrentSleepId(null);
-      setElapsedTime(0);
-      setTimerStartTime(null);
-      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-
       try {
         await deleteSleepTracking(sleepIdToSend);
       } catch (err) {
@@ -207,20 +238,9 @@ const BabySleepTrackingStartSleepScreen = () => {
     const endTime = toLocalISOString(new Date());
     const result = await endSleepTracking(sleepIdToSend, endTime);
     if (result.success) {
-      setIsTimerRunning(false);
-      setCurrentSleepId(null);
-      setElapsedTime(0);
-      setTimerStartTime(null);
-      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-
       // Sunucudan o bebeğe ait güncel kayıtları çek
       await fetchSleepRecords();
     } else {
-      setIsTimerRunning(false);
-      setCurrentSleepId(null);
-      setElapsedTime(0);
-      setTimerStartTime(null);
-      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
       showAlert(
         "Uyku Bitirilemedi",
         result?.error ||
@@ -371,6 +391,9 @@ const BabySleepTrackingStartSleepScreen = () => {
     const token = await AsyncStorage.getItem("accessToken");
     if (!token) {
       await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+      isTimerRunningRef.current = false;
+      currentSleepIdRef.current = null;
+      timerStartTimeRef.current = null;
       setIsTimerRunning(false);
       setCurrentSleepId(null);
       setTimerStartTime(null);
@@ -379,12 +402,19 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
     const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
     if (saved?.id && saved?.startedAt) {
-      setCurrentSleepId(String(saved.id));
+      const savedId = String(saved.id);
       const startMs = new Date(saved.startedAt).getTime();
+      isTimerRunningRef.current = true;
+      currentSleepIdRef.current = savedId;
+      timerStartTimeRef.current = startMs;
+      setCurrentSleepId(savedId);
       setTimerStartTime(startMs);
       setElapsedTime(Date.now() - startMs);
       setIsTimerRunning(true);
     } else {
+      isTimerRunningRef.current = false;
+      currentSleepIdRef.current = null;
+      timerStartTimeRef.current = null;
       setIsTimerRunning(false);
       setCurrentSleepId(null);
       setTimerStartTime(null);
@@ -396,6 +426,9 @@ const BabySleepTrackingStartSleepScreen = () => {
     let cancelled = false;
 
     setSleepRecords([]);
+    isTimerRunningRef.current = false;
+    currentSleepIdRef.current = null;
+    timerStartTimeRef.current = null;
     setIsTimerRunning(false);
     setCurrentSleepId(null);
     setTimerStartTime(null);
@@ -540,11 +573,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                       ? "sleep_tracking_stop_button"
                       : "sleep_tracking_start_button"
                   }
-                  onPress={() =>
-                    runTimerAction(
-                      isTimerRunning ? handleStopSleep : handleStartSleep,
-                    )
-                  }
+                  onPress={handleToggleTimer}
                   disabled={isTimerBusy}
                   activeOpacity={0.9}
                 >
