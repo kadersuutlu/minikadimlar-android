@@ -1,5 +1,5 @@
 // screens/SignInScreen.js
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
   Dimensions,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -51,6 +52,11 @@ import Logo from "../../assets/img/logo.svg";
 // Tam ekran yüksekliği
 const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_SECONDS = 60; // 60 saniye geçici kilit
+const getLockoutKey = (emailStr) =>
+  `login_lockout_${(emailStr || "").toLowerCase().trim()}`;
+
 const SignInScreen = () => {
   const navigation = useNavigation();
   const { login, checkHasBabies } = useAuth();
@@ -63,6 +69,8 @@ const SignInScreen = () => {
   const [touched, setTouched] = useState({});
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const timerRef = useRef(null);
 
   // StatusBar yüksekliği
   const statusBarHeight = StatusBar.currentHeight || verticalScale(44);
@@ -79,8 +87,61 @@ const SignInScreen = () => {
     return emailRegex.test(email);
   };
 
+  // Kilit durumunu kontrol et
+  const checkLockout = async (targetEmail) => {
+    if (!targetEmail || !isValidEmail(targetEmail)) {
+      setLockoutSeconds(0);
+      return 0;
+    }
+    try {
+      const dataStr = await AsyncStorage.getItem(getLockoutKey(targetEmail));
+      if (dataStr) {
+        const data = JSON.parse(dataStr);
+        if (data.lockedUntil && data.lockedUntil > Date.now()) {
+          const remaining = Math.ceil((data.lockedUntil - Date.now()) / 1000);
+          setLockoutSeconds(remaining);
+          setPasswordError(
+            `Çok fazla hatalı giriş yapıldı. Lütfen ${remaining} sn bekleyin.`
+          );
+          return remaining;
+        } else if (data.lockedUntil && data.lockedUntil <= Date.now()) {
+          await AsyncStorage.removeItem(getLockoutKey(targetEmail));
+          setLockoutSeconds(0);
+          setPasswordError("");
+        }
+      }
+    } catch (e) {
+      console.log("Kilit kontrol hatası:", e);
+    }
+    return 0;
+  };
+
+  // Kilit geri sayım sayacı
+  useEffect(() => {
+    if (lockoutSeconds > 0) {
+      timerRef.current = setInterval(() => {
+        setLockoutSeconds((prev) => {
+          if (prev <= 1) {
+            clearInterval(timerRef.current);
+            setPasswordError("");
+            return 0;
+          }
+          const next = prev - 1;
+          setPasswordError(
+            `Çok fazla hatalı giriş yapıldı. Lütfen ${next} sn bekleyin.`
+          );
+          return next;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [lockoutSeconds > 0]);
+
   const handleEmailChange = (text) => {
     setEmail(text);
+    checkLockout(text);
     if (touched.email) {
       if (!text.trim()) {
         setEmailError("Lütfen e-mail adresinizi girin.");
@@ -94,6 +155,7 @@ const SignInScreen = () => {
 
   const handlePasswordChange = (text) => {
     setPassword(text);
+    if (lockoutSeconds > 0) return;
     if (touched.password) {
       if (!text.trim()) {
         setPasswordError("Lütfen şifrenizi girin.");
@@ -116,6 +178,7 @@ const SignInScreen = () => {
 
   const handlePasswordBlur = () => {
     setTouched((prev) => ({ ...prev, password: true }));
+    if (lockoutSeconds > 0) return;
     if (!password.trim()) {
       setPasswordError("Lütfen şifrenizi girin.");
     } else {
@@ -125,6 +188,18 @@ const SignInScreen = () => {
 
   const handleSubmit = async () => {
     if (isLoading) return;
+
+    // Kilit kontrolü
+    const remainingTime = await checkLockout(email);
+    if (remainingTime > 0 || lockoutSeconds > 0) {
+      Alert.alert(
+        "Hesap Geçici Olarak Kilitlendi",
+        `Çok fazla hatalı şifre denemesi yapıldı. Güvenliğiniz için lütfen ${
+          remainingTime || lockoutSeconds
+        } saniye sonra tekrar deneyin veya 'Şifremi Unuttum' seçeneğini kullanın.`
+      );
+      return;
+    }
 
     let hasError = false;
     setTouched({ email: true, password: true });
@@ -150,6 +225,10 @@ const SignInScreen = () => {
 
       if (result.success) {
         console.log("✅ Giriş başarılı");
+        // Başarılı girişte kilit sayacını sıfırla
+        await AsyncStorage.removeItem(getLockoutKey(email));
+        setLockoutSeconds(0);
+
         const hasBabies = await checkHasBabies();
         if (hasBabies) {
           navigation.reset({
@@ -162,7 +241,7 @@ const SignInScreen = () => {
       } else {
         const errorStr = (result.error || "").toLowerCase();
         console.log("🔴 Login error:", result.error);
-        
+
         if (
           errorStr.includes("email_not_registered") ||
           errorStr.includes("not registered") ||
@@ -182,14 +261,50 @@ const SignInScreen = () => {
           errorStr.includes("password") ||
           errorStr.includes("şifre")
         ) {
-          // Şifre hatalı — inline hata göster
-          setPasswordError("Şifrenizi eksik ya da hatalı girdiniz.");
+          // Şifre hatalı — deneme sayısını artır
+          const key = getLockoutKey(email);
+          let failedAttempts = 0;
+          try {
+            const dataStr = await AsyncStorage.getItem(key);
+            if (dataStr) {
+              const data = JSON.parse(dataStr);
+              failedAttempts = data.failedAttempts || 0;
+            }
+          } catch (e) {}
+
+          const newAttempts = failedAttempts + 1;
           setTouched((prev) => ({ ...prev, password: true }));
+
+          if (newAttempts >= MAX_FAILED_ATTEMPTS) {
+            const lockedUntil = Date.now() + LOCKOUT_DURATION_SECONDS * 1000;
+            await AsyncStorage.setItem(
+              key,
+              JSON.stringify({ failedAttempts: newAttempts, lockedUntil })
+            );
+            setLockoutSeconds(LOCKOUT_DURATION_SECONDS);
+            setPasswordError(
+              `Çok fazla hatalı giriş yapıldı. Lütfen ${LOCKOUT_DURATION_SECONDS} sn bekleyin.`
+            );
+            Alert.alert(
+              "Hesap Geçici Olarak Kilitlendi",
+              `Art arda ${MAX_FAILED_ATTEMPTS} kez hatalı şifre girdiniz. Güvenliğiniz için hesabınız 1 dakika süreyle kilitlenmiştir. Lütfen süre bitiminde tekrar deneyin veya 'Şifremi Unuttum' adımını kullanarak şifrenizi sıfırlayın.`,
+              [{ text: "Tamam" }]
+            );
+          } else {
+            await AsyncStorage.setItem(
+              key,
+              JSON.stringify({ failedAttempts: newAttempts, lockedUntil: null })
+            );
+            const remaining = MAX_FAILED_ATTEMPTS - newAttempts;
+            setPasswordError(
+              `Şifrenizi eksik ya da hatalı girdiniz. (Kalan deneme hakkı: ${remaining})`
+            );
+          }
         } else {
           Alert.alert(
             "Giriş Başarısız",
             result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
-            [{ text: "Tamam" }],
+            [{ text: "Tamam" }]
           );
         }
       }
@@ -198,7 +313,7 @@ const SignInScreen = () => {
       Alert.alert(
         "Bağlantı Hatası",
         "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
-        [{ text: "Tamam" }],
+        [{ text: "Tamam" }]
       );
     } finally {
       setIsLoading(false);
@@ -208,7 +323,8 @@ const SignInScreen = () => {
     email.trim().length > 0 &&
     password.trim().length > 0 &&
     !emailError &&
-    !passwordError;
+    !passwordError &&
+    lockoutSeconds === 0;
 
   // Dynamic logo size
   const logoSize = {
@@ -310,6 +426,7 @@ const SignInScreen = () => {
                     onBlur={handlePasswordBlur}
                     secureTextEntry
                     showPasswordToggle
+                    editable={lockoutSeconds === 0}
                     helperText={
                       touched.password && passwordError ? passwordError : ""
                     }
@@ -338,10 +455,18 @@ const SignInScreen = () => {
                 <CustomButton
                   testID="signin_continue_button"
                   accessibilityLabel="signin_continue_button"
-                  title="Devam Et"
-                  variant={isFormValid() && !isLoading ? "active" : "disabled"}
+                  title={
+                    lockoutSeconds > 0
+                      ? `Lütfen Bekleyin (${lockoutSeconds}s)`
+                      : "Devam Et"
+                  }
+                  variant={
+                    isFormValid() && !isLoading && lockoutSeconds === 0
+                      ? "active"
+                      : "disabled"
+                  }
                   onPress={handleSubmit}
-                  disabled={!isFormValid() || isLoading}
+                  disabled={!isFormValid() || isLoading || lockoutSeconds > 0}
                   loading={isLoading}
                   style={styles.button}
                   textStyle={styles.buttonText}
