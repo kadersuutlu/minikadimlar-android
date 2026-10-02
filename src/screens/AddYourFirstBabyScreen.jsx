@@ -12,6 +12,8 @@ import {
   useWindowDimensions,
   Dimensions,
   Image,
+  Keyboard,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -341,7 +343,7 @@ const AddYourFirstBabyScreen = () => {
 
       const result = await addBaby(babyData);
 
-      if (result.success) {
+      if (result && result.success) {
         console.log("✅ Bebek başarıyla eklendi:", result.baby);
         // ✅ Main ekranına yönlendir, Home tab'ını aç
         navigation.reset({
@@ -349,10 +351,18 @@ const AddYourFirstBabyScreen = () => {
           routes: [{ name: "Main", params: { screen: "Home" } }],
         });
       } else {
-        console.error("❌ Bebek ekleme hatası:", result.error);
+        console.error("❌ Bebek ekleme hatası:", result?.error);
+        Alert.alert(
+          "Hata",
+          result?.error || "Bebek eklenirken bir hata oluştu.",
+        );
       }
     } catch (error) {
       console.error("❌ Bebek ekleme hatası:", error);
+      Alert.alert(
+        "Hata",
+        error.message || "Bebek eklenirken beklenmedik bir hata oluştu.",
+      );
     } finally {
       setLoading(false);
     }
