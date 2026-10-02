@@ -663,7 +663,7 @@ export const AuthProvider = ({ children }) => {
           type: AUTH_ACTIONS.REGISTER_FAILURE,
           payload: result.error,
         });
-        return { success: false, error: result.error };
+        return { success: false, error: result.error, errors: result.errors };
       }
     } catch (error) {
       dispatch({

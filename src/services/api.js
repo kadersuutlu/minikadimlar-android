@@ -232,9 +232,24 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
       `API Hatasi [${endpoint}] status=${response.status}:`,
       JSON.stringify(data),
     );
+
+    let errorMessage = data?.detail || data?.message;
+    if (!errorMessage && data?.errors) {
+      if (typeof data.errors === "object") {
+        const errorList = Object.values(data.errors).flat();
+        if (errorList.length > 0) {
+          errorMessage = errorList.join(", ");
+        }
+      }
+    }
+    if (!errorMessage && data?.title) {
+      errorMessage = data.title;
+    }
+
     return {
       success: false,
-      error: data?.detail || data?.message || "Bir hata olustu",
+      error: errorMessage || "Bir hata olustu",
+      errors: data?.errors || null,
     };
   } catch (error) {
     console.warn(`API Istek Hatasi: ${endpoint}`, error);

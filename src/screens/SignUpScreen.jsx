@@ -137,14 +137,21 @@ const SignUpScreen = () => {
   // Field validation
   const validateField = (field, value) => {
     switch (field) {
+      case "name":
+        if (!value || !value.trim()) return "Ad Soyad zorunludur.";
+        if (value.trim().length < 2) return "Ad Soyad en az 2 karakter olmalıdır.";
+        if (value.trim().length > 50) return "Ad Soyad en fazla 50 karakter olabilir.";
+        return undefined;
+
       case "email":
-        if (!value.trim()) return "Lütfen geçerli bir email adresi girin.";
-        if (!emailRegex.test(value))
+        if (!value || !value.trim()) return "Lütfen geçerli bir email adresi girin.";
+        if (value.trim().length > 100) return "E-posta adresi en fazla 100 karakter olabilir.";
+        if (!emailRegex.test(value.trim()))
           return "Lütfen geçerli bir email adresi girin.";
         return undefined;
 
       case "password":
-        if (!value.trim()) return "Şifre zorunludur.";
+        if (!value || !value.trim()) return "Şifre zorunludur.";
         if (value.length < 6) return "Şifre en az 6 karakter olmalıdır.";
         if (value.length > 64) return "Şifre en fazla 64 karakter olabilir.";
 
@@ -194,11 +201,17 @@ const SignUpScreen = () => {
 
     if (field === "name") {
       // Sadece harfler (Türkçe dahil) ve boşluk karakterine izin ver, rakamları ve özel karakterleri sil
-      finalValue = value.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, "");
+      finalValue = value.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, "").slice(0, 50);
       setName(finalValue);
     }
-    if (field === "email") setEmail(value);
-    if (field === "password") setPassword(value);
+    if (field === "email") {
+      finalValue = value.slice(0, 100);
+      setEmail(finalValue);
+    }
+    if (field === "password") {
+      finalValue = value.slice(0, 64);
+      setPassword(finalValue);
+    }
     if (field === "number") setNumber(value);
 
     if (touched[field]) {
@@ -223,11 +236,12 @@ const SignUpScreen = () => {
 
   // Form validation
   const isFormValid = () => {
+    const nameError = validateField("name", name);
     const emailError = validateField("email", email);
-    const hasPassword = password.trim().length > 0;
+    const passwordError = validateField("password", password);
     const numberError = validateField("number", number);
 
-    return !emailError && hasPassword && !numberError;
+    return !nameError && !emailError && !passwordError && !numberError;
   };
 
   // Handle submit
@@ -236,7 +250,7 @@ const SignUpScreen = () => {
 
     setTouched({ name: true, email: true, password: true, number: true });
 
-    const nameError = name.trim() ? undefined : "Ad Soyad zorunludur.";
+    const nameError = validateField("name", name);
     const emailError = validateField("email", email);
     const passwordError = validateField("password", password);
     const numberError = validateField("number", number);
@@ -255,8 +269,8 @@ const SignUpScreen = () => {
     setIsLoading(true);
     try {
       const result = await register({
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
         phone: cleanPhone ? cleanPhone : null,
       });
@@ -269,7 +283,48 @@ const SignUpScreen = () => {
         setIsLoading(false);
         let errStr = result.error || "Bir hata oluştu. Lütfen tekrar deneyin.";
         setTouched({ name: true, email: true, password: true, number: true });
-        
+
+        // Backend'den alan bazlı hata nesnesi (result.errors) gelmişse
+        if (result.errors && typeof result.errors === "object") {
+          const newErrors = {};
+          Object.keys(result.errors).forEach((key) => {
+            const lowerKey = key.toLowerCase();
+            const msg = Array.isArray(result.errors[key])
+              ? result.errors[key].join(", ")
+              : result.errors[key];
+            if (
+              lowerKey.includes("name") ||
+              lowerKey.includes("user") ||
+              lowerKey.includes("ad")
+            ) {
+              newErrors.name = msg;
+            } else if (
+              lowerKey.includes("email") ||
+              lowerKey.includes("mail") ||
+              lowerKey.includes("posta")
+            ) {
+              newErrors.email = msg;
+            } else if (
+              lowerKey.includes("pass") ||
+              lowerKey.includes("şifre") ||
+              lowerKey.includes("parola")
+            ) {
+              newErrors.password = msg;
+            } else if (
+              lowerKey.includes("phone") ||
+              lowerKey.includes("tel") ||
+              lowerKey.includes("numara")
+            ) {
+              newErrors.number = msg;
+            }
+          });
+
+          if (Object.keys(newErrors).length > 0) {
+            setErrors((prev) => ({ ...prev, ...newErrors }));
+            return;
+          }
+        }
+
         if (typeof errStr === "string") {
           const detailMatch = errStr.match(/"detail"\s*:\s*"([^"]+)"/);
           if (detailMatch && detailMatch[1]) {
@@ -281,32 +336,46 @@ const SignUpScreen = () => {
             }
           }
         }
-        
+
+        const lowerErr = (typeof errStr === "string" ? errStr : "").toLowerCase();
         if (
-          errStr.toLowerCase().includes("e-mail") ||
-          errStr.toLowerCase().includes("email") ||
-          errStr.toLowerCase().includes("posta")
+          lowerErr.includes("ad") ||
+          lowerErr.includes("soyad") ||
+          lowerErr.includes("name") ||
+          lowerErr.includes("username")
+        ) {
+          setErrors((prev) => ({ ...prev, name: errStr }));
+        } else if (
+          lowerErr.includes("e-mail") ||
+          lowerErr.includes("email") ||
+          lowerErr.includes("posta")
         ) {
           setErrors((prev) => ({ ...prev, email: errStr }));
         } else if (
-          errStr.toLowerCase().includes("telefon") ||
-          errStr.toLowerCase().includes("numara") ||
-          errStr.toLowerCase().includes("phone")
+          lowerErr.includes("şifre") ||
+          lowerErr.includes("password") ||
+          lowerErr.includes("parola")
+        ) {
+          setErrors((prev) => ({ ...prev, password: errStr }));
+        } else if (
+          lowerErr.includes("telefon") ||
+          lowerErr.includes("numara") ||
+          lowerErr.includes("phone")
         ) {
           setErrors((prev) => ({ ...prev, number: errStr }));
         } else {
-          setErrors((prev) => ({ ...prev, email: errStr }));
+          // Genel doğrulama veya sistem hatası ise kullanıcıya Alert olarak bildir
+          Alert.alert("Kayıt Başarısız", errStr);
         }
       }
     } catch (error) {
       console.error("❌ Register error:", error);
       setIsLoading(false);
       setTouched({ name: true, email: true, password: true, number: true });
-      setErrors((prev) => ({
-        ...prev,
-        email:
-          "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.",
-      }));
+      Alert.alert(
+        "Bağlantı Hatası",
+        "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edin."
+      );
     }
   };
   // Dynamic styles
@@ -392,6 +461,7 @@ const SignUpScreen = () => {
                   value={name}
                   onChangeText={(t) => handleChange("name", t)}
                   onBlur={() => handleBlur("name")}
+                  maxLength={50}
                   helperText={touched.name && errors.name ? errors.name : ""}
                   style={styles.inputSpacing}
                 />
@@ -406,6 +476,7 @@ const SignUpScreen = () => {
                   value={email}
                   onChangeText={(t) => handleChange("email", t)}
                   onBlur={() => handleBlur("email")}
+                  maxLength={100}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -423,6 +494,7 @@ const SignUpScreen = () => {
                   value={number}
                   onChangeText={handlePhoneChange}
                   onBlur={() => handleBlur("number")}
+                  maxLength={19}
                   helperText={touched.number && errors.number ? errors.number : ""}
                   keyboardType="numeric"
                   style={styles.inputSpacing}
@@ -438,6 +510,7 @@ const SignUpScreen = () => {
                   value={password}
                   onChangeText={(t) => handleChange("password", t)}
                   onBlur={() => handleBlur("password")}
+                  maxLength={64}
                   secureTextEntry={true}
                   helperText={
                     touched.password && errors.password ? errors.password : ""
