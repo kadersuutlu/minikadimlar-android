@@ -535,11 +535,11 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     title={loading ? "Kaydediliyor..." : "Kaydet"}
                     variant="active"
                     onPress={() => {
-                      if (isFormValid() && !loading) {
+                      if (!loading) {
                         handleSave();
                       }
                     }}
-                    disabled={false}
+                    disabled={loading}
                     fullWidth
                   />
 

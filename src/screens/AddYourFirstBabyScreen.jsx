@@ -169,22 +169,68 @@ const AddYourFirstBabyScreen = () => {
         )}/${numericValue.slice(4, 8)}`;
       }
       setBirthDate(formattedValue);
+      if (errors.birthDate) {
+        setErrors((prev) => ({ ...prev, birthDate: null }));
+      }
     }
 
     if (field === "relationship") setRelationship(value);
 
-    if (errors[field]) {
+    if (field !== "birthDate" && errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: null }));
     }
   };
 
+  const parseBirthDate = (dateString) => {
+    const parts = dateString.split("/");
+    if (parts.length !== 3) return null;
+    const [day, month, year] = parts;
+    if (!day || !month || !year || year.length !== 4) return null;
+    const date = new Date(
+      parseInt(year, 10),
+      parseInt(month, 10) - 1,
+      parseInt(day, 10),
+    );
+    if (
+      date.getFullYear() !== parseInt(year, 10) ||
+      date.getMonth() !== parseInt(month, 10) - 1 ||
+      date.getDate() !== parseInt(day, 10)
+    ) {
+      return null;
+    }
+    return date;
+  };
+
+  const validateBirthDate = (dateString) => {
+    if (!dateString || dateString.trim() === "") {
+      return "Lütfen bu alanı doldurun.";
+    }
+    const numericOnly = dateString.replace(/\//g, "");
+    if (numericOnly.length < 8) {
+      return "Lütfen geçerli bir tarih girin (GG/AA/YYYY).";
+    }
+    const parsed = parseBirthDate(dateString);
+    if (!parsed) {
+      return "Geçersiz tarih. Lütfen GG/AA/YYYY formatında girin.";
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (parsed > today) {
+      return "Doğum tarihi bugünden ileri bir tarih olamaz.";
+    }
+    return null;
+  };
+
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    if (field === "birthDate" && !birthDate.trim()) {
-      setErrors((prev) => ({
-        ...prev,
-        birthDate: "Lütfen bu alanı doldurun.",
-      }));
+    if (field === "birthDate") {
+      const error = validateBirthDate(birthDate);
+      if (error) {
+        setErrors((prev) => ({
+          ...prev,
+          birthDate: error,
+        }));
+      }
     }
   };
 
@@ -200,12 +246,21 @@ const AddYourFirstBabyScreen = () => {
     relationship !== "";
 
   const handleSubmit = async () => {
+    Keyboard.dismiss();
+
+    const birthDateError = validateBirthDate(birthDate);
+    if (birthDateError) {
+      setErrors((prev) => ({ ...prev, birthDate: birthDateError }));
+      setTouched((prev) => ({ ...prev, birthDate: true }));
+      return;
+    }
+
     if (!isFormValid()) {
       const newErrors = {};
       const newTouched = {};
-      if (!birthDate.trim()) {
-        newErrors.birthDate = "Lütfen bu alanı doldurun.";
-        newTouched.birthDate = true;
+      if (!name.trim()) {
+        newErrors.name = "Lütfen bu alanı doldurun.";
+        newTouched.name = true;
       }
       setErrors(newErrors);
       setTouched(newTouched);
@@ -395,10 +450,10 @@ const AddYourFirstBabyScreen = () => {
                 <CustomButton
                   testID="add_baby_submit_button"
                   accessibilityLabel="add_baby_submit_button"
-                  title="Bebeğimi Ekle"
-                  variant={isFormValid() && !loading ? "active" : "disabled"}
+                  title={loading ? "Ekleniyor..." : "Bebeğimi Ekle"}
+                  variant="active"
                   onPress={handleSubmit}
-                  disabled={!isFormValid() || loading}
+                  disabled={loading}
                   fullWidth
                 />
               </View>
