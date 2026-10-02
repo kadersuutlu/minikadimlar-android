@@ -185,8 +185,8 @@ const BabySleepTrackingStartSleepScreen = () => {
       ? currentSleepId
       : Number(currentSleepId);
 
-    // 1 dakikadan (60.000 ms) kısa süreli uykularda anlamsız (0 dk) kayıt oluşmasını engelle
-    if (durationMs < 60000) {
+    // 1 saniyeden (< 1000 ms) kısa süreli anlık bas-bırak durumunda 0 saniyelik anlamsız kayıt oluşmasını engelle
+    if (durationMs < 1000) {
       setIsTimerRunning(false);
       setCurrentSleepId(null);
       setElapsedTime(0);
@@ -200,7 +200,7 @@ const BabySleepTrackingStartSleepScreen = () => {
       }
 
       await fetchSleepRecords();
-      showAlert("Kayıt Oluşturulmadı", "Uyku süresi 1 dakikadan kısa olduğu için kayıt kaydedilmedi.");
+      showAlert("Kayıt Oluşturulmadı", "Uyku süresi 1 saniyeden kısa olduğu için kayıt kaydedilmedi.");
       return;
     }
 
@@ -311,6 +311,33 @@ const BabySleepTrackingStartSleepScreen = () => {
     return new Date(year, month - 1, day, 0, 0, 0);
   };
 
+  const formatSleepDuration = (totalMs) => {
+    const totalSeconds = Math.max(0, Math.floor((totalMs || 0) / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    if (hours > 0) {
+      if (minutes > 0 && seconds > 0) {
+        return `${hours} Saat ${minutes} Dakika ${seconds} Saniye`;
+      } else if (minutes > 0) {
+        return `${hours} Saat ${minutes} Dakika`;
+      } else if (seconds > 0) {
+        return `${hours} Saat ${seconds} Saniye`;
+      }
+      return `${hours} Saat`;
+    }
+
+    if (minutes > 0) {
+      if (seconds > 0) {
+        return `${minutes} Dakika ${seconds} Saniye`;
+      }
+      return `${minutes} Dakika`;
+    }
+
+    return `${seconds} Saniye`;
+  };
+
   const calculateTotalSleep = () => {
     const totalMs = sleepRecords.reduce((acc, record) => {
       // Eğer bu kayıt şu anda kronometrede çalışıyorsa, geçmişe ve sabit toplama ekleme
@@ -324,9 +351,12 @@ const BabySleepTrackingStartSleepScreen = () => {
     }, 0);
     const activeMs = isTimerRunning ? elapsedTime : 0;
     const total = totalMs + activeMs;
+    const totalSeconds = Math.max(0, Math.floor(total / 1000));
     return {
-      hours: Math.floor(total / 3600000),
-      minutes: Math.floor((total % 3600000) / 60000),
+      totalMs: total,
+      hours: Math.floor(totalSeconds / 3600),
+      minutes: Math.floor((totalSeconds % 3600) / 60),
+      seconds: totalSeconds % 60,
     };
   };
 
@@ -493,7 +523,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                     accessibilityLabel="sleep_tracking_total_sleep_value"
                     style={styles.totalsleeptimeValue}
                   >
-                    {totalSleep.hours} Saat {totalSleep.minutes} Dakika
+                    {formatSleepDuration(totalSleep.totalMs)}
                   </Text>
                 </View>
               </View>
@@ -598,9 +628,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                 .map((record, index) => {
                 const start = parseLocalDateTime(record.startedAt);
                 const end = parseLocalDateTime(record.endedAt);
-                const duration = Math.floor((end - start) / (1000 * 60));
-                const hours = Math.floor(duration / 60);
-                const mins = duration % 60;
+                const durationMs = (end && start) ? Math.max(0, end - start) : 0;
                 return (
                   <Swipeable
                     key={record.id}
@@ -619,8 +647,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                       />
                       <View style={styles.recordInfo}>
                         <Text style={styles.recordDuration}>
-                          {hours > 0 ? `${hours} Saat ` : ""}
-                          {mins} Dakika
+                          {formatSleepDuration(durationMs)}
                         </Text>
                         <Text style={styles.recordTime}>
                           {start.getHours().toString().padStart(2, "0")}:
