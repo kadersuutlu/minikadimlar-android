@@ -264,6 +264,21 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     }
   };
 
+  const validateName = (nameString) => {
+    if (!nameString || nameString.trim() === "") {
+      return "Lütfen bu alanı doldurun.";
+    }
+    const trimmed = nameString.trim();
+    if (trimmed.length < 2) {
+      return "Bebeğinizin adı en az 2 karakter olmalıdır.";
+    }
+    const nameRegex = /^[a-zA-ZçÇğĞıİöÖşŞüÜ\s]+$/;
+    if (!nameRegex.test(trimmed)) {
+      return "Bebeğinizin adı yalnızca harflerden oluşmalıdır.";
+    }
+    return null;
+  };
+
   const handleGenderSelect = (selectedGender) => {
     setGender(selectedGender);
     if (errors.gender) {
@@ -273,8 +288,11 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    if (field === "name" && !name.trim()) {
-      setErrors((prev) => ({ ...prev, name: "Lütfen bu alanı doldurun." }));
+    if (field === "name") {
+      const error = validateName(name);
+      if (error) {
+        setErrors((prev) => ({ ...prev, name: error }));
+      }
     }
     if (field === "birthDate") {
       const error = validateBirthDate(birthDate);
@@ -298,8 +316,9 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       relationship: true,
     };
 
-    if (!name.trim()) {
-      newErrors.name = "Lütfen bu alanı doldurun.";
+    const nameError = validateName(name);
+    if (nameError) {
+      newErrors.name = nameError;
     }
 
     if (!birthDate.trim()) {
@@ -331,6 +350,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
       birthDate.trim() !== "" &&
       gender !== null &&
       relationship !== "" &&
+      validateName(name) === null &&
       validateBirthDate(birthDate) === null
     );
   };
