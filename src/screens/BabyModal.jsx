@@ -34,14 +34,19 @@ import {
   Gap,
   VerticalGap,
 } from "../constants/Spacing";
-import { scale, verticalScale, moderateScale } from "../utils/responsive";
-import { takePhoto, pickImage } from "../utils/imagePickerHelper";
+import {
+  checkAndRequestCameraPermission,
+  checkAndRequestMediaPermission,
+  takePhotoDirect,
+  pickImageDirect,
+} from "../utils/imagePickerHelper";
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import { ButtonDimensions } from "../constants/CustomButtonStyles";
 import CustomRadioButton from "../components/CustomRadioButton";
 import CustomDropdown from "../components/CustomDropdown";
 import SuccessNotification from "../components/SuccessNotification";
+import PermissionModal from "../components/PermissionModal";
 import AddBaby from "../../assets/icons/AddBabyProfile.svg";
 import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
@@ -70,6 +75,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
+  const [permissionModalVisible, setPermissionModalVisible] = useState(false);
+  const [permissionModalType, setPermissionModalType] = useState("gallery");
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
@@ -163,7 +170,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
   const handleCameraSelect = async () => {
     setShowPhotoOptions(false);
-    const photoUri = await takePhoto();
+    const hasPermission = await checkAndRequestCameraPermission();
+    if (!hasPermission) {
+      setPermissionModalType("camera");
+      setPermissionModalVisible(true);
+      return;
+    }
+    const photoUri = await takePhotoDirect();
     if (photoUri) {
       setPhoto(photoUri);
       console.log("✅ Fotoğraf kaydedildi:", photoUri);
@@ -172,7 +185,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
   const handleGallerySelect = async () => {
     setShowPhotoOptions(false);
-    const photoUri = await pickImage();
+    const hasPermission = await checkAndRequestMediaPermission();
+    if (!hasPermission) {
+      setPermissionModalType("gallery");
+      setPermissionModalVisible(true);
+      return;
+    }
+    const photoUri = await pickImageDirect();
     if (photoUri) {
       setPhoto(photoUri);
       console.log("✅ Fotoğraf kaydedildi:", photoUri);
@@ -628,6 +647,12 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
             </View>
           </View>
         )}
+        {/* İzin Bilgilendirme Modalı */}
+        <PermissionModal
+          visible={permissionModalVisible}
+          onClose={() => setPermissionModalVisible(false)}
+          type={permissionModalType}
+        />
       </View>
     </Modal>
   );

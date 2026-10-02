@@ -39,13 +39,19 @@ import {
   isSmallDevice,
   isTablet,
 } from "../utils/responsive";
-import { takePhoto, pickImage } from "../utils/imagePickerHelper";
+import {
+  checkAndRequestCameraPermission,
+  checkAndRequestMediaPermission,
+  takePhotoDirect,
+  pickImageDirect,
+} from "../utils/imagePickerHelper";
 
 // Components
 import CustomInput from "../components/CustomInput";
 import CustomButton from "../components/CustomButton";
 import CustomDropdown from "../components/CustomDropdown";
 import CustomRadioButton from "../components/CustomRadioButton";
+import PermissionModal from "../components/PermissionModal";
 
 // Context
 import { useAuth } from "../context/AuthContext";
@@ -76,6 +82,8 @@ const AddYourFirstBabyScreen = () => {
   const [errors, setErrors] = useState({});
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [permissionModalVisible, setPermissionModalVisible] = useState(false);
+  const [permissionModalType, setPermissionModalType] = useState("gallery");
 
   // Bottom padding
   const bottomPadding =
@@ -111,7 +119,14 @@ const AddYourFirstBabyScreen = () => {
     console.log("📷 Kamera açılıyor...");
     setShowPhotoOptions(false);
 
-    const photoUri = await takePhoto();
+    const hasPermission = await checkAndRequestCameraPermission();
+    if (!hasPermission) {
+      setPermissionModalType("camera");
+      setPermissionModalVisible(true);
+      return;
+    }
+
+    const photoUri = await takePhotoDirect();
     if (photoUri) {
       setPhoto(photoUri);
       console.log("✅ Fotoğraf kaydedildi:", photoUri);
@@ -122,7 +137,14 @@ const AddYourFirstBabyScreen = () => {
     console.log("🖼️ Galeri açılıyor...");
     setShowPhotoOptions(false);
 
-    const photoUri = await pickImage();
+    const hasPermission = await checkAndRequestMediaPermission();
+    if (!hasPermission) {
+      setPermissionModalType("gallery");
+      setPermissionModalVisible(true);
+      return;
+    }
+
+    const photoUri = await pickImageDirect();
     if (photoUri) {
       setPhoto(photoUri);
       console.log("✅ Fotoğraf kaydedildi:", photoUri);
@@ -434,6 +456,12 @@ const AddYourFirstBabyScreen = () => {
           </View>
         </View>
       )}
+      {/* İzin Bilgilendirme Modalı */}
+      <PermissionModal
+        visible={permissionModalVisible}
+        onClose={() => setPermissionModalVisible(false)}
+        type={permissionModalType}
+      />
     </View>
   );
 };

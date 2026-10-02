@@ -45,6 +45,11 @@ import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 
 import CustomButton from "../components/CustomButton";
+import PermissionModal from "../components/PermissionModal";
+import {
+  checkAndRequestCameraPermission,
+  checkAndRequestMediaPermission,
+} from "../utils/imagePickerHelper";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
@@ -193,6 +198,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
+  const [permissionModalVisible, setPermissionModalVisible] = useState(false);
+  const [permissionModalType, setPermissionModalType] = useState("gallery");
 
   const titleInputRef = useRef(null);
   const notesInputRef = useRef(null);
@@ -407,10 +414,10 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
 
     try {
       if (option === "library") {
-        const { status } =
-          await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== "granted") {
-          Alert.alert("İzin Gerekli", "Galeriye erişim izni verilmedi.");
+        const hasPermission = await checkAndRequestMediaPermission();
+        if (!hasPermission) {
+          setPermissionModalType("gallery");
+          setPermissionModalVisible(true);
           return;
         }
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -419,11 +426,14 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           aspect: [4, 3],
           quality: 0.8,
         });
-        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+        if (!result.canceled && result.assets && result.assets.length > 0) {
+          setSelectedPhoto(result.assets[0].uri);
+        }
       } else if (option === "camera") {
-        const { status } = await ImagePicker.requestCameraPermissionsAsync();
-        if (status !== "granted") {
-          Alert.alert("İzin Gerekli", "Kamera erişim izni verilmedi.");
+        const hasPermission = await checkAndRequestCameraPermission();
+        if (!hasPermission) {
+          setPermissionModalType("camera");
+          setPermissionModalVisible(true);
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -431,11 +441,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
           aspect: [4, 3],
           quality: 0.8,
         });
-        if (!result.canceled) setSelectedPhoto(result.assets[0].uri);
+        if (!result.canceled && result.assets && result.assets.length > 0) {
+          setSelectedPhoto(result.assets[0].uri);
+        }
       }
     } catch (error) {
       console.error("❌ Fotoğraf seçme hatası:", error);
-      Alert.alert("Hata", "Fotoğraf seçilirken bir sorun oluştu.");
     }
   };
 
@@ -895,6 +906,12 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         </Modal>
 
         <DeleteConfirmationModal />
+
+        <PermissionModal
+          visible={permissionModalVisible}
+          onClose={() => setPermissionModalVisible(false)}
+          type={permissionModalType}
+        />
 
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
