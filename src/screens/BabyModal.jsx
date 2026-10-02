@@ -569,73 +569,71 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                 <View style={{ flex: 1, minHeight: VerticalSpacing.xl }} />
               </ScrollView>
 
-              {!keyboardVisible && (
-                <View
-                  style={[
-                    styles.buttonContainer,
-                    {
-                      paddingBottom: Math.max(
-                        insets.bottom,
-                        VerticalSpacing.lg,
-                      ),
-                    },
-                  ]}
-                >
-                  <CustomButton
-                    testID="baby_modal_save_button"
-                    accessibilityLabel="baby_modal_save_button"
-                    title={loading ? "Kaydediliyor..." : "Kaydet"}
-                    variant="active"
-                    onPress={() => {
-                      if (!loading) {
-                        handleSave();
-                      }
-                    }}
-                    disabled={loading}
-                    fullWidth
-                  />
+              <View
+                style={[
+                  styles.buttonContainer,
+                  {
+                    paddingBottom: Math.max(
+                      insets.bottom,
+                      VerticalSpacing.lg,
+                    ),
+                  },
+                ]}
+              >
+                <CustomButton
+                  testID="baby_modal_save_button"
+                  accessibilityLabel="baby_modal_save_button"
+                  title={loading ? "Kaydediliyor..." : "Kaydet"}
+                  variant="active"
+                  onPress={() => {
+                    if (!loading) {
+                      handleSave();
+                    }
+                  }}
+                  disabled={loading}
+                  fullWidth
+                />
 
-                  <View style={styles.gradientBorderContainer}>
-                    <LinearGradient
-                      colors={palette.gradients.gradient1}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.gradientBorder}
+                <View style={styles.gradientBorderContainer}>
+                  <LinearGradient
+                    colors={palette.gradients.gradient1}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.gradientBorder}
+                  >
+                    <TouchableOpacity
+                      testID="baby_modal_cancel_button"
+                      accessibilityLabel="baby_modal_cancel_button"
+                      style={styles.innerButton}
+                      activeOpacity={0.8}
+                      onPress={handleCancel}
+                      disabled={loading}
                     >
-                      <TouchableOpacity
-                        testID="baby_modal_cancel_button"
-                        accessibilityLabel="baby_modal_cancel_button"
-                        style={styles.innerButton}
-                        activeOpacity={0.8}
-                        onPress={handleCancel}
-                        disabled={loading}
+                      <MaskedView
+                        style={styles.maskedViewButton}
+                        maskElement={
+                          <View
+                            style={{
+                              flex: 1,
+                              justifyContent: "center",
+                              alignItems: "center",
+                            }}
+                          >
+                            <Text style={styles.maskedText}>Vazgeç</Text>
+                          </View>
+                        }
                       >
-                        <MaskedView
-                          style={styles.maskedViewButton}
-                          maskElement={
-                            <View
-                              style={{
-                                flex: 1,
-                                justifyContent: "center",
-                                alignItems: "center",
-                              }}
-                            >
-                              <Text style={styles.maskedText}>Vazgeç</Text>
-                            </View>
-                          }
-                        >
-                          <LinearGradient
-                            colors={palette.gradients.gradient1}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.maskedGradient}
-                          />
-                        </MaskedView>
-                      </TouchableOpacity>
-                    </LinearGradient>
-                  </View>
+                        <LinearGradient
+                          colors={palette.gradients.gradient1}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 0 }}
+                          style={styles.maskedGradient}
+                        />
+                      </MaskedView>
+                    </TouchableOpacity>
+                  </LinearGradient>
                 </View>
-              )}
+              </View>
 
               <SuccessNotification
                 visible={showNotification}
