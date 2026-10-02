@@ -156,7 +156,7 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     }
 
     if (response.status === 400) {
-      const detail = data?.detail || "";
+      const detail = data?.detail || data?.message || "";
       if (isExpectedEmpty(detail)) {
         return { success: false, error: detail };
       }
@@ -164,9 +164,16 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         `400 HATA [${endpoint}] status=${response.status}:`,
         JSON.stringify(data),
       );
+      let errorMsg = detail;
+      if (!errorMsg && data?.errors) {
+        if (typeof data.errors === "object") {
+          const list = Object.values(data.errors).flat();
+          if (list.length > 0) errorMsg = list.join(", ");
+        }
+      }
       return {
         success: false,
-        error: detail ? `${detail}: ${JSON.stringify(data)}` : (data?.message || "Bad Request"),
+        error: errorMsg || "Geçersiz istek yapıldı.",
       };
     }
 

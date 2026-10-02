@@ -502,11 +502,22 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     if (result.success) {
       navigation.goBack();
     } else {
-      showAlert(
-        "Kayıt Başarısız",
-        result?.error ||
-          "Uyku girişi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
-      );
+      const errorMsg = (result?.error || "").toLowerCase();
+      let userFriendlyTitle = "Kayıt Başarısız";
+      let userFriendlyMsg = result?.error || "Uyku girişi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.";
+
+      if (
+        errorMsg.includes("çakış") ||
+        errorMsg.includes("overlap") ||
+        errorMsg.includes("conflict") ||
+        errorMsg.includes("already exist")
+      ) {
+        userFriendlyTitle = "Çakışma Tespit Edildi";
+        userFriendlyMsg =
+          "Girdiğiniz saat aralığında zaten bir uyku kaydı var. Lütfen farklı bir zaman aralığı seçin.";
+      }
+
+      showAlert(userFriendlyTitle, userFriendlyMsg);
     }
   };
 
