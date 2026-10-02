@@ -462,6 +462,15 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
       return;
     }
 
+    const durationMs = endDateTime.getTime() - startDateTime.getTime();
+    if (durationMs > 24 * 60 * 60 * 1000) {
+      showAlert(
+        "Geçersiz Süre",
+        "Tek seferlik uyku süresi 24 saati aşamaz. Lütfen geçerli bir zaman aralığı seçin.",
+      );
+      return;
+    }
+
     const hasOverlap = sleepRecords.some((record) => {
       if (!record.startedAt || !record.endedAt) return false;
       const startParsed = parseLocalDateTime(record.startedAt);
