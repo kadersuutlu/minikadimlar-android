@@ -120,8 +120,21 @@ const MyBabyMainScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
-      if (user) fetchBabies();
-    }, [user])
+      if (user) {
+        fetchBabies().then((res) => {
+          if (
+            res?.success &&
+            Array.isArray(res.babies) &&
+            res.babies.length === 0
+          ) {
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "AddYourFirstBaby" }],
+            });
+          }
+        });
+      }
+    }, [user, navigation])
   );
   useEffect(() => {
     if (babies.length > 0) babies.forEach((b) => fetchBabyGrowthData(b.id));

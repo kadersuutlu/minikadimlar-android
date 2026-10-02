@@ -12,6 +12,7 @@ import {
   Image,
   useWindowDimensions,
   Modal,
+  Alert,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { LinearGradient } from "expo-linear-gradient";
@@ -69,14 +70,28 @@ const BabiesScreen = () => {
 
   useEffect(() => {
     console.log("📍 BabiesScreen - İlk yükleme fetchBabies");
-    fetchBabies();
+    fetchBabies().then((res) => {
+      if (res?.success && Array.isArray(res.babies) && res.babies.length === 0) {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "AddYourFirstBaby" }],
+        });
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useFocusEffect(
     React.useCallback(() => {
       console.log("📍 BabiesScreen - Focus fetchBabies");
-      fetchBabies();
+      fetchBabies().then((res) => {
+        if (res?.success && Array.isArray(res.babies) && res.babies.length === 0) {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "AddYourFirstBaby" }],
+          });
+        }
+      });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );
@@ -164,8 +179,12 @@ const BabiesScreen = () => {
   };
 
   const handleAddBaby = () => {
-    setSelectedBaby(null);
-    setModalVisible(true);
+    if (!babies || babies.length === 0) {
+      navigation.navigate("AddYourFirstBaby");
+    } else {
+      setSelectedBaby(null);
+      setModalVisible(true);
+    }
   };
 
   const handleBackPress = () => navigation.goBack();
@@ -176,11 +195,30 @@ const BabiesScreen = () => {
 
   const handleConfirmDelete = async () => {
     if (babyToDelete) {
-      const result = await deleteBaby(babyToDelete.id);
+      const babyId = babyToDelete.id;
+      const result = await deleteBaby(babyId);
       if (result.success) {
         setDeleteModalVisible(false);
         setBabyToDelete(null);
-        fetchBabies();
+        const fetchRes = await fetchBabies();
+        const currentList =
+          fetchRes?.babies ?? babies.filter((b) => b.id !== babyId);
+        if (!currentList || currentList.length === 0) {
+          console.log(
+            "👶 Tüm bebekler silindi, AddYourFirstBaby ekranına yönlendiriliyor...",
+          );
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "AddYourFirstBaby" }],
+          });
+        }
+      } else {
+        setDeleteModalVisible(false);
+        setBabyToDelete(null);
+        Alert.alert(
+          "Hata",
+          result.error || "Bebek silinirken bir hata oluştu.",
+        );
       }
     }
   };

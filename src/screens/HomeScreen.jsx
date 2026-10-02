@@ -292,9 +292,22 @@ const HomeScreen = () => {
 
   useFocusEffect(
     React.useCallback(() => {
-      if (user) fetchBabies();
+      if (user) {
+        fetchBabies().then((res) => {
+          if (
+            res?.success &&
+            Array.isArray(res.babies) &&
+            res.babies.length === 0
+          ) {
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "AddYourFirstBaby" }],
+            });
+          }
+        });
+      }
       fetchNotifications();
-    }, [user]),
+    }, [user, navigation]),
   );
 
   React.useEffect(() => {
