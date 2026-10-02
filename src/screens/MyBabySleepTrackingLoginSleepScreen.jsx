@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  Modal as RNModal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,6 +35,7 @@ import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
+import Warning from "../../assets/icons/Warning.svg";
 
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -238,6 +240,17 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
   const [isSaving, setIsSaving] = useState(false);
 
+  // Custom Alert Modal States
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
+
   const months = [
     "Ocak",
     "Şubat",
@@ -372,7 +385,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
   const handleManualEntry = async () => {
     if (!isFormValid) {
-      Alert.alert(
+      showAlert(
         "Eksik Bilgi",
         "Lütfen tüm tarih ve saat alanlarını doldurun.",
       );
@@ -380,7 +393,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     }
 
     if (!babyId) {
-      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      showAlert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
 
@@ -390,18 +403,18 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     // FIX 3: İleri tarihli giriş engeli (13 Temmuz'da kaldırılan kontrolün geri getirilmesi)
     const futureStartError = validateNotFutureDatetime(startDateTime);
     if (futureStartError) {
-      Alert.alert("Geçersiz Tarih", futureStartError);
+      showAlert("Geçersiz Tarih", futureStartError);
       return;
     }
 
     const futureEndError = validateNotFutureDatetime(endDateTime);
     if (futureEndError) {
-      Alert.alert("Geçersiz Tarih", futureEndError);
+      showAlert("Geçersiz Tarih", futureEndError);
       return;
     }
 
     if (endDateTime <= startDateTime) {
-      Alert.alert(
+      showAlert(
         "Geçersiz Tarih",
         "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
       );
@@ -419,7 +432,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     });
 
     if (hasOverlap) {
-      Alert.alert(
+      showAlert(
         "Çakışma Tespit Edildi",
         "Girdiğiniz saat aralığında zaten bir uyku kaydı var. Lütfen farklı bir zaman aralığı seçin.",
       );
@@ -437,7 +450,7 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     if (result.success) {
       navigation.goBack();
     } else {
-      Alert.alert(
+      showAlert(
         "Kayıt Başarısız",
         result?.error ||
           "Uyku girişi kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -742,6 +755,55 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
           />
         </View>
       </Modal>
+
+      {/* Modern UI/UX Alert / Warning Modal */}
+      <RNModal
+        visible={alertModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setAlertModalVisible(false)}
+      >
+        <View style={styles.alertModalOverlay}>
+          <View style={styles.alertModalContent}>
+            <View style={styles.warningIconContainer}>
+              <Warning width={scale(44)} height={scale(44)} />
+            </View>
+            <Text
+              testID="sleep_tracking_alert_title"
+              accessibilityLabel="sleep_tracking_alert_title"
+              style={styles.alertModalTitle}
+            >
+              {alertModalTitle}
+            </Text>
+            <Text
+              testID="sleep_tracking_alert_message"
+              accessibilityLabel="sleep_tracking_alert_message"
+              style={styles.alertModalSubtitle}
+            >
+              {alertModalMessage}
+            </Text>
+            <View style={styles.alertModalButtonWrapper}>
+              <TouchableOpacity
+                testID="sleep_tracking_alert_confirm_button"
+                accessibilityLabel="sleep_tracking_alert_confirm_button"
+                style={styles.alertModalConfirmButton}
+                onPress={() => setAlertModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.alertModalConfirmGradient}
+                >
+                  <Text style={styles.alertModalConfirmButtonText}>Tamam</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </RNModal>
+
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"
@@ -909,5 +971,51 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  alertModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  alertModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "88%",
+    alignItems: "center",
+  },
+  warningIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  alertModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  alertModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  alertModalButtonWrapper: {
+    width: "100%",
+  },
+  alertModalConfirmButton: {
+    width: "100%",
+    height: verticalScale(44),
+  },
+  alertModalConfirmGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertModalConfirmButtonText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });

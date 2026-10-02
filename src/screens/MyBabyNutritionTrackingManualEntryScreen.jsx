@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  Modal as RNModal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -39,6 +40,7 @@ import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BreastfeedingIconEmpty from "../../assets/icons/BreastfeedingIconEmpty.svg";
+import Warning from "../../assets/icons/Warning.svg";
 
 const CalendarIcon = ({ size = 20, color = "#868C91" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -233,6 +235,17 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const [tempMinute, setTempMinute] = useState(new Date().getMinutes());
   const [isSaving, setIsSaving] = useState(false);
 
+  // Custom Alert Modal States
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
+
   const months = [
     "Ocak",
     "Şubat",
@@ -314,6 +327,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       setEndDatePickerVisible(false);
     }
   };
+
   const handleConfirmTime = () => {
     const timeObj = { hour: tempHour, minute: tempMinute };
     if (currentPickerType === "startTime") {
@@ -336,12 +350,12 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const handleManualEntry = async () => {
     try {
       if (!isFormValid) {
-        Alert.alert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
+        showAlert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
         return;
       }
 
       if (!babyId) {
-        Alert.alert("Bebek Bulunamadı", "Lütfen tekrar deneyin.");
+        showAlert("Bebek Bulunamadı", "Lütfen tekrar deneyin.");
         return;
       }
 
@@ -349,7 +363,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       const endDateTime = getFullDateTime(endDate, endTime);
 
       if (endDateTime <= startDateTime) {
-        Alert.alert(
+        showAlert(
           "Geçersiz Tarih",
           "Bitiş zamanı, başlangıç zamanından geçmişte olamaz.",
         );
@@ -360,7 +374,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       // Bitiş > başlangıç olduğundan bitişi kontrol etmek ikisini de kapsar.
       const futureError = validateNotFutureDatetime(endDateTime);
       if (futureError) {
-        Alert.alert("Geçersiz Tarih", futureError);
+        showAlert("Geçersiz Tarih", futureError);
         return;
       }
 
@@ -378,20 +392,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       );
 
       if (result.success) {
-        Alert.alert("Başarılı", "Emzirme girişi kaydedildi.", [
-          {
-            text: "Tamam",
-            onPress: () => navigation.goBack(),
-          },
-        ]);
+        navigation.goBack();
       } else {
-        Alert.alert(
+        showAlert(
           "Kayıt Başarısız",
           result?.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
         );
       }
     } catch (error) {
-      Alert.alert(
+      showAlert(
         "Beklenmeyen Hata",
         "Bir sorun oluştu. Lütfen tekrar deneyin.",
       );
@@ -735,6 +744,54 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
         </View>
       </Modal>
 
+      {/* Modern UI/UX Alert / Warning Modal */}
+      <RNModal
+        visible={alertModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setAlertModalVisible(false)}
+      >
+        <View style={styles.alertModalOverlay}>
+          <View style={styles.alertModalContent}>
+            <View style={styles.warningIconContainer}>
+              <Warning width={scale(44)} height={scale(44)} />
+            </View>
+            <Text
+              testID="nutrition_manual_alert_title"
+              accessibilityLabel="nutrition_manual_alert_title"
+              style={styles.alertModalTitle}
+            >
+              {alertModalTitle}
+            </Text>
+            <Text
+              testID="nutrition_manual_alert_message"
+              accessibilityLabel="nutrition_manual_alert_message"
+              style={styles.alertModalSubtitle}
+            >
+              {alertModalMessage}
+            </Text>
+            <View style={styles.alertModalButtonWrapper}>
+              <TouchableOpacity
+                testID="nutrition_manual_alert_confirm_button"
+                accessibilityLabel="nutrition_manual_alert_confirm_button"
+                style={styles.alertModalConfirmButton}
+                onPress={() => setAlertModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={["#6781F5", "#54A2FE"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.alertModalConfirmGradient}
+                >
+                  <Text style={styles.alertModalConfirmButtonText}>Tamam</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </RNModal>
+
       <StatusBar
         backgroundColor="transparent"
         barStyle="dark-content"
@@ -951,5 +1008,51 @@ const styles = StyleSheet.create({
     height: scale(12),
     borderRadius: scale(6),
     elevation: 4,
+  },
+  alertModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  alertModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "88%",
+    alignItems: "center",
+  },
+  warningIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  alertModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  alertModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  alertModalButtonWrapper: {
+    width: "100%",
+  },
+  alertModalConfirmButton: {
+    width: "100%",
+    height: verticalScale(44),
+  },
+  alertModalConfirmGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertModalConfirmButtonText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
   },
 });
