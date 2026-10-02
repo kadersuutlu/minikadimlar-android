@@ -48,6 +48,8 @@ import { useAuth } from "../context/AuthContext";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Logo from "../../assets/img/logo.svg";
 
+import { checkTokenStatus } from "../utils/tokenUtils";
+
 const CreateNewPasswordScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
@@ -57,11 +59,9 @@ const CreateNewPasswordScreen = () => {
 
   // ✅ Token'ı route'dan al
   const token = route.params?.token || "";
-  useEffect(() => {
-    if (!token) {
-      setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
-    }
-  }, [token]);
+  const tokenStatus = checkTokenStatus(token);
+  const isExpired = tokenStatus.isExpired || (!token && !route.params?.token);
+
   // Form states
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -78,8 +78,13 @@ const CreateNewPasswordScreen = () => {
     if (!token) {
       console.error("❌ Token bulunamadı!");
       setGeneralError("Geçersiz veya eksik token. Lütfen tekrar deneyin.");
+    } else if (tokenStatus.isExpired) {
+      console.warn("⚠️ Token süresi dolmuş:", token);
+      setGeneralError(
+        "Şifre yenileme bağlantısının süresi dolmuş. Lütfen yeni bir bağlantı talep edin."
+      );
     } else {
-      console.log("✅ Token alındı:", token.substring(0, 20) + "...");
+      console.log("✅ Token geçerli");
     }
   }, [token]);
 
@@ -87,6 +92,7 @@ const CreateNewPasswordScreen = () => {
   const isFormValid = () => {
     return (
       token &&
+      !tokenStatus.isExpired &&
       password.trim() !== "" &&
       confirmPassword.trim() !== "" &&
       password === confirmPassword &&
@@ -144,9 +150,9 @@ const CreateNewPasswordScreen = () => {
     setTouched({ password: true, confirmPassword: true });
 
     // Validasyon kontrolü
-    if (!token) {
+    if (!token || tokenStatus.isExpired) {
       setGeneralError(
-        "Token bulunamadı. Lütfen email'deki linki tekrar kullanın.",
+        "Şifre yenileme bağlantısının süresi dolmuş veya geçersiz. Lütfen yeni bir bağlantı talep edin."
       );
       return;
     }
@@ -177,28 +183,25 @@ const CreateNewPasswordScreen = () => {
 
       if (result.success) {
         console.log("✅ Şifre başarıyla sıfırlandı");
-
-        // Başarı mesajı göster ve login'e yönlendir
-
         navigation.navigate("SignIn");
       } else {
         console.error("❌ Şifre sıfırlama hatası:", result.error);
 
         // Hata mesajlarını kullanıcı dostu hale getir
+        const err = (result.error || "").toLowerCase();
         if (
-          result.error?.includes("expired") ||
-          result.error?.includes("geçersiz")
+          err.includes("expired") ||
+          err.includes("süresi") ||
+          err.includes("geçersiz") ||
+          err.includes("invalid") ||
+          err.includes("token")
         ) {
           setGeneralError(
-            "Token'ın süresi dolmuş. Lütfen şifre sıfırlama işlemini tekrar başlatın.",
-          );
-        } else if (result.error?.includes("invalid")) {
-          setGeneralError(
-            "Geçersiz token. Lütfen email'deki linki tekrar kullanın.",
+            "Şifre yenileme bağlantısının süresi dolmuş veya geçersiz. Lütfen yeni bir bağlantı talep edin."
           );
         } else {
           setGeneralError(
-            result.error || "Bir hata oluştu. Lütfen tekrar deneyin.",
+            result.error || "Bir hata oluştu. Lütfen tekrar deneyin."
           );
         }
       }
@@ -268,86 +271,114 @@ const CreateNewPasswordScreen = () => {
                   accessibilityLabel="create_new_password_title"
                   style={styles.title}
                 >
-                  Yeni Şifre Oluştur
+                  {isExpired ? "Bağlantının Süresi Doldu" : "Yeni Şifre Oluştur"}
                 </Text>
                 <Text
                   testID="create_new_password_subtitle"
                   accessibilityLabel="create_new_password_subtitle"
                   style={styles.subtitle}
                 >
-                  Yeni şifrenizi belirleyebilirsiniz.
+                  {isExpired
+                    ? "Bu bağlantının süresi dolmuştur. Lütfen yeni bir bağlantı talep edin."
+                    : "Yeni şifrenizi belirleyebilirsiniz."}
                 </Text>
               </View>
 
-              {/* ✅ Token hatası varsa göster */}
-              {!token && (
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>
-                    ⚠️ Token bulunamadı. Lütfen email'deki linki kullanın.
-                  </Text>
-                </View>
-              )}
+              {/* ✅ Süresi Dolmuş Token Kartı */}
+              {isExpired ? (
+                <View style={styles.expiredContainer}>
+                  <View style={styles.errorContainer}>
+                    <Text style={styles.errorText}>
+                      ⚠️ Bu şifre yenileme bağlantısının geçerlilik süresi dolmuştur.
+                      Güvenliğiniz için lütfen yeni bir şifre sıfırlama bağlantısı talep edin.
+                    </Text>
+                  </View>
 
-              {/* ✅ Genel hata mesajı */}
-              {generalError && (
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>{generalError}</Text>
-                </View>
-              )}
+                  <View style={styles.buttonWrapper}>
+                    <CustomButton
+                      testID="create_new_password_request_new_button"
+                      accessibilityLabel="create_new_password_request_new_button"
+                      title="Yeni Link Talep Et"
+                      variant="active"
+                      onPress={() => navigation.navigate("ForgotPassword")}
+                      style={styles.submitButton}
+                      textStyle={styles.submitButtonText}
+                    />
 
-              {/* Form */}
-              <View style={styles.formContainer}>
-                <CustomInput
-                  testID="create_new_password_input"
-                  accessibilityLabel="create_new_password_input"
-                  variant="filled"
-                  label="Yeni Şifreniz*"
-                  placeholder="Yeni Şifrenizi Girin (Min. 6 karakter)"
-                  value={password}
-                  onChangeText={handlePasswordChange}
-                  secureTextEntry={true}
-                  style={styles.inputSpacing}
-                  editable={!loading && !!token}
-                />
-
-                <CustomInput
-                  testID="create_new_password_confirm_input"
-                  accessibilityLabel="create_new_password_confirm_input"
-                  variant="filled"
-                  label="Şifrenizin Tekrarı*"
-                  placeholder="Lütfen Şifrenizi Tekrar Girin"
-                  value={confirmPassword}
-                  onChangeText={handleConfirmPasswordChange}
-                  onBlur={handleConfirmPasswordBlur}
-                  secureTextEntry={true}
-                  helperText={
-                    touched.confirmPassword &&
-                    confirmPasswordError && (
-                      <Text
-                        testID="create_new_password_error_mismatch"
-                        accessibilityLabel="create_new_password_error_mismatch"
-                        style={styles.errorText}
-                      >
-                        {confirmPasswordError}
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate("SignIn")}
+                      style={{ alignItems: "center", marginTop: verticalScale(16) }}
+                    >
+                      <Text style={{ ...TextStyles.bodyMediumMedium, color: palette.gray500 }}>
+                        Giriş Yap'a Dön
                       </Text>
-                    )
-                  }
-                  editable={!loading && !!token}
-                />
-
-                <View style={styles.buttonWrapper}>
-                  <CustomButton
-                    testID="create_new_password_continue_button"
-                    accessibilityLabel="create_new_password_continue_button"
-                    title={loading ? "Kaydediliyor..." : "Şifreyi Değiştir"}
-                    variant={getButtonVariant()}
-                    onPress={handleSubmit}
-                    disabled={!isFormValid() || loading}
-                    style={styles.submitButton}
-                    textStyle={styles.submitButtonText}
-                  />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
+              ) : (
+                <>
+                  {/* ✅ Genel hata mesajı */}
+                  {generalError ? (
+                    <View style={styles.errorContainer}>
+                      <Text style={styles.errorText}>{generalError}</Text>
+                    </View>
+                  ) : null}
+
+                  {/* Form */}
+                  <View style={styles.formContainer}>
+                    <CustomInput
+                      testID="create_new_password_input"
+                      accessibilityLabel="create_new_password_input"
+                      variant="filled"
+                      label="Yeni Şifreniz*"
+                      placeholder="Yeni Şifrenizi Girin (Min. 6 karakter)"
+                      value={password}
+                      onChangeText={handlePasswordChange}
+                      secureTextEntry={true}
+                      style={styles.inputSpacing}
+                      editable={!loading && !!token}
+                    />
+
+                    <CustomInput
+                      testID="create_new_password_confirm_input"
+                      accessibilityLabel="create_new_password_confirm_input"
+                      variant="filled"
+                      label="Şifrenizin Tekrarı*"
+                      placeholder="Lütfen Şifrenizi Tekrar Girin"
+                      value={confirmPassword}
+                      onChangeText={handleConfirmPasswordChange}
+                      onBlur={handleConfirmPasswordBlur}
+                      secureTextEntry={true}
+                      helperText={
+                        touched.confirmPassword &&
+                        confirmPasswordError && (
+                          <Text
+                            testID="create_new_password_error_mismatch"
+                            accessibilityLabel="create_new_password_error_mismatch"
+                            style={styles.errorText}
+                          >
+                            {confirmPasswordError}
+                          </Text>
+                        )
+                      }
+                      editable={!loading && !!token}
+                    />
+
+                    <View style={styles.buttonWrapper}>
+                      <CustomButton
+                        testID="create_new_password_continue_button"
+                        accessibilityLabel="create_new_password_continue_button"
+                        title={loading ? "Kaydediliyor..." : "Şifreyi Değiştir"}
+                        variant={getButtonVariant()}
+                        onPress={handleSubmit}
+                        disabled={!isFormValid() || loading}
+                        style={styles.submitButton}
+                        textStyle={styles.submitButtonText}
+                      />
+                    </View>
+                  </View>
+                </>
+              )}
             </View>
           </ScrollView>
         </SafeAreaView>

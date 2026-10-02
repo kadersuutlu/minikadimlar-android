@@ -20,6 +20,7 @@ import { HorizontalSpacing, VerticalSpacing } from "../constants/Spacing";
 
 // Utils
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
+import { checkTokenStatus } from "../utils/tokenUtils";
 
 // Components
 import CustomButton from "../components/CustomButton";
@@ -96,10 +97,17 @@ const MagicLinkScreen = () => {
 
   // Deep link'ten gelen token
   const token = route.params?.token || null;
+  const tokenStatus = checkTokenStatus(token);
 
   const handleContinue = () => {
     navigation.navigate("CreateNewPasswordScreen", { token });
   };
+
+  const handleRequestNewLink = () => {
+    navigation.navigate("ForgotPassword");
+  };
+
+  const isExpired = tokenStatus.isExpired || !tokenStatus.isValid;
 
   return (
     <View style={styles.container}>
@@ -127,30 +135,65 @@ const MagicLinkScreen = () => {
               />
             </View>
 
-            {/* ── Yazı ── */}
+            {/* ── Başlık / Yazı ── */}
             <Text
               testID="magic_link_redirect_text"
               accessibilityLabel="magic_link_redirect_text"
-              style={styles.label}
+              style={[
+                styles.label,
+                isExpired && { ...TextStyles.h5Medium, color: palette.gray600 || "#374151" },
+              ]}
             >
-              Uygulamaya yönlendiriliyorsunuz
+              {isExpired
+                ? "Bağlantının Süresi Doldu"
+                : "Uygulamaya yönlendiriliyorsunuz"}
             </Text>
 
-            {/* ── 3 Nokta Loading ── */}
-            <AnimatedDots />
+            {isExpired ? (
+              <Text style={styles.subLabel}>
+                Bu şifre sıfırlama bağlantısının geçerlilik süresi dolmuştur.
+                Güvenliğiniz için lütfen yeni bir bağlantı talep edin.
+              </Text>
+            ) : (
+              /* ── 3 Nokta Loading ── */
+              <AnimatedDots />
+            )}
           </View>
 
-          {/* ── Alt: Buton ── */}
+          {/* ── Alt: Butonlar ── */}
           <View style={styles.buttonContainer}>
-            <CustomButton
-              testID="magic_link_continue_button"
-              accessibilityLabel="magic_link_continue_button"
-              title="Uygulamaya Git"
-              variant="active"
-              onPress={handleContinue}
-              fullWidth
-              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
-            />
+            {isExpired ? (
+              <>
+                <CustomButton
+                  testID="magic_link_request_new_button"
+                  accessibilityLabel="magic_link_request_new_button"
+                  title="Yeni Link Talep Et"
+                  variant="active"
+                  onPress={handleRequestNewLink}
+                  fullWidth
+                  activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+                  style={{ marginBottom: verticalScale(12) }}
+                />
+                <TouchableOpacity
+                  onPress={() => navigation.navigate("SignIn")}
+                  style={{ alignItems: "center", paddingVertical: verticalScale(8) }}
+                >
+                  <Text style={{ ...TextStyles.bodyMediumMedium, color: palette.gray500 }}>
+                    Giriş Yap'a Dön
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <CustomButton
+                testID="magic_link_continue_button"
+                accessibilityLabel="magic_link_continue_button"
+                title="Uygulamaya Git"
+                variant="active"
+                onPress={handleContinue}
+                fullWidth
+                activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+              />
+            )}
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -191,6 +234,13 @@ const styles = StyleSheet.create({
     ...TextStyles.h6Medium,
     color: palette.gray500,
     textAlign: "center",
+  },
+  subLabel: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400 || "#6B7280",
+    textAlign: "center",
+    lineHeight: verticalScale(22),
+    paddingHorizontal: HorizontalSpacing.sm,
   },
 
   // 3 Nokta
