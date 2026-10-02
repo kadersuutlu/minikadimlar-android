@@ -30,6 +30,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   toLocalISOString,
   validateNotFutureDatetime,
+  validateTrackingDatetime,
 } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -433,6 +434,22 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
 
     const startDateTime = getFullDateTime(startDate, startTime);
     const endDateTime = getFullDateTime(endDate, endTime);
+
+    // Bebeğin doğum tarihinden önce giriş engeli
+    const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+    const birthDate = currentBaby?.birthDate;
+    if (birthDate) {
+      const birthStartError = validateTrackingDatetime(startDateTime, birthDate);
+      if (birthStartError) {
+        showAlert("Geçersiz Tarih", birthStartError);
+        return;
+      }
+      const birthEndError = validateTrackingDatetime(endDateTime, birthDate);
+      if (birthEndError) {
+        showAlert("Geçersiz Tarih", birthEndError);
+        return;
+      }
+    }
 
     // FIX 3: İleri tarihli giriş engeli (13 Temmuz'da kaldırılan kontrolün geri getirilmesi)
     const futureStartError = validateNotFutureDatetime(startDateTime);

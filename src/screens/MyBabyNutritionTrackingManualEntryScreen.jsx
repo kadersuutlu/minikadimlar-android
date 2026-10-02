@@ -35,6 +35,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   toLocalISOString,
   validateNotFutureDatetime,
+  validateTrackingDatetime,
 } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -375,6 +376,21 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           );
         }
         return;
+      }
+
+      const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+      const birthDate = currentBaby?.birthDate;
+      if (birthDate) {
+        const birthStartError = validateTrackingDatetime(startDateTime, birthDate);
+        if (birthStartError) {
+          showAlert("Geçersiz Tarih", birthStartError);
+          return;
+        }
+        const birthEndError = validateTrackingDatetime(endDateTime, birthDate);
+        if (birthEndError) {
+          showAlert("Geçersiz Tarih", birthEndError);
+          return;
+        }
       }
 
       // FIX 2: İleri tarihli giriş engeli (bez/sağlık modülleriyle tutarlı).
