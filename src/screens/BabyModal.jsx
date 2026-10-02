@@ -240,7 +240,13 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
   };
 
   const handleChange = (field, value) => {
-    if (field === "name") setName(value);
+    if (field === "name") {
+      const filteredValue = value.replace(/[^a-zA-ZçÇğĞıİöÖşŞüÜ\s]/g, "");
+      setName(filteredValue);
+      if (errors.name) {
+        setErrors((prev) => ({ ...prev, name: null }));
+      }
+    }
 
     if (field === "birthDate") {
       const numericValue = value.replace(/[^0-9]/g, "");
@@ -259,7 +265,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
 
     if (field === "relationship") setRelationship(value);
 
-    if (field !== "birthDate" && errors[field]) {
+    if (field !== "name" && field !== "birthDate" && errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: null }));
     }
   };
