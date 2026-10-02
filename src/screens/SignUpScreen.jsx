@@ -90,8 +90,21 @@ const SignUpScreen = () => {
 
   // Telefon numarası formatla
   const formatPhoneNumber = (value) => {
+    if (!value) return "";
     const numbers = value.replace(/\D/g, "");
-    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
+    let cleanNumbers = numbers;
+
+    if (cleanNumbers.startsWith("90")) {
+      cleanNumbers = cleanNumbers.slice(2);
+    }
+    if (cleanNumbers.startsWith("0")) {
+      cleanNumbers = cleanNumbers.slice(1);
+    }
+
+    // 5 ile başlamıyorsa girilmesine izin verme
+    if (cleanNumbers.length > 0 && !cleanNumbers.startsWith("5")) {
+      return "";
+    }
 
     if (cleanNumbers.length === 0) {
       return "";
@@ -151,15 +164,22 @@ const SignUpScreen = () => {
           return undefined;
         }
         const numbers = value.replace(/\D/g, "");
-        const cleanNumbers = numbers.startsWith("90")
-          ? numbers.slice(2)
-          : numbers;
+        let cleanNumbers = numbers;
+        if (cleanNumbers.startsWith("90")) {
+          cleanNumbers = cleanNumbers.slice(2);
+        }
+        if (cleanNumbers.startsWith("0")) {
+          cleanNumbers = cleanNumbers.slice(1);
+        }
         if (cleanNumbers.length === 0) {
           return undefined;
         }
+        if (!cleanNumbers.startsWith("5")) {
+          return "Telefon numarası 5 ile başlamalıdır.";
+        }
         if (cleanNumbers.length < 10)
           return "Telefon numarası eksik veya geçersiz.";
-        if (cleanNumbers.length > 15) return "Telefon numarası çok uzun.";
+        if (cleanNumbers.length > 10) return "Telefon numarası çok uzun.";
         return undefined;
       }
 
@@ -205,8 +225,9 @@ const SignUpScreen = () => {
   const isFormValid = () => {
     const emailError = validateField("email", email);
     const hasPassword = password.trim().length > 0;
+    const numberError = validateField("number", number);
 
-    return !emailError && hasPassword;
+    return !emailError && hasPassword && !numberError;
   };
 
   // Handle submit

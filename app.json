@@ -3,7 +3,7 @@
     "name": "minik-adimlar",
     "slug": "minik-adimlar",
     "owner": "centerjuniors",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -36,7 +36,7 @@
       "appleTeamId": "2VUGQ9CD3Y"
     },
     "android": {
-      "versionCode": 7,
+      "versionCode": 8,
       "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": [

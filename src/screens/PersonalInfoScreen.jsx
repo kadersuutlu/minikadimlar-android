@@ -57,8 +57,21 @@ const PersonalInfoScreen = () => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const formatPhoneNumber = (value) => {
+    if (!value) return "";
     const numbers = value.replace(/\D/g, "");
-    const cleanNumbers = numbers.startsWith("90") ? numbers.slice(2) : numbers;
+    let cleanNumbers = numbers;
+
+    if (cleanNumbers.startsWith("90")) {
+      cleanNumbers = cleanNumbers.slice(2);
+    }
+    if (cleanNumbers.startsWith("0")) {
+      cleanNumbers = cleanNumbers.slice(1);
+    }
+
+    // 5 ile başlamıyorsa girilmesine izin verme
+    if (cleanNumbers.length > 0 && !cleanNumbers.startsWith("5")) {
+      return "";
+    }
 
     if (cleanNumbers.length === 0) {
       return "";
