@@ -180,47 +180,8 @@ const BabySleepTrackingStartSleepScreen = () => {
       setTimerStartTime(null);
       await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
 
-      // FIX 1: result.data tamamlanmış kaydı içeriyor → hemen listeye ekle
-      if (result.data) {
-        setSleepRecords((prev) => {
-          const exists = prev.some((r) => r.id === result.data.id);
-          if (exists) return prev;
-          return [...prev, result.data];
-        });
-      }
-
-      try {
-        const d = selectedDate;
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const fetchResult = await getSleepTrackingByDate(babyId, dateStr);
-        if (fetchResult.success) {
-          let serverRecords = [];
-          if (
-            Array.isArray(fetchResult.records) &&
-            fetchResult.records.length > 0
-          ) {
-            if (
-              fetchResult.records[0]?.data &&
-              Array.isArray(fetchResult.records[0].data)
-            ) {
-              serverRecords = fetchResult.records[0].data;
-            } else {
-              serverRecords = fetchResult.records;
-            }
-          }
-          setSleepRecords((prev) => {
-            const merged = [...serverRecords];
-            prev.forEach((localRecord) => {
-              if (!merged.some((sr) => sr.id === localRecord.id)) {
-                if (localRecord.startedAt && localRecord.endedAt) {
-                  merged.push(localRecord);
-                }
-              }
-            });
-            return merged;
-          });
-        }
-      } catch (e) {}
+      // Sunucudan o bebeğe ait güncel kayıtları çek
+      await fetchSleepRecords();
     } else {
       setIsTimerRunning(false);
       setCurrentSleepId(null);
@@ -342,42 +303,57 @@ const BabySleepTrackingStartSleepScreen = () => {
   // EFFECTS
   // ====================================
 
-  useEffect(() => {
-    if (babyId) fetchSleepRecords();
-  }, [babyId, selectedDate]);
+  const restoreTimer = async () => {
+    if (!babyId) return;
+    const token = await AsyncStorage.getItem("accessToken");
+    if (!token) {
+      await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setTimerStartTime(null);
+      setElapsedTime(0);
+      return;
+    }
+    const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+    if (saved?.id && saved?.startedAt) {
+      setCurrentSleepId(String(saved.id));
+      const startMs = new Date(saved.startedAt).getTime();
+      setTimerStartTime(startMs);
+      setElapsedTime(Date.now() - startMs);
+      setIsTimerRunning(true);
+    } else {
+      setIsTimerRunning(false);
+      setCurrentSleepId(null);
+      setTimerStartTime(null);
+      setElapsedTime(0);
+    }
+  };
 
-  // Sayaç state'i bebeğe aittir: bebek değişince önceki bebeğin sayacı bu ekranda
-  // kalmaz; yalnızca bu bebeğe ait kayıtlı sayaç (varsa) geri yüklenir.
   useEffect(() => {
     let cancelled = false;
 
+    setSleepRecords([]);
     setIsTimerRunning(false);
     setCurrentSleepId(null);
     setTimerStartTime(null);
     setElapsedTime(0);
 
-    const restoreTimer = async () => {
-      if (!babyId) return;
-      const token = await AsyncStorage.getItem("accessToken");
-      if (!token) {
-        await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-        return;
+    const init = async () => {
+      await restoreTimer();
+      if (!cancelled && babyId) {
+        await fetchSleepRecords();
       }
-      const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
-      if (cancelled || !saved?.id || !saved?.startedAt) return;
-      setCurrentSleepId(String(saved.id));
-      setTimerStartTime(new Date(saved.startedAt).getTime());
-      setIsTimerRunning(true);
     };
-    restoreTimer();
+    init();
 
     return () => {
       cancelled = true;
     };
-  }, [babyId]);
+  }, [babyId, selectedDate]);
 
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
+      setElapsedTime(Date.now() - timerStartTime);
       intervalRef.current = setInterval(
         () => setElapsedTime(Date.now() - timerStartTime),
         1000,
@@ -392,9 +368,10 @@ const BabySleepTrackingStartSleepScreen = () => {
 
   useFocusEffect(
     React.useCallback(() => {
+      restoreTimer();
       if (babyId) fetchSleepRecords();
       setRefreshKey((prev) => prev + 1);
-    }, [babyId]),
+    }, [babyId, selectedDate]),
   );
 
   // ====================================
