@@ -34,6 +34,7 @@ import {
   Gap,
   VerticalGap,
 } from "../constants/Spacing";
+import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import {
   checkAndRequestCameraPermission,
   checkAndRequestMediaPermission,
