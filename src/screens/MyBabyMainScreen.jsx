@@ -173,14 +173,17 @@ const MyBabyMainScreen = () => {
         if (result.success) {
           await fetchBabies();
           if (result.baby?.id) await fetchBabyGrowthData(result.baby.id);
-          setShowBabyModal(false);
-          setSelectedBaby(null);
-        } else alert(result.error || "Bebek kaydedilemedi");
-      } catch {
-        alert("Beklenmeyen bir hata oluştu");
+        }
+        return result;
+      } catch (error) {
+        console.error("MyBabyMainScreen baby save error:", error);
+        return {
+          success: false,
+          error: error?.message || "Beklenmeyen bir hata oluştu",
+        };
       }
     },
-    [updateBaby, addBaby, fetchBabies, selectedBaby]
+    [updateBaby, addBaby, fetchBabies, selectedBaby],
   );
 
   const calculateAge = useCallback((birthDate) => {

@@ -325,10 +325,14 @@ const HomeScreen = () => {
         const result = await addBaby(babyData);
         if (result.success) {
           await fetchBabies();
-          setShowBabyModal(false);
-        } else alert(result.error || "Bebek kaydedilirken bir hata oluştu");
-      } catch {
-        alert("Beklenmeyen bir hata oluştu");
+        }
+        return result;
+      } catch (error) {
+        console.error("HomeScreen baby save error:", error);
+        return {
+          success: false,
+          error: error?.message || "Beklenmeyen bir hata oluştu",
+        };
       }
     },
     [addBaby, fetchBabies],
