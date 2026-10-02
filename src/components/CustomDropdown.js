@@ -28,6 +28,7 @@ const CustomDropdown = ({
   onValueChange,
   options = [],
   disabled = false,
+  helperText = "",
   style,
   testID,
   labelStyle,
@@ -42,6 +43,8 @@ const CustomDropdown = ({
     pageY: 0,
   });
   const dropdownRef = useRef(null);
+
+  const hasError = helperText && helperText.length > 0;
 
   // Seçili option'ı bul
   const selectedOption = options.find((opt) => opt.value === value);
@@ -103,6 +106,7 @@ const CustomDropdown = ({
         ref={dropdownRef}
         style={[
           styles.container,
+          hasError && { borderColor: "#D03E3E", borderWidth: 1 },
           isOpen && styles.containerFocused,
           disabled && styles.containerDisabled,
         ]}
@@ -134,6 +138,20 @@ const CustomDropdown = ({
           )}
         </View>
       </TouchableOpacity>
+
+      {/* Helper Text (Error) */}
+      {helperText ? (
+        <Text
+          testID={testID ? `${testID}_error` : undefined}
+          style={{
+            ...TextStyles.labelSmallRegular,
+            color: "#D03E3E",
+            marginTop: 6,
+          }}
+        >
+          {helperText}
+        </Text>
+      ) : null}
 
       {/* Dropdown Menu - Modal */}
       <Modal

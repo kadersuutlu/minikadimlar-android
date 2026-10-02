@@ -263,8 +263,18 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     }
   };
 
+  const handleGenderSelect = (selectedGender) => {
+    setGender(selectedGender);
+    if (errors.gender) {
+      setErrors((prev) => ({ ...prev, gender: null }));
+    }
+  };
+
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
+    if (field === "name" && !name.trim()) {
+      setErrors((prev) => ({ ...prev, name: "Lütfen bu alanı doldurun." }));
+    }
     if (field === "birthDate") {
       const error = validateBirthDate(birthDate);
       if (error) {
@@ -278,34 +288,57 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   };
 
+  const validateForm = () => {
+    const newErrors = {};
+    const newTouched = {
+      name: true,
+      birthDate: true,
+      gender: true,
+      relationship: true,
+    };
+
+    if (!name.trim()) {
+      newErrors.name = "Lütfen bu alanı doldurun.";
+    }
+
+    if (!birthDate.trim()) {
+      newErrors.birthDate = "Lütfen bu alanı doldurun.";
+    } else {
+      const birthDateError = validateBirthDate(birthDate);
+      if (birthDateError) {
+        newErrors.birthDate = birthDateError;
+      }
+    }
+
+    if (!gender) {
+      newErrors.gender = "Lütfen cinsiyet seçimi yapınız.";
+    }
+
+    if (!relationship) {
+      newErrors.relationship = "Lütfen bu alanı doldurun.";
+    }
+
+    setErrors(newErrors);
+    setTouched((prev) => ({ ...prev, ...newTouched }));
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const isFormValid = () => {
     return (
       name.trim() !== "" &&
       birthDate.trim() !== "" &&
       gender !== null &&
-      relationship !== ""
+      relationship !== "" &&
+      validateBirthDate(birthDate) === null
     );
   };
 
   const handleSave = async () => {
     Keyboard.dismiss();
 
-    if (!isFormValid()) {
-      const newErrors = {};
-      const newTouched = {};
-      if (!birthDate.trim()) {
-        newErrors.birthDate = "Lütfen bu alanı doldurun.";
-        newTouched.birthDate = true;
-      }
-      setErrors(newErrors);
-      setTouched(newTouched);
-      return;
-    }
-
-    const birthDateError = validateBirthDate(birthDate);
-    if (birthDateError) {
-      setErrors((prev) => ({ ...prev, birthDate: birthDateError }));
-      setTouched((prev) => ({ ...prev, birthDate: true }));
+    const isValid = validateForm();
+    if (!isValid) {
       return;
     }
 
@@ -452,6 +485,10 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     placeholder="Bebeğinizin İsmini Yazın"
                     value={name}
                     onChangeText={(text) => handleChange("name", text)}
+                    onBlur={() => handleBlur("name")}
+                    helperText={
+                      touched.name && errors.name ? errors.name : ""
+                    }
                   />
 
                   <CustomInput
@@ -483,7 +520,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         label="Kız"
                         value="female"
                         isSelected={gender === "female"}
-                        onPress={() => setGender("female")}
+                        onPress={() => handleGenderSelect("female")}
                         variant="female"
                         icon={<Women width={scale(20)} height={scale(20)} />}
                       />
@@ -493,11 +530,20 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         label="Erkek"
                         value="male"
                         isSelected={gender === "male"}
-                        onPress={() => setGender("male")}
+                        onPress={() => handleGenderSelect("male")}
                         variant="male"
                         icon={<Man width={scale(20)} height={scale(20)} />}
                       />
                     </View>
+                    {touched.gender && errors.gender && (
+                      <Text
+                        testID="baby_modal_gender_error"
+                        accessibilityLabel="baby_modal_gender_error"
+                        style={styles.fieldErrorText}
+                      >
+                        {errors.gender}
+                      </Text>
+                    )}
                   </View>
 
                   <CustomDropdown
@@ -511,6 +557,11 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                       handleChange("relationship", value)
                     }
                     options={relationshipOptions}
+                    helperText={
+                      touched.relationship && errors.relationship
+                        ? errors.relationship
+                        : ""
+                    }
                   />
                 </View>
 
@@ -737,6 +788,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: Gap.md,
     marginTop: VerticalSpacing["2xs"],
+  },
+  fieldErrorText: {
+    ...TextStyles.labelSmallRegular,
+    color: "#D03E3E",
+    marginTop: verticalScale(6),
   },
   buttonContainer: {
     paddingHorizontal: HorizontalSpacing.md,

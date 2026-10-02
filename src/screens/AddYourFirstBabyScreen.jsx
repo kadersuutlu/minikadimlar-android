@@ -221,8 +221,21 @@ const AddYourFirstBabyScreen = () => {
     return null;
   };
 
+  const handleGenderSelect = (selectedGender) => {
+    setGender(selectedGender);
+    if (errors.gender) {
+      setErrors((prev) => ({ ...prev, gender: null }));
+    }
+  };
+
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
+    if (field === "name" && !name.trim()) {
+      setErrors((prev) => ({
+        ...prev,
+        name: "Lütfen bu alanı doldurun.",
+      }));
+    }
     if (field === "birthDate") {
       const error = validateBirthDate(birthDate);
       if (error) {
@@ -239,31 +252,54 @@ const AddYourFirstBabyScreen = () => {
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   };
 
+  const validateForm = () => {
+    const newErrors = {};
+    const newTouched = {
+      name: true,
+      birthDate: true,
+      gender: true,
+      relationship: true,
+    };
+
+    if (!name.trim()) {
+      newErrors.name = "Lütfen bu alanı doldurun.";
+    }
+
+    if (!birthDate.trim()) {
+      newErrors.birthDate = "Lütfen bu alanı doldurun.";
+    } else {
+      const birthDateError = validateBirthDate(birthDate);
+      if (birthDateError) {
+        newErrors.birthDate = birthDateError;
+      }
+    }
+
+    if (!gender) {
+      newErrors.gender = "Lütfen cinsiyet seçimi yapınız.";
+    }
+
+    if (!relationship) {
+      newErrors.relationship = "Lütfen bu alanı doldurun.";
+    }
+
+    setErrors(newErrors);
+    setTouched((prev) => ({ ...prev, ...newTouched }));
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const isFormValid = () =>
     name.trim() !== "" &&
     birthDate.trim() !== "" &&
     gender !== null &&
-    relationship !== "";
+    relationship !== "" &&
+    validateBirthDate(birthDate) === null;
 
   const handleSubmit = async () => {
     Keyboard.dismiss();
 
-    const birthDateError = validateBirthDate(birthDate);
-    if (birthDateError) {
-      setErrors((prev) => ({ ...prev, birthDate: birthDateError }));
-      setTouched((prev) => ({ ...prev, birthDate: true }));
-      return;
-    }
-
-    if (!isFormValid()) {
-      const newErrors = {};
-      const newTouched = {};
-      if (!name.trim()) {
-        newErrors.name = "Lütfen bu alanı doldurun.";
-        newTouched.name = true;
-      }
-      setErrors(newErrors);
-      setTouched(newTouched);
+    const isValid = validateForm();
+    if (!isValid) {
       return;
     }
 
@@ -369,6 +405,10 @@ const AddYourFirstBabyScreen = () => {
                   placeholder="Bebeğinizin İsmini Yazın"
                   value={name}
                   onChangeText={(text) => handleChange("name", text)}
+                  onBlur={() => handleBlur("name")}
+                  helperText={
+                    touched.name && errors.name ? errors.name : ""
+                  }
                 />
 
                 {/* Birth Date Input */}
@@ -390,20 +430,6 @@ const AddYourFirstBabyScreen = () => {
                   }
                 />
 
-                {/* ✅ Genel form hatası (opsiyonel) */}
-                {Object.keys(touched).length > 0 &&
-                  Object.keys(errors).some((key) => errors[key]) && (
-                    <View style={styles.errorContainer}>
-                      <Text
-                        testID="add_baby_error_required_field"
-                        accessibilityLabel="add_baby_error_required_field"
-                        style={styles.errorText}
-                      >
-                        Lütfen tüm zorunlu alanları doldurun
-                      </Text>
-                    </View>
-                  )}
-
                 {/* Gender Selection */}
                 <View style={styles.genderSection}>
                   <Text style={styles.labelStyle}>Bebeğinizin Cinsiyeti*</Text>
@@ -414,7 +440,7 @@ const AddYourFirstBabyScreen = () => {
                       label="Kız"
                       value="female"
                       isSelected={gender === "female"}
-                      onPress={() => setGender("female")}
+                      onPress={() => handleGenderSelect("female")}
                       variant="female"
                       icon={<Women width={scale(20)} height={scale(20)} />}
                     />
@@ -425,11 +451,20 @@ const AddYourFirstBabyScreen = () => {
                       label="Erkek"
                       value="male"
                       isSelected={gender === "male"}
-                      onPress={() => setGender("male")}
+                      onPress={() => handleGenderSelect("male")}
                       variant="male"
                       icon={<Man width={scale(20)} height={scale(20)} />}
                     />
                   </View>
+                  {touched.gender && errors.gender && (
+                    <Text
+                      testID="add_baby_gender_error"
+                      accessibilityLabel="add_baby_gender_error"
+                      style={styles.fieldErrorText}
+                    >
+                      {errors.gender}
+                    </Text>
+                  )}
                 </View>
 
                 {/* Relationship Dropdown */}
@@ -442,6 +477,11 @@ const AddYourFirstBabyScreen = () => {
                   value={relationship}
                   onValueChange={(value) => handleChange("relationship", value)}
                   options={relationshipOptions}
+                  helperText={
+                    touched.relationship && errors.relationship
+                      ? errors.relationship
+                      : ""
+                  }
                 />
               </View>
 
@@ -596,6 +636,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Gap.md,
     marginTop: VerticalSpacing["2xs"],
+  },
+  fieldErrorText: {
+    ...TextStyles.labelSmallRegular,
+    color: "#D03E3E",
+    marginTop: verticalScale(6),
   },
 
   // ==================== Button ====================
