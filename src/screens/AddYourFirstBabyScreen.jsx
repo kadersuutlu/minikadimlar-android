@@ -158,9 +158,8 @@ const AddYourFirstBabyScreen = () => {
     if (field === "name") {
       const filteredValue = value.replace(/[^a-zA-ZçÇğĞıİöÖşŞüÜ\s]/g, "");
       setName(filteredValue);
-      if (errors.name) {
-        setErrors((prev) => ({ ...prev, name: null }));
-      }
+      const error = validateName(filteredValue);
+      setErrors((prev) => ({ ...prev, name: error }));
     }
 
     if (field === "birthDate") {
@@ -177,15 +176,15 @@ const AddYourFirstBabyScreen = () => {
         )}/${numericValue.slice(4, 8)}`;
       }
       setBirthDate(formattedValue);
-      if (errors.birthDate) {
-        setErrors((prev) => ({ ...prev, birthDate: null }));
-      }
+      const error = validateBirthDate(formattedValue);
+      setErrors((prev) => ({ ...prev, birthDate: error }));
     }
 
-    if (field === "relationship") setRelationship(value);
-
-    if (field !== "name" && field !== "birthDate" && errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
+    if (field === "relationship") {
+      setRelationship(value);
+      if (errors.relationship) {
+        setErrors((prev) => ({ ...prev, relationship: null }));
+      }
     }
   };
 
@@ -442,9 +441,7 @@ const AddYourFirstBabyScreen = () => {
                   value={name}
                   onChangeText={(text) => handleChange("name", text)}
                   onBlur={() => handleBlur("name")}
-                  helperText={
-                    touched.name && errors.name ? errors.name : ""
-                  }
+                  helperText={errors.name || ""}
                 />
 
                 {/* Birth Date Input */}
@@ -459,11 +456,7 @@ const AddYourFirstBabyScreen = () => {
                   onBlur={() => handleBlur("birthDate")}
                   keyboardType="numeric"
                   maxLength={10}
-                  helperText={
-                    touched.birthDate && errors.birthDate
-                      ? errors.birthDate
-                      : ""
-                  }
+                  helperText={errors.birthDate || ""}
                 />
 
                 {/* Gender Selection */}
@@ -492,7 +485,7 @@ const AddYourFirstBabyScreen = () => {
                       icon={<Man width={scale(20)} height={scale(20)} />}
                     />
                   </View>
-                  {touched.gender && errors.gender && (
+                  {errors.gender && (
                     <Text
                       testID="add_baby_gender_error"
                       accessibilityLabel="add_baby_gender_error"
@@ -513,11 +506,7 @@ const AddYourFirstBabyScreen = () => {
                   value={relationship}
                   onValueChange={(value) => handleChange("relationship", value)}
                   options={relationshipOptions}
-                  helperText={
-                    touched.relationship && errors.relationship
-                      ? errors.relationship
-                      : ""
-                  }
+                  helperText={errors.relationship || ""}
                 />
               </View>
 

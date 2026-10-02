@@ -243,9 +243,8 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
     if (field === "name") {
       const filteredValue = value.replace(/[^a-zA-ZçÇğĞıİöÖşŞüÜ\s]/g, "");
       setName(filteredValue);
-      if (errors.name) {
-        setErrors((prev) => ({ ...prev, name: null }));
-      }
+      const error = validateName(filteredValue);
+      setErrors((prev) => ({ ...prev, name: error }));
     }
 
     if (field === "birthDate") {
@@ -258,15 +257,15 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
         formattedValue = `${numericValue.slice(0, 2)}/${numericValue.slice(2, 4)}/${numericValue.slice(4, 8)}`;
       }
       setBirthDate(formattedValue);
-      if (errors.birthDate) {
-        setErrors((prev) => ({ ...prev, birthDate: null }));
-      }
+      const error = validateBirthDate(formattedValue);
+      setErrors((prev) => ({ ...prev, birthDate: error }));
     }
 
-    if (field === "relationship") setRelationship(value);
-
-    if (field !== "name" && field !== "birthDate" && errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
+    if (field === "relationship") {
+      setRelationship(value);
+      if (errors.relationship) {
+        setErrors((prev) => ({ ...prev, relationship: null }));
+      }
     }
   };
 
@@ -513,9 +512,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     value={name}
                     onChangeText={(text) => handleChange("name", text)}
                     onBlur={() => handleBlur("name")}
-                    helperText={
-                      touched.name && errors.name ? errors.name : ""
-                    }
+                    helperText={errors.name || ""}
                   />
 
                   <CustomInput
@@ -529,11 +526,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                     onBlur={() => handleBlur("birthDate")}
                     keyboardType="numeric"
                     maxLength={10}
-                    helperText={
-                      touched.birthDate && errors.birthDate
-                        ? errors.birthDate
-                        : ""
-                    }
+                    helperText={errors.birthDate || ""}
                   />
 
                   <View style={styles.genderContainer}>
@@ -562,7 +555,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                         icon={<Man width={scale(20)} height={scale(20)} />}
                       />
                     </View>
-                    {touched.gender && errors.gender && (
+                    {errors.gender && (
                       <Text
                         testID="baby_modal_gender_error"
                         accessibilityLabel="baby_modal_gender_error"
@@ -584,11 +577,7 @@ const BabyModal = ({ visible, onClose, onSave, initialData }) => {
                       handleChange("relationship", value)
                     }
                     options={relationshipOptions}
-                    helperText={
-                      touched.relationship && errors.relationship
-                        ? errors.relationship
-                        : ""
-                    }
+                    helperText={errors.relationship || ""}
                   />
                 </View>
 
