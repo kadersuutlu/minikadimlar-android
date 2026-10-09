@@ -191,6 +191,8 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const swipeableRefs = useRef({});
+  // Test 80: confirmDelete'in hızlı çift dokunmayla iki kez tetiklenmesini engeller
+  const deleteInFlightRef = useRef(false);
 
   const [firstMomentRecords, setFirstMomentRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -343,11 +345,29 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const confirmDelete = async () => {
-    if (!recordToDelete) return;
-    await deleteFirstMoment(recordToDelete.id);
-    await fetchFirstMoments();
+    if (!recordToDelete || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
+
+    // Test 80: Sil onayından hemen sonra modal kapanır (diğer tracking ekranlarındaki
+    // desenle aynı) — aksi halde modal, API isteği sürerken donmuş gibi görünüyor ve
+    // hızlı çift dokunma ikinci bir silme isteği gönderebiliyordu.
+    const toDeleteId = recordToDelete.id;
     setDeleteModalVisible(false);
     setRecordToDelete(null);
+
+    const result = await deleteFirstMoment(toDeleteId);
+    // Kayıt optimistic olarak kaldırılmadığı için (liste yalnızca fetch'te
+    // yenileniyor) silme başarısız olsa da kayıt listede kalmaya devam eder;
+    // kullanıcıya sadece neden silinmediğini bildiriyoruz (BabiesScreen'deki
+    // silme hatası mesajıyla aynı üslup).
+    if (!result?.success) {
+      Alert.alert(
+        "Silme Başarısız",
+        result?.error || "Kayıt silinirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
+    }
+    await fetchFirstMoments();
+    deleteInFlightRef.current = false;
   };
 
   const cancelDelete = () => {

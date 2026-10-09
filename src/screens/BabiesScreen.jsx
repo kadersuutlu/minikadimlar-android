@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
   Modal,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { LinearGradient } from "expo-linear-gradient";
@@ -67,6 +68,10 @@ const BabiesScreen = () => {
   const [selectedBaby, setSelectedBaby] = useState(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [babyToDelete, setBabyToDelete] = useState(null);
+  // Test 80: silme isteği sürerken buton pasif + spinner gösterilir; aksi halde
+  // modal donmuş gibi görünüyor ve hızlı çift dokunma ikinci bir silme isteği yollayabiliyordu
+  // (ProfileScreen.handleConfirmDeleteAccount ile aynı desen).
+  const [isDeletingBaby, setIsDeletingBaby] = useState(false);
 
   useEffect(() => {
     console.log("📍 BabiesScreen - İlk yükleme fetchBabies");
@@ -194,7 +199,9 @@ const BabiesScreen = () => {
   };
 
   const handleConfirmDelete = async () => {
-    if (babyToDelete) {
+    if (!babyToDelete || isDeletingBaby) return;
+    setIsDeletingBaby(true);
+    try {
       const babyId = babyToDelete.id;
       const result = await deleteBaby(babyId);
       if (result.success) {
@@ -220,6 +227,8 @@ const BabiesScreen = () => {
           result.error || "Bebek silinirken bir hata oluştu.",
         );
       }
+    } finally {
+      setIsDeletingBaby(false);
     }
   };
 
@@ -392,13 +401,19 @@ const BabiesScreen = () => {
                 style={styles.deleteButtonOutlined}
                 onPress={handleConfirmDelete}
                 activeOpacity={0.7}
+                disabled={isDeletingBaby}
               >
-                <Text style={styles.deleteButtonOutlinedText}>Sil</Text>
+                {isDeletingBaby ? (
+                  <ActivityIndicator color="rgb(87, 158, 252)" size="small" />
+                ) : (
+                  <Text style={styles.deleteButtonOutlinedText}>Sil</Text>
+                )}
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.cancelButtonFilled}
                 onPress={() => setDeleteModalVisible(false)}
                 activeOpacity={0.7}
+                disabled={isDeletingBaby}
               >
                 <LinearGradient
                   colors={["#6781F5", "#54A2FE"]}

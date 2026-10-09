@@ -48,6 +48,7 @@ import GrowthTracking from "../../assets/icons/GrowthTracking.svg";
 import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
+import Edit from "../../assets/icons/Edit.svg";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isCompact = deviceSize === "xs" || deviceSize === "small";
@@ -186,8 +187,14 @@ const MyBabyMainScreen = () => {
     setPreviousBabiesLength(babies.length);
   }, [babies.length, previousBabiesLength, cardWidth]);
 
-  const handleEditBaby = useCallback(() => {
+  // Test 17/23: Daha önce bu fonksiyon hiçbir yerden çağrılmıyordu (ölü kod) —
+  // kartlarda düzenleme/fotoğraf değiştirme girişi yoktu, kullanıcı yalnızca
+  // "yeni bebek ekle" akışına yönlendirilebiliyordu. targetBaby verilirse
+  // (kart üzerindeki düzenle butonu) doğrudan o bebek düzenlenir; verilmezse
+  // (geriye dönük uyumluluk için) o an kaydırmada görünen kart kullanılır.
+  const handleEditBaby = useCallback((targetBaby) => {
     const baby =
+      targetBaby ||
       babies[Math.min(Math.max(0, currentBabyIndex), babies.length - 1)];
     if (baby) {
       setSelectedBaby(baby);
@@ -302,7 +309,13 @@ const MyBabyMainScreen = () => {
               }}
             />
             <View style={styles.babyInfo}>
-              <View style={styles.babyAvatar}>
+              <TouchableOpacity
+                testID="baby_main_edit_baby_button"
+                accessibilityLabel="baby_main_edit_baby_button"
+                style={styles.babyAvatar}
+                onPress={() => handleEditBaby(baby)}
+                activeOpacity={0.8}
+              >
                 {hasValidPhoto ? (
                   <Image
                     source={{ uri: baby.photo }}
@@ -314,7 +327,10 @@ const MyBabyMainScreen = () => {
                     height={scale(isCompact ? 50 : 60)}
                   />
                 )}
-              </View>
+                <View style={styles.babyAvatarEditBadge}>
+                  <Edit width={scale(12)} height={scale(12)} />
+                </View>
+              </TouchableOpacity>
               <View style={styles.babyDetails}>
                 <Text style={styles.babyName}>{baby.name}</Text>
                 <Text style={styles.babyAge}>
@@ -360,7 +376,7 @@ const MyBabyMainScreen = () => {
         </LinearGradient>
       );
     },
-    [growthData, calculateAge, formatAge, handleAddBaby, cardWidth]
+    [growthData, calculateAge, formatAge, handleAddBaby, handleEditBaby, cardWidth]
   );
 
   const renderBabyCards = useCallback(() => {
@@ -695,6 +711,20 @@ const styles = StyleSheet.create({
   babyInfo: { flexDirection: "row", alignItems: "flex-start", flex: 1 },
   babyAvatar: {
     marginTop: 0,
+    position: "relative",
+  },
+  babyAvatarEditBadge: {
+    position: "absolute",
+    bottom: -scale(2),
+    right: -scale(2),
+    width: scale(20),
+    height: scale(20),
+    borderRadius: scale(10),
+    backgroundColor: palette.white,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.6)",
   },
   babyDetails: {
     flex: 1,

@@ -356,8 +356,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           return [...prev, result.data];
         });
       }
-      // Arka planda gerçek veriyi çek (tutarlılık için)
-      fetchDiaperRecords();
+      // Arka planda gerçek veriyi çek (tutarlılık için) — kaydedilen tarihe göre,
+      // "bugün" sabit varsayımıyla geçmiş tarihli kayıtların listeden kaybolmasını önler
+      fetchDiaperRecords(dateTime);
     } else {
       Alert.alert(
         "Kayıt Başarısız",
@@ -367,11 +368,20 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     }
   };
 
-  const fetchDiaperRecords = async () => {
+  // Test 42 (iOS): Bu ekran her zaman "bugünün" kayıtlarını gösterir — ekranda
+  // başka bir günü seçip görüntülemek için bir arayüz yok, bu tasarım gereği.
+  // Önceden handleAddDiaper başarılı olduktan sonra da bu fonksiyon argümansız
+  // çağrılıyordu; yani kullanıcı GEÇMİŞ bir tarihe kayıt eklediğinde backend'e
+  // kayıt gerçekten ekleniyordu (hata gösterilmiyordu) ama hemen ardından çalışan
+  // bu "bugün" sorgusu listeyi o kaydı İÇERMEYEN veriyle eziyordu — optimistic
+  // olarak eklenen kayıt gözden kayboluyor, kullanıcıya "sanki hiçbir şey olmamış"
+  // gibi görünüyordu. dateOverride parametresi, kaydedilen tarihe göre doğrulama
+  // yapılmasını sağlar; argümansız çağrılarda (mount/focus) davranış değişmez.
+  const fetchDiaperRecords = async (dateOverride) => {
     if (!babyId) return;
     setLoading(true);
-    const today = new Date();
-    const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const targetDate = dateOverride || new Date();
+    const dateStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
     const result = await getDiaperTrackingByDate(babyId, dateStr);
     if (result.success) {
       let records = [];

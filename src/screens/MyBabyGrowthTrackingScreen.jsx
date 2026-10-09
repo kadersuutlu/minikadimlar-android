@@ -122,6 +122,8 @@ const MyBabyGrowthTrackingScreen = () => {
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const swipeableRefs = useRef({});
+  // Test 80: confirmDelete'in hızlı çift dokunmayla iki kez tetiklenmesini engeller
+  const deleteInFlightRef = useRef(false);
 
   const [heightRecords, setHeightRecords] = useState([]);
   const [weightRecords, setWeightRecords] = useState([]);
@@ -301,21 +303,37 @@ const MyBabyGrowthTrackingScreen = () => {
   };
 
   const confirmDelete = async () => {
-    if (!recordToDelete) return;
-    let result;
-    if (recordToDelete.type === "boy")
-      result = await deleteHeightMeasurement(recordToDelete.id);
-    else if (recordToDelete.type === "kilo")
-      result = await deleteWeightMeasurement(recordToDelete.id);
-    else result = await deleteHeadCircumferenceMeasurement(recordToDelete.id);
+    if (!recordToDelete || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
 
-    if (result.success) {
-      delete swipeableRefs.current[recordToDelete.id];
-      await fetchRecordsForActiveTab();
-    } else {
-    }
+    // Test 80: Sil onayından hemen sonra modal kapanır (diğer tracking ekranlarındaki
+    // desenle aynı) — aksi halde modal, API isteği sürerken donmuş gibi görünüyor ve
+    // hızlı çift dokunma ikinci bir silme isteği gönderebiliyordu.
+    const toDelete = recordToDelete;
     setDeleteModalVisible(false);
     setRecordToDelete(null);
+
+    let result;
+    if (toDelete.type === "boy")
+      result = await deleteHeightMeasurement(toDelete.id);
+    else if (toDelete.type === "kilo")
+      result = await deleteWeightMeasurement(toDelete.id);
+    else result = await deleteHeadCircumferenceMeasurement(toDelete.id);
+
+    if (result.success) {
+      delete swipeableRefs.current[toDelete.id];
+      await fetchRecordsForActiveTab();
+    } else {
+      // Kayıt optimistic olarak kaldırılmadığı için (liste yalnızca başarıda
+      // yenileniyor) burada listeyi geri almak gerekmiyor; kullanıcıya sadece
+      // neden silinmediğini bildiriyoruz (BabiesScreen'deki silme hatası
+      // mesajıyla aynı üslup).
+      Alert.alert(
+        "Silme Başarısız",
+        result?.error || "Ölçüm silinirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
+    }
+    deleteInFlightRef.current = false;
   };
 
   const cancelDelete = () => {

@@ -1063,18 +1063,27 @@ export const AuthProvider = ({ children }) => {
       });
 
       if (result.success) {
+        // Test 17 (iOS): POST /api/baby/addBaby backend'de başarıyla oluşturuluyor
+        // ama response body boş/eksik gelebiliyor (bkz. parseResponseBody → text boşsa
+        // null döner). Önceki kod result.data.gender.toLowerCase() ile doğrudan erişiyordu;
+        // data null ya da gender/name/birthDate eksikse burada TypeError fırlatıp dışarıdaki
+        // catch'e düşüyor, böylece backend'de bebek GERÇEKTEN oluşmuşken kullanıcıya "hata
+        // oluştu" gösteriliyordu ve handleBabyModalSave'deki fetchBabies() hiç çalışmadığı
+        // için liste de o an güncellenmiyordu (bebek yalnızca sonraki bir fetch'te görünüyordu).
+        // updateBaby zaten bu şekilde (result.data?.… || babyData.…) savunmacı yazılmıştı;
+        // addBaby da aynı desene getirildi.
         const newBaby = {
-          id: result.data.id,
-          userId: result.data.userId,
-          name: result.data.name,
-          gender: result.data.gender.toLowerCase(),
-          birthDate: result.data.birthDate,
-          photo: result.data.photo,
+          id: result.data?.id,
+          userId: result.data?.userId,
+          name: result.data?.name || babyData.name,
+          gender: (result.data?.gender || babyData.gender).toLowerCase(),
+          birthDate: result.data?.birthDate || babyData.birthDate,
+          photo: result.data?.photo || babyData.photo,
           createdAt: new Date().toISOString(),
         };
 
         const userData = await AsyncStorage.getItem("userData");
-        if (userData) {
+        if (userData && result.data?.userId) {
           const user = JSON.parse(userData);
           if (!user.id || typeof user.id === "string") {
             user.id = result.data.userId;
