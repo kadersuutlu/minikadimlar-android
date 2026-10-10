@@ -524,7 +524,14 @@ const MyBabyHealthTrackingMainPageScreen = () => {
           </View>
 
           <View style={styles.historySection}>
-            <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
+            <View style={styles.historyHeaderRow}>
+              <Text style={styles.historyTitle}>Sağlık Geçmişi</Text>
+              {currentBaby?.name && (
+                <View style={styles.babyBadge}>
+                  <Text style={styles.babyBadgeText}>👶 {currentBaby.name}</Text>
+                </View>
+              )}
+            </View>
             {loading ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyStateText}>Yükleniyor...</Text>
@@ -561,7 +568,9 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                     style={styles.emptyStateText}
                     numberOfLines={2}
                   >
-                    {"Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
+                    {currentBaby?.name
+                      ? `Henüz ${currentBaby.name} için sağlık hareketlerini\nkaydetmediniz`
+                      : "Henüz bebeğinizin sağlık hareketlerini\nkaydetmediniz"}
                   </Text>
                 )}
               </View>
@@ -583,13 +592,22 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                           {getRecordIcon(record.category)}
                         </View>
                         <View style={styles.historyItemContent}>
-                          <Text
-                            style={styles.historyItemTitle}
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                          >
-                            {getRecordTitle(record.category)}
-                          </Text>
+                          <View style={styles.historyTitleRow}>
+                            <Text
+                              style={styles.historyItemTitle}
+                              numberOfLines={1}
+                              ellipsizeMode="tail"
+                            >
+                              {getRecordTitle(record.category)}
+                            </Text>
+                            {currentBaby?.name && (
+                              <View style={styles.recordBabyTag}>
+                                <Text style={styles.recordBabyTagText}>
+                                  {currentBaby.name}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
                           <Text
                             style={styles.historyItemSubtitle}
                             numberOfLines={2}
@@ -712,12 +730,49 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   },
+  historyHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HorizontalSpacing.md,
+    marginTop: HorizontalSpacing.lg,
+    marginBottom: VerticalSpacing["3xs"],
+  },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginLeft: HorizontalSpacing.md,
-    marginTop: HorizontalSpacing.lg,
-    marginBottom: VerticalSpacing["3xs"],
+  },
+  babyBadge: {
+    backgroundColor: "#F0F4FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(10),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+  },
+  babyBadgeText: {
+    fontSize: scale(12),
+    color: "#6781F5",
+    fontWeight: "600",
+  },
+  historyTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+    marginBottom: 2,
+  },
+  recordBabyTag: {
+    backgroundColor: "#EFF3FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(6),
+  },
+  recordBabyTagText: {
+    fontSize: scale(11),
+    color: "#6781F5",
+    fontWeight: "600",
   },
   emptyState: {
     alignItems: "center",

@@ -284,6 +284,7 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     route.params?.babyId || babies?.[0]?.id,
   );
   const babyId = selectedBabyId;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
   useEffect(() => {
     if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
@@ -539,7 +540,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             accessibilityLabel="diaper_tracking_empty_text"
             style={styles.emptyStateText}
           >
-            Bugün bebeğinizin bez{"\n"}değişimini kaydetmediniz
+            {currentBaby?.name
+              ? `Bugün ${currentBaby.name} için bez\ndeğişimini kaydetmediniz`
+              : `Bugün bebeğinizin bez\ndeğişimini kaydetmediniz`}
           </Text>
         </View>
       );
@@ -548,7 +551,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
       .reverse()
       .map((record, index) => {
         const date = parseLocalDate(record.date);
-        const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
+        const timeStr = date
+          ? `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`
+          : "--:--";
         return (
           <Swipeable
             key={record.id || index}
@@ -560,7 +565,14 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             <View style={styles.historyItem}>
               <HistoryDiaper width={scale(44)} height={scale(44)} />
               <View style={styles.historyItemContent}>
-                <Text style={styles.historyItemTitle}>Bez Değişimi</Text>
+                <View style={styles.historyTitleRow}>
+                  <Text style={styles.historyItemTitle}>Bez Değişimi</Text>
+                  {currentBaby?.name && (
+                    <View style={styles.recordBabyTag}>
+                      <Text style={styles.recordBabyTagText}>{currentBaby.name}</Text>
+                    </View>
+                  )}
+                </View>
                 <Text style={styles.historyItemTime}>{timeStr}</Text>
               </View>
             </View>
@@ -677,7 +689,14 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           </View>
 
           <View style={styles.historySection}>
-            <Text style={styles.historyTitle}>Bez Değişim Geçmişi</Text>
+            <View style={styles.historyHeaderRow}>
+              <Text style={styles.historyTitle}>Bez Değişim Geçmişi</Text>
+              {currentBaby?.name && (
+                <View style={styles.babyBadge}>
+                  <Text style={styles.babyBadgeText}>👶 {currentBaby.name}</Text>
+                </View>
+              )}
+            </View>
             {renderHistory()}
           </View>
         </ScrollView>
@@ -930,11 +949,29 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   },
+  historyHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
+  },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginLeft: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.md,
+  },
+  babyBadge: {
+    backgroundColor: "#F0F4FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(10),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+  },
+  babyBadgeText: {
+    fontSize: scale(12),
+    color: "#6781F5",
+    fontWeight: "600",
   },
   historyItem: {
     flexDirection: "row",
@@ -949,6 +986,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  historyTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+  },
+  recordBabyTag: {
+    backgroundColor: "#EFF3FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(6),
+  },
+  recordBabyTagText: {
+    fontSize: scale(11),
+    color: "#6781F5",
+    fontWeight: "600",
   },
   historyItemTitle: {
     ...TextStyles.h7Medium,

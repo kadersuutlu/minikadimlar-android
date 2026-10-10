@@ -1098,16 +1098,25 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
               <BottleIcon width={scale(44)} height={scale(44)} />
             )}
             <View style={styles.historyItemContent}>
-              <Text style={styles.historyItemTitle}>
-                {record.type === "BREAST"
-                  ? record.breastSide === "LEFT"
-                    ? "Sol"
-                    : "Sağ"
-                  : "Biberon"}
-              </Text>
+              <View style={styles.historyTitleRow}>
+                <Text style={styles.historyItemTitle}>
+                  {record.type === "BREAST"
+                    ? record.breastSide === "LEFT"
+                      ? "Sol"
+                      : "Sağ"
+                    : "Biberon"}
+                </Text>
+                {currentBaby?.name && (
+                  <View style={styles.recordBabyTag}>
+                    <Text style={styles.recordBabyTagText}>{currentBaby.name}</Text>
+                  </View>
+                )}
+              </View>
               <Text style={styles.historyItemTime}>
                 {record.type === "BREAST"
-                  ? `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")} - ${new Date(record.endedAt).getHours().toString().padStart(2, "0")}:${new Date(record.endedAt).getMinutes().toString().padStart(2, "0")}`
+                  ? record.endedAt
+                    ? `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")} - ${new Date(record.endedAt).getHours().toString().padStart(2, "0")}:${new Date(record.endedAt).getMinutes().toString().padStart(2, "0")}`
+                    : `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")} - Devam ediyor`
                   : `${new Date(record.startedAt).getHours().toString().padStart(2, "0")}:${new Date(record.startedAt).getMinutes().toString().padStart(2, "0")}`}
               </Text>
             </View>
@@ -1438,7 +1447,14 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             )}
           </View>
           <View style={styles.historySection}>
-            <Text style={styles.historyTitle}>Beslenme Geçmişi</Text>
+            <View style={styles.historyHeaderRow}>
+              <Text style={styles.historyTitle}>Beslenme Geçmişi</Text>
+              {currentBaby?.name && (
+                <View style={styles.babyBadge}>
+                  <Text style={styles.babyBadgeText}>👶 {currentBaby.name}</Text>
+                </View>
+              )}
+            </View>
             {renderHistory()}
           </View>
         </ScrollView>
@@ -2312,11 +2328,29 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   },
+  historyHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
+  },
   historyTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    marginLeft: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.md,
+  },
+  babyBadge: {
+    backgroundColor: "#F0F4FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(10),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+  },
+  babyBadgeText: {
+    fontSize: scale(12),
+    color: "#6781F5",
+    fontWeight: "600",
   },
   historyItem: {
     flexDirection: "row",
@@ -2326,10 +2360,28 @@ const styles = StyleSheet.create({
     padding: HorizontalSpacing.md,
   },
   historyItemContent: { flex: 1, marginLeft: HorizontalSpacing.md },
+  historyTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+    marginBottom: VerticalSpacing["2xs"],
+  },
+  recordBabyTag: {
+    backgroundColor: "#EFF3FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(6),
+  },
+  recordBabyTagText: {
+    fontSize: scale(11),
+    color: "#6781F5",
+    fontWeight: "600",
+  },
   historyItemTitle: {
     ...TextStyles.h7Medium,
     color: palette.gray500,
-    marginBottom: VerticalSpacing["2xs"],
   },
   historyItemTime: { ...TextStyles.bodySmallRegular, color: palette.gray400 },
   historyItemDuration: {

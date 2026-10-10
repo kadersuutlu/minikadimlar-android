@@ -27,7 +27,7 @@ import Svg, { Path, Circle } from "react-native-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { palette } from "../constants/Colors";
-import { TextStyles } from "../constants/Typography";
+import { TextStyles, FontFamily } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
@@ -677,12 +677,19 @@ const BabySleepTrackingStartSleepScreen = () => {
         </LinearGradient>
 
         <View style={styles.sleephistoryCard}>
-          <Text
-            testID="sleep_tracking_history_title"
-            style={styles.sleephistoryTitle}
-          >
-            Uyku Geçmişi
-          </Text>
+          <View style={styles.historyHeaderRow}>
+            <Text
+              testID="sleep_tracking_history_title"
+              style={styles.sleephistoryTitle}
+            >
+              Uyku Geçmişi
+            </Text>
+            {currentBaby?.name && (
+              <View style={styles.babyBadge}>
+                <Text style={styles.babyBadgeText}>👶 {currentBaby.name}</Text>
+              </View>
+            )}
+          </View>
           {loading ? (
             <View style={styles.sleephistoryContent}>
               <Text style={styles.sleephistorysubTitle}>Yükleniyor...</Text>
@@ -698,7 +705,9 @@ const BabySleepTrackingStartSleepScreen = () => {
                 accessibilityLabel="sleep_tracking_empty_text"
                 style={styles.sleephistorysubTitle}
               >
-                Bugün bebeğinizin uykusunu{"\n"}kaydetmediniz
+                {currentBaby?.name
+                  ? `Bugün ${currentBaby.name} için uyku\nkaydetmediniz`
+                  : `Bugün bebeğinizin uykusunu\nkaydetmediniz`}
               </Text>
             </View>
           ) : (
@@ -747,9 +756,18 @@ const BabySleepTrackingStartSleepScreen = () => {
                         height={scale(44)}
                       />
                       <View style={styles.recordInfo}>
-                        <Text style={styles.recordDuration}>
-                          {formatSleepDuration(durationMs)}
-                        </Text>
+                        <View style={styles.recordDurationRow}>
+                          <Text style={styles.recordDuration}>
+                            {formatSleepDuration(durationMs)}
+                          </Text>
+                          {currentBaby?.name && (
+                            <View style={styles.recordBabyTag}>
+                              <Text style={styles.recordBabyTagText}>
+                                {currentBaby.name}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                         <Text style={styles.recordTime}>
                           {startTimeStr} - {endTimeStr}
                         </Text>
@@ -1000,11 +1018,49 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   },
+  historyHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HorizontalSpacing.md,
+    marginBottom: VerticalSpacing.md,
+  },
   sleephistoryTitle: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
-    paddingLeft: HorizontalSpacing.md,
-    marginBottom: VerticalSpacing.md,
+  },
+  babyBadge: {
+    backgroundColor: "#F0F4FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(10),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+  },
+  babyBadgeText: {
+    fontSize: scale(12),
+    fontFamily: FontFamily?.semiBold || "Inter-SemiBold",
+    color: "#6781F5",
+    fontWeight: "600",
+  },
+  recordDurationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+  },
+  recordBabyTag: {
+    backgroundColor: "#EFF3FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(6),
+  },
+  recordBabyTagText: {
+    fontSize: scale(11),
+    fontFamily: FontFamily?.medium || "Inter-Medium",
+    color: "#6781F5",
+    fontWeight: "600",
   },
   sleephistoryContent: {
     alignItems: "center",

@@ -591,13 +591,20 @@ const MyBabyGrowthTrackingScreen = () => {
             <BabyGrowthHead width={scale(40)} height={scale(40)} />
           )}
           <View style={styles.recordInfo}>
-            <Text style={styles.recordType}>
-              {activeTab === "boy"
-                ? "Boy"
-                : activeTab === "kilo"
-                  ? "Kilo"
-                  : "Baş Çevresi"}
-            </Text>
+            <View style={styles.historyTitleRow}>
+              <Text style={styles.recordType}>
+                {activeTab === "boy"
+                  ? "Boy"
+                  : activeTab === "kilo"
+                    ? "Kilo"
+                    : "Baş Çevresi"}
+              </Text>
+              {selectedBaby?.name && (
+                <View style={styles.recordBabyTag}>
+                  <Text style={styles.recordBabyTagText}>{selectedBaby.name}</Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.recordValue}>
               {value} {activeTab === "kilo" ? "kg" : "cm"}
             </Text>
@@ -1141,6 +1148,24 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.gray300,
   },
   recordInfo: { flex: 1, marginLeft: HorizontalSpacing.sm },
+  historyTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+  },
+  recordBabyTag: {
+    backgroundColor: "#EFF3FF",
+    borderColor: "#D6E4FF",
+    borderWidth: 1,
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(6),
+  },
+  recordBabyTagText: {
+    fontSize: scale(11),
+    color: "#6781F5",
+    fontWeight: "600",
+  },
   recordType: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
   recordValue: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
   recordDate: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
