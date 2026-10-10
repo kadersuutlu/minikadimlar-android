@@ -608,6 +608,46 @@ export const trackingAPI = {
   },
   deleteNutritionTracking: async (id) =>
     apiRequest(`/api/nutrition-tracking/${id}`, { method: "DELETE" }, true),
+  updateNutritionTracking: async (id, updatedData) => {
+    const numericId = Number(id);
+
+    try {
+      let addResult;
+      if (updatedData.type === "BREAST") {
+        addResult = await trackingAPI.addBreastFeedingManual(
+          Number(updatedData.babyId),
+          updatedData.startedAt,
+          updatedData.endedAt,
+          (updatedData.side || updatedData.breastSide || "LEFT").toUpperCase(),
+        );
+      } else {
+        addResult = await trackingAPI.addBottleFeeding(
+          Number(updatedData.babyId),
+          updatedData.startedAt,
+          Number(updatedData.amountMl),
+        );
+      }
+
+      if (!addResult || !addResult.success) {
+        return {
+          success: false,
+          error: addResult?.error || "Beslenme kaydı güncellenemedi.",
+        };
+      }
+
+      // Yeni kayıt başarıyla eklendikten sonra eski kaydı güvenle sil
+      if (numericId && !isNaN(numericId)) {
+        const delResult = await trackingAPI.deleteNutritionTracking(numericId);
+        if (!delResult || !delResult.success) {
+          console.warn(`Eski beslenme kaydı silinemedi (id: ${numericId}):`, delResult?.error);
+        }
+      }
+
+      return addResult;
+    } catch (err) {
+      return { success: false, error: err.message || "Kayıt güncellenemedi" };
+    }
+  },
   addDiaperTracking: async (babyId, date) => {
     console.log("addDiaperTracking PAYLOAD:", { babyId, date });
     return apiRequest(

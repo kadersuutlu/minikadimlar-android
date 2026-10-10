@@ -1951,6 +1951,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateNutritionTracking = async (nutritionId, updatedData) => {
+    try {
+      const result = await trackingAPI.updateNutritionTracking(
+        nutritionId,
+        updatedData,
+      );
+      return result;
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Beslenme kaydı güncellenemedi",
+      };
+    }
+  };
+
   // ============================================
   // DIAPER TRACKING FUNCTIONS
   // ============================================
@@ -2831,6 +2846,7 @@ export const AuthProvider = ({ children }) => {
     addBottleFeeding,
     getNutritionTrackingByDate,
     deleteNutritionTracking,
+    updateNutritionTracking,
     addDiaperTracking,
     getDiaperTrackingByDate,
     deleteDiaperTracking,

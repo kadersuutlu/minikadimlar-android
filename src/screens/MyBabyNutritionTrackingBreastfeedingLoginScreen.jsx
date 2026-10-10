@@ -105,6 +105,18 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
+const EditIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M11.11 4.2H9.53C5.58 4.2 4 5.78 4 9.73v4.74C4 18.42 5.58 20 9.53 20h4.74c3.95 0 5.53-1.58 5.53-5.53v-1.58M15.09 5L8.87 11.23c-.24.24-.48.7-.52 1.04l-.34 2.38c-.13.86.48 1.46 1.34 1.34l2.38-.34c.33-.05.8-.28 1.04-.52L19 8.91c1.07-1.07 1.58-2.32 0-3.9-1.58-1.58-2.83-1.08-3.91 0zM14.2 5.9c.53 1.89 2.01 3.36 3.9 3.9"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
 const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <Circle cx="24" cy="24" r="24" fill={`${color}20`} />
@@ -323,6 +335,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     addBottleFeeding,
     getNutritionTrackingByDate,
     deleteNutritionTracking,
+    updateNutritionTracking,
     getUnreadNotificationCount,
   } = useAuth();
 
@@ -358,6 +371,34 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const swipeableRefs = useRef({});
+
+  // Düzenleme (Edit) State'leri
+  const [isEditModalVisible, setEditModalVisible] = useState(false);
+  const [editSubView, setEditSubView] = useState("main"); // "main" | "date" | "startTime" | "endTime" | "amount"
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [editSide, setEditSide] = useState("LEFT");
+  const [editDate, setEditDate] = useState(null);
+  const [editStartTime, setEditStartTime] = useState(null);
+  const [editEndTime, setEditEndTime] = useState(null);
+  const [editAmount, setEditAmount] = useState(null);
+
+  // Edit geçici picker state'leri
+  const [editTempDay, setEditTempDay] = useState(new Date().getDate());
+  const [editTempMonth, setEditTempMonth] = useState(new Date().getMonth());
+  const [editTempYear, setEditTempYear] = useState(new Date().getFullYear());
+  const [editTempStartHour, setEditTempStartHour] = useState(
+    new Date().getHours(),
+  );
+  const [editTempStartMinute, setEditTempStartMinute] = useState(
+    new Date().getMinutes(),
+  );
+  const [editTempEndHour, setEditTempEndHour] = useState(new Date().getHours());
+  const [editTempEndMinute, setEditTempEndMinute] = useState(
+    new Date().getMinutes(),
+  );
+  const [editTempHundreds, setEditTempHundreds] = useState(0);
+  const [editTempTens, setEditTempTens] = useState(0);
+  const [editTempOnes, setEditTempOnes] = useState(0);
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
@@ -564,12 +605,12 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     }
   };
 
-  // FIX 2: hata durumunda mevcut listeyi silme
-  const fetchNutritionRecords = async () => {
+  // FIX 2: hata durumunda mevcut listeyi silme + customDate parametresi desteği
+  const fetchNutritionRecords = async (customDate = null) => {
     if (!babyId) return;
 
     setLoading(true);
-    const d = selectedDate;
+    const d = customDate instanceof Date ? customDate : selectedDate;
     const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
     const result = await getNutritionTrackingByDate(babyId, localDateStr);
@@ -642,6 +683,177 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const cancelDelete = () => {
     setDeleteModalVisible(false);
     setRecordToDelete(null);
+  };
+
+  const handleEditPress = (record) => {
+    setEditingRecord(record);
+    const startDt = new Date(record.startedAt);
+    const d = {
+      day: startDt.getDate(),
+      month: startDt.getMonth(),
+      year: startDt.getFullYear(),
+    };
+    const st = {
+      hour: startDt.getHours(),
+      minute: startDt.getMinutes(),
+    };
+    setEditDate(d);
+    setEditStartTime(st);
+    setEditTempDay(d.day);
+    setEditTempMonth(d.month);
+    setEditTempYear(d.year);
+    setEditTempStartHour(st.hour);
+    setEditTempStartMinute(st.minute);
+
+    if (record.type === "BREAST") {
+      setEditSide(record.breastSide || "LEFT");
+      if (record.endedAt) {
+        const endDt = new Date(record.endedAt);
+        const et = {
+          hour: endDt.getHours(),
+          minute: endDt.getMinutes(),
+        };
+        setEditEndTime(et);
+        setEditTempEndHour(et.hour);
+        setEditTempEndMinute(et.minute);
+      } else {
+        setEditEndTime(st);
+        setEditTempEndHour(st.hour);
+        setEditTempEndMinute(st.minute);
+      }
+    } else {
+      const amt = record.amountMl || 0;
+      setEditAmount(amt);
+      setEditTempHundreds(Math.floor(amt / 100) % 10);
+      setEditTempTens(Math.floor((amt % 100) / 10));
+      setEditTempOnes(amt % 10);
+    }
+
+    setEditSubView("main");
+    setEditModalVisible(true);
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+  };
+
+  const cancelEdit = () => {
+    setEditSubView("main");
+    setEditModalVisible(false);
+    setEditingRecord(null);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingRecord || !editDate || !editStartTime) return;
+
+    const oldRecordId = editingRecord.id;
+    const targetDate = new Date(editDate.year, editDate.month, editDate.day);
+    setSelectedDate(targetDate);
+
+    if (editingRecord.type === "BREAST") {
+      if (!editEndTime) {
+        Alert.alert("Eksik Bilgi", "Lütfen bitiş saatini seçin.");
+        return;
+      }
+      const startDateTime = new Date(
+        editDate.year,
+        editDate.month,
+        editDate.day,
+        editStartTime.hour,
+        editStartTime.minute,
+      );
+      const endDateTime = new Date(
+        editDate.year,
+        editDate.month,
+        editDate.day,
+        editEndTime.hour,
+        editEndTime.minute,
+      );
+
+      const futureError = validateNotFutureDatetime(endDateTime);
+      if (futureError) {
+        Alert.alert("Geçersiz Tarih", futureError);
+        return;
+      }
+
+      if (endDateTime <= startDateTime) {
+        Alert.alert(
+          "Geçersiz Saat",
+          "Bitiş saati başlangıç saatinden sonra olmalıdır.",
+        );
+        return;
+      }
+
+      const startedAtIso = toLocalISOString(startDateTime);
+      const endedAtIso = toLocalISOString(endDateTime);
+
+      const payload = {
+        babyId: Number(babyId || editingRecord.babyId),
+        type: "BREAST",
+        breastSide: editSide,
+        side: editSide,
+        startedAt: startedAtIso,
+        endedAt: endedAtIso,
+      };
+
+      setEditModalVisible(false);
+      setEditingRecord(null);
+
+      // Eski kaydı yerel listeden String karşılaştırmasıyla derhal temizle
+      setNutritionRecords((prev) =>
+        prev.filter((r) => String(r.id) !== String(oldRecordId)),
+      );
+
+      const result = await updateNutritionTracking(oldRecordId, payload);
+      if (result.success) {
+        await fetchNutritionRecords(targetDate);
+        Alert.alert("Başarılı", "Beslenme kaydı güncellendi.");
+      } else {
+        await fetchNutritionRecords(targetDate);
+        Alert.alert("Hata", result.error || "Kayıt güncellenemedi.");
+      }
+    } else {
+      // BOTTLE
+      if (!editAmount || editAmount <= 0) {
+        Alert.alert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
+        return;
+      }
+      const dateTime = new Date(
+        editDate.year,
+        editDate.month,
+        editDate.day,
+        editStartTime.hour,
+        editStartTime.minute,
+      );
+
+      const futureError = validateNotFutureDatetime(dateTime);
+      if (futureError) {
+        Alert.alert("Geçersiz Tarih", futureError);
+        return;
+      }
+
+      const startedAtIso = toLocalISOString(dateTime);
+      const payload = {
+        babyId: Number(babyId || editingRecord.babyId),
+        type: "BOTTLE",
+        startedAt: startedAtIso,
+        amountMl: Number(editAmount),
+      };
+
+      setEditModalVisible(false);
+      setEditingRecord(null);
+
+      // Eski kaydı yerel listeden String karşılaştırmasıyla derhal temizle
+      setNutritionRecords((prev) =>
+        prev.filter((r) => String(r.id) !== String(oldRecordId)),
+      );
+
+      const result = await updateNutritionTracking(oldRecordId, payload);
+      if (result.success) {
+        await fetchNutritionRecords(targetDate);
+        Alert.alert("Başarılı", "Beslenme kaydı güncellendi.");
+      } else {
+        await fetchNutritionRecords(targetDate);
+        Alert.alert("Hata", result.error || "Kayıt güncellenemedi.");
+      }
+    }
   };
 
   // ====================================
@@ -795,16 +1007,28 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   // ====================================
 
   const renderRightActions = (record, index) => (
-    <TouchableOpacity
-      testID={`nutrition_tracking_delete_button_${index}`}
-      accessibilityLabel={`nutrition_tracking_delete_button_${index}`}
-      style={styles.deleteAction}
-      onPress={() => handleDeletePress(record)}
-      activeOpacity={0.8}
-    >
-      <DeleteIcon size={scale(24)} color={palette.white} />
-      <Text style={styles.deleteActionText}>Sil</Text>
-    </TouchableOpacity>
+    <View style={styles.rightActionsContainer}>
+      <TouchableOpacity
+        testID={`nutrition_tracking_edit_button_${index}`}
+        accessibilityLabel={`nutrition_tracking_edit_button_${index}`}
+        style={styles.editAction}
+        onPress={() => handleEditPress(record)}
+        activeOpacity={0.8}
+      >
+        <EditIcon size={scale(22)} color={palette.white} />
+        <Text style={styles.editActionText}>Düzenle</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        testID={`nutrition_tracking_delete_button_${index}`}
+        accessibilityLabel={`nutrition_tracking_delete_button_${index}`}
+        style={styles.deleteAction}
+        onPress={() => handleDeletePress(record)}
+        activeOpacity={0.8}
+      >
+        <DeleteIcon size={scale(22)} color={palette.white} />
+        <Text style={styles.deleteActionText}>Sil</Text>
+      </TouchableOpacity>
+    </View>
   );
 
   const formatDuration = (start, end) => {
@@ -852,7 +1076,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           rightThreshold={40}
           overshootRight={false}
         >
-          <View style={styles.historyItem}>
+          <View
+            testID={`nutrition_tracking_history_item_${index}`}
+            accessibilityLabel={`nutrition_tracking_history_item_${index}`}
+            style={styles.historyItem}
+          >
             {record.type === "BREAST" ? (
               <BreastfeedingIcon width={scale(44)} height={scale(44)} />
             ) : (
@@ -1417,6 +1645,458 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           </View>
         </Modal>
 
+        {/* ==================================== */}
+        {/* BESLENME DÜZENLEME MODALI            */}
+        {/* ==================================== */}
+        <Modal
+          isVisible={isEditModalVisible}
+          statusBarTranslucent
+          onBackdropPress={cancelEdit}
+          onBackButtonPress={cancelEdit}
+          style={styles.modal}
+          backdropOpacity={0.56}
+          animationIn="slideInUp"
+          animationOut="slideOutDown"
+          useNativeDriver
+          hideModalContentWhileAnimating
+        >
+          <View style={styles.modalContent}>
+            {editSubView === "main" && (
+              <>
+                <View style={styles.modalHandle} />
+                <Text
+                  testID="nutrition_tracking_edit_modal_title"
+                  accessibilityLabel="nutrition_tracking_edit_modal_title"
+                  style={styles.modalTitle}
+                >
+                  {editingRecord?.type === "BREAST"
+                    ? "Emzirme Kaydını Düzenle"
+                    : "Biberon Kaydını Düzenle"}
+                </Text>
+
+                {editingRecord?.type === "BREAST" ? (
+                  <>
+                    {/* Taraf Seçimi (Sol / Sağ) */}
+                    <View style={styles.inputSection}>
+                      <Text style={styles.inputLabel}>Taraf</Text>
+                      <View style={styles.editSideButtonsRow}>
+                        <TouchableOpacity
+                          testID="nutrition_tracking_edit_side_left"
+                          accessibilityLabel="nutrition_tracking_edit_side_left"
+                          style={[
+                            styles.editSideButton,
+                            editSide === "LEFT" && styles.editSideButtonActive,
+                          ]}
+                          onPress={() => setEditSide("LEFT")}
+                          activeOpacity={0.8}
+                        >
+                          <Text
+                            style={[
+                              styles.editSideButtonText,
+                              editSide === "LEFT" && styles.editSideButtonTextActive,
+                            ]}
+                          >
+                            Sol
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          testID="nutrition_tracking_edit_side_right"
+                          accessibilityLabel="nutrition_tracking_edit_side_right"
+                          style={[
+                            styles.editSideButton,
+                            editSide === "RIGHT" && styles.editSideButtonActive,
+                          ]}
+                          onPress={() => setEditSide("RIGHT")}
+                          activeOpacity={0.8}
+                        >
+                          <Text
+                            style={[
+                              styles.editSideButtonText,
+                              editSide === "RIGHT" && styles.editSideButtonTextActive,
+                            ]}
+                          >
+                            Sağ
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    {/* Tarih Seçimi */}
+                    <View style={styles.inputSection}>
+                      <Text style={styles.inputLabel}>Tarih</Text>
+                      <SelectorButton
+                        testID="nutrition_tracking_edit_date_button"
+                        icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
+                        placeholder="Tarih Seçin"
+                        value={formatDate(editDate)}
+                        onPress={() => {
+                          if (editDate) {
+                            setEditTempDay(editDate.day);
+                            setEditTempMonth(editDate.month);
+                            setEditTempYear(editDate.year);
+                          }
+                          setEditSubView("date");
+                        }}
+                      />
+                    </View>
+
+                    {/* Başlangıç ve Bitiş Saati */}
+                    <View style={styles.inputSection}>
+                      <Text style={styles.inputLabel}>Beslenme Saati</Text>
+                      <View style={styles.selectorRow}>
+                        <SelectorButton
+                          testID="nutrition_tracking_edit_start_time_button"
+                          icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
+                          placeholder="Başlangıç"
+                          value={formatTimeDisplay(editStartTime)}
+                          onPress={() => {
+                            if (editStartTime) {
+                              setEditTempStartHour(editStartTime.hour);
+                              setEditTempStartMinute(editStartTime.minute);
+                            }
+                            setEditSubView("startTime");
+                          }}
+                          style={styles.halfSelector}
+                        />
+                        <SelectorButton
+                          testID="nutrition_tracking_edit_end_time_button"
+                          icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
+                          placeholder="Bitiş"
+                          value={formatTimeDisplay(editEndTime)}
+                          onPress={() => {
+                            if (editEndTime) {
+                              setEditTempEndHour(editEndTime.hour);
+                              setEditTempEndMinute(editEndTime.minute);
+                            }
+                            setEditSubView("endTime");
+                          }}
+                          style={styles.halfSelector}
+                        />
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    {/* Biberon Miktarı */}
+                    <View style={styles.inputSection}>
+                      <Text style={styles.inputLabel}>Beslenme Miktarı</Text>
+                      <TouchableOpacity
+                        testID="nutrition_tracking_edit_bottle_amount_input"
+                        accessibilityLabel="nutrition_tracking_edit_bottle_amount_input"
+                        style={styles.amountInput}
+                        onPress={() => {
+                          if (editAmount) {
+                            setEditTempHundreds(Math.floor(editAmount / 100) % 10);
+                            setEditTempTens(Math.floor((editAmount % 100) / 10));
+                            setEditTempOnes(editAmount % 10);
+                          }
+                          setEditSubView("amount");
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.amountInputText,
+                            editAmount && styles.amountInputTextFilled,
+                          ]}
+                        >
+                          {editAmount ? `${editAmount} ml` : "Miktarı Girin"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Tarih ve Saat */}
+                    <View style={styles.inputSection}>
+                      <Text style={styles.inputLabel}>Beslenme Zamanı</Text>
+                      <View style={styles.selectorRow}>
+                        <SelectorButton
+                          testID="nutrition_tracking_edit_bottle_date_button"
+                          icon={<CalendarIcon size={scale(20)} color={palette.gray300} />}
+                          placeholder="Tarih Seçin"
+                          value={formatDate(editDate)}
+                          onPress={() => {
+                            if (editDate) {
+                              setEditTempDay(editDate.day);
+                              setEditTempMonth(editDate.month);
+                              setEditTempYear(editDate.year);
+                            }
+                            setEditSubView("date");
+                          }}
+                          style={styles.halfSelector}
+                        />
+                        <SelectorButton
+                          testID="nutrition_tracking_edit_bottle_time_button"
+                          icon={<ClockIcon size={scale(20)} color={palette.gray300} />}
+                          placeholder="Saat Seçin"
+                          value={formatTimeDisplay(editStartTime)}
+                          onPress={() => {
+                            if (editStartTime) {
+                              setEditTempStartHour(editStartTime.hour);
+                              setEditTempStartMinute(editStartTime.minute);
+                            }
+                            setEditSubView("startTime");
+                          }}
+                          style={styles.halfSelector}
+                        />
+                      </View>
+                    </View>
+                  </>
+                )}
+
+                {/* Butonlar */}
+                <View style={{ flexDirection: "row", gap: Gap.md, marginTop: VerticalSpacing.xl }}>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_cancel_button"
+                    accessibilityLabel="nutrition_tracking_edit_cancel_button"
+                    style={styles.editModalButtonOutline}
+                    onPress={cancelEdit}
+                  >
+                    <Text style={styles.editModalButtonOutlineText}>Vazgeç</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_save_button"
+                    accessibilityLabel="nutrition_tracking_edit_save_button"
+                    style={styles.editModalButtonFilled}
+                    onPress={handleSaveEdit}
+                  >
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.editModalButtonGradient}
+                    >
+                      <Text style={styles.editModalButtonFilledText}>Güncelle</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+
+            {/* Alt Görünüm: Tarih Seçimi */}
+            {editSubView === "date" && (
+              <>
+                <View style={styles.modalHandle} />
+                <Text style={styles.modalTitle}>Tarih Seç</Text>
+                <View style={styles.pickerContainer}>
+                  <View style={styles.pickerSelector} />
+                  <View style={styles.pickersRow}>
+                    <DatePickerColumn
+                      data={days}
+                      selectedValue={editTempDay}
+                      onValueChange={setEditTempDay}
+                      format={(v) => v.toString().padStart(2, "0")}
+                      type="day"
+                    />
+                    <DatePickerColumn
+                      data={generateArray(0, 11)}
+                      selectedValue={editTempMonth}
+                      onValueChange={setEditTempMonth}
+                      format={(v) => months[v]}
+                      type="month"
+                    />
+                    <DatePickerColumn
+                      data={years}
+                      selectedValue={editTempYear}
+                      onValueChange={setEditTempYear}
+                      format={(v) => v.toString()}
+                      type="year"
+                    />
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: Gap.md, marginTop: VerticalSpacing.xl }}>
+                  <TouchableOpacity
+                    style={styles.editModalButtonOutline}
+                    onPress={() => setEditSubView("main")}
+                  >
+                    <Text style={styles.editModalButtonOutlineText}>Geri</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_date_save_button"
+                    accessibilityLabel="nutrition_tracking_edit_date_save_button"
+                    style={styles.editModalButtonFilled}
+                    onPress={() => {
+                      setEditDate({ day: editTempDay, month: editTempMonth, year: editTempYear });
+                      setEditSubView("main");
+                    }}
+                  >
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.editModalButtonGradient}
+                    >
+                      <Text style={styles.editModalButtonFilledText}>Tamam</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+
+            {/* Alt Görünüm: Başlangıç Saati / Zaman Seçimi */}
+            {editSubView === "startTime" && (
+              <>
+                <View style={styles.modalHandle} />
+                <Text style={styles.modalTitle}>
+                  {editingRecord?.type === "BREAST" ? "Başlangıç Saati Seç" : "Saat Seç"}
+                </Text>
+                <View style={styles.pickerContainer}>
+                  <View style={styles.pickerSelector} />
+                  <View style={styles.timePickersRow}>
+                    <TimePickerColumn
+                      data={hoursArr}
+                      selectedValue={editTempStartHour}
+                      onValueChange={setEditTempStartHour}
+                      format={(v) => v.toString().padStart(2, "0")}
+                    />
+                    <Text style={styles.timeSeparator}>:</Text>
+                    <TimePickerColumn
+                      data={minutesArr}
+                      selectedValue={editTempStartMinute}
+                      onValueChange={setEditTempStartMinute}
+                      format={(v) => v.toString().padStart(2, "0")}
+                    />
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: Gap.md, marginTop: VerticalSpacing.xl }}>
+                  <TouchableOpacity
+                    style={styles.editModalButtonOutline}
+                    onPress={() => setEditSubView("main")}
+                  >
+                    <Text style={styles.editModalButtonOutlineText}>Geri</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_start_time_save_button"
+                    accessibilityLabel="nutrition_tracking_edit_start_time_save_button"
+                    style={styles.editModalButtonFilled}
+                    onPress={() => {
+                      setEditStartTime({ hour: editTempStartHour, minute: editTempStartMinute });
+                      setEditSubView("main");
+                    }}
+                  >
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.editModalButtonGradient}
+                    >
+                      <Text style={styles.editModalButtonFilledText}>Tamam</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+
+            {/* Alt Görünüm: Bitiş Saati Seçimi */}
+            {editSubView === "endTime" && (
+              <>
+                <View style={styles.modalHandle} />
+                <Text style={styles.modalTitle}>Bitiş Saati Seç</Text>
+                <View style={styles.pickerContainer}>
+                  <View style={styles.pickerSelector} />
+                  <View style={styles.timePickersRow}>
+                    <TimePickerColumn
+                      data={hoursArr}
+                      selectedValue={editTempEndHour}
+                      onValueChange={setEditTempEndHour}
+                      format={(v) => v.toString().padStart(2, "0")}
+                    />
+                    <Text style={styles.timeSeparator}>:</Text>
+                    <TimePickerColumn
+                      data={minutesArr}
+                      selectedValue={editTempEndMinute}
+                      onValueChange={setEditTempEndMinute}
+                      format={(v) => v.toString().padStart(2, "0")}
+                    />
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: Gap.md, marginTop: VerticalSpacing.xl }}>
+                  <TouchableOpacity
+                    style={styles.editModalButtonOutline}
+                    onPress={() => setEditSubView("main")}
+                  >
+                    <Text style={styles.editModalButtonOutlineText}>Geri</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_end_time_save_button"
+                    accessibilityLabel="nutrition_tracking_edit_end_time_save_button"
+                    style={styles.editModalButtonFilled}
+                    onPress={() => {
+                      setEditEndTime({ hour: editTempEndHour, minute: editTempEndMinute });
+                      setEditSubView("main");
+                    }}
+                  >
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.editModalButtonGradient}
+                    >
+                      <Text style={styles.editModalButtonFilledText}>Tamam</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+
+            {/* Alt Görünüm: Biberon Miktarı Seçimi */}
+            {editSubView === "amount" && (
+              <>
+                <View style={styles.modalHandle} />
+                <Text style={styles.modalTitle}>Beslenme Miktarı</Text>
+                <View style={styles.pickerContainer}>
+                  <View style={styles.amountPickerSelector} />
+                  <View style={styles.amountPickerRow}>
+                    <AmountPickerColumn
+                      data={digitsArr}
+                      selectedValue={editTempHundreds}
+                      onValueChange={setEditTempHundreds}
+                    />
+                    <AmountPickerColumn
+                      data={digitsArr}
+                      selectedValue={editTempTens}
+                      onValueChange={setEditTempTens}
+                    />
+                    <AmountPickerColumn
+                      data={digitsArr}
+                      selectedValue={editTempOnes}
+                      onValueChange={setEditTempOnes}
+                    />
+                    <View style={styles.mlContainer}>
+                      <Text style={styles.mlText}>ml</Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: Gap.md, marginTop: VerticalSpacing.xl }}>
+                  <TouchableOpacity
+                    style={styles.editModalButtonOutline}
+                    onPress={() => setEditSubView("main")}
+                  >
+                    <Text style={styles.editModalButtonOutlineText}>Geri</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="nutrition_tracking_edit_amount_save_button"
+                    accessibilityLabel="nutrition_tracking_edit_amount_save_button"
+                    style={styles.editModalButtonFilled}
+                    onPress={() => {
+                      setEditAmount(editTempHundreds * 100 + editTempTens * 10 + editTempOnes);
+                      setEditSubView("main");
+                    }}
+                  >
+                    <LinearGradient
+                      colors={palette.gradients.gradient1}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.editModalButtonGradient}
+                    >
+                      <Text style={styles.editModalButtonFilledText}>Tamam</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </View>
+        </Modal>
+
         <StatusBar
           backgroundColor="transparent"
           barStyle="dark-content"
@@ -1638,19 +2318,85 @@ const styles = StyleSheet.create({
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
   },
+  rightActionsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: VerticalSpacing["2xs"],
+    gap: scale(6),
+  },
+  editAction: {
+    backgroundColor: "#6781F5",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(72),
+    height: "100%",
+    borderRadius: scale(12),
+  },
+  editActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
     alignItems: "center",
-    width: scale(80),
+    width: scale(72),
+    height: "100%",
     borderRadius: scale(12),
-    marginVertical: VerticalSpacing["2xs"],
   },
   deleteActionText: {
     ...TextStyles.bodySmallMedium,
     color: palette.white,
     marginTop: VerticalSpacing["2xs"],
   },
+  editSideButtonsRow: {
+    flexDirection: "row",
+    gap: Gap.md,
+    marginTop: VerticalSpacing.xs,
+  },
+  editSideButton: {
+    flex: 1,
+    paddingVertical: VerticalSpacing.sm,
+    borderRadius: scale(12),
+    borderWidth: 1.5,
+    borderColor: palette.gray100 || "#E5E7EB",
+    backgroundColor: palette.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editSideButtonActive: {
+    borderColor: "#6781F5",
+    backgroundColor: "#F0F4FF",
+  },
+  editSideButtonText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray400,
+  },
+  editSideButtonTextActive: {
+    ...TextStyles.bodyMediumMedium,
+    color: "#6781F5",
+    fontWeight: "700",
+  },
+  editModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  editModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  editModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  editModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+  },
+  editModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
   emptyState: {
     alignItems: "center",
     paddingVertical: ComponentSpacing.emptyState.paddingVertical,
