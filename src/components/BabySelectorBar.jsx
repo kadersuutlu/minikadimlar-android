@@ -40,6 +40,7 @@ const BabySelectorBar = ({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
       >
         {babies.map((baby, idx) => {
@@ -96,6 +97,13 @@ const styles = StyleSheet.create({
   },
   multiContainer: {
     marginVertical: verticalScale(8),
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: "stretch",
+  },
+  scrollView: {
+    flexGrow: 0,
+    flexShrink: 0,
   },
   scrollContent: {
     paddingHorizontal: HorizontalSpacing.md,
