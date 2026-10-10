@@ -252,6 +252,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const [alertModalMessage, setAlertModalMessage] = useState("");
 
   const showAlert = (title, message) => {
+    Alert.alert(title, message);
     setAlertModalTitle(title);
     setAlertModalMessage(message);
     setAlertModalVisible(true);
@@ -329,6 +330,14 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   };
 
   const handleConfirmDate = () => {
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    const chosenDate = new Date(tempYear, tempMonth, tempDay);
+    if (chosenDate > today) {
+      Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      return;
+    }
+
     const dateObj = { day: tempDay, month: tempMonth, year: tempYear };
     if (currentPickerType === "startDate") {
       setStartDate(dateObj);
@@ -340,6 +349,21 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   };
 
   const handleConfirmTime = () => {
+    const targetDate = currentPickerType === "startTime" ? startDate : endDate;
+    if (targetDate) {
+      const chosenDateTime = new Date(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        tempHour,
+        tempMinute,
+      );
+      if (chosenDateTime.getTime() > Date.now()) {
+        Alert.alert("Geçersiz Saat", "Gelecek saatli kayıt eklenemez.");
+        return;
+      }
+    }
+
     const timeObj = { hour: tempHour, minute: tempMinute };
     if (currentPickerType === "startTime") {
       setStartTime(timeObj);
@@ -360,27 +384,58 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
 
   const handleManualEntry = async () => {
     try {
-      if (!isFormValid) {
-        showAlert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
+      if (!startDate || !startTime) {
+        Alert.alert(
+          "Eksik Bilgi",
+          "Lütfen emzirme başlangıç tarihini ve saatini seçin.",
+        );
+        return;
+      }
+
+      if (!endDate || !endTime) {
+        Alert.alert(
+          "Eksik Bilgi",
+          "Lütfen emzirme bitiş tarihini ve saatini seçin.",
+        );
+        return;
+      }
+
+      if (!selectedSide) {
+        Alert.alert(
+          "Eksik Bilgi",
+          "Lütfen emzirme tarafını (Sol veya Sağ) seçin.",
+        );
         return;
       }
 
       if (!babyId) {
-        showAlert("Bebek Bulunamadı", "Lütfen tekrar deneyin.");
+        Alert.alert("Bebek Bulunamadı", "Lütfen bir bebek seçin.");
         return;
       }
 
       const startDateTime = getFullDateTime(startDate, startTime);
       const endDateTime = getFullDateTime(endDate, endTime);
 
+      const startFutureError = validateNotFutureDatetime(startDateTime);
+      if (startFutureError) {
+        Alert.alert("Geçersiz Tarih", startFutureError);
+        return;
+      }
+
+      const endFutureError = validateNotFutureDatetime(endDateTime);
+      if (endFutureError) {
+        Alert.alert("Geçersiz Tarih", endFutureError);
+        return;
+      }
+
       if (endDateTime <= startDateTime) {
         if (endDateTime.getTime() === startDateTime.getTime()) {
-          showAlert(
+          Alert.alert(
             "Geçersiz Saat Aralığı",
             "Başlangıç ve bitiş zamanı aynı olamaz. Lütfen geçerli bir beslenme aralığı belirleyin.",
           );
         } else {
-          showAlert(
+          Alert.alert(
             "Geçersiz Zaman Aralığı",
             "Bitiş zamanı, başlangıç zamanından önce olamaz.",
           );
@@ -393,22 +448,14 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       if (birthDate) {
         const birthStartError = validateTrackingDatetime(startDateTime, birthDate);
         if (birthStartError) {
-          showAlert("Geçersiz Tarih", birthStartError);
+          Alert.alert("Geçersiz Tarih", birthStartError);
           return;
         }
         const birthEndError = validateTrackingDatetime(endDateTime, birthDate);
         if (birthEndError) {
-          showAlert("Geçersiz Tarih", birthEndError);
+          Alert.alert("Geçersiz Tarih", birthEndError);
           return;
         }
-      }
-
-      // FIX 2: İleri tarihli giriş engeli (bez/sağlık modülleriyle tutarlı).
-      // Bitiş > başlangıç olduğundan bitişi kontrol etmek ikisini de kapsar.
-      const futureError = validateNotFutureDatetime(endDateTime);
-      if (futureError) {
-        showAlert("Geçersiz Tarih", futureError);
-        return;
       }
 
       setIsSaving(true);
@@ -499,6 +546,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.content}>
           <Text style={styles.pageTitle}>Geçmiş Emzirme Girişi</Text>
@@ -657,7 +705,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           variant={isFormValid && !isSaving ? "active" : "disabled"}
           style={styles.submitButton}
           textStyle={styles.submitButtonText}
-          disabled={!isFormValid || isSaving}
+          disabled={isSaving}
         />
       </View>
 

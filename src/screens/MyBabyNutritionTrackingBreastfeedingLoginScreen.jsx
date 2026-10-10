@@ -579,8 +579,16 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   // FIX 4 & FIX 5: toLocalISOString + gelecek tarih engeli
   const handleBottleEntry = async () => {
-    if (!bottleAmount || !bottleDate || !bottleTime || !babyId) {
-      Alert.alert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
+    if (!bottleAmount) {
+      Alert.alert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
+      return;
+    }
+    if (!bottleDate || !bottleTime) {
+      Alert.alert("Eksik Bilgi", "Lütfen beslenme tarih ve saatini seçin.");
+      return;
+    }
+    if (!babyId) {
+      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
 
@@ -991,11 +999,31 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   };
 
   const handleConfirmBottleDate = () => {
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    const chosenDate = new Date(tempYear, tempMonth, tempDay);
+    if (chosenDate > today) {
+      Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      return;
+    }
     setBottleDate({ day: tempDay, month: tempMonth, year: tempYear });
     setBottleDatePickerVisible(false);
   };
 
   const handleConfirmBottleTime = () => {
+    if (bottleDate) {
+      const chosenDateTime = new Date(
+        bottleDate.year,
+        bottleDate.month,
+        bottleDate.day,
+        tempHour,
+        tempMinute,
+      );
+      if (chosenDateTime.getTime() > Date.now()) {
+        Alert.alert("Geçersiz Saat", "Gelecek saatli kayıt eklenemez.");
+        return;
+      }
+    }
     setBottleTime({ hour: tempHour, minute: tempMinute });
     setBottleTimePickerVisible(false);
   };
@@ -1422,7 +1450,6 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                 <TouchableOpacity
                   testID="nutrition_tracking_bottle_save_button"
                   accessibilityLabel="nutrition_tracking_bottle_save_button"
-                  disabled={!isBottleFormValid}
                   onPress={handleBottleEntry}
                   style={styles.saveBottleButtonWrapper}
                   activeOpacity={0.8}
