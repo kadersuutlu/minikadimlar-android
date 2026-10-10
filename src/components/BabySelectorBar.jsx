@@ -27,7 +27,7 @@ const BabySelectorBar = ({
       <View style={[styles.singleContainer, containerStyle]}>
         <View style={styles.singleBabyBadge}>
           <Text style={styles.singleBabyText}>
-            👶 {singleBaby.name || "Bebeğim"}
+            {singleBaby.name || "Bebeğim"}
           </Text>
         </View>
       </View>
@@ -63,7 +63,6 @@ const BabySelectorBar = ({
                   isSelected && styles.activePillText,
                 ]}
               >
-                {isSelected ? "✓ " : "👶 "}
                 {baby.name || `Bebek ${idx + 1}`}
               </Text>
             </TouchableOpacity>

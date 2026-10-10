@@ -786,7 +786,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 <Text style={styles.historyTitle}>İlklerin Geçmişi</Text>
                 {currentBaby?.name && (
                   <View style={styles.babyBadge}>
-                    <Text style={styles.babyBadgeText}>👶 {currentBaby.name}</Text>
+                    <Text style={styles.babyBadgeText}>{currentBaby.name}</Text>
                   </View>
                 )}
               </View>
