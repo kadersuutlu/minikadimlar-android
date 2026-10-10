@@ -133,6 +133,8 @@ const MyBabyGrowthTrackingScreen = () => {
   const swipeableRefs = useRef({});
   // Test 80: confirmDelete'in hızlı çift dokunmayla iki kez tetiklenmesini engeller
   const deleteInFlightRef = useRef(false);
+  // Eski/yarış durumundaki istek sonuçlarının güncel listeyi ezmesini engeller
+  const fetchRequestIdRef = useRef(0);
 
   const [heightRecords, setHeightRecords] = useState([]);
   const [weightRecords, setWeightRecords] = useState([]);
@@ -253,56 +255,54 @@ const MyBabyGrowthTrackingScreen = () => {
     }
   };
 
+  // Backend yanıtı dizi, { data: [] }, { content: [] } veya [{ data: [] }]
+  // şeklinde gelebilir; hepsini düz diziye çevirir.
+  const normalizeRecords = (raw) => {
+    if (!raw) return [];
+    if (Array.isArray(raw)) {
+      if (raw.length > 0 && Array.isArray(raw[0]?.data)) return raw[0].data;
+      return raw;
+    }
+    if (Array.isArray(raw.data)) return raw.data;
+    if (Array.isArray(raw.content)) return raw.content;
+    if (Array.isArray(raw.records)) return raw.records;
+    return [];
+  };
+
   const fetchRecordsForActiveTab = async () => {
     if (!selectedBabyId) return;
+    const requestId = ++fetchRequestIdRef.current;
     setLoading(true);
 
-    let result;
-    if (activeTab === "boy") {
-      result = await getHeightMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
+    try {
+      let result;
+      if (activeTab === "boy") {
+        result = await getHeightMeasurements(selectedBabyId);
+        if (requestId !== fetchRequestIdRef.current) return;
+        if (result.success) setHeightRecords(normalizeRecords(result.records));
+      } else if (activeTab === "kilo") {
+        result = await getWeightMeasurements(selectedBabyId);
+        if (requestId !== fetchRequestIdRef.current) return;
+        if (result.success) {
+          const recordsWithKg = normalizeRecords(result.records)
+            .filter((record) => record.weight != null)
+            .map((record) => ({
+              ...record,
+              weightKg: (record.weight / 1000).toFixed(1),
+            }));
+          setWeightRecords(recordsWithKg);
         }
-        setHeightRecords(records);
+      } else {
+        result = await getHeadCircumferenceMeasurements(selectedBabyId);
+        if (requestId !== fetchRequestIdRef.current) return;
+        if (result.success) setHeadRecords(normalizeRecords(result.records));
       }
-    } else if (activeTab === "kilo") {
-      result = await getWeightMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
-        }
-        const recordsWithKg = records
-          .filter((record) => record.weight != null)
-          .map((record) => ({
-            ...record,
-            weightKg: (record.weight / 1000).toFixed(1),
-          }));
-        setWeightRecords(recordsWithKg);
+      if (result && !result.success) {
+        console.warn("Büyüme kayıtları alınamadı:", result.error);
       }
-    } else {
-      result = await getHeadCircumferenceMeasurements(selectedBabyId);
-      if (result.success) {
-        let records = [];
-        if (Array.isArray(result.records) && result.records.length > 0) {
-          records =
-            result.records[0]?.data && Array.isArray(result.records[0].data)
-              ? result.records[0].data
-              : result.records;
-        }
-        setHeadRecords(records);
-      }
+    } finally {
+      if (requestId === fetchRequestIdRef.current) setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const handleDeletePress = (record) => {
@@ -385,6 +385,15 @@ const MyBabyGrowthTrackingScreen = () => {
   // ====================================
   // EFFECTS
   // ====================================
+
+  useEffect(() => {
+    // Bebek değişince önceki bebeğin kayıtları ekranda kalmasın
+    setHeightRecords([]);
+    setWeightRecords([]);
+    setHeadRecords([]);
+    setValueInput("");
+    setSelectedDate("");
+  }, [selectedBabyId]);
 
   useEffect(() => {
     if (selectedBabyId) fetchRecordsForActiveTab();
