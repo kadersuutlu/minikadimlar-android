@@ -844,6 +844,7 @@ const MyBabyGrowthTrackingScreen = () => {
             style={styles.scrollView}
             contentContainerStyle={styles.scrollViewContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             <View style={styles.content}>
               <View style={styles.topSection}>
