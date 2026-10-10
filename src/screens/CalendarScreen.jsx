@@ -290,6 +290,9 @@ const CALENDAR_THEME = {
 const CalendarScreen = ({ navigation }) => {
   const {
     babies,
+    activeBabyId,
+    activeBaby,
+    selectBaby,
     addReminder,
     addAppointment,
     deleteCalendarEvent,
@@ -297,6 +300,9 @@ const CalendarScreen = ({ navigation }) => {
     getHealthRecordsByBaby,
   } = useAuth();
   const todayStr = getTodayString();
+
+  const currentBaby = activeBaby || babies?.[0] || null;
+  const currentBabyId = currentBaby?.id;
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [calendarCache, setCalendarCache] = useState({});
@@ -311,9 +317,9 @@ const CalendarScreen = ({ navigation }) => {
   const [calendarErrorDates, setCalendarErrorDates] = useState({});
 
   const loadHealthRecords = useCallback(async () => {
-    if (!babies?.[0]?.id || !getHealthRecordsByBaby) return;
+    if (!currentBabyId || !getHealthRecordsByBaby) return;
     try {
-      const res = await getHealthRecordsByBaby(babies[0].id);
+      const res = await getHealthRecordsByBaby(currentBabyId);
       if (res?.success && Array.isArray(res.records)) {
         let list = res.records;
         if (list[0]?.data && Array.isArray(list[0].data)) {
@@ -331,14 +337,14 @@ const CalendarScreen = ({ navigation }) => {
     } catch (e) {
       console.warn("⚠️ Takvim sağlık kayıtları alınamadı:", e);
     }
-  }, [babies, getHealthRecordsByBaby]);
+  }, [currentBabyId, getHealthRecordsByBaby]);
 
   const loadDate = useCallback(
     async (dateStr, forceRefresh = false) => {
-      if (!babies?.length) return;
+      if (!currentBabyId) return;
       if (!forceRefresh && calendarCache[dateStr + "_loaded"]) return;
       try {
-        const result = await calendarAPI.getDailySummary(babies[0].id, dateStr);
+        const result = await calendarAPI.getDailySummary(currentBabyId, dateStr);
         if (result.success && result.data) {
           setCalendarCache((prev) => ({
             ...prev,
@@ -357,7 +363,7 @@ const CalendarScreen = ({ navigation }) => {
             [dateStr + "_loaded"]: true,
           }));
           setCalendarErrorDates((prev) => ({ ...prev, [dateStr]: true }));
-          console.warn("⚠️ Takvim verileri alınamadı:", result.error);
+          console.warn("⚠️ Takvim verileri alınamadı:", result?.error);
         }
       } catch (e) {
         setCalendarCache((prev) => ({
@@ -369,24 +375,29 @@ const CalendarScreen = ({ navigation }) => {
         console.warn("⚠️ loadDate exception:", e);
       }
     },
-    [babies],
+    [currentBabyId, calendarCache],
   );
+
+  useEffect(() => {
+    setCalendarCache({});
+    setHealthRecordsMap({});
+  }, [currentBabyId]);
 
   useEffect(() => {
     loadDate(selectedDate);
     loadHealthRecords();
-  }, [selectedDate, refreshKey, loadHealthRecords]);
+  }, [selectedDate, refreshKey, loadHealthRecords, currentBabyId]);
 
   useFocusEffect(
     useCallback(() => {
       loadDate(selectedDate, true);
       loadHealthRecords();
-    }, [selectedDate, loadHealthRecords]),
+    }, [selectedDate, loadHealthRecords, currentBabyId]),
   );
 
   const prefetchMonth = useCallback(
     async (monthDate) => {
-      if (!babies?.length) return;
+      if (!currentBabyId) return;
       const year = monthDate.getFullYear();
       const month = monthDate.getMonth();
       const days = new Date(year, month + 1, 0).getDate();
@@ -396,7 +407,7 @@ const CalendarScreen = ({ navigation }) => {
         if (!calendarCache[ds + "_loaded"]) {
           promises.push(
             calendarAPI
-              .getDailySummary(babies[0].id, ds)
+              .getDailySummary(currentBabyId, ds)
               .then((r) => ({
                 ds,
                 data: r.success && r.data ? r.data : { items: [] },
@@ -413,7 +424,7 @@ const CalendarScreen = ({ navigation }) => {
       });
       setCalendarCache((prev) => ({ ...prev, ...entries }));
     },
-    [babies, calendarCache],
+    [currentBabyId, calendarCache],
   );
 
   const getCalendarDots = useCallback(
@@ -825,7 +836,7 @@ const CalendarScreen = ({ navigation }) => {
             return;
           }
         } else {
-          const babyId = babies?.[0]?.id;
+          const babyId = currentBabyId || babies?.[0]?.id;
           const noteValue = eventData.note?.trim() || "";
 
           // Artık date+time birleştirmeye gerek yok, isoWithOffset hazır
@@ -858,7 +869,7 @@ const CalendarScreen = ({ navigation }) => {
 
         try {
           const calResult = await calendarAPI.getDailySummary(
-            babies[0].id,
+            currentBabyId || babies[0].id,
             eventData.date,
           );
           if (calResult.success && calResult.data) {
@@ -977,7 +988,7 @@ const CalendarScreen = ({ navigation }) => {
       // Sonra backend'deki güncel özet ile senkronize et (başarısızsa yerel sonuç kalır)
       try {
         const calResult = await calendarAPI.getDailySummary(
-          babies[0].id,
+          currentBabyId || babies[0]?.id,
           dateStr,
         );
         if (calResult.success && calResult.data) {
@@ -992,7 +1003,7 @@ const CalendarScreen = ({ navigation }) => {
       }
       return true;
     },
-    [babies, deleteCalendarEvent],
+    [babies, currentBabyId, deleteCalendarEvent],
   );
 
   const handleEditEvent = useCallback((event) => {
@@ -1023,13 +1034,22 @@ const CalendarScreen = ({ navigation }) => {
       >
         <SafeAreaView edges={["top"]} style={styles.safeAreaTop}>
           <View style={styles.header}>
-            <Text
-              testID="calendar_title"
-              accessibilityLabel="calendar_title"
-              style={styles.headerTitle}
-            >
-              Takvim
-            </Text>
+            <View style={styles.headerCenterContent}>
+              <Text
+                testID="calendar_title"
+                accessibilityLabel="calendar_title"
+                style={styles.headerTitle}
+              >
+                Takvim
+              </Text>
+              {currentBaby && (
+                <View style={styles.activeBabyTag}>
+                  <Text style={styles.activeBabyTagText}>
+                    👶 {currentBaby.name}
+                  </Text>
+                </View>
+              )}
+            </View>
             <TouchableOpacity
               testID="calendar_notification_button"
               accessibilityLabel="calendar_notification_button"
@@ -1048,6 +1068,40 @@ const CalendarScreen = ({ navigation }) => {
               </View>
             </TouchableOpacity>
           </View>
+
+          {/* Birden fazla bebek varsa: Takvimde Bebek Seçici Pill'ler */}
+          {babies && babies.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.babySelectorContent}
+              style={styles.babySelectorScroll}
+            >
+              {babies.map((b) => {
+                const isSelected = b.id === currentBabyId;
+                return (
+                  <TouchableOpacity
+                    key={b.id}
+                    onPress={() => selectBaby(b.id)}
+                    activeOpacity={0.75}
+                    style={[
+                      styles.babyPill,
+                      isSelected && styles.activeBabyPill,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.babyPillText,
+                        isSelected && styles.activeBabyPillText,
+                      ]}
+                    >
+                      {isSelected ? "✓ " : ""}{b.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
         </SafeAreaView>
       </LinearGradient>
 
@@ -1172,14 +1226,62 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: HorizontalSpacing.md,
-    paddingVertical: VerticalSpacing.sm,
+    paddingVertical: VerticalSpacing.xs,
     position: "relative",
   },
+  headerCenterContent: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerTitle: { ...TextStyles.h5SemiBold, color: palette.gray500 },
+  activeBabyTag: {
+    backgroundColor: "rgba(255, 255, 255, 0.75)",
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(2),
+    borderRadius: moderateScale(12),
+    marginTop: verticalScale(3),
+  },
+  activeBabyTagText: {
+    fontSize: moderateScale(12),
+    fontFamily: "Poppins-Medium",
+    color: "#394396",
+  },
+  babySelectorScroll: {
+    marginTop: verticalScale(6),
+    marginBottom: verticalScale(2),
+  },
+  babySelectorContent: {
+    paddingHorizontal: HorizontalSpacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+  },
+  babyPill: {
+    backgroundColor: "rgba(255, 255, 255, 0.6)",
+    paddingHorizontal: scale(14),
+    paddingVertical: verticalScale(5),
+    borderRadius: moderateScale(16),
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.9)",
+  },
+  activeBabyPill: {
+    backgroundColor: "#6781F5",
+    borderColor: "#54A2FE",
+  },
+  babyPillText: {
+    fontSize: moderateScale(12),
+    fontFamily: "Poppins-Medium",
+    color: palette.gray500,
+  },
+  activeBabyPillText: {
+    fontFamily: "Poppins-SemiBold",
+    color: palette.white,
+  },
   notificationButton: {
     padding: HorizontalSpacing.xs,
     position: "absolute",
     right: HorizontalSpacing.md,
+    top: VerticalSpacing.xs,
   },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 100 },

@@ -38,6 +38,7 @@ import { clearAllActiveTimers } from "../utils/activeTimerStorage";
 const initialState = {
   user: null,
   babies: [],
+  activeBabyId: null,
   bookmarks: {},
   contents: [],
   sleepRecords: [],
@@ -66,6 +67,7 @@ const AUTH_ACTIONS = {
   UPDATE_BABY: "UPDATE_BABY",
   DELETE_BABY: "DELETE_BABY",
   SET_BABIES: "SET_BABIES",
+  SET_ACTIVE_BABY: "SET_ACTIVE_BABY",
   SET_BOOKMARKS: "SET_BOOKMARKS",
   SET_READING_LIST: "SET_READING_LIST",
   TOGGLE_BOOKMARK: "TOGGLE_BOOKMARK",
@@ -161,10 +163,31 @@ const authReducer = (state, action) => {
         isAuthenticated: !!action.payload,
         loading: false,
       };
-    case AUTH_ACTIONS.SET_BABIES:
-      return { ...state, babies: action.payload };
+    case AUTH_ACTIONS.SET_ACTIVE_BABY:
+      return { ...state, activeBabyId: action.payload };
+    case AUTH_ACTIONS.SET_BABIES: {
+      const babies = Array.isArray(action.payload) ? action.payload : [];
+      const currentActiveStillValid =
+        state.activeBabyId &&
+        babies.some(
+          (b) =>
+            b.id === state.activeBabyId ||
+            String(b.id) === String(state.activeBabyId),
+        );
+      return {
+        ...state,
+        babies,
+        activeBabyId: currentActiveStillValid
+          ? state.activeBabyId
+          : babies[0]?.id || null,
+      };
+    }
     case AUTH_ACTIONS.ADD_BABY:
-      return { ...state, babies: [...state.babies, action.payload] };
+      return {
+        ...state,
+        babies: [...state.babies, action.payload],
+        activeBabyId: action.payload?.id || state.activeBabyId,
+      };
     case AUTH_ACTIONS.UPDATE_BABY:
       return {
         ...state,
@@ -172,11 +195,21 @@ const authReducer = (state, action) => {
           baby.id === action.payload.id ? action.payload : baby,
         ),
       };
-    case AUTH_ACTIONS.DELETE_BABY:
+    case AUTH_ACTIONS.DELETE_BABY: {
+      const remainingBabies = state.babies.filter(
+        (baby) => baby.id !== action.payload,
+      );
+      const isDeletedActive =
+        state.activeBabyId === action.payload ||
+        String(state.activeBabyId) === String(action.payload);
       return {
         ...state,
-        babies: state.babies.filter((baby) => baby.id !== action.payload),
+        babies: remainingBabies,
+        activeBabyId: isDeletedActive
+          ? remainingBabies[0]?.id || null
+          : state.activeBabyId,
       };
+    }
     case AUTH_ACTIONS.SET_BOOKMARKS:
       return { ...state, bookmarks: action.payload };
     case AUTH_ACTIONS.SET_READING_LIST:
@@ -501,6 +534,7 @@ export const AuthProvider = ({ children }) => {
         calendarEventsData,
         notificationsData,
         firstMomentData,
+        activeBabyIdData,
       ] = await Promise.all([
         AsyncStorage.getItem("babies"),
         AsyncStorage.getItem("sleepRecords"),
@@ -512,13 +546,33 @@ export const AuthProvider = ({ children }) => {
         AsyncStorage.getItem("calendarEvents"),
         AsyncStorage.getItem("notifications"),
         AsyncStorage.getItem("firstMomentRecords"),
+        AsyncStorage.getItem("active_baby_id"),
       ]);
 
-      if (babiesData)
+      if (babiesData) {
+        const parsedBabies = JSON.parse(babiesData);
         dispatch({
           type: AUTH_ACTIONS.SET_BABIES,
-          payload: JSON.parse(babiesData),
+          payload: parsedBabies,
         });
+        if (activeBabyIdData && Array.isArray(parsedBabies)) {
+          const parsedId = isNaN(Number(activeBabyIdData))
+            ? activeBabyIdData
+            : Number(activeBabyIdData);
+          if (
+            parsedBabies.some(
+              (b) =>
+                b.id === parsedId ||
+                String(b.id) === String(activeBabyIdData),
+            )
+          ) {
+            dispatch({
+              type: AUTH_ACTIONS.SET_ACTIVE_BABY,
+              payload: parsedId,
+            });
+          }
+        }
+      }
       if (sleepData)
         dispatch({
           type: AUTH_ACTIONS.SET_SLEEP_RECORDS,
@@ -802,6 +856,7 @@ export const AuthProvider = ({ children }) => {
       await tokenManager.clearTokens();
       await AsyncStorage.removeItem("userData");
       await AsyncStorage.removeItem("babies");
+      await AsyncStorage.removeItem("active_baby_id");
       await AsyncStorage.removeItem("currentSleepId");
       await AsyncStorage.removeItem("timerStartTime");
       await AsyncStorage.removeItem("currentNutritionId");
@@ -842,6 +897,7 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.multiRemove([
         "userData",
         "babies",
+        "active_baby_id",
         "sleepRecords",
         "nutritionRecords",
         "diaperRecords",
@@ -1032,6 +1088,29 @@ export const AuthProvider = ({ children }) => {
         });
         await AsyncStorage.setItem("babies", JSON.stringify(babies));
         dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: babies });
+
+        const storedActiveId = await AsyncStorage.getItem("active_baby_id");
+        if (storedActiveId) {
+          const match = babies.find(
+            (b) => String(b.id) === String(storedActiveId),
+          );
+          if (match) {
+            dispatch({ type: AUTH_ACTIONS.SET_ACTIVE_BABY, payload: match.id });
+          } else if (babies.length > 0) {
+            await AsyncStorage.setItem("active_baby_id", String(babies[0].id));
+            dispatch({
+              type: AUTH_ACTIONS.SET_ACTIVE_BABY,
+              payload: babies[0].id,
+            });
+          }
+        } else if (babies.length > 0) {
+          await AsyncStorage.setItem("active_baby_id", String(babies[0].id));
+          dispatch({
+            type: AUTH_ACTIONS.SET_ACTIVE_BABY,
+            payload: babies[0].id,
+          });
+        }
+
         return { success: true, babies };
       }
       return { success: false, error: result.error };
@@ -1096,6 +1175,14 @@ export const AuthProvider = ({ children }) => {
         const updatedBabies = [...currentBabies, newBaby];
         await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
         dispatch({ type: AUTH_ACTIONS.ADD_BABY, payload: newBaby });
+
+        if (newBaby.id) {
+          await AsyncStorage.setItem("active_baby_id", String(newBaby.id));
+          dispatch({
+            type: AUTH_ACTIONS.SET_ACTIVE_BABY,
+            payload: newBaby.id,
+          });
+        }
 
         // ✅ Recap kontrolü için bebek eklenme tarihini ayrıca kaydet
         // Backend createdAt döndürmese bile bu tarih her zaman mevcut olacak
@@ -1169,6 +1256,24 @@ export const AuthProvider = ({ children }) => {
         );
         await AsyncStorage.setItem("babies", JSON.stringify(updatedBabies));
         dispatch({ type: AUTH_ACTIONS.DELETE_BABY, payload: babyId });
+
+        if (
+          state.activeBabyId === babyId ||
+          String(state.activeBabyId) === String(babyId)
+        ) {
+          const nextBabyId = updatedBabies[0]?.id || null;
+          if (nextBabyId) {
+            await AsyncStorage.setItem("active_baby_id", String(nextBabyId));
+            dispatch({
+              type: AUTH_ACTIONS.SET_ACTIVE_BABY,
+              payload: nextBabyId,
+            });
+          } else {
+            await AsyncStorage.removeItem("active_baby_id");
+            dispatch({ type: AUTH_ACTIONS.SET_ACTIVE_BABY, payload: null });
+          }
+        }
+
         return { success: true };
       }
       return { success: false, error: result.error };
@@ -1177,10 +1282,25 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const selectBaby = async (babyId) => {
+    try {
+      if (!babyId) return { success: false, error: "Bebek ID gerekli" };
+      await AsyncStorage.setItem("active_baby_id", String(babyId));
+      dispatch({ type: AUTH_ACTIONS.SET_ACTIVE_BABY, payload: babyId });
+      console.log("👶 Aktif bebek seçildi:", babyId);
+      return { success: true, babyId };
+    } catch (error) {
+      console.error("❌ selectBaby hatası:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
   const clearBabies = async () => {
     try {
       await AsyncStorage.removeItem("babies");
+      await AsyncStorage.removeItem("active_baby_id");
       dispatch({ type: AUTH_ACTIONS.SET_BABIES, payload: [] });
+      dispatch({ type: AUTH_ACTIONS.SET_ACTIVE_BABY, payload: null });
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -2795,8 +2915,22 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const activeBaby =
+    (state.babies &&
+      state.babies.find(
+        (b) =>
+          b.id === state.activeBabyId ||
+          String(b.id) === String(state.activeBabyId),
+      )) ||
+    (state.babies && state.babies[0]) ||
+    null;
+
   const value = {
     ...state,
+    activeBaby,
+    activeBabyId: activeBaby?.id || state.activeBabyId || null,
+    selectBaby,
+    setActiveBabyId: selectBaby,
     login,
     register,
     updateUser,

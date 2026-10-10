@@ -92,6 +92,9 @@ const HomeScreen = () => {
 
   const {
     babies,
+    activeBabyId,
+    activeBaby,
+    selectBaby,
     user,
     fetchBabies,
     addBaby,
@@ -316,6 +319,24 @@ const HomeScreen = () => {
     else if (babies.length === 0) setCurrentBabyIndex(0);
   }, [babies.length, currentBabyIndex]);
 
+  // Aktif bebek değiştiğinde (örneğin Bebeklerim ekranından dönüldüğünde) carousel'i senkronize et
+  React.useEffect(() => {
+    if (babies.length > 0 && activeBabyId) {
+      const idx = babies.findIndex(
+        (b) => b.id === activeBabyId || String(b.id) === String(activeBabyId),
+      );
+      if (idx !== -1 && idx !== currentBabyIndex) {
+        setCurrentBabyIndex(idx);
+        setTimeout(() => {
+          babyScrollRef.current?.scrollTo({
+            x: idx * (width - HorizontalSpacing.md * 2),
+            animated: true,
+          });
+        }, 50);
+      }
+    }
+  }, [activeBabyId, babies, width]);
+
   const [previousBabiesLength, setPreviousBabiesLength] = React.useState(0);
   React.useEffect(() => {
     if (babies.length > previousBabiesLength && previousBabiesLength > 0) {
@@ -511,9 +532,11 @@ const HomeScreen = () => {
           snapToAlignment="start"
           onMomentumScrollEnd={(e) => {
             const index = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
-            setCurrentBabyIndex(
-              Math.min(Math.max(0, index), babies.length - 1),
-            );
+            const validIndex = Math.min(Math.max(0, index), babies.length - 1);
+            setCurrentBabyIndex(validIndex);
+            if (babies[validIndex]?.id) {
+              selectBaby(babies[validIndex].id);
+            }
           }}
           style={styles.babyCardScrollView}
           contentContainerStyle={{ flexGrow: 0 }}
@@ -522,7 +545,7 @@ const HomeScreen = () => {
         </ScrollView>
       </View>
     );
-  }, [babies, handleAddBaby, renderSingleBabyCard, width]);
+  }, [babies, handleAddBaby, renderSingleBabyCard, selectBaby, width]);
 
   const renderDots = React.useCallback(() => {
     if (babies.length <= 1) return null;
@@ -537,6 +560,9 @@ const HomeScreen = () => {
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => {
               setCurrentBabyIndex(index);
+              if (babies[index]?.id) {
+                selectBaby(babies[index].id);
+              }
               babyScrollRef.current?.scrollTo({
                 x: index * cardWidth,
                 animated: true,
@@ -547,7 +573,7 @@ const HomeScreen = () => {
         ))}
       </View>
     );
-  }, [babies.length, currentBabyIndex, width]);
+  }, [babies, currentBabyIndex, selectBaby, width]);
 
   return (
     <View style={styles.container}>

@@ -71,6 +71,8 @@ const MyBabyMainScreen = () => {
   const { width } = useWindowDimensions();
   const {
     babies,
+    activeBabyId,
+    selectBaby,
     user,
     fetchBabies,
     updateBaby,
@@ -146,6 +148,24 @@ const MyBabyMainScreen = () => {
     if (babies.length > 0 && currentBabyIndex >= babies.length)
       setCurrentBabyIndex(babies.length - 1);
   }, [babies.length, currentBabyIndex]);
+
+  // Aktif bebek değiştiğinde carousel'i senkronize et
+  useEffect(() => {
+    if (babies.length > 0 && activeBabyId) {
+      const idx = babies.findIndex(
+        (b) => b.id === activeBabyId || String(b.id) === String(activeBabyId),
+      );
+      if (idx !== -1 && idx !== currentBabyIndex) {
+        setCurrentBabyIndex(idx);
+        setTimeout(() => {
+          babyScrollRef.current?.scrollTo({
+            x: idx * cardWidth,
+            animated: true,
+          });
+        }, 50);
+      }
+    }
+  }, [activeBabyId, babies, cardWidth]);
 
   useEffect(() => {
     if (route.params?.initialBabyIndex != null) {
@@ -413,7 +433,11 @@ const MyBabyMainScreen = () => {
         snapToAlignment="start"
         onMomentumScrollEnd={(e) => {
           const idx = Math.round(e.nativeEvent.contentOffset.x / cardWidth);
-          setCurrentBabyIndex(Math.min(Math.max(0, idx), babies.length - 1));
+          const validIdx = Math.min(Math.max(0, idx), babies.length - 1);
+          setCurrentBabyIndex(validIdx);
+          if (babies[validIdx]?.id) {
+            selectBaby(babies[validIdx].id);
+          }
         }}
         style={styles.babyCardScrollView}
         contentContainerStyle={{ flexGrow: 0 }}
@@ -433,7 +457,7 @@ const MyBabyMainScreen = () => {
         })}
       </ScrollView>
     );
-  }, [babies, handleAddBaby, renderSingleBabyCard, cardWidth]);
+  }, [babies, handleAddBaby, renderSingleBabyCard, selectBaby, cardWidth]);
 
   const renderDots = useCallback(() => {
     if (babies.length <= 1) return null;
@@ -447,6 +471,9 @@ const MyBabyMainScreen = () => {
             style={[styles.dot, index === currentBabyIndex && styles.activeDot]}
             onPress={() => {
               setCurrentBabyIndex(index);
+              if (babies[index]?.id) {
+                selectBaby(babies[index].id);
+              }
               babyScrollRef.current?.scrollTo({
                 x: index * cardWidth,
                 animated: true,
@@ -457,7 +484,7 @@ const MyBabyMainScreen = () => {
         ))}
       </View>
     );
-  }, [babies.length, currentBabyIndex, cardWidth]);
+  }, [babies, currentBabyIndex, selectBaby, cardWidth]);
 
   const currentBaby = babies[currentBabyIndex] || babies[0];
   const activityCards = [
