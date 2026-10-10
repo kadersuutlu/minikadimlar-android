@@ -712,7 +712,24 @@ const BabySleepTrackingStartSleepScreen = () => {
                 .map((record, index) => {
                 const start = parseLocalDateTime(record.startedAt);
                 const end = parseLocalDateTime(record.endedAt);
-                const durationMs = (end && start) ? Math.max(0, end - start) : 0;
+                const durationMs =
+                  end && start
+                    ? Math.max(0, end - start)
+                    : start
+                    ? Math.max(0, Date.now() - start)
+                    : 0;
+                const startTimeStr = start
+                  ? `${start.getHours().toString().padStart(2, "0")}:${start
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0")}`
+                  : "--:--";
+                const endTimeStr = end
+                  ? `${end.getHours().toString().padStart(2, "0")}:${end
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0")}`
+                  : "Devam ediyor";
                 return (
                   <Swipeable
                     key={record.id}
@@ -734,10 +751,7 @@ const BabySleepTrackingStartSleepScreen = () => {
                           {formatSleepDuration(durationMs)}
                         </Text>
                         <Text style={styles.recordTime}>
-                          {start.getHours().toString().padStart(2, "0")}:
-                          {start.getMinutes().toString().padStart(2, "0")} -{" "}
-                          {end.getHours().toString().padStart(2, "0")}:
-                          {end.getMinutes().toString().padStart(2, "0")}
+                          {startTimeStr} - {endTimeStr}
                         </Text>
                       </View>
                     </View>
