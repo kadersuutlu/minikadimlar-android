@@ -56,8 +56,6 @@ const BabiesScreen = () => {
   const {
     user,
     babies,
-    activeBabyId,
-    selectBaby,
     fetchBabies,
     updateBaby,
     addBaby,
@@ -250,60 +248,39 @@ const BabiesScreen = () => {
     );
   };
 
-  const renderBabyItem = ({ item, index }) => {
-    const isSelected = activeBabyId
-      ? item.id === activeBabyId || String(item.id) === String(activeBabyId)
-      : index === 0;
-
-    return (
-      <Swipeable
-        renderRightActions={() => renderRightActions(item)}
-        rightThreshold={40}
-      >
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => selectBaby(item.id)}
-          style={[styles.babyItem, isSelected && styles.activeBabyItem]}
-        >
-          <View style={styles.babyInfo}>
-            {item.photo && item.photo !== "" ? (
-              <Image source={{ uri: item.photo }} style={styles.babyPhoto} />
-            ) : (
-              <View style={styles.babyPhotoContainer}>
-                <DefaultBabyProfil width={60} height={60} />
-              </View>
-            )}
-            <View style={styles.babyDetails}>
-              <View style={styles.babyHeaderRow}>
-                <Text style={styles.babyName}>{item.name}</Text>
-                {isSelected ? (
-                  <View style={styles.activeBadge}>
-                    <Text style={styles.activeBadgeText}>✓ Aktif</Text>
-                  </View>
-                ) : (
-                  <View style={styles.selectBadge}>
-                    <Text style={styles.selectBadgeText}>Seç</Text>
-                  </View>
-                )}
-              </View>
-              <View style={styles.ageContainer}>
-                {renderAge(calculateAge(item.birthDate))}
-              </View>
+  const renderBabyItem = ({ item, index }) => (
+    <Swipeable
+      renderRightActions={() => renderRightActions(item)}
+      rightThreshold={40}
+    >
+      <View style={styles.babyItem}>
+        <View style={styles.babyInfo}>
+          {item.photo && item.photo !== "" ? (
+            <Image source={{ uri: item.photo }} style={styles.babyPhoto} />
+          ) : (
+            <View style={styles.babyPhotoContainer}>
+              <DefaultBabyProfil width={60} height={60} />
+            </View>
+          )}
+          <View style={styles.babyDetails}>
+            <Text style={styles.babyName}>{item.name}</Text>
+            <View style={styles.ageContainer}>
+              {renderAge(calculateAge(item.birthDate))}
             </View>
           </View>
-          <TouchableOpacity
-            testID={`my_babies_edit_icon_${index}`}
-            accessibilityLabel={`my_babies_edit_icon_${index}`}
-            style={styles.editButton}
-            onPress={() => handleEditBaby(item)}
-            activeOpacity={0.7}
-          >
-            <Edit width={28} height={28} style={styles.editIcon} />
-          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          testID={`my_babies_edit_icon_${index}`}
+          accessibilityLabel={`my_babies_edit_icon_${index}`}
+          style={styles.editButton}
+          onPress={() => handleEditBaby(item)}
+          activeOpacity={0.7}
+        >
+          <Edit width={28} height={28} style={styles.editIcon} />
         </TouchableOpacity>
-      </Swipeable>
-    );
-  };
+      </View>
+    </Swipeable>
+  );
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
@@ -372,12 +349,7 @@ const BabiesScreen = () => {
 
       {/* Content */}
       <View style={styles.content}>
-        <View style={styles.sectionHeaderContainer}>
-          <Text style={styles.sectionTitle}>Bebekleriniz</Text>
-          <Text style={styles.sectionSubtitle}>
-            Uygulamada kullanmak istediğiniz bebeğe dokunarak aktif profil yapabilirsiniz.
-          </Text>
-        </View>
+        <Text style={styles.sectionTitle}>Bebekleriniz</Text>
 
         <FlatList
           data={babies}
@@ -516,17 +488,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: HorizontalSpacing.md,
     paddingTop: VerticalSpacing["6xl"],
   },
-  sectionHeaderContainer: {
-    marginBottom: VerticalSpacing.sm,
-  },
-  sectionSubtitle: {
-    ...TextStyles.bodySmallRegular,
-    color: palette.gray400 || "#8E8E93",
-    marginTop: verticalScale(2),
-  },
   sectionTitle: {
     ...TextStyles.h6Medium,
     color: palette.gray500,
+    marginBottom: VerticalSpacing.sm,
   },
   listContainer: {
     flexGrow: 1,
@@ -539,19 +504,11 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     padding: HorizontalSpacing.md,
     borderRadius: moderateScale(18),
-    borderWidth: 1.5,
-    borderColor: "transparent",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
-  },
-  activeBabyItem: {
-    borderColor: "#6781F5",
-    backgroundColor: "#F7F9FF",
-    shadowColor: "#6781F5",
-    shadowOpacity: 0.15,
   },
   babyInfo: {
     flexDirection: "row",
@@ -576,40 +533,10 @@ const styles = StyleSheet.create({
   babyDetails: {
     flex: 1,
   },
-  babyHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingRight: HorizontalSpacing.sm,
-    marginBottom: VerticalSpacing["2xs"],
-  },
-  activeBadge: {
-    backgroundColor: "#EBF3FE",
-    borderColor: "#54A2FE",
-    borderWidth: 1,
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
-    borderRadius: moderateScale(12),
-  },
-  activeBadgeText: {
-    fontSize: moderateScale(11),
-    fontFamily: "Poppins-SemiBold",
-    color: "#2B6BE5",
-  },
-  selectBadge: {
-    backgroundColor: "#F2F3F7",
-    paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(2),
-    borderRadius: moderateScale(12),
-  },
-  selectBadgeText: {
-    fontSize: moderateScale(11),
-    fontFamily: "Poppins-Medium",
-    color: palette.gray400 || "#8E8E93",
-  },
   babyName: {
     ...TextStyles.h6SemiBold,
     color: palette.gray500,
+    marginBottom: VerticalSpacing["2xs"],
   },
   ageContainer: {
     flexDirection: "row",
