@@ -108,8 +108,8 @@ const SignUpScreen = () => {
   const bottomPadding =
     Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
 
-  // Email validation regex
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{3,}$/;
+  // Email validation regex - 2 veya daha fazla karakterli TLD (.co, .tr, .com vb.)
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
   // Telefon numarası formatla
   const formatPhoneNumber = (value) => {
@@ -166,12 +166,15 @@ const SignUpScreen = () => {
         if (value.trim().length > 50) return "Ad Soyad en fazla 50 karakter olabilir.";
         return undefined;
 
-      case "email":
-        if (!value || !value.trim()) return "Lütfen geçerli bir email adresi girin.";
-        if (value.trim().length > 100) return "E-posta adresi en fazla 100 karakter olabilir.";
-        if (!emailRegex.test(value.trim()))
-          return "Lütfen geçerli bir email adresi girin.";
+      case "email": {
+        if (!value || !value.trim()) return "Lütfen e-mail adresinizi girin.";
+        const trimmed = value.trim();
+        if (trimmed.length > 100)
+          return "E-posta adresi en fazla 100 karakter olabilir.";
+        if (!emailRegex.test(trimmed))
+          return "Lütfen geçerli bir e-posta adresi girin (örn: ornek@mail.com).";
         return undefined;
+      }
 
       case "password":
         if (!value || !value.trim()) return "Şifre zorunludur.";
@@ -362,6 +365,37 @@ const SignUpScreen = () => {
 
         const lowerErr = (typeof errStr === "string" ? errStr : "").toLowerCase();
         if (
+          lowerErr.includes("telefon") ||
+          lowerErr.includes("phone") ||
+          (lowerErr.includes("numara") && !lowerErr.includes("posta"))
+        ) {
+          setErrors((prev) => ({
+            ...prev,
+            number:
+              lowerErr.includes("mevcut") ||
+              lowerErr.includes("kullanımda") ||
+              lowerErr.includes("zaten")
+                ? "Bu telefon numarası zaten kullanımda."
+                : errStr,
+          }));
+        } else if (
+          lowerErr.includes("e-mail") ||
+          lowerErr.includes("email") ||
+          lowerErr.includes("posta") ||
+          lowerErr.includes("mevcut") ||
+          lowerErr.includes("kullanımda") ||
+          lowerErr.includes("zaten")
+        ) {
+          setErrors((prev) => ({
+            ...prev,
+            email:
+              lowerErr.includes("mevcut") ||
+              lowerErr.includes("kullanımda") ||
+              lowerErr.includes("zaten")
+                ? "Bu e-mail adresi zaten kullanımda."
+                : errStr,
+          }));
+        } else if (
           lowerErr.includes("ad") ||
           lowerErr.includes("soyad") ||
           lowerErr.includes("name") ||
@@ -369,23 +403,11 @@ const SignUpScreen = () => {
         ) {
           setErrors((prev) => ({ ...prev, name: errStr }));
         } else if (
-          lowerErr.includes("e-mail") ||
-          lowerErr.includes("email") ||
-          lowerErr.includes("posta")
-        ) {
-          setErrors((prev) => ({ ...prev, email: errStr }));
-        } else if (
           lowerErr.includes("şifre") ||
           lowerErr.includes("password") ||
           lowerErr.includes("parola")
         ) {
           setErrors((prev) => ({ ...prev, password: errStr }));
-        } else if (
-          lowerErr.includes("telefon") ||
-          lowerErr.includes("numara") ||
-          lowerErr.includes("phone")
-        ) {
-          setErrors((prev) => ({ ...prev, number: errStr }));
         } else {
           // Genel doğrulama veya sistem hatası ise kullanıcıya Alert olarak bildir
           Alert.alert("Kayıt Başarısız", errStr);
@@ -433,7 +455,13 @@ const SignUpScreen = () => {
               <TouchableOpacity
                 testID="signup_back_button"
                 accessibilityLabel="signup_back_button"
-                onPress={() => navigation.goBack()}
+                onPress={() => {
+                  if (navigation.canGoBack()) {
+                    navigation.goBack();
+                  } else {
+                    navigation.navigate("SignUpSignIn");
+                  }
+                }}
                 style={styles.backButton}
                 activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
               >
@@ -607,7 +635,7 @@ const SignUpScreen = () => {
                       title="Devam Et"
                       variant={isFormValid() && !isLoading ? "active" : "disabled"}
                       onPress={handleSubmit}
-                      disabled={!isFormValid() || isLoading}
+                      disabled={isLoading}
                       loading={isLoading}
                       style={styles.submitButton}
                       textStyle={styles.submitButtonText}

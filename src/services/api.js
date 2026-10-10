@@ -158,22 +158,24 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
     if (response.status === 400) {
       const detail = data?.detail || data?.message || "";
       if (isExpectedEmpty(detail)) {
-        return { success: false, error: detail };
+        return { success: false, error: detail, errors: data?.errors || null };
       }
       console.warn(
         `400 HATA [${endpoint}] status=${response.status}:`,
         JSON.stringify(data),
       );
-      let errorMsg = detail;
-      if (!errorMsg && data?.errors) {
-        if (typeof data.errors === "object") {
-          const list = Object.values(data.errors).flat();
-          if (list.length > 0) errorMsg = list.join(", ");
-        }
+      let errorMsg = "";
+      if (data?.errors && typeof data.errors === "object") {
+        const list = Object.values(data.errors).flat();
+        if (list.length > 0) errorMsg = list.join(", ");
+      }
+      if (!errorMsg) {
+        errorMsg = detail || "Geçersiz istek yapıldı.";
       }
       return {
         success: false,
-        error: errorMsg || "Geçersiz istek yapıldı.",
+        error: errorMsg,
+        errors: data?.errors || null,
       };
     }
 

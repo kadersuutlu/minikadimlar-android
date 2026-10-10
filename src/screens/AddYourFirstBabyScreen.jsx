@@ -64,13 +64,14 @@ import Man from "../../assets/icons/Man.svg";
 import Women from "../../assets/icons/Woman.svg";
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
+import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 
 // Tam ekran yüksekliği
 const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
 const AddYourFirstBabyScreen = () => {
   const navigation = useNavigation();
-  const { addBaby } = useAuth();
+  const { addBaby, logout, babies } = useAuth();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -367,6 +368,38 @@ const AddYourFirstBabyScreen = () => {
     }
   };
 
+  const handleExit = () => {
+    // Eğer kullanıcının zaten kayıtlı bebeği varsa veya modal olarak açılmışsa geri dönebilir
+    if (navigation.canGoBack() && babies && babies.length > 0) {
+      navigation.goBack();
+      return;
+    }
+
+    // İlk kez kayıt olmuş ve henüz bebek eklememiş kullanıcı için güvenli çıkış
+    Alert.alert(
+      "Çıkış Yapmak İstiyor musunuz?",
+      "Bebek bilgisi ekleme adımını tamamlamadan çıkış yaparsanız oturumunuz kapatılacaktır.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Çıkış Yap",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await logout();
+            } catch (e) {
+              console.log("Logout error:", e);
+            }
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "SignUpSignIn" }],
+            });
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <View style={styles.container}>
       {/* StatusBar */}
@@ -384,6 +417,19 @@ const AddYourFirstBabyScreen = () => {
         style={styles.gradientContainer}
       >
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          {/* Header Bar */}
+          <View style={styles.topHeader}>
+            <TouchableOpacity
+              testID="add_baby_back_button"
+              accessibilityLabel="add_baby_back_button"
+              onPress={handleExit}
+              style={styles.backButton}
+              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+            >
+              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+            </TouchableOpacity>
+          </View>
+
           {/* Content - ScrollView içinde her şey */}
           <ScrollView
             style={styles.scrollContainer}
@@ -597,6 +643,21 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  topHeader: {
+    paddingHorizontal: HorizontalSpacing.md,
+    paddingTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  backButton: {
+    width: moderateScale(40),
+    height: moderateScale(40),
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: moderateScale(20),
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
   },
   scrollContainer: {
     flex: 1,
