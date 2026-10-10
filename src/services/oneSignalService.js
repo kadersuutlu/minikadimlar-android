@@ -125,14 +125,26 @@ export const setExternalUserId = async (userId) => {
       console.log("⚠️ setExternalUserId: userId yok");
       return;
     }
-    
-    // Olası Alias çakışmalarını (409 Conflict) önlemek için önce mevcut state'i temizle
-    OneSignal.logout();
-    
     OneSignal.login(String(userId));
     console.log("✅ OneSignal External User ID set edildi:", userId);
   } catch (error) {
     console.error("❌ External User ID set hatası:", error);
+  }
+};
+
+/**
+ * Subscription değişikliklerini dinle
+ */
+export const addSubscriptionObserver = (onSubscriptionChange) => {
+  try {
+    OneSignal.User.pushSubscription.addEventListener("change", (state) => {
+      console.log("🔔 OneSignal Push Subscription değişti:", state);
+      if (onSubscriptionChange && typeof onSubscriptionChange === "function") {
+        onSubscriptionChange(state);
+      }
+    });
+  } catch (error) {
+    console.error("❌ Subscription observer hatası:", error);
   }
 };
 
@@ -296,4 +308,5 @@ export default {
   normalizeNotificationType,
   setUserTags,
   clearBadge,
+  addSubscriptionObserver,
 };

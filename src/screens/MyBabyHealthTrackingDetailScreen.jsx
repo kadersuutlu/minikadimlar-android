@@ -212,7 +212,12 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const route = useRoute();
   const { type, babyId: routeBabyId } = route.params;
 
-  const { addHealthRecord, babies, getUnreadNotificationCount } = useAuth();
+  const {
+    addHealthRecord,
+    addReminder,
+    babies,
+    getUnreadNotificationCount,
+  } = useAuth();
   const babyId = routeBabyId || babies?.[0]?.id;
 
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
@@ -343,9 +348,32 @@ const MyBabyHealthTrackingDetailScreen = () => {
       trackingDate,
       notes.trim(),
     );
-    setIsSaving(false);
 
     if (result.success) {
+      // ✅ Aşı / İlaç içeriklerinin bildirim sistemine (Reminder) entegrasyonu (SADECE gelecek vakitler için)
+      if ((type === "medicine" || type === "vaccine") && dateObj > new Date()) {
+        try {
+          const reminderTitle =
+            type === "medicine"
+              ? notes.trim()
+                ? `İlaç: ${notes.trim()}`
+                : "Bebeğim ilacını aldı"
+              : notes.trim()
+                ? `Aşı: ${notes.trim()}`
+                : "Bebeğim aşı oldu";
+
+          await addReminder({
+            babyId,
+            title: reminderTitle,
+            dateIso: trackingDate,
+            note: notes.trim(),
+          });
+        } catch (remErr) {
+          console.warn("⚠️ Takvim hatırlatıcısı oluşturulamadı:", remErr);
+        }
+      }
+
+      setIsSaving(false);
       Alert.alert("Başarılı", "Sağlık kaydı başarıyla kaydedildi.", [
         {
           text: "Tamam",
@@ -353,6 +381,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
         },
       ]);
     } else {
+      setIsSaving(false);
       Alert.alert(
         "Kayıt Başarısız",
         result?.error ||

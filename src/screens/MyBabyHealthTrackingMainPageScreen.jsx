@@ -287,7 +287,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       case "vaccine":
         return "Bebeğim aşı oldu";
       case "medicine":
-        return "Bebeğim ilaca başladı";
+        return "Bebeğim ilacını aldı";
       default:
         return "Sağlık Kaydı";
     }
@@ -314,6 +314,32 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       "Aralık",
     ];
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+  };
+
+  const formatTime = (dateString) => {
+    if (!dateString || typeof dateString !== "string") return "";
+    try {
+      if (dateString.includes("T")) {
+        const d = new Date(dateString);
+        if (!isNaN(d.getTime())) {
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          if (hh !== "00" || mm !== "00") {
+            return `${hh}:${mm}`;
+          }
+        }
+        const timePart = dateString.split("T")[1];
+        if (timePart) {
+          const [hh, mm] = timePart.split(":");
+          if (hh && mm && (hh !== "00" || mm !== "00")) {
+            return `${hh.padStart(2, "0")}:${mm.padStart(2, "0")}`;
+          }
+        }
+      }
+      return "";
+    } catch {
+      return "";
+    }
   };
 
   const handleLogoPress = () => {
@@ -526,7 +552,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
               healthRecords
                 .slice()
                 .reverse()
-                .map((record, index) => (
+                .map((record, index, arr) => (
                   <Swipeable
                     key={record.id || index}
                     ref={(ref) => (swipeableRefs.current[record.id] = ref)}
@@ -534,21 +560,40 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                     rightThreshold={40}
                     overshootRight={false}
                   >
-                    <View style={styles.historyItem}>
-                      <View style={styles.historyIconContainer}>
-                        {getRecordIcon(record.category)}
+                    <View style={styles.historyItemWrapper}>
+                      <View style={styles.historyItem}>
+                        <View style={styles.historyIconContainer}>
+                          {getRecordIcon(record.category)}
+                        </View>
+                        <View style={styles.historyItemContent}>
+                          <Text
+                            style={styles.historyItemTitle}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                          >
+                            {getRecordTitle(record.category)}
+                          </Text>
+                          <Text
+                            style={styles.historyItemSubtitle}
+                            numberOfLines={2}
+                          >
+                            {record.notes?.trim() || "Not eklenmedi"}
+                          </Text>
+                        </View>
+                        <View style={styles.historyItemRight}>
+                          <Text style={styles.historyItemDate}>
+                            {formatDate(record.trackingDate)}
+                          </Text>
+                          {formatTime(record.trackingDate) ? (
+                            <Text style={styles.historyItemTime}>
+                              {formatTime(record.trackingDate)}
+                            </Text>
+                          ) : null}
+                        </View>
                       </View>
-                      <View style={styles.historyItemContent}>
-                        <Text style={styles.historyItemTitle}>
-                          {getRecordTitle(record.category)}
-                        </Text>
-                        <Text style={styles.historyItemSubtitle}>
-                          {record.notes || "Not yok"}
-                        </Text>
-                      </View>
-                      <Text style={styles.historyItemTime}>
-                        {formatDate(record.trackingDate)}
-                      </Text>
+                      {index < arr.length - 1 && (
+                        <View style={styles.historyDivider} />
+                      )}
                     </View>
                   </Swipeable>
                 ))
@@ -681,36 +726,61 @@ const styles = StyleSheet.create({
     ...TextStyles.h7Medium,
     color: palette.white,
   },
+  historyItemWrapper: {
+    width: "100%",
+  },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.white,
-    borderRadius: scale(12),
-    padding: HorizontalSpacing.md,
+    paddingVertical: VerticalSpacing.sm,
+    paddingHorizontal: HorizontalSpacing.xs,
   },
   historyIconContainer: {
-    width: scale(60),
-    height: scale(60),
-    borderRadius: scale(30),
-    backgroundColor: palette.white,
+    width: scale(46),
+    height: scale(46),
+    borderRadius: scale(23),
     justifyContent: "center",
     alignItems: "center",
     marginRight: HorizontalSpacing.sm,
   },
-  historyItemContent: { flex: 1 },
+  historyItemContent: {
+    flex: 1,
+    justifyContent: "center",
+    marginRight: HorizontalSpacing.sm,
+  },
   historyItemTitle: {
-    ...TextStyles.bodyLargeMedium,
+    ...TextStyles.bodyMediumMedium,
     color: palette.gray500,
-    marginBottom: VerticalSpacing["2xs"],
+    marginBottom: 2,
   },
   historyItemSubtitle: {
     ...TextStyles.bodySmallRegular,
     color: palette.gray300,
+    fontSize: moderateScale(13),
+  },
+  historyItemRight: {
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+  historyItemDate: {
+    ...TextStyles.bodySmallRegular,
+    color: palette.gray400,
+    fontSize: moderateScale(12),
+    textAlign: "right",
   },
   historyItemTime: {
     ...TextStyles.bodySmallRegular,
-    color: palette.gray300,
-    fontSize: moderateScale(12),
+    color: palette.gray400,
+    fontSize: moderateScale(11),
+    textAlign: "right",
+    marginTop: 2,
+  },
+  historyDivider: {
+    height: 1,
+    backgroundColor: palette.gray100 || "#F3F4F6",
+    marginLeft: scale(58),
+    marginVertical: VerticalSpacing["3xs"],
   },
   deleteAction: {
     backgroundColor: "#FF4444",

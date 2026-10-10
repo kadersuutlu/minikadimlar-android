@@ -31,6 +31,7 @@ import {
   setNotificationClickHandler,
   setNotificationReceivedHandler,
   normalizeNotificationType,
+  addSubscriptionObserver,
 } from "./src/services/oneSignalService";
 
 // Screens
@@ -215,8 +216,13 @@ function TabNavigator() {
 // ============================================
 function InitialRouteChecker() {
   const navigation = useNavigation();
-  const { isAuthenticated, checkHasBabies, loading, fetchNotifications } =
-    useAuth();
+  const {
+    isAuthenticated,
+    checkHasBabies,
+    loading,
+    fetchNotifications,
+    registerDeviceToken,
+  } = useAuth();
   const [initialRoute, setInitialRoute] = useState(null);
   const [isChecking, setIsChecking] = useState(true);
 
@@ -256,6 +262,18 @@ function InitialRouteChecker() {
 
     setNotificationReceivedHandler(refreshHandler);
   }, [isAuthenticated, fetchNotifications]);
+
+  // ✅ PUSH SUBSCRIPTION DEĞİŞTİĞİNDE VEYA İZİN VERİLDİĞİNDE TOKEN KAYDI
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    addSubscriptionObserver(async (state) => {
+      if (state?.current?.id) {
+        console.log("📲 Push subscription hazır/değişti, token register ediliyor...");
+        await registerDeviceToken();
+      }
+    });
+  }, [isAuthenticated, registerDeviceToken]);
 
   const checkInitialRoute = async () => {
     try {

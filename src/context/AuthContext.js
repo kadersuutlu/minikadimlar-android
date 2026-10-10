@@ -1428,6 +1428,10 @@ export const AuthProvider = ({ children }) => {
 
       console.log("📲 User ID:", user.id);
 
+      // ✅ 1. ADIM: External User ID'yi set et (OneSignal kullanıcı eşleştirme)
+      console.log("📲 External User ID set ediliyor:", user.id);
+      await setExternalUserId(user.id);
+
       // ✅ 2. ADIM: Player ID'yi RETRY ile al (SDK hazır olana kadar bekle)
       console.log("📲 Player ID alınıyor (retry ile, max 5 deneme)...");
       const playerId = await getPlayerIdWithRetry(5, 1500);
@@ -1451,12 +1455,7 @@ export const AuthProvider = ({ children }) => {
 
       if (result.success) {
         console.log("✅ Device token başarıyla register edildi");
-
-        // ✅ 4. ADIM: External User ID'yi set et (kullanıcı eşleştirme)
-        console.log("📲 External User ID set ediliyor:", user.id);
-        await setExternalUserId(user.id);
         console.log("✅ ====== registerDeviceToken TAMAMLANDI ======");
-
         return { success: true };
       }
 

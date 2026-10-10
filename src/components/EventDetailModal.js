@@ -185,18 +185,30 @@ const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
                   </>
                 )}
 
-                {/* Tracking kategorileri: subtitleLines */}
-                {!isReminderOrAppointment &&
-                  subtitleLines.map((line, idx) => (
-                    <Text
-                      key={idx}
-                      testID={`${detailPrefix}_subtitle_${idx}`}
-                      accessibilityLabel={`${detailPrefix}_subtitle_${idx}`}
-                      style={styles.detailText}
-                    >
-                      {line}
-                    </Text>
-                  ))}
+                {/* Tracking kategorileri: subtitleLines ve saat */}
+                {!isReminderOrAppointment && (
+                  <>
+                    {eventTime && (
+                      <Text
+                        testID={`${detailPrefix}_time`}
+                        accessibilityLabel={`${detailPrefix}_time`}
+                        style={styles.detailText}
+                      >
+                        {eventTime}
+                      </Text>
+                    )}
+                    {subtitleLines.map((line, idx) => (
+                      <Text
+                        key={idx}
+                        testID={`${detailPrefix}_subtitle_${idx}`}
+                        accessibilityLabel={`${detailPrefix}_subtitle_${idx}`}
+                        style={styles.detailText}
+                      >
+                        {line}
+                      </Text>
+                    ))}
+                  </>
+                )}
 
                 {/* Geriye dönük uyumluluk */}
                 {!isReminderOrAppointment &&

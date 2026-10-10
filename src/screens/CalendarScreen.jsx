@@ -87,11 +87,36 @@ const HEALTH_TEXT_MAP = {
   tooth: "Bebeğimin dişi çıktı",
   fever: "Bebeğimin ateşi çıktı",
   vaccine: "Bebeğim aşı oldu",
-  medicine: "Bebeğim ilaca başladı",
+  medicine: "Bebeğim ilacını aldı",
   aşı: "Bebeğim aşı oldu",
   ateş: "Bebeğimin ateşi çıktı",
   diş: "Bebeğimin dişi çıktı",
-  ilaç: "Bebeğim ilaca başladı",
+  ilaç: "Bebeğim ilacını aldı",
+  "bebeğim ilaca başladı": "Bebeğim ilacını aldı",
+};
+
+const isHealthCategory = (category) => {
+  if (!category) return false;
+  const upper = String(category).toUpperCase().trim();
+  return (
+    upper === "HEALTH" ||
+    upper === "HEALTH_TRACKING" ||
+    upper === "MEDICINE" ||
+    upper === "VACCINE" ||
+    upper === "TOOTH" ||
+    upper === "FEVER" ||
+    upper === "AŞI" ||
+    upper === "İLAÇ" ||
+    upper === "DİŞ" ||
+    upper === "ATEŞ"
+  );
+};
+
+const normalizeCategory = (category) => {
+  if (!category) return "";
+  const upper = String(category).toUpperCase().trim();
+  if (isHealthCategory(upper)) return "HEALTH";
+  return upper;
 };
 
 const MONTH_NAMES = [
@@ -198,6 +223,7 @@ const parseGrowthLine = (line) => {
 };
 
 const parseHealthLine = (line) => {
+  if (!line) return "";
   const lower = line.toLowerCase().trim();
   if (HEALTH_TEXT_MAP[lower]) return HEALTH_TEXT_MAP[lower];
   if (lower.includes("tooth") || lower.includes("diş"))
@@ -213,6 +239,7 @@ const parseHealthLine = (line) => {
   if (
     lower.includes("medicine") ||
     lower.includes("ilaç") ||
+    lower.includes("ilac") ||
     lower.includes("drug")
   )
     return HEALTH_TEXT_MAP.medicine;
@@ -267,11 +294,13 @@ const CalendarScreen = ({ navigation }) => {
     addAppointment,
     deleteCalendarEvent,
     getUnreadNotificationCount,
+    getHealthRecordsByBaby,
   } = useAuth();
   const todayStr = getTodayString();
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [calendarCache, setCalendarCache] = useState({});
+  const [healthRecordsMap, setHealthRecordsMap] = useState({});
   const [showEventTypeModal, setShowEventTypeModal] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
   const [showEventDetailModal, setShowEventDetailModal] = useState(false);
@@ -280,6 +309,29 @@ const CalendarScreen = ({ navigation }) => {
   const [editEventData, setEditEventData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [calendarErrorDates, setCalendarErrorDates] = useState({});
+
+  const loadHealthRecords = useCallback(async () => {
+    if (!babies?.[0]?.id || !getHealthRecordsByBaby) return;
+    try {
+      const res = await getHealthRecordsByBaby(babies[0].id);
+      if (res?.success && Array.isArray(res.records)) {
+        let list = res.records;
+        if (list[0]?.data && Array.isArray(list[0].data)) {
+          list = list[0].data;
+        }
+        const map = {};
+        list.forEach((rec) => {
+          if (!rec?.trackingDate) return;
+          const ds = String(rec.trackingDate).split("T")[0];
+          if (!map[ds]) map[ds] = [];
+          map[ds].push(rec);
+        });
+        setHealthRecordsMap(map);
+      }
+    } catch (e) {
+      console.warn("⚠️ Takvim sağlık kayıtları alınamadı:", e);
+    }
+  }, [babies, getHealthRecordsByBaby]);
 
   const loadDate = useCallback(
     async (dateStr, forceRefresh = false) => {
@@ -322,12 +374,14 @@ const CalendarScreen = ({ navigation }) => {
 
   useEffect(() => {
     loadDate(selectedDate);
-  }, [selectedDate, refreshKey]);
+    loadHealthRecords();
+  }, [selectedDate, refreshKey, loadHealthRecords]);
 
   useFocusEffect(
     useCallback(() => {
       loadDate(selectedDate, true);
-    }, [selectedDate]),
+      loadHealthRecords();
+    }, [selectedDate, loadHealthRecords]),
   );
 
   const prefetchMonth = useCallback(
@@ -365,21 +419,35 @@ const CalendarScreen = ({ navigation }) => {
   const getCalendarDots = useCallback(
     (ds) => {
       const d = calendarCache[ds];
-      if (!d?.items?.length) return [];
-      const items = d.items
-        .filter((i) => i?.category && PREVIEW_CATEGORIES.includes(i.category))
+      let items = (d?.items || [])
+        .filter((i) => {
+          const cat = normalizeCategory(i?.category);
+          return PREVIEW_CATEGORIES.includes(cat);
+        })
         .sort(
           (a, b) =>
-            AGENDA_ORDER.indexOf(a.category) - AGENDA_ORDER.indexOf(b.category),
+            AGENDA_ORDER.indexOf(normalizeCategory(a.category)) -
+            AGENDA_ORDER.indexOf(normalizeCategory(b.category)),
         );
+
+      const hasHealthInBackend = items.some((i) =>
+        isHealthCategory(i?.category),
+      );
+      if (!hasHealthInBackend && healthRecordsMap[ds]?.length) {
+        items = [...items, { category: "HEALTH" }];
+      }
+
       if (!items.length) return [];
 
-      return items.slice(0, 3).map((i, idx) => ({
-        key: `${i.category}_${idx}`,
-        color: CATEGORY_COLORS[i.category] || "#9CA3AF",
-      }));
+      return items.slice(0, 3).map((i, idx) => {
+        const cat = normalizeCategory(i.category);
+        return {
+          key: `${cat}_${idx}`,
+          color: CATEGORY_COLORS[cat] || "#9CA3AF",
+        };
+      });
     },
-    [calendarCache],
+    [calendarCache, healthRecordsMap],
   );
 
   const markedDates = useMemo(() => {
@@ -389,6 +457,13 @@ const CalendarScreen = ({ navigation }) => {
       const dots = getCalendarDots(k);
       if (dots.length) m[k] = { dots };
     });
+    // healthRecordsMap içindeki günleri de ekle (backend yüklenmemiş veya boş olsa bile dot çıksın)
+    Object.keys(healthRecordsMap).forEach((k) => {
+      if (!m[k]) {
+        const dots = getCalendarDots(k);
+        if (dots.length) m[k] = { dots };
+      }
+    });
     m[selectedDate] = {
       ...(m[selectedDate] || {}),
       selected: true,
@@ -396,15 +471,18 @@ const CalendarScreen = ({ navigation }) => {
       dots: m[selectedDate]?.dots || [],
     };
     return m;
-  }, [calendarCache, selectedDate, getCalendarDots]);
+  }, [calendarCache, selectedDate, getCalendarDots, healthRecordsMap]);
 
   const agendaItems = useMemo(() => {
     const dayData = calendarCache[selectedDate];
-    if (!dayData?.items?.length) return [];
+    const rawItems = dayData?.items || [];
+    const localHealthRecords = healthRecordsMap[selectedDate] || [];
 
-    const sorted = [...dayData.items].sort((a, b) => {
-      const ai = AGENDA_ORDER.indexOf(a.category ?? "");
-      const bi = AGENDA_ORDER.indexOf(b.category ?? "");
+    if (!rawItems.length && !localHealthRecords.length) return [];
+
+    const sorted = [...rawItems].sort((a, b) => {
+      const ai = AGENDA_ORDER.indexOf(normalizeCategory(a.category));
+      const bi = AGENDA_ORDER.indexOf(normalizeCategory(b.category));
       return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
     });
 
@@ -467,12 +545,30 @@ const CalendarScreen = ({ navigation }) => {
           subtitleLines: d ? [d] : [],
           color: CATEGORY_COLORS.SLEEP,
         });
-      } else if (category === "HEALTH") {
+      } else if (isHealthCategory(category)) {
+        let subtitleLines = [];
+        if (lines.length > 1) {
+          subtitleLines = lines.slice(1).filter(Boolean).map(parseHealthLine);
+        } else if (lines.length === 1) {
+          subtitleLines = lines.filter(Boolean).map(parseHealthLine);
+        }
+        let healthTime = "";
+        if (events.length > 0) {
+          events.forEach((ev) => {
+            const text = ev.title || ev.note || ev.notes || ev.category;
+            if (text) subtitleLines.push(parseHealthLine(text));
+            if (!healthTime) {
+              const t = ev.time || formatTimeFromISO(ev.date);
+              if (t && t !== "00:00") healthTime = t;
+            }
+          });
+        }
         items.push({
           id: `HEALTH_${selectedDate}`,
-          category,
+          category: "HEALTH",
           title: CATEGORY_LABELS.HEALTH,
-          subtitleLines: lines.slice(1).filter(Boolean).map(parseHealthLine),
+          time: healthTime,
+          subtitleLines: Array.from(new Set(subtitleLines.filter(Boolean))),
           color: CATEGORY_COLORS.HEALTH,
         });
       } else if (category === "FIRST_MOMENT") {
@@ -485,8 +581,73 @@ const CalendarScreen = ({ navigation }) => {
         });
       }
     });
+
+    // Sağlık takibi kayıtları (Aşı, İlaç vb.) ile takvim verilerini zenginleştir
+    if (localHealthRecords.length > 0) {
+      let localTime = "";
+      for (const r of localHealthRecords) {
+        if (r.trackingDate) {
+          const t = formatTimeFromISO(r.trackingDate);
+          if (t && t !== "00:00") {
+            localTime = t;
+            break;
+          }
+        }
+      }
+
+      const extraLines = localHealthRecords.map((r) => {
+        const catLower = (r.category || "").toLowerCase();
+        const baseTitle = HEALTH_TEXT_MAP[catLower] || "Sağlık Kaydı";
+        return r.notes?.trim() ? `${baseTitle} - ${r.notes.trim()}` : baseTitle;
+      });
+
+      const existingHealthIndex = items.findIndex(
+        (i) => i.category === "HEALTH",
+      );
+      if (existingHealthIndex !== -1) {
+        const existing = items[existingHealthIndex];
+        // Backend'den gelen ham başlıkları parseHealthLine ile temizle (örn. "Bebeğim ilaca başladı" -> "Bebeğim ilacını aldı")
+        const cleanedExisting = (existing.subtitleLines || []).map(parseHealthLine);
+        // extraLines (detaylı kayıtlar) önceliklidir
+        const allCandidates = [...extraLines, ...cleanedExisting];
+        const filteredLines = allCandidates.filter((line, idx, self) => {
+          if (!line) return false;
+          if (self.indexOf(line) !== idx) return false;
+          // Eğer genel "Bebeğim ilacını aldı" varsa ve listede detaylı "Bebeğim ilacını aldı - ..." varsa genel olanı filtrele
+          if (
+            line === "Bebeğim ilacını aldı" &&
+            self.some((other) => other.startsWith("Bebeğim ilacını aldı - "))
+          ) {
+            return false;
+          }
+          if (
+            line === "Bebeğim aşı oldu" &&
+            self.some((other) => other.startsWith("Bebeğim aşı oldu - "))
+          ) {
+            return false;
+          }
+          return true;
+        });
+
+        items[existingHealthIndex] = {
+          ...existing,
+          time: existing.time || localTime,
+          subtitleLines: filteredLines,
+        };
+      } else {
+        items.push({
+          id: `HEALTH_${selectedDate}`,
+          category: "HEALTH",
+          title: CATEGORY_LABELS.HEALTH,
+          time: localTime,
+          subtitleLines: extraLines,
+          color: CATEGORY_COLORS.HEALTH,
+        });
+      }
+    }
+
     return items;
-  }, [calendarCache, selectedDate]);
+  }, [calendarCache, selectedDate, healthRecordsMap]);
 
   const agendaSections = useMemo(
     () => [
@@ -596,6 +757,7 @@ const CalendarScreen = ({ navigation }) => {
                     subtitleLines: item.subtitleLines,
                     color: item.color,
                     date: selectedDate,
+                    time: item.time,
                   },
             );
             setShowEventDetailModal(true);
