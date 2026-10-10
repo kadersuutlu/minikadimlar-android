@@ -38,6 +38,7 @@ import {
   validateTrackingDatetime,
 } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
+import BabySelectorBar from "../components/BabySelectorBar";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import BreastfeedingIconEmpty from "../../assets/icons/BreastfeedingIconEmpty.svg";
@@ -215,7 +216,16 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const route = useRoute();
   const { babies, addManualBreastfeeding, getUnreadNotificationCount } =
     useAuth();
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [startDate, setStartDate] = useState(null);
   const [startTime, setStartTime] = useState(null);
@@ -492,6 +502,12 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
       >
         <View style={styles.content}>
           <Text style={styles.pageTitle}>Geçmiş Emzirme Girişi</Text>
+          <BabySelectorBar
+            babies={babies}
+            selectedBabyId={selectedBabyId}
+            onSelectBaby={(id) => setSelectedBabyId(id)}
+            testIDPrefix="nutrition_manual_baby"
+          />
           <BreastfeedingIconEmpty width={scale(105)} height={scale(105)} />
 
           {/* FIX 4: Figma spesine göre "Hangi Göğüs?" label + Sol/Sağ butonları */}

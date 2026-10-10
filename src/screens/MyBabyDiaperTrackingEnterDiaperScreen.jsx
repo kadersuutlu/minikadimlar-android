@@ -44,6 +44,7 @@ import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 import { toLocalISOString } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
+import BabySelectorBar from "../components/BabySelectorBar";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import DiaperIcon from "../../assets/icons/Diaper.svg";
@@ -279,7 +280,16 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     deleteDiaperTracking,
     getUnreadNotificationCount,
   } = useAuth();
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
@@ -608,6 +618,12 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         >
           <View style={styles.content}>
             <Text style={styles.pageTitle}>Bez Değişim Girişi</Text>
+            <BabySelectorBar
+              babies={babies}
+              selectedBabyId={selectedBabyId}
+              onSelectBaby={(id) => setSelectedBabyId(id)}
+              testIDPrefix="diaper_tracking_baby"
+            />
             <DiaperIcon width={scale(105)} height={scale(105)} />
             <View style={styles.inputSection}>
               <Text style={styles.inputLabel}>Bez Değişim Zamanı</Text>

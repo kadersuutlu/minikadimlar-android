@@ -44,6 +44,7 @@ import {
   loadActiveTimer,
   clearActiveTimer,
 } from "../utils/activeTimerStorage";
+import BabySelectorBar from "../components/BabySelectorBar";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBaby from "../../assets/icons/SleepingBaby.svg";
@@ -593,41 +594,12 @@ const BabySleepTrackingStartSleepScreen = () => {
               </TouchableOpacity>
             </View>
 
-            {babies && babies.length > 1 && (
-              <View style={styles.babySelectorWrapper}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.babySelectorContent}
-                >
-                  {babies.map((baby, idx) => {
-                    const isSelected = baby.id === selectedBabyId;
-                    return (
-                      <TouchableOpacity
-                        key={baby.id || idx}
-                        testID={`sleep_tracking_baby_tab_${baby.id}`}
-                        accessibilityLabel={`sleep_tracking_baby_tab_${baby.id}`}
-                        style={[
-                          styles.babyTab,
-                          isSelected && styles.babyTabActive,
-                        ]}
-                        onPress={() => setSelectedBabyId(baby.id)}
-                        activeOpacity={0.7}
-                      >
-                        <Text
-                          style={[
-                            styles.babyTabText,
-                            isSelected && styles.babyTabTextActive,
-                          ]}
-                        >
-                          {baby.name || `Bebek ${idx + 1}`}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
+            <BabySelectorBar
+              babies={babies}
+              selectedBabyId={selectedBabyId}
+              onSelectBaby={(id) => setSelectedBabyId(id)}
+              testIDPrefix="sleep_tracking_baby"
+            />
 
             <View style={styles.allContent}>
               <View style={styles.topSection}>

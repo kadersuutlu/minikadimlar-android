@@ -28,6 +28,7 @@ import { TextStyles } from "../constants/Typography";
 import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+import BabySelectorBar from "../components/BabySelectorBar";
 
 import {
   toLocalISOString,
@@ -218,7 +219,16 @@ const MyBabyHealthTrackingDetailScreen = () => {
     babies,
     getUnreadNotificationCount,
   } = useAuth();
-  const babyId = routeBabyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    routeBabyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
+
+  useEffect(() => {
+    if (routeBabyId && routeBabyId !== selectedBabyId) {
+      setSelectedBabyId(routeBabyId);
+    }
+  }, [routeBabyId]);
 
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
 
@@ -518,6 +528,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
           {config.title}
         </Text>
       </View>
+
+      <BabySelectorBar
+        babies={babies}
+        selectedBabyId={selectedBabyId}
+        onSelectBaby={(id) => setSelectedBabyId(id)}
+        testIDPrefix="health_detail_baby"
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}

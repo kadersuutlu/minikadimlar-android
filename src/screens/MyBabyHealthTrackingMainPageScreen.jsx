@@ -40,6 +40,7 @@ import {
 } from "../constants/Spacing";
 import { scale, verticalScale, moderateScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+import BabySelectorBar from "../components/BabySelectorBar";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -106,8 +107,17 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     getUnreadNotificationCount,
   } = useAuth();
 
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [longPressCount, setLongPressCount] = useState(0);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -460,6 +470,13 @@ const MyBabyHealthTrackingMainPageScreen = () => {
             </View>
           </SafeAreaView>
         </LinearGradient>
+
+        <BabySelectorBar
+          babies={babies}
+          selectedBabyId={selectedBabyId}
+          onSelectBaby={(id) => setSelectedBabyId(id)}
+          testIDPrefix="health_tracking_baby"
+        />
 
         <ScrollView
           style={styles.scrollView}

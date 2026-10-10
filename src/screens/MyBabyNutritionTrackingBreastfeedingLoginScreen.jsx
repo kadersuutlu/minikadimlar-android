@@ -53,6 +53,7 @@ import {
   clearActiveTimer,
 } from "../utils/activeTimerStorage";
 import CustomButton from "../components/CustomButton";
+import BabySelectorBar from "../components/BabySelectorBar";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import ButtonPlus from "../../assets/icons/ButtonPlus.svg";
@@ -339,7 +340,17 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     getUnreadNotificationCount,
   } = useAuth();
 
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
+  const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [activeTab, setActiveTab] = useState("emzirme");
 
@@ -1173,6 +1184,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
             </View>
           </SafeAreaView>
         </LinearGradient>
+
+        <BabySelectorBar
+          babies={babies}
+          selectedBabyId={selectedBabyId}
+          onSelectBaby={(id) => setSelectedBabyId(id)}
+          testIDPrefix="nutrition_tracking_baby"
+        />
 
         <View style={styles.tabContainer}>
           <TouchableOpacity

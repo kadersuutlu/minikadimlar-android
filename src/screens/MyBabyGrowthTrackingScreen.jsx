@@ -44,6 +44,7 @@ import {
   getLocalDateString,
 } from "../utils/dateValidation";
 import { sortGrowthRecordsByDateDesc } from "../utils/growthValidation";
+import BabySelectorBar from "../components/BabySelectorBar";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -109,9 +110,17 @@ const MyBabyGrowthTrackingScreen = () => {
     getUnreadNotificationCount,
   } = useAuth();
 
-  const selectedBabyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
   const selectedBaby =
     babies?.find((b) => b.id === selectedBabyId) || babies?.[0];
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [activeTab, setActiveTab] = useState("boy");
   const [dateModalVisible, setDateModalVisible] = useState(false);
@@ -797,6 +806,13 @@ const MyBabyGrowthTrackingScreen = () => {
             </View>
           </SafeAreaView>
         </LinearGradient>
+
+        <BabySelectorBar
+          babies={babies}
+          selectedBabyId={selectedBabyId}
+          onSelectBaby={(id) => setSelectedBabyId(id)}
+          testIDPrefix="growth_tracking_baby"
+        />
 
         <View style={styles.tabContainer}>
           {renderTabButton("boy", "Boy", "growth_tracking_tab_height")}

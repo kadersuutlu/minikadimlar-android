@@ -46,6 +46,7 @@ import { useAuth } from "../context/AuthContext";
 
 import CustomButton from "../components/CustomButton";
 import PermissionModal from "../components/PermissionModal";
+import BabySelectorBar from "../components/BabySelectorBar";
 import {
   checkAndRequestCameraPermission,
   checkAndRequestMediaPermission,
@@ -176,8 +177,17 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     updateFirstMoment,
     getUnreadNotificationCount,
   } = useAuth();
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
   const currentBaby = babies?.find((b) => b.id === babyId) || babies?.[0];
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [dateModalVisible, setDateModalVisible] = useState(false);
   const [photoModalVisible, setPhotoModalVisible] = useState(false);
@@ -614,6 +624,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
             </View>
           </SafeAreaView>
         </LinearGradient>
+
+        <BabySelectorBar
+          babies={babies}
+          selectedBabyId={selectedBabyId}
+          onSelectBaby={(id) => setSelectedBabyId(id)}
+          testIDPrefix="firsts_baby"
+        />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}

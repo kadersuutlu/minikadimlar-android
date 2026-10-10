@@ -33,6 +33,7 @@ import {
   validateTrackingDatetime,
 } from "../utils/dateValidation";
 import CustomButton from "../components/CustomButton";
+import BabySelectorBar from "../components/BabySelectorBar";
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import SleepingBabyEmpty from "../../assets/icons/SleepingBabyEmpty.svg";
@@ -219,7 +220,16 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     getSleepTrackingByDate,
     getUnreadNotificationCount,
   } = useAuth();
-  const babyId = route.params?.babyId || babies?.[0]?.id;
+  const [selectedBabyId, setSelectedBabyId] = useState(
+    route.params?.babyId || babies?.[0]?.id,
+  );
+  const babyId = selectedBabyId;
+
+  useEffect(() => {
+    if (route.params?.babyId && route.params.babyId !== selectedBabyId) {
+      setSelectedBabyId(route.params.babyId);
+    }
+  }, [route.params?.babyId]);
 
   const [startDate, setStartDate] = useState(null);
   const [startTime, setStartTime] = useState(null);
@@ -593,6 +603,13 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
           </View>
         </SafeAreaView>
       </LinearGradient>
+
+      <BabySelectorBar
+        babies={babies}
+        selectedBabyId={selectedBabyId}
+        onSelectBaby={(id) => setSelectedBabyId(id)}
+        testIDPrefix="sleep_add_baby"
+      />
 
       <ScrollView
         style={styles.scrollView}
