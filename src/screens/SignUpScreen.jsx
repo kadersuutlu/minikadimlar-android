@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -9,6 +9,8 @@ import {
   StatusBar,
   Modal,
   TouchableWithoutFeedback,
+  Keyboard,
+  KeyboardAvoidingView,
   useWindowDimensions,
   Dimensions,
   Alert,
@@ -62,6 +64,27 @@ const SignUpScreen = () => {
   const { width, height } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const scrollRef = useRef(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      (e) => {
+        setKeyboardHeight(e.endCoordinates?.height || verticalScale(260));
+      },
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => {
+        setKeyboardHeight(0);
+      },
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Form states
   const [name, setName] = useState("");
@@ -401,197 +424,227 @@ const SignUpScreen = () => {
         style={styles.gradientContainer}
       >
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity
-              testID="signup_back_button"
-              accessibilityLabel="signup_back_button"
-              onPress={() => navigation.goBack()}
-              style={styles.backButton}
-              activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
-            >
-              <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
-            </TouchableOpacity>
-            <View style={styles.logoContainer}>
-              <Logo
-                width={dynamicStyles.logoWidth}
-                height={dynamicStyles.logoHeight}
-              />
-            </View>
-          </View>
-
-          {/* Content */}
-          <ScrollView
-            style={styles.scrollContainer}
-            contentContainerStyle={[
-              styles.scrollContent,
-              { paddingBottom: bottomPadding },
-            ]}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
-            <View style={styles.content}>
-              {/* Title */}
-              <View style={styles.textContainer}>
-                <Text
-                  testID="signup_title"
-                  accessibilityLabel="signup_title"
-                  style={styles.title}
-                >
-                  Kayıt Ol
-                </Text>
-                <Text
-                  testID="signup_subtitle"
-                  accessibilityLabel="signup_subtitle"
-                  style={styles.subTitle}
-                >
-                  Hesabınızı oluşturun ve hemen başlayın!
-                </Text>
-              </View>
-
-              {/* Form */}
-              <View style={styles.formContainer}>
-                {/* Ad Soyad */}
-                <CustomInput
-                  testID="signup_name_input"
-                  accessibilityLabel="signup_name_input"
-                  variant="filled"
-                  label="Ad Soyad*"
-                  placeholder="Ad ve Soyadınızı Girin"
-                  value={name}
-                  onChangeText={(t) => handleChange("name", t)}
-                  onBlur={() => handleBlur("name")}
-                  maxLength={50}
-                  helperText={touched.name && errors.name ? errors.name : ""}
-                  style={styles.inputSpacing}
+            {/* Header */}
+            <View style={styles.header}>
+              <TouchableOpacity
+                testID="signup_back_button"
+                accessibilityLabel="signup_back_button"
+                onPress={() => navigation.goBack()}
+                style={styles.backButton}
+                activeOpacity={Platform.OS === "ios" ? 0.8 : 0.7}
+              >
+                <ArrowLeft width={moderateScale(24)} height={moderateScale(24)} />
+              </TouchableOpacity>
+              <View style={styles.logoContainer}>
+                <Logo
+                  width={dynamicStyles.logoWidth}
+                  height={dynamicStyles.logoHeight}
                 />
-
-                {/* E-Mail */}
-                <CustomInput
-                  testID="signup_email_input"
-                  accessibilityLabel="signup_email_input"
-                  variant="filled"
-                  label="E-Mail*"
-                  placeholder="E-Mail Adresinizi Girin"
-                  value={email}
-                  onChangeText={(t) => handleChange("email", t)}
-                  onBlur={() => handleBlur("email")}
-                  maxLength={100}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  helperText={touched.email && errors.email ? errors.email : ""}
-                  style={styles.inputSpacing}
-                />
-
-                {/* Telefon Numarası */}
-                <CustomInput
-                  testID="signup_phone_input"
-                  accessibilityLabel="signup_phone_input"
-                  variant="filled"
-                  label="Telefon Numarası"
-                  placeholder="+90 (5__) ___ __ __"
-                  value={number}
-                  onChangeText={handlePhoneChange}
-                  onBlur={() => handleBlur("number")}
-                  maxLength={19}
-                  helperText={touched.number && errors.number ? errors.number : ""}
-                  keyboardType="numeric"
-                  style={styles.inputSpacing}
-                />
-
-                {/* Şifre */}
-                <CustomInput
-                  testID="signup_password_input"
-                  accessibilityLabel="signup_password_input"
-                  variant="filled"
-                  label="Şifre*"
-                  placeholder="Şifrenizi Belirleyin"
-                  value={password}
-                  onChangeText={(t) => handleChange("password", t)}
-                  onBlur={() => handleBlur("password")}
-                  maxLength={64}
-                  secureTextEntry={true}
-                  helperText={
-                    touched.password && errors.password ? errors.password : ""
-                  }
-                  style={styles.inputSpacing}
-                />
-
-                {/* Kullanım koşulları bilgi metni */}
-                <View style={styles.termsContainer}>
-                  <Text style={styles.termsText}>
-                    {"Devam ederek "}
-                    <Text
-                      style={styles.termsLink}
-                      onPress={() =>
-                        Linking.openURL(
-                          "https://minikadimlar.site/kullanim-kosullari",
-                        )
-                      }
-                    >
-                      Kullanım Koşulları
-                    </Text>
-                    {" ve "}
-                    <Text
-                      style={styles.termsLink}
-                      onPress={() =>
-                        Linking.openURL(
-                          "https://minikadimlar.site/gizlilik-politikasi.html",
-                        )
-                      }
-                    >
-                      Gizlilik Politikası
-                    </Text>
-                    {"'nı kabul etmiş olursunuz."}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Button & Footer */}
-              <View style={styles.bottomButtonContainer}>
-                <CustomButton
-                  testID="signup_continue_button"
-                  accessibilityLabel="signup_continue_button"
-                  title="Devam Et"
-                  variant={isFormValid() && !isLoading ? "active" : "disabled"}
-                  onPress={handleSubmit}
-                  disabled={!isFormValid() || isLoading}
-                  loading={isLoading}
-                  style={styles.submitButton}
-                  textStyle={styles.submitButtonText}
-                />
-
-                <View style={styles.subContent}>
-                  <Text style={styles.subContentText}>
-                    Zaten Hesabın Var Mı?
-                  </Text>
-
-                  <TouchableOpacity
-                    testID="signup_go_to_signin_button"
-                    accessibilityLabel="signup_go_to_signin_button"
-                    onPress={() => navigation.navigate("SignIn")}
-                  >
-                    <MaskedView
-                      maskElement={
-                        <Text style={styles.signInLinkMask}>Giriş Yap</Text>
-                      }
-                    >
-                      <LinearGradient
-                        colors={palette.gradients.gradient1}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                      >
-                        <Text style={[styles.signInLinkMask, { opacity: 0 }]}>
-                          Giriş Yap
-                        </Text>
-                      </LinearGradient>
-                    </MaskedView>
-                  </TouchableOpacity>
-                </View>
               </View>
             </View>
-          </ScrollView>
+
+            {/* Content */}
+            <ScrollView
+              ref={scrollRef}
+              style={styles.scrollContainer}
+              contentContainerStyle={[
+                styles.scrollContent,
+                {
+                  paddingBottom:
+                    Platform.OS === "android" && keyboardHeight > 0
+                      ? verticalScale(140)
+                      : bottomPadding,
+                },
+              ]}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
+              <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+                <View style={styles.content}>
+                  {/* Title */}
+                  <View style={styles.textContainer}>
+                    <Text
+                      testID="signup_title"
+                      accessibilityLabel="signup_title"
+                      style={styles.title}
+                    >
+                      Kayıt Ol
+                    </Text>
+                    <Text
+                      testID="signup_subtitle"
+                      accessibilityLabel="signup_subtitle"
+                      style={styles.subTitle}
+                    >
+                      Hesabınızı oluşturun ve hemen başlayın!
+                    </Text>
+                  </View>
+
+                  {/* Form */}
+                  <View style={styles.formContainer}>
+                    {/* Ad Soyad */}
+                    <CustomInput
+                      testID="signup_name_input"
+                      accessibilityLabel="signup_name_input"
+                      variant="filled"
+                      label="Ad Soyad*"
+                      placeholder="Ad ve Soyadınızı Girin"
+                      value={name}
+                      onChangeText={(t) => handleChange("name", t)}
+                      onBlur={() => handleBlur("name")}
+                      maxLength={50}
+                      helperText={touched.name && errors.name ? errors.name : ""}
+                      style={styles.inputSpacing}
+                    />
+
+                    {/* E-Mail */}
+                    <CustomInput
+                      testID="signup_email_input"
+                      accessibilityLabel="signup_email_input"
+                      variant="filled"
+                      label="E-Mail*"
+                      placeholder="E-Mail Adresinizi Girin"
+                      value={email}
+                      onChangeText={(t) => handleChange("email", t)}
+                      onBlur={() => handleBlur("email")}
+                      maxLength={100}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      helperText={touched.email && errors.email ? errors.email : ""}
+                      style={styles.inputSpacing}
+                    />
+
+                    {/* Telefon Numarası */}
+                    <CustomInput
+                      testID="signup_phone_input"
+                      accessibilityLabel="signup_phone_input"
+                      variant="filled"
+                      label="Telefon Numarası"
+                      placeholder="+90 (5__) ___ __ __"
+                      value={number}
+                      onChangeText={handlePhoneChange}
+                      onBlur={() => handleBlur("number")}
+                      onFocus={() => {
+                        setTimeout(() => {
+                          scrollRef.current?.scrollTo({
+                            y: verticalScale(60),
+                            animated: true,
+                          });
+                        }, 100);
+                      }}
+                      maxLength={19}
+                      helperText={touched.number && errors.number ? errors.number : ""}
+                      keyboardType="numeric"
+                      style={styles.inputSpacing}
+                    />
+
+                    {/* Şifre */}
+                    <CustomInput
+                      testID="signup_password_input"
+                      accessibilityLabel="signup_password_input"
+                      variant="filled"
+                      label="Şifre*"
+                      placeholder="Şifrenizi Belirleyin"
+                      value={password}
+                      onChangeText={(t) => handleChange("password", t)}
+                      onBlur={() => handleBlur("password")}
+                      onFocus={() => {
+                        setTimeout(() => {
+                          scrollRef.current?.scrollTo({
+                            y: verticalScale(140),
+                            animated: true,
+                          });
+                        }, 100);
+                      }}
+                      maxLength={64}
+                      secureTextEntry={true}
+                      helperText={
+                        touched.password && errors.password ? errors.password : ""
+                      }
+                      style={styles.inputSpacing}
+                    />
+
+                    {/* Kullanım koşulları bilgi metni */}
+                    <View style={styles.termsContainer}>
+                      <Text style={styles.termsText}>
+                        {"Devam ederek "}
+                        <Text
+                          style={styles.termsLink}
+                          onPress={() =>
+                            Linking.openURL(
+                              "https://minikadimlar.site/kullanim-kosullari",
+                            )
+                          }
+                        >
+                          Kullanım Koşulları
+                        </Text>
+                        {" ve "}
+                        <Text
+                          style={styles.termsLink}
+                          onPress={() =>
+                            Linking.openURL(
+                              "https://minikadimlar.site/gizlilik-politikasi.html",
+                            )
+                          }
+                        >
+                          Gizlilik Politikası
+                        </Text>
+                        {"'nı kabul etmiş olursunuz."}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Button & Footer */}
+                  <View style={styles.bottomButtonContainer}>
+                    <CustomButton
+                      testID="signup_continue_button"
+                      accessibilityLabel="signup_continue_button"
+                      title="Devam Et"
+                      variant={isFormValid() && !isLoading ? "active" : "disabled"}
+                      onPress={handleSubmit}
+                      disabled={!isFormValid() || isLoading}
+                      loading={isLoading}
+                      style={styles.submitButton}
+                      textStyle={styles.submitButtonText}
+                    />
+
+                    <View style={styles.subContent}>
+                      <Text style={styles.subContentText}>
+                        Zaten Hesabın Var Mı?
+                      </Text>
+
+                      <TouchableOpacity
+                        testID="signup_go_to_signin_button"
+                        accessibilityLabel="signup_go_to_signin_button"
+                        onPress={() => navigation.navigate("SignIn")}
+                      >
+                        <MaskedView
+                          maskElement={
+                            <Text style={styles.signInLinkMask}>Giriş Yap</Text>
+                          }
+                        >
+                          <LinearGradient
+                            colors={palette.gradients.gradient1}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                          >
+                            <Text style={[styles.signInLinkMask, { opacity: 0 }]}>
+                              Giriş Yap
+                            </Text>
+                          </LinearGradient>
+                        </MaskedView>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              </TouchableWithoutFeedback>
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </LinearGradient>
 

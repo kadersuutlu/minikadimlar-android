@@ -24,8 +24,8 @@ export const initializeOneSignal = () => {
     OneSignal.initialize(ONESIGNAL_APP_ID);
 
     // Bildirim izni iste (sistem dialog'u çıkar)
-    // Hem iOS hem Android için aynı API
-    OneSignal.Notifications.requestPermission(true);
+    // fallbackToSettings: false yaparak simülatörde veya reddedildiğinde "Open Settings" modalının açılışı kilitlemesini önlüyoruz
+    OneSignal.Notifications.requestPermission(false);
 
     console.log("✅ OneSignal başlatıldı");
   } catch (error) {

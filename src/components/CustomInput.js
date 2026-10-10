@@ -79,7 +79,10 @@ const CustomInput = ({
           placeholderTextColor={variantStyle.placeholderColor}
           value={hasValue ? value || "Lütfen.." : value}
           onChangeText={onChangeText}
-          onFocus={() => setIsFocused(true)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            if (props.onFocus) props.onFocus(e);
+          }}
           onBlur={(e) => {
             setIsFocused(false);
             if (onBlur) onBlur(e);
