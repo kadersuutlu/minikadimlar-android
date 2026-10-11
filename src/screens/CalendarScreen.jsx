@@ -13,9 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  ExpandableCalendar,
-  AgendaList,
-  CalendarProvider,
+  Calendar,
   LocaleConfig,
 } from "react-native-calendars";
 import { useAuth } from "../context/AuthContext";
@@ -271,20 +269,20 @@ const RightArrow = () => (
 
 const CALENDAR_THEME = {
   backgroundColor: "#FFFFFF",
-  calendarBackground: "#FAFAFA",
+  calendarBackground: "#FFFFFF",
   selectedDayBackgroundColor: "#DFE9FF",
-  selectedDayTextColor: "#6B7280",
-  todayTextColor: "#6366F1",
-  arrowColor: "#6366F1",
-  monthTextColor: "#374151",
+  selectedDayTextColor: "#363F48",
+  todayTextColor: "#6781F5",
+  arrowColor: "#6781F5",
+  monthTextColor: "#363F48",
   textDayFontWeight: "400",
   textMonthFontWeight: "600",
   textDayHeaderFontWeight: "500",
   textDayFontSize: 14,
   textMonthFontSize: 16,
   textDayHeaderFontSize: 12,
-  dayTextColor: "#6B7280",
-  textSectionTitleColor: "#374151",
+  dayTextColor: "#363F48",
+  textSectionTitleColor: "#868C91",
 };
 
 const CalendarScreen = ({ navigation }) => {
@@ -1045,7 +1043,7 @@ const CalendarScreen = ({ navigation }) => {
               {currentBaby && (
                 <View style={styles.activeBabyTag}>
                   <Text style={styles.activeBabyTagText}>
-                    👶 {currentBaby.name}
+                    {currentBaby.name}
                   </Text>
                 </View>
               )}
@@ -1095,7 +1093,7 @@ const CalendarScreen = ({ navigation }) => {
                         isSelected && styles.activeBabyPillText,
                       ]}
                     >
-                      {isSelected ? "✓ " : ""}{b.name}
+                      {b.name}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1110,48 +1108,78 @@ const CalendarScreen = ({ navigation }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled={true}
       >
-        <CalendarProvider date={selectedDate} onDateChanged={handleDateChanged}>
-          <ExpandableCalendar
-            renderHeader={renderCalendarHeader}
-            renderArrow={(dir) =>
-              dir === "left" ? <LeftArrow /> : <RightArrow />
-            }
-            firstDay={1}
-            markedDates={markedDates}
-            markingType="multi-dot"
-            initialPosition={ExpandableCalendar.positions.OPEN}
-            closeOnDayPress={false}
-            theme={CALENDAR_THEME}
-            calendarStyle={styles.calendar}
-            hideKnob={true}
-            disablePan={true}
-            onDayPress={handleDayPress}
-            onMonthChange={(month) =>
-              prefetchMonth(new Date(month.year, month.month - 1, 1))
-            }
-          />
+        <Calendar
+          key={currentBabyId || "calendar"}
+          current={selectedDate}
+          onDayPress={handleDayPress}
+          onMonthChange={(month) =>
+            prefetchMonth(new Date(month.year, month.month - 1, 1))
+          }
+          markedDates={markedDates}
+          markingType="multi-dot"
+          firstDay={1}
+          enableSwipeMonths={true}
+          renderArrow={(dir) =>
+            dir === "left" ? <LeftArrow /> : <RightArrow />
+          }
+          theme={CALENDAR_THEME}
+          style={styles.calendar}
+        />
 
-          <View style={styles.sectionContainer}>
-            <Text style={styles.sectionDay}>
-              {parseInt(selectedDate.split("-")[2], 10)}
-            </Text>
-            <Text style={styles.sectionMonth}>
-              {MONTH_NAMES[parseInt(selectedDate.split("-")[1], 10) - 1]}
-            </Text>
-          </View>
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionDay}>
+            {parseInt(selectedDate.split("-")[2], 10)}
+          </Text>
+          <Text style={styles.sectionMonth}>
+            {MONTH_NAMES[parseInt(selectedDate.split("-")[1], 10) - 1]}
+          </Text>
+        </View>
 
-          <AgendaList
-            sections={agendaSections}
-            renderItem={renderItem}
-            extraData={selectedDate}
-            scrollEnabled={false}
-            keyExtractor={(item, i) => item?.id || `item-${i}`}
-            contentContainerStyle={styles.agendaListContent}
-            renderSectionHeader={() => null}
-          />
-        </CalendarProvider>
+        <View style={styles.agendaListContent}>
+          {agendaItems.length === 0 ? (
+            <View
+              testID="calendar_empty_day"
+              accessibilityLabel="calendar_empty_day"
+              style={styles.emptyDay}
+            >
+              {calendarErrorDates[selectedDate] ? (
+                <>
+                  <Text style={styles.emptyDayText}>
+                    Takvim verileri yüklenirken bir sorun oluştu
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setCalendarErrorDates((prev) => {
+                        const n = { ...prev };
+                        delete n[selectedDate];
+                        return n;
+                      });
+                      setCalendarCache((prev) => {
+                        const n = { ...prev };
+                        delete n[selectedDate];
+                        delete n[selectedDate + "_loaded"];
+                        return n;
+                      });
+                      setRefreshKey((p) => p + 1);
+                    }}
+                    style={styles.retryButton}
+                  >
+                    <Text style={styles.retryButtonText}>Tekrar Dene</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <Text style={styles.emptyDayText}>Bu gün için etkinlik yok</Text>
+              )}
+            </View>
+          ) : (
+            agendaItems.map((item, idx) => (
+              <React.Fragment key={item?.id || `item-${idx}`}>
+                {renderItem({ item })}
+              </React.Fragment>
+            ))
+          )}
+        </View>
       </ScrollView>
 
       <TouchableOpacity
@@ -1286,9 +1314,16 @@ const styles = StyleSheet.create({
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 100 },
   calendar: {
-    paddingHorizontal: isSmallDevice
-      ? HorizontalSpacing.xs
-      : HorizontalSpacing.sm,
+    backgroundColor: palette.white,
+    borderRadius: scale(16),
+    marginHorizontal: HorizontalSpacing.sm,
+    marginTop: VerticalSpacing.xs,
+    paddingBottom: VerticalSpacing.xs,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   calendarHeader: {
     flexDirection: "row",
