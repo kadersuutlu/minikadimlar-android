@@ -249,6 +249,7 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
   const [alertModalVisible, setAlertModalVisible] = useState(false);
   const [alertModalTitle, setAlertModalTitle] = useState("");
   const [alertModalMessage, setAlertModalMessage] = useState("");
+  const [pendingAlert, setPendingAlert] = useState(null);
 
   const showAlert = (title, message) => {
     setAlertModalTitle(title);
@@ -332,14 +333,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
     today.setHours(23, 59, 59, 999);
     const chosenDate = new Date(tempYear, tempMonth, tempDay);
     if (chosenDate > today) {
+      setPendingAlert({
+        title: "Geçersiz Tarih",
+        message: "Gelecek tarihli kayıt eklenemez.",
+      });
       if (currentPickerType === "startDate") {
         setStartDatePickerVisible(false);
       } else if (currentPickerType === "endDate") {
         setEndDatePickerVisible(false);
       }
-      setTimeout(() => {
-        showAlert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
-      }, 350);
       return;
     }
 
@@ -364,14 +366,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
         tempMinute,
       );
       if (chosenDateTime.getTime() > Date.now()) {
+        setPendingAlert({
+          title: "Geçersiz Saat",
+          message: "Gelecek saatli kayıt eklenemez.",
+        });
         if (currentPickerType === "startTime") {
           setStartTimePickerVisible(false);
         } else if (currentPickerType === "endTime") {
           setEndTimePickerVisible(false);
         }
-        setTimeout(() => {
-          showAlert("Geçersiz Saat", "Gelecek saatli kayıt eklenemez.");
-        }, 350);
         return;
       }
     }
@@ -732,6 +735,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
           setStartDatePickerVisible(false);
           setEndDatePickerVisible(false);
         }}
+        onModalHide={() => {
+          if (pendingAlert) {
+            const alertToTrigger = pendingAlert;
+            setPendingAlert(null);
+            setTimeout(() => {
+              showAlert(alertToTrigger.title, alertToTrigger.message);
+            }, 100);
+          }
+        }}
         style={styles.modal}
         backdropOpacity={0.56}
         animationIn="slideInUp"
@@ -796,6 +808,15 @@ const MyBabyNutritionTrackingManualEntryScreen = () => {
         onBackButtonPress={() => {
           setStartTimePickerVisible(false);
           setEndTimePickerVisible(false);
+        }}
+        onModalHide={() => {
+          if (pendingAlert) {
+            const alertToTrigger = pendingAlert;
+            setPendingAlert(null);
+            setTimeout(() => {
+              showAlert(alertToTrigger.title, alertToTrigger.message);
+            }, 100);
+          }
         }}
         style={styles.modal}
         backdropOpacity={0.56}

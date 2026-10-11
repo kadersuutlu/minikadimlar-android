@@ -383,6 +383,18 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [recordToDelete, setRecordToDelete] = useState(null);
   const swipeableRefs = useRef({});
 
+  // Custom Alert / Uyarı Modal State'leri
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+  const [pendingAlert, setPendingAlert] = useState(null);
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
+
   // Düzenleme (Edit) State'leri
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [editSubView, setEditSubView] = useState("main"); // "main" | "date" | "startTime" | "endTime" | "amount"
@@ -579,16 +591,27 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
   // FIX 4 & FIX 5: toLocalISOString + gelecek tarih engeli
   const handleBottleEntry = async () => {
-    if (!bottleAmount) {
-      Alert.alert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
+    const amount = Number(bottleAmount);
+    if (!amount || amount <= 0) {
+      showAlert(
+        "Geçersiz Miktar",
+        "Lütfen geçerli bir beslenme miktarı girin (en az 5 ml).",
+      );
+      return;
+    }
+    if (amount > 500) {
+      showAlert(
+        "Geçersiz Miktar",
+        "Tek seferde girilebilecek maksimum beslenme miktarı 500 ml'dir.",
+      );
       return;
     }
     if (!bottleDate || !bottleTime) {
-      Alert.alert("Eksik Bilgi", "Lütfen beslenme tarih ve saatini seçin.");
+      showAlert("Eksik Bilgi", "Lütfen beslenme tarih ve saatini seçin.");
       return;
     }
     if (!babyId) {
-      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      showAlert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
 
@@ -603,7 +626,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     // FIX 5: gelecek tarih/saat engeli (bez/sağlık modülleriyle tutarlı)
     const futureError = validateNotFutureDatetime(dateTime);
     if (futureError) {
-      Alert.alert("Geçersiz Tarih", futureError);
+      showAlert("Geçersiz Tarih", futureError);
       return;
     }
 
@@ -617,7 +640,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       setBottleTime(null);
       await fetchNutritionRecords();
     } else {
-      Alert.alert(
+      showAlert(
         "Kayıt Başarısız",
         result?.error || "Biberon kaydı eklenirken bir hata oluştu.",
       );
@@ -768,7 +791,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
     if (editingRecord.type === "BREAST") {
       if (!editEndTime) {
-        Alert.alert("Eksik Bilgi", "Lütfen bitiş saatini seçin.");
+        showAlert("Eksik Bilgi", "Lütfen bitiş saatini seçin.");
         return;
       }
       const startDateTime = new Date(
@@ -786,14 +809,20 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         editEndTime.minute,
       );
 
+      const startFutureError = validateNotFutureDatetime(startDateTime);
+      if (startFutureError) {
+        showAlert("Geçersiz Tarih", startFutureError);
+        return;
+      }
+
       const futureError = validateNotFutureDatetime(endDateTime);
       if (futureError) {
-        Alert.alert("Geçersiz Tarih", futureError);
+        showAlert("Geçersiz Tarih", futureError);
         return;
       }
 
       if (endDateTime <= startDateTime) {
-        Alert.alert(
+        showAlert(
           "Geçersiz Saat",
           "Bitiş saati başlangıç saatinden sonra olmalıdır.",
         );
@@ -1003,7 +1032,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     today.setHours(23, 59, 59, 999);
     const chosenDate = new Date(tempYear, tempMonth, tempDay);
     if (chosenDate > today) {
-      Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      setPendingAlert({
+        title: "Geçersiz Tarih",
+        message: "Gelecek tarihli kayıt eklenemez.",
+      });
+      setBottleDatePickerVisible(false);
       return;
     }
     setBottleDate({ day: tempDay, month: tempMonth, year: tempYear });
@@ -1020,7 +1053,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         tempMinute,
       );
       if (chosenDateTime.getTime() > Date.now()) {
-        Alert.alert("Geçersiz Saat", "Gelecek saatli kayıt eklenemez.");
+        setPendingAlert({
+          title: "Geçersiz Saat",
+          message: "Gelecek saatli kayıt eklenemez.",
+        });
+        setBottleTimePickerVisible(false);
         return;
       }
     }
@@ -1492,6 +1529,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           statusBarTranslucent
           onBackdropPress={() => setBottleDatePickerVisible(false)}
           onBackButtonPress={() => setBottleDatePickerVisible(false)}
+          onModalHide={() => {
+            if (pendingAlert) {
+              const alertToTrigger = pendingAlert;
+              setPendingAlert(null);
+              setTimeout(() => {
+                showAlert(alertToTrigger.title, alertToTrigger.message);
+              }, 100);
+            }
+          }}
           style={styles.modal}
           backdropOpacity={0.56}
           animationIn="slideInUp"
@@ -1551,6 +1597,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           statusBarTranslucent
           onBackdropPress={() => setBottleTimePickerVisible(false)}
           onBackButtonPress={() => setBottleTimePickerVisible(false)}
+          onModalHide={() => {
+            if (pendingAlert) {
+              const alertToTrigger = pendingAlert;
+              setPendingAlert(null);
+              setTimeout(() => {
+                showAlert(alertToTrigger.title, alertToTrigger.message);
+              }, 100);
+            }
+          }}
           style={styles.modal}
           backdropOpacity={0.56}
           animationIn="slideInUp"
@@ -1700,6 +1755,53 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   style={styles.deleteModalButtonGradient}
                 >
                   <Text style={styles.deleteModalButtonFilledText}>Vazgeç</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
+        {/* ==================================== */}
+        {/* ÖZEL UYARI / POPUP MODALI           */}
+        {/* ==================================== */}
+        <Modal
+          isVisible={alertModalVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setAlertModalVisible(false)}
+          onBackButtonPress={() => setAlertModalVisible(false)}
+          style={styles.centerModal}
+          backdropOpacity={0.56}
+          animationIn="fadeIn"
+          animationOut="fadeOut"
+          useNativeDriver
+        >
+          <View style={styles.deleteModalContent}>
+            <WarningIcon size={scale(48)} />
+            <Text
+              testID="nutrition_tracking_alert_title"
+              accessibilityLabel="nutrition_tracking_alert_title"
+              style={styles.deleteModalTitle}
+            >
+              {alertModalTitle}
+            </Text>
+            <Text style={styles.deleteModalSubtitle}>
+              {alertModalMessage}
+            </Text>
+            <View style={{ width: "100%", marginTop: VerticalSpacing.md }}>
+              <TouchableOpacity
+                testID="nutrition_tracking_alert_confirm_button"
+                accessibilityLabel="nutrition_tracking_alert_confirm_button"
+                style={{ width: "100%", height: verticalScale(44) }}
+                onPress={() => setAlertModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.deleteModalButtonGradient}
+                >
+                  <Text style={styles.deleteModalButtonFilledText}>Tamam</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -1976,7 +2078,25 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     accessibilityLabel="nutrition_tracking_edit_date_save_button"
                     style={styles.editModalButtonFilled}
                     onPress={() => {
-                      setEditDate({ day: editTempDay, month: editTempMonth, year: editTempYear });
+                      const today = new Date();
+                      today.setHours(23, 59, 59, 999);
+                      const chosenDate = new Date(
+                        editTempYear,
+                        editTempMonth,
+                        editTempDay,
+                      );
+                      if (chosenDate > today) {
+                        showAlert(
+                          "Geçersiz Tarih",
+                          "Gelecek tarihli kayıt eklenemez.",
+                        );
+                        return;
+                      }
+                      setEditDate({
+                        day: editTempDay,
+                        month: editTempMonth,
+                        year: editTempYear,
+                      });
                       setEditSubView("main");
                     }}
                   >
