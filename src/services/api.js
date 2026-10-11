@@ -610,10 +610,22 @@ export const trackingAPI = {
   },
   deleteNutritionTracking: async (id) =>
     apiRequest(`/api/nutrition-tracking/${id}`, { method: "DELETE" }, true),
-  updateNutritionTracking: async (id, updatedData) => {
+  updateNutritionTracking: async (id, updatedData, originalRecord = null) => {
     const numericId = Number(id);
 
     try {
+      // 1. Önce eski kaydı sil. Çünkü backend'de tek kayıt güncelleme (PUT/PATCH) endpoint'i bulunmamaktadır.
+      // Eğer eski kayıt silinmeden önce yeni kayıt eklenmeye çalışılırsa,
+      // backend mevcut kaydın saat aralığını kontrol ettiği için "Bu saat aralığında zaten bir beslenme kaydı var"
+      // çakışma (overlap) hatası verir ve düzenleme yapılamaz.
+      if (numericId && !isNaN(numericId)) {
+        const delResult = await trackingAPI.deleteNutritionTracking(numericId);
+        if (!delResult || !delResult.success) {
+          console.warn(`Eski beslenme kaydı silinirken uyarı (id: ${numericId}):`, delResult?.error);
+        }
+      }
+
+      // 2. Yeni güncellenmiş kaydı ekle
       let addResult;
       if (updatedData.type === "BREAST") {
         addResult = await trackingAPI.addBreastFeedingManual(
@@ -630,19 +642,34 @@ export const trackingAPI = {
         );
       }
 
+      // 3. Eğer ekleme başarısız olduysa (örn. kullanıcı başka bir beslenmeyle çakışan saat girdi):
+      // Eski kaydı geri yükle (Rollback) ve veri kaybını önle!
       if (!addResult || !addResult.success) {
+        if (originalRecord) {
+          try {
+            if (originalRecord.type === "BREAST") {
+              await trackingAPI.addBreastFeedingManual(
+                Number(originalRecord.babyId || updatedData.babyId),
+                originalRecord.startedAt,
+                originalRecord.endedAt,
+                (originalRecord.side || originalRecord.breastSide || "LEFT").toUpperCase(),
+              );
+            } else {
+              await trackingAPI.addBottleFeeding(
+                Number(originalRecord.babyId || updatedData.babyId),
+                originalRecord.startedAt,
+                Number(originalRecord.amountMl),
+              );
+            }
+          } catch (rbErr) {
+            console.warn("Rollback sırasında hata:", rbErr);
+          }
+        }
+
         return {
           success: false,
           error: addResult?.error || "Beslenme kaydı güncellenemedi.",
         };
-      }
-
-      // Yeni kayıt başarıyla eklendikten sonra eski kaydı güvenle sil
-      if (numericId && !isNaN(numericId)) {
-        const delResult = await trackingAPI.deleteNutritionTracking(numericId);
-        if (!delResult || !delResult.success) {
-          console.warn(`Eski beslenme kaydı silinemedi (id: ${numericId}):`, delResult?.error);
-        }
       }
 
       return addResult;

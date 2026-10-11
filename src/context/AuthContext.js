@@ -2070,11 +2070,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const updateNutritionTracking = async (nutritionId, updatedData) => {
+  const updateNutritionTracking = async (
+    nutritionId,
+    updatedData,
+    originalRecord = null,
+  ) => {
     try {
       const result = await trackingAPI.updateNutritionTracking(
         nutritionId,
         updatedData,
+        originalRecord,
       );
       return result;
     } catch (error) {

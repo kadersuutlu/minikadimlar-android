@@ -132,6 +132,20 @@ const WarningIcon = ({ size = 48, color = "#6781F5" }) => (
   </Svg>
 );
 
+const SuccessIcon = ({ size = 48, color = "#4CAF50" }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+    <Circle cx="24" cy="24" r="24" fill={`${color}20`} />
+    <Circle cx="24" cy="24" r="18" fill={color} />
+    <Path
+      d="M16 24L22 30L32 18"
+      stroke="white"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
 const ITEM_HEIGHT = verticalScale(50);
 const VISIBLE_ITEMS = 3;
 
@@ -519,7 +533,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       });
     } else {
       console.error(`❌ ${sideLabel} emzirme başlatılamadı:`, result.error);
-      Alert.alert(
+      showAlert(
         "İşlem Başarısız",
         result?.error ||
           `${sideLabel} emzirme başlatılırken bir hata oluştu.`,
@@ -536,7 +550,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       clearInterval(intervalRef.current);
       resetTimerState();
       await clearActiveTimer(ACTIVE_TIMER_TYPES.NUTRITION, babyId);
-      Alert.alert(
+      showAlert(
         "Uyarı",
         "Aktif emzirme kaydı bulunamadı. Sayaç sıfırlandı.",
       );
@@ -564,7 +578,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
       await fetchNutritionRecords();
     } else {
       console.error(`❌ ${sideLabel} emzirme durdurulamadı:`, result.error);
-      Alert.alert(
+      showAlert(
         "İşlem Başarısız",
         result?.error ||
           `${sideLabel} emzirme durdurulurken bir hata oluştu.`,
@@ -786,6 +800,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     if (!editingRecord || !editDate || !editStartTime) return;
 
     const oldRecordId = editingRecord.id;
+    const originalRecord = { ...editingRecord };
     const targetDate = new Date(editDate.year, editDate.month, editDate.day);
     setSelectedDate(targetDate);
 
@@ -849,18 +864,18 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         prev.filter((r) => String(r.id) !== String(oldRecordId)),
       );
 
-      const result = await updateNutritionTracking(oldRecordId, payload);
+      const result = await updateNutritionTracking(oldRecordId, payload, originalRecord);
       if (result.success) {
         await fetchNutritionRecords(targetDate);
-        Alert.alert("Başarılı", "Beslenme kaydı güncellendi.");
+        showAlert("Başarılı", "Beslenme kaydı güncellendi.");
       } else {
         await fetchNutritionRecords(targetDate);
-        Alert.alert("Hata", result.error || "Kayıt güncellenemedi.");
+        showAlert("Hata", result.error || "Kayıt güncellenemedi.");
       }
     } else {
       // BOTTLE
       if (!editAmount || editAmount <= 0) {
-        Alert.alert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
+        showAlert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
         return;
       }
       const dateTime = new Date(
@@ -873,7 +888,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
       const futureError = validateNotFutureDatetime(dateTime);
       if (futureError) {
-        Alert.alert("Geçersiz Tarih", futureError);
+        showAlert("Geçersiz Tarih", futureError);
         return;
       }
 
@@ -893,13 +908,13 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
         prev.filter((r) => String(r.id) !== String(oldRecordId)),
       );
 
-      const result = await updateNutritionTracking(oldRecordId, payload);
+      const result = await updateNutritionTracking(oldRecordId, payload, originalRecord);
       if (result.success) {
         await fetchNutritionRecords(targetDate);
-        Alert.alert("Başarılı", "Beslenme kaydı güncellendi.");
+        showAlert("Başarılı", "Beslenme kaydı güncellendi.");
       } else {
         await fetchNutritionRecords(targetDate);
-        Alert.alert("Hata", result.error || "Kayıt güncellenemedi.");
+        showAlert("Hata", result.error || "Kayıt güncellenemedi.");
       }
     }
   };
@@ -1776,7 +1791,11 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           useNativeDriver
         >
           <View style={styles.deleteModalContent}>
-            <WarningIcon size={scale(48)} />
+            {alertModalTitle === "Başarılı" ? (
+              <SuccessIcon size={scale(48)} />
+            ) : (
+              <WarningIcon size={scale(48)} />
+            )}
             <Text
               testID="nutrition_tracking_alert_title"
               accessibilityLabel="nutrition_tracking_alert_title"
@@ -1816,6 +1835,15 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
           statusBarTranslucent
           onBackdropPress={cancelEdit}
           onBackButtonPress={cancelEdit}
+          onModalHide={() => {
+            if (pendingAlert) {
+              const alertToTrigger = pendingAlert;
+              setPendingAlert(null);
+              setTimeout(() => {
+                showAlert(alertToTrigger.title, alertToTrigger.message);
+              }, 100);
+            }
+          }}
           style={styles.modal}
           backdropOpacity={0.56}
           animationIn="slideInUp"
