@@ -294,6 +294,17 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
+  // Bug 42 kök nedeni: Geçmiş Geçmişi listesi her zaman "bugün" tarihine göre
+  // yeniden çekiliyordu (useEffect/useFocusEffect fetchDiaperRecords()'u HER ZAMAN
+  // argümansız çağırıyordu → targetDate = new Date()). Geçmiş tarihli bir kayıt
+  // eklenip anlık olarak gösterildikten sonra ekrana her yeniden odaklanmada
+  // (sekme değişimi, modal kapanışı vb.) bu "bugün" sorgusu listeyi SESSİZCE
+  // eziyordu; üstelik her satırda yalnızca SAAT gösterildiği (tarih hiç
+  // yazılmıyordu) için kullanıcı "bugünün" listesine döndüğünü fark edemiyor,
+  // gördüğü (farklı güne ait olabilecek) kayıt "bugünmüş gibi" görünüyordu.
+  // historyDate artık hangi günün görüntülendiğini KALICI olarak tutar; bir
+  // kayıt eklendiğinde o kaydın gününe geçer ve yeniden odaklanmalarda sıfırlanmaz.
+  const [historyDate, setHistoryDate] = useState(() => new Date());
   const [diaperRecords, setDiaperRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -367,9 +378,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           return [...prev, result.data];
         });
       }
-      // Arka planda gerçek veriyi çek (tutarlılık için) — kaydedilen tarihe göre,
-      // "bugün" sabit varsayımıyla geçmiş tarihli kayıtların listeden kaybolmasını önler
-      fetchDiaperRecords(dateTime);
+      // Bug 42: görüntülenen günü kaydedilen tarihe geçir — bir sonraki odaklanmada
+      // (sekme değişimi vb.) "bugüne" geri dönüp kaydı listeden kaybetmesin
+      setHistoryDate(dateTime);
     } else {
       Alert.alert(
         "Kayıt Başarısız",
@@ -379,20 +390,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     }
   };
 
-  // Test 42 (iOS): Bu ekran her zaman "bugünün" kayıtlarını gösterir — ekranda
-  // başka bir günü seçip görüntülemek için bir arayüz yok, bu tasarım gereği.
-  // Önceden handleAddDiaper başarılı olduktan sonra da bu fonksiyon argümansız
-  // çağrılıyordu; yani kullanıcı GEÇMİŞ bir tarihe kayıt eklediğinde backend'e
-  // kayıt gerçekten ekleniyordu (hata gösterilmiyordu) ama hemen ardından çalışan
-  // bu "bugün" sorgusu listeyi o kaydı İÇERMEYEN veriyle eziyordu — optimistic
-  // olarak eklenen kayıt gözden kayboluyor, kullanıcıya "sanki hiçbir şey olmamış"
-  // gibi görünüyordu. dateOverride parametresi, kaydedilen tarihe göre doğrulama
-  // yapılmasını sağlar; argümansız çağrılarda (mount/focus) davranış değişmez.
-  const fetchDiaperRecords = async (dateOverride) => {
+  // Bug 42: "historyDate" state'inden okur — argüman almaz, böylece useEffect/
+  // useFocusEffect ile aynı değere bağlı kalır ve odaklanma başına sessizce
+  // "bugüne" dönmez (bkz. historyDate tanımındaki not).
+  const fetchDiaperRecords = async () => {
     if (!babyId) return;
     setLoading(true);
-    const targetDate = dateOverride || new Date();
-    const dateStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+    const dateStr = `${historyDate.getFullYear()}-${String(historyDate.getMonth() + 1).padStart(2, "0")}-${String(historyDate.getDate()).padStart(2, "0")}`;
     const result = await getDiaperTrackingByDate(babyId, dateStr);
     if (result.success) {
       let records = [];
@@ -443,12 +447,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
   useEffect(() => {
     if (babyId) fetchDiaperRecords();
-  }, [babyId]);
+  }, [babyId, historyDate]);
 
   useFocusEffect(
     React.useCallback(() => {
       if (babyId) fetchDiaperRecords();
-    }, [babyId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [babyId, historyDate]),
   );
 
   // ====================================
@@ -524,6 +529,14 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
     </TouchableOpacity>
   );
 
+  // Bug 42: iki tarihin aynı takvim gününe ait olup olmadığını kontrol eder
+  const isSameDay = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+  const isHistoryToday = isSameDay(historyDate, new Date());
+  const historyDayLabel = `${historyDate.getDate()} ${months[historyDate.getMonth()]}`;
+
   const renderHistory = () => {
     if (loading)
       return (
@@ -531,7 +544,10 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
           <Text style={styles.emptyStateText}>Yükleniyor...</Text>
         </View>
       );
-    if (diaperRecords.length === 0)
+    if (diaperRecords.length === 0) {
+      // Bug 42: hangi günün görüntülendiği her zaman açıkça belirtilir —
+      // görüntülenen gün bugün değilse "Bugün" yerine gerçek tarih yazılır.
+      const dayText = isHistoryToday ? "Bugün" : historyDayLabel;
       return (
         <View style={styles.emptyState}>
           <DiaperIconEmpty width={scale(44)} height={scale(44)} />
@@ -541,11 +557,12 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
             style={styles.emptyStateText}
           >
             {currentBaby?.name
-              ? `Bugün ${currentBaby.name} için bez\ndeğişimini kaydetmediniz`
-              : `Bugün bebeğinizin bez\ndeğişimini kaydetmediniz`}
+              ? `${dayText} ${currentBaby.name} için bez\ndeğişimini kaydetmediniz`
+              : `${dayText} bebeğinizin bez\ndeğişimini kaydetmediniz`}
           </Text>
         </View>
       );
+    }
     return diaperRecords
       .slice()
       .reverse()
@@ -554,6 +571,13 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
         const timeStr = date
           ? `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`
           : "--:--";
+        // Bug 42: her kayıt kendi tarihini de gösterir — "bugünün kaydı gibi
+        // görünme" sorununun kaynağı, satırlarda yalnızca saat olup tarih
+        // hiç gösterilmemesiydi.
+        const dateStr =
+          date && !isSameDay(date, new Date())
+            ? `${date.getDate()} ${months[date.getMonth()]}`
+            : null;
         return (
           <Swipeable
             key={record.id || index}
@@ -573,7 +597,9 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
                     </View>
                   )}
                 </View>
-                <Text style={styles.historyItemTime}>{timeStr}</Text>
+                <Text style={styles.historyItemTime}>
+                  {dateStr ? `${dateStr}, ${timeStr}` : timeStr}
+                </Text>
               </View>
             </View>
           </Swipeable>
@@ -690,7 +716,11 @@ const MyBabyDiaperTrackingEnterDiaperScreen = () => {
 
           <View style={styles.historySection}>
             <View style={styles.historyHeaderRow}>
-              <Text style={styles.historyTitle}>Bez Değişim Geçmişi</Text>
+              <Text style={styles.historyTitle}>
+                {isHistoryToday
+                  ? "Bez Değişim Geçmişi"
+                  : `Bez Değişim Geçmişi — ${historyDayLabel}`}
+              </Text>
               {currentBaby?.name && (
                 <View style={styles.babyBadge}>
                   <Text style={styles.babyBadgeText}>{currentBaby.name}</Text>

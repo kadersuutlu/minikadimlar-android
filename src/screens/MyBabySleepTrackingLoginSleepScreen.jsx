@@ -216,7 +216,6 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
   const {
     babies,
     addManualSleepTracking,
-    getSleepTracking,
     getSleepTrackingByDate,
     getUnreadNotificationCount,
   } = useAuth();
@@ -305,37 +304,67 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     return new Date(year, month - 1, day, 0, 0, 0);
   };
 
-  // Bebeğin mevcut tüm kayıtlarını çek
+  // Bug 37 kök nedeni: bu effect önceden SADECE getSleepTracking(babyId) (tarih
+  // filtresiz, bebeğin TÜM geçmişi) çağırıyordu ve yanıtı yalnızca TEK bir sarmalama
+  // biçimini ({records:[{data:[...]}]}) varsayarak açıyordu. Backend farklı bir
+  // biçimde (düz dizi / {data:[...]} / {content:[...]}) döndürdüğünde bu varsayım
+  // sessizce yanlış veri üretebiliyor (örn. unwrap edilmemiş sarmalayıcı nesnenin
+  // kendisi "kayıt" sanılabiliyor) ve `records.length === 0` kontrolü true
+  // olmadığı için güvenilir, tarihe göre filtrelenen getSleepTrackingByDate'e HİÇ
+  // düşülmüyordu — böylece çakışma kontrolü gerçekte var olmayan "kayıtlar" üstünden
+  // çalışıp her girişte yanlış "çakışma" uyarısı gösterebiliyordu.
+  // Çözüm: Growth ekranındaki normalizeRecords ile aynı, yanıt biçiminden bağımsız
+  // ayrıştırma + yalnızca başlangıç/bitiş gününe (gece yarısını aşan girişler için
+  // ikisi birden) ait, bebeğe özel kayıtları çeken, daha dar ve güvenilir bir sorgu.
+  const normalizeSleepRecords = (raw) => {
+    if (!raw) return [];
+    if (Array.isArray(raw)) {
+      if (raw.length > 0 && Array.isArray(raw[0]?.data)) return raw[0].data;
+      return raw;
+    }
+    if (Array.isArray(raw.data)) return raw.data;
+    if (Array.isArray(raw.content)) return raw.content;
+    if (Array.isArray(raw.records)) return raw.records;
+    return [];
+  };
+
+  const toDateStr = (d) =>
+    `${d.year}-${String(d.month + 1).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+
   useEffect(() => {
     const loadRecords = async () => {
-      if (!babyId) return;
+      if (!babyId || !startDate) {
+        setSleepRecords([]);
+        return;
+      }
       try {
-        let records = [];
-        if (typeof getSleepTracking === "function") {
-          const result = await getSleepTracking(babyId);
-          if (result.success && Array.isArray(result.records) && result.records.length > 0) {
-            records = (result.records[0]?.data && Array.isArray(result.records[0].data))
-              ? result.records[0].data
-              : result.records;
-          }
-        }
-        if (records.length === 0 && startDate) {
-          const dateStr = `${startDate.year}-${String(startDate.month + 1).padStart(2, "0")}-${String(startDate.day).padStart(2, "0")}`;
-          const result = await getSleepTrackingByDate(babyId, dateStr);
-          if (result.success && Array.isArray(result.records) && result.records.length > 0) {
-            records = (result.records[0]?.data && Array.isArray(result.records[0].data))
-              ? result.records[0].data
-              : result.records;
-          }
-        }
-        setSleepRecords(records);
+        const startDateStr = toDateStr(startDate);
+        const endDateStr = endDate ? toDateStr(endDate) : startDateStr;
+        const dateStrs = Array.from(new Set([startDateStr, endDateStr]));
+
+        const results = await Promise.all(
+          dateStrs.map((d) => getSleepTrackingByDate(babyId, d)),
+        );
+
+        const merged = [];
+        const seenIds = new Set();
+        results.forEach((result) => {
+          if (!result?.success) return;
+          normalizeSleepRecords(result.records).forEach((record) => {
+            const key = record?.id ?? JSON.stringify(record);
+            if (seenIds.has(key)) return;
+            seenIds.add(key);
+            merged.push(record);
+          });
+        });
+        setSleepRecords(merged);
       } catch (err) {
         console.log("Kayıtlar çekilirken hata:", err);
         setSleepRecords([]);
       }
     };
     loadRecords();
-  }, [babyId, startDate]);
+  }, [babyId, startDate, endDate]);
 
   const handleBackPress = () => navigation.goBack();
   const handleNotificationPress = () => navigation.navigate("Notifications");
