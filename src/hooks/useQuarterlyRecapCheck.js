@@ -8,16 +8,15 @@ import { useCallback, useEffect, useRef } from "react";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../context/AuthContext";
+import {
+  isRecapTriggered,
+  markRecapTriggered,
+  resetRecapTriggerFlag,
+} from "./recapTriggerFlag";
 
 const HOME_TOOLTIP_KEY = "homeTooltipCompleted";
 
-// Module-level flag — component remount/unmount'tan etkilenmez
-let _recapTriggeredThisSession = false;
-
-// Session sıfırlama (logout sonrası vs.)
-export const resetRecapTriggerFlag = () => {
-  _recapTriggeredThisSession = false;
-};
+export { resetRecapTriggerFlag };
 
 const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
   const navigation = useNavigation();
@@ -43,7 +42,7 @@ const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
 
       const run = async () => {
         // Module-level flag → bir kez tetiklendiyse bir daha tetikleme
-        if (_recapTriggeredThisSession) {
+        if (isRecapTriggered()) {
           console.log("⏸️ Recap bu session'da zaten gösterildi");
           return;
         }
@@ -103,7 +102,7 @@ const useQuarterlyRecapCheck = (babies, currentBabyIndex = 0) => {
         }
 
         // ✅ Module-level flag SET et — recap navigate edilecek
-        _recapTriggeredThisSession = true;
+        markRecapTriggered();
 
         console.log("✅ HAK KAZANDI! Bebek:", eligibility.babyName);
         console.log("🚀 Recap navigate ediliyor...");

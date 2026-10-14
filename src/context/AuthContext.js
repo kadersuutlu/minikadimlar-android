@@ -11,7 +11,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-import { resetRecapTriggerFlag } from "../hooks/useQuarterlyRecapCheck";
+import { resetRecapTriggerFlag } from "../hooks/recapTriggerFlag";
 import { trackingAPI, firstMomentsAPI, BASE_URL } from "../services/api";
 import {
   authAPI,
