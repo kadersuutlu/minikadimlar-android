@@ -132,11 +132,16 @@ const NotificationsScreen = () => {
       markNotificationAsRead(notification.id);
     }
 
+    const type = (notification.type || "").toUpperCase();
     if (
-      notification.type === "APPOINTMENT" ||
-      notification.type === "REMINDER"
+      type === "APPOINTMENT" ||
+      type === "REMINDER" ||
+      type === "EVENT"
     ) {
-      navigation.navigate("Calendar");
+      navigation.navigate("Main", {
+        screen: "Calendar",
+        params: { screen: "CalendarMain" },
+      });
     }
   };
 
@@ -155,7 +160,43 @@ const NotificationsScreen = () => {
     return `${Math.floor(diffDays / 7)} hafta önce`;
   };
 
+  const formatNotificationContent = (item) => {
+    let rawTitle = (item.title || "").trim();
+    let rawBody = (item.body || "").trim();
+
+    // "Bugün gerçekleşecek hatırlatmanız" veya "Bugün gerçekleşecek randevunuz" öneklerini temizle
+    const reminderRegex = /^bugün gerçekleşecek hatırlatmanız\s*[-–—:]*\s*/i;
+    const appointmentRegex = /^bugün gerçekleşecek randevunuz\s*[-–—:]*\s*/i;
+
+    let displayTitle = rawTitle;
+    let category = null;
+
+    if (reminderRegex.test(rawTitle)) {
+      category = "Hatırlatma";
+      displayTitle = rawTitle.replace(reminderRegex, "").trim();
+    } else if (appointmentRegex.test(rawTitle)) {
+      category = "Randevu";
+      displayTitle = rawTitle.replace(appointmentRegex, "").trim();
+    }
+
+    if (!displayTitle) {
+      displayTitle = category || rawTitle;
+    } else if (category) {
+      const alreadyHasCategory = new RegExp(`^${category}\\s*[-–—:]*`, "i").test(displayTitle);
+      if (!alreadyHasCategory) {
+        displayTitle = `${category}: ${displayTitle}`;
+      }
+    }
+
+    return {
+      title: displayTitle,
+      body: rawBody,
+    };
+  };
+
   const renderNotificationItem = ({ item, index }) => {
+    const { title, body } = formatNotificationContent(item);
+
     return (
       <TouchableOpacity
         testID={`notifications_item_${index}`}
@@ -167,12 +208,15 @@ const NotificationsScreen = () => {
         <NotificationIconWithCircle size={40} />
 
         <View style={styles.contentContainer}>
-          <Text style={styles.notificationText}>
-            {item.title}
-            {item.body && (
-              <Text style={styles.highlightText}> - {item.body}</Text>
-            )}
+          <Text style={styles.notificationTitle} numberOfLines={2}>
+            {title}
           </Text>
+
+          {body ? (
+            <Text style={styles.notificationBody} numberOfLines={3}>
+              {body}
+            </Text>
+          ) : null}
 
           <Text style={styles.timeText}>{formatTimeAgo(item.createdAt)}</Text>
         </View>
@@ -318,14 +362,16 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: HorizontalSpacing.sm,
   },
-  notificationText: {
-    ...TextStyles.bodyMediumRegular,
-    color: palette.gray400,
-    lineHeight: moderateScale(22),
+  notificationTitle: {
+    ...TextStyles.bodyMediumSemiBold,
+    color: palette.gray500,
+    lineHeight: moderateScale(20),
   },
-  highlightText: {
-    ...TextStyles.bodyMediumMedium,
+  notificationBody: {
+    ...TextStyles.bodySmallRegular,
     color: palette.gray400,
+    lineHeight: moderateScale(18),
+    marginTop: verticalScale(3),
   },
   timeText: {
     ...TextStyles.labelXSmallRegular,

@@ -9,6 +9,7 @@ import {
   LogBox,
   Alert,
   Platform,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -296,6 +297,7 @@ const CalendarScreen = ({ navigation }) => {
     deleteCalendarEvent,
     getUnreadNotificationCount,
     getHealthRecordsByBaby,
+    registerDeviceToken,
   } = useAuth();
   const todayStr = getTodayString();
 
@@ -500,24 +502,26 @@ const CalendarScreen = ({ navigation }) => {
       if (!item?.category) return;
       const { category, lines = [], events = [] } = item;
 
-      if (category === "REMINDER" || category === "APPOINTMENT") {
+      const cat = normalizeCategory(category);
+      if (cat === "REMINDER" || cat === "APPOINTMENT") {
         events.forEach((ev) => {
-          if (!ev?.id) return;
+          const evId = ev?.id || ev?.eventId || ev?._id;
+          if (!evId) return;
           const time =
             ev.time && String(ev.time).length >= 4
               ? String(ev.time).slice(0, 5)
               : formatTimeFromISO(ev.date) || "";
           items.push({
-            id: String(ev.id),
-            category,
+            id: String(evId),
+            category: cat,
             title:
-              category === "REMINDER"
+              cat === "REMINDER"
                 ? `Hatırlatma - ${ev.title || ""}`
                 : `Randevu - ${ev.title || "Randevu"}`,
             time,
             note: ev.note || ev.notes || "",
-            color: CATEGORY_COLORS[category],
-            eventData: ev,
+            color: CATEGORY_COLORS[cat],
+            eventData: { ...ev, id: evId },
           });
         });
       } else if (category === "GROWTH") {
@@ -736,8 +740,10 @@ const CalendarScreen = ({ navigation }) => {
           </View>
         );
       }
-      const isEditable =
-        item.category === "REMINDER" || item.category === "APPOINTMENT";
+      const itemCat = normalizeCategory(item.category);
+      const isReminder = itemCat === "REMINDER";
+      const isAppointment = itemCat === "APPOINTMENT";
+      const isEditable = isReminder || isAppointment;
       return (
         <TouchableOpacity
           testID={`calendar_event_item_${item.id}`}
@@ -745,12 +751,13 @@ const CalendarScreen = ({ navigation }) => {
           style={styles.agendaItem}
           activeOpacity={0.7}
           onPress={() => {
+            const evId = item.eventData?.id || item.eventData?.eventId || item.id;
             setSelectedEvent(
               isEditable
                 ? {
                     ...item.eventData,
-                    type:
-                      item.category === "REMINDER" ? "hatirlatma" : "randevu",
+                    id: evId,
+                    type: isReminder ? "hatirlatma" : "randevu",
                     date: selectedDate,
                     time: item.time,
                     note: item.note,
@@ -834,7 +841,7 @@ const CalendarScreen = ({ navigation }) => {
             return;
           }
         } else {
-          const babyId = currentBabyId || babies?.[0]?.id;
+          const babyId = currentBabyId || activeBabyId || babies?.[0]?.id;
           const noteValue = eventData.note?.trim() || "";
 
           // Artık date+time birleştirmeye gerek yok, isoWithOffset hazır
@@ -866,8 +873,9 @@ const CalendarScreen = ({ navigation }) => {
         setEditEventData(null);
 
         try {
+          const targetBabyId = currentBabyId || activeBabyId || babies?.[0]?.id;
           const calResult = await calendarAPI.getDailySummary(
-            currentBabyId || babies[0].id,
+            targetBabyId,
             eventData.date,
           );
           if (calResult.success && calResult.data) {
@@ -913,17 +921,50 @@ const CalendarScreen = ({ navigation }) => {
             if (!hasPermission) {
               Alert.alert(
                 "Bildirim İzni Gerekli",
-                "Hatırlatıcı bildirimi alabilmek için bildirim iznini açmanız gerekiyor.",
+                "Hatırlatıcı zamanında bildirim alabilmek için bildirim iznine ihtiyaç var. İzin verilmezse etkinlik kaydedilir ancak cihazınıza bildirim iletilmez.",
                 [
-                  { text: "Daha Sonra", style: "cancel" },
+                  {
+                    text: "Bildirimsiz Kaydet",
+                    style: "cancel",
+                    onPress: () => {
+                      Alert.alert(
+                        "Hatırlatıcı Kaydedildi (Bildirimsiz)",
+                        "Bildirim izni verilmediği için cihazınıza bildirim iletilmeyecektir. Etkinliğinizi takvimden takip edebilir, dilediğiniz zaman Profil > Bildirim Ayarları'ndan izni açabilirsiniz.",
+                        [
+                          { text: "Tamam", style: "cancel" },
+                          {
+                            text: "Ayarları Aç",
+                            onPress: () => Linking.openSettings(),
+                          },
+                        ],
+                      );
+                    },
+                  },
                   {
                     text: "İzin Ver",
                     onPress: async () => {
-                      await requestNotificationPermission();
+                      const granted = await requestNotificationPermission();
+                      if (granted) {
+                        await registerDeviceToken();
+                      } else {
+                        Alert.alert(
+                          "Bildirim İzni Verilmedi",
+                          "Bildirim izni kapalı olduğu için cihazınıza bildirim gönderilemeyecektir. Ayarlar ekranından dilediğiniz zaman bildirim iznini açabilirsiniz.",
+                          [
+                            { text: "Tamam", style: "cancel" },
+                            {
+                              text: "Ayarları Aç",
+                              onPress: () => Linking.openSettings(),
+                            },
+                          ],
+                        );
+                      }
                     },
                   },
                 ],
               );
+            } else {
+              registerDeviceToken().catch(() => {});
             }
           } catch (permError) {
             console.warn("Bildirim izni kontrol hatası:", permError);
@@ -937,18 +978,19 @@ const CalendarScreen = ({ navigation }) => {
         );
       }
     },
-    [selectedEventType, addAppointment, addReminder, babies],
+    [selectedEventType, addAppointment, addReminder, babies, currentBabyId, activeBabyId],
   );
 
   // Hatırlatma / Randevu silme: backend'den silinir, AuthContext state'i güncellenir,
   // ardından gün detayı ve ay önizlemesi (calendarCache) yeniden oluşturulur.
   const handleDeleteEvent = useCallback(
     async (event) => {
-      if (!event?.id) return false;
+      const eventId = event?.id || event?.eventId;
+      if (!eventId) return false;
       const eventType = event.type === "hatirlatma" ? "reminders" : "appointments";
       const dateStr = event.date;
 
-      const result = await deleteCalendarEvent(eventType, event.id);
+      const result = await deleteCalendarEvent(eventType, eventId);
       if (!result?.success) {
         Alert.alert(
           "Silme Başarısız",
@@ -962,26 +1004,27 @@ const CalendarScreen = ({ navigation }) => {
         const day = prev[dateStr];
         if (!day?.items) return prev;
         const items = day.items
-          .map((item) =>
-            item.category === "REMINDER" || item.category === "APPOINTMENT"
+          .map((item) => {
+            const cat = normalizeCategory(item.category);
+            return cat === "REMINDER" || cat === "APPOINTMENT"
               ? {
                   ...item,
                   events: (item.events || []).filter(
-                    (ev) => String(ev.id) !== String(event.id),
+                    (ev) => String(ev.id || ev.eventId) !== String(eventId),
                   ),
                 }
-              : item,
-          )
-          .filter(
-            (item) =>
-              !(
-                (item.category === "REMINDER" ||
-                  item.category === "APPOINTMENT") &&
-                item.events.length === 0
-              ),
-          );
+              : item;
+          })
+          .filter((item) => {
+            const cat = normalizeCategory(item.category);
+            return !(
+              (cat === "REMINDER" || cat === "APPOINTMENT") &&
+              (item.events || []).length === 0
+            );
+          });
         return { ...prev, [dateStr]: { ...day, items } };
       });
+      setRefreshKey((p) => p + 1);
 
       // Sonra backend'deki güncel özet ile senkronize et (başarısızsa yerel sonuç kalır)
       try {
@@ -990,11 +1033,33 @@ const CalendarScreen = ({ navigation }) => {
           dateStr,
         );
         if (calResult.success && calResult.data) {
+          // Gelen yanıttan da silinen etkinliği filtrele (backend gecikmesi/cache'i varsa geri gelmesin)
+          const sanitizedItems = (calResult.data.items || [])
+            .map((item) => {
+              const cat = normalizeCategory(item.category);
+              return cat === "REMINDER" || cat === "APPOINTMENT"
+                ? {
+                    ...item,
+                    events: (item.events || []).filter(
+                      (ev) => String(ev.id || ev.eventId) !== String(eventId),
+                    ),
+                  }
+                : item;
+            })
+            .filter((item) => {
+              const cat = normalizeCategory(item.category);
+              return !(
+                (cat === "REMINDER" || cat === "APPOINTMENT") &&
+                (item.events || []).length === 0
+              );
+            });
+
           setCalendarCache((prev) => ({
             ...prev,
-            [dateStr]: calResult.data,
+            [dateStr]: { ...calResult.data, items: sanitizedItems },
             [dateStr + "_loaded"]: true,
           }));
+          setRefreshKey((p) => p + 1);
         }
       } catch (e) {
         console.warn("⚠️ Silme sonrası takvim yenilenemedi:", e);
@@ -1218,6 +1283,7 @@ const CalendarScreen = ({ navigation }) => {
         eventType={selectedEventType}
         editData={editEventData}
         initialDate={selectedDate}
+        babyName={currentBaby?.name}
       />
       <EventDetailModal
         visible={showEventDetailModal}

@@ -391,8 +391,8 @@ const authReducer = (state, action) => {
         ...state,
         calendarEvents: {
           ...state.calendarEvents,
-          [deleteType]: state.calendarEvents[deleteType].filter(
-            (e) => e.id !== deleteId,
+          [deleteType]: (state.calendarEvents?.[deleteType] || []).filter(
+            (e) => String(e.id || e.eventId) !== String(deleteId),
           ),
         },
       };
@@ -1696,7 +1696,10 @@ export const AuthProvider = ({ children }) => {
 
   const addReminder = async (reminderData) => {
     try {
-      const babyId = state.babies[0]?.id;
+      const babyId =
+        reminderData?.babyId ||
+        state.activeBabyId ||
+        state.babies?.[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
       let isoDate = reminderData.dateIso;
@@ -1724,6 +1727,7 @@ export const AuthProvider = ({ children }) => {
             eventType: "reminders",
             event: {
               id: result.data.id,
+              babyId,
               type: "hatirlatma",
               title: result.data.title,
               note: result.data.notes,
@@ -1745,7 +1749,10 @@ export const AuthProvider = ({ children }) => {
 
   const addAppointment = async (appointmentData) => {
     try {
-      const babyId = state.babies[0]?.id;
+      const babyId =
+        appointmentData?.babyId ||
+        state.activeBabyId ||
+        state.babies?.[0]?.id;
       if (!babyId) return { success: false, error: "Bebek bulunamadı" };
 
       let isoDate = appointmentData.dateIso;
@@ -1775,6 +1782,7 @@ export const AuthProvider = ({ children }) => {
             eventType: "appointments",
             event: {
               id: result.data.id,
+              babyId,
               type: "randevu",
               title: result.data.title,
               note: result.data.notes,

@@ -23,23 +23,31 @@ import {
 // Icons
 import PhotoCamera from "../../assets/icons/PhotoCamera.svg";
 import Media from "../../assets/icons/Media.svg";
+import Notification from "../../assets/icons/Notification.svg";
 import CustomButton from "./CustomButton";
 
 const PermissionModal = ({
   visible,
   onClose,
-  type = "gallery", // "camera" | "gallery"
+  type = "gallery", // "camera" | "gallery" | "notification"
   title,
   message,
 }) => {
   if (!visible) return null;
 
   const isCamera = type === "camera";
+  const isNotification = type === "notification";
 
-  const defaultTitle = isCamera ? "Kamera İzni Gerekli" : "Galeri İzni Gerekli";
-  const defaultMessage = isCamera
-    ? "Fotoğraf çekebilmek için kamera erişim iznine ihtiyaç var. Lütfen uygulama ayarlarından kamera iznini etkinleştirin."
-    : "Fotoğraf seçebilmek için galeri / fotoğraf erişim iznine ihtiyaç var. Lütfen uygulama ayarlarından galeri iznini etkinleştirin.";
+  const defaultTitle = isNotification
+    ? "Bildirim İzni Gerekli"
+    : isCamera
+      ? "Kamera İzni Gerekli"
+      : "Galeri İzni Gerekli";
+  const defaultMessage = isNotification
+    ? "Hatırlatıcı, aşı, ilaç ve randevu bildirimlerini alabilmek için bildirim iznine ihtiyaç var. Lütfen uygulama ayarlarından bildirimleri etkinleştirin."
+    : isCamera
+      ? "Fotoğraf çekebilmek için kamera erişim iznine ihtiyaç var. Lütfen uygulama ayarlarından kamera iznini etkinleştirin."
+      : "Fotoğraf seçebilmek için galeri / fotoğraf erişim iznine ihtiyaç var. Lütfen uygulama ayarlarından galeri iznini etkinleştirin.";
 
   const handleOpenSettings = () => {
     onClose();
@@ -65,7 +73,12 @@ const PermissionModal = ({
                   end={{ x: 1, y: 1 }}
                   style={styles.iconCircle}
                 >
-                  {isCamera ? (
+                  {isNotification ? (
+                    <Notification
+                      width={moderateScale(32)}
+                      height={moderateScale(32)}
+                    />
+                  ) : isCamera ? (
                     <PhotoCamera
                       width={moderateScale(32)}
                       height={moderateScale(32)}

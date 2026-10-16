@@ -108,6 +108,7 @@ const AddEventModal = ({
   eventType = "randevu",
   editData = null,
   initialDate = null,
+  babyName = null,
 }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -380,9 +381,12 @@ const AddEventModal = ({
   };
 
   const getModalTitle = () => {
-    if (isEditMode)
-      return eventType === "randevu" ? "Randevu Düzenle" : "Hatırlatma Düzenle";
-    return eventType === "randevu" ? "Randevu Ekle" : "Hatırlatma Ekle";
+    const action = isEditMode ? "Düzenle" : "Ekle";
+    const typeLabel = eventType === "randevu" ? "Randevu" : "Hatırlatma";
+    if (babyName) {
+      return `${babyName} - ${typeLabel} ${action}`;
+    }
+    return `${typeLabel} ${action}`;
   };
 
   const screenPrefix = eventType === "randevu" ? "appointment" : "reminder";

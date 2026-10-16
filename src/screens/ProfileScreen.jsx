@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  AppState,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -40,6 +41,12 @@ import CustomButton from "../components/CustomButton";
 // Context
 import { useAuth } from "../context/AuthContext";
 
+// Services
+import {
+  checkNotificationPermission,
+  requestNotificationPermission,
+} from "../services/oneSignalService";
+
 // Icons
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import ArrowRight from "../../assets/icons/ArrowRight.svg";
@@ -51,11 +58,87 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { logout, getUnreadNotificationCount, deleteAccount } = useAuth();
+  const {
+    logout,
+    getUnreadNotificationCount,
+    deleteAccount,
+    registerDeviceToken,
+  } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [notificationGranted, setNotificationGranted] = useState(false);
+  const [isSyncingNotification, setIsSyncingNotification] = useState(false);
+
+  const updateNotificationStatus = useCallback(async () => {
+    try {
+      const hasPermission = await checkNotificationPermission();
+      setNotificationGranted(hasPermission);
+      if (hasPermission && registerDeviceToken) {
+        registerDeviceToken().catch(() => {});
+      }
+      return hasPermission;
+    } catch {
+      return false;
+    }
+  }, [registerDeviceToken]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        updateNotificationStatus();
+      }
+    });
+    updateNotificationStatus();
+    return () => subscription.remove();
+  }, [updateNotificationStatus]);
+
+  const handleOpenNotificationSettings = async () => {
+    await updateNotificationStatus();
+    setShowNotificationModal(true);
+  };
+
+  const handleToggleNotification = async () => {
+    setIsSyncingNotification(true);
+    try {
+      if (notificationGranted) {
+        Alert.alert(
+          "Bildirim Ayarları",
+          "Bildirim tercihlerini düzenlemek için cihaz ayarlarına yönlendirileceksiniz.",
+          [
+            { text: "Vazgeç", style: "cancel" },
+            { text: "Ayarları Aç", onPress: () => Linking.openSettings() },
+          ],
+        );
+      } else {
+        const granted = await requestNotificationPermission();
+        if (granted) {
+          setNotificationGranted(true);
+          if (registerDeviceToken) await registerDeviceToken();
+          Alert.alert("Başarılı", "Bildirim izni başarıyla açıldı.");
+        } else {
+          Alert.alert(
+            "Cihaz İzni Gerekli",
+            "Cihazınızda bildirimler kapalı. Ayarlar ekranından bildirimlere izin verebilirsiniz.",
+            [
+              { text: "Vazgeç", style: "cancel" },
+              { text: "Ayarları Aç", onPress: () => Linking.openSettings() },
+            ],
+          );
+        }
+      }
+    } catch (e) {
+      console.warn("handleToggleNotification error:", e);
+    } finally {
+      setIsSyncingNotification(false);
+    }
+  };
+
+  const handleDirectOpenSettings = () => {
+    Linking.openSettings();
+  };
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -231,6 +314,12 @@ const ProfileScreen = () => {
             <Text style={styles.sectionTitle}>Hesabım</Text>
             <View style={styles.menuContainer}>
               <MenuItem
+                testID="profile_notification_settings_button"
+                accessibilityLabel="profile_notification_settings_button"
+                title="Bildirim Ayarları"
+                onPress={handleOpenNotificationSettings}
+              />
+              <MenuItem
                 testID="profile_change_password_button"
                 accessibilityLabel="profile_change_password_button"
                 title="Şifremi Değiştir"
@@ -397,6 +486,160 @@ const ProfileScreen = () => {
                 >
                   <Text style={styles.cancelButtonFilledText}>Vazgeç</Text>
                 </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Notification Settings Modal */}
+      <Modal
+        visible={showNotificationModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowNotificationModal(false)}
+        statusBarTranslucent={true}
+      >
+        <View style={styles.notificationModalOverlay}>
+          <View style={styles.notificationModalContent}>
+            <View style={styles.notificationIconContainer}>
+              <LinearGradient
+                colors={["#F7EDF5", "#E8F3FD", "#EAFBF3"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.notificationIconCircle}
+              >
+                <Notification width={scale(32)} height={scale(32)} />
+              </LinearGradient>
+            </View>
+
+            <Text
+              testID="notification_settings_modal_title"
+              accessibilityLabel="notification_settings_modal_title"
+              style={styles.notificationModalTitle}
+            >
+              Bildirim Ayarları
+            </Text>
+            <Text style={styles.notificationModalSubtitle}>
+              Hatırlatıcı, aşı, ilaç ve randevu bildirimlerini yönetin.
+            </Text>
+
+            {/* Status Card */}
+            <View style={styles.notificationCard}>
+              <View style={styles.notificationCardLeft}>
+                <Text style={styles.notificationCardTitle}>
+                  Cihaz Bildirim İzni
+                </Text>
+                <Text style={styles.notificationCardDesc}>
+                  {notificationGranted
+                    ? "Bildirimler aktif, hatırlatıcıları alıyorsunuz."
+                    : "Bildirimler kapalı, hatırlatıcı alamazsınız."}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.notificationBadge,
+                  notificationGranted
+                    ? styles.notificationBadgeActive
+                    : styles.notificationBadgeInactive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.notificationBadgeText,
+                    notificationGranted
+                      ? styles.notificationBadgeTextActive
+                      : styles.notificationBadgeTextInactive,
+                  ]}
+                >
+                  {notificationGranted ? "Açık" : "Kapalı"}
+                </Text>
+              </View>
+            </View>
+
+            {/* Action Buttons */}
+            <View style={styles.notificationModalButtons}>
+              {!notificationGranted ? (
+                <TouchableOpacity
+                  testID="notification_grant_button"
+                  accessibilityLabel="notification_grant_button"
+                  style={styles.notificationPrimaryButton}
+                  onPress={handleToggleNotification}
+                  activeOpacity={0.7}
+                  disabled={isSyncingNotification}
+                >
+                  <LinearGradient
+                    colors={["#6781F5", "#54A2FE"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.notificationPrimaryGradient}
+                  >
+                    {isSyncingNotification ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.notificationPrimaryText}>
+                        Bildirim İznini Aç
+                      </Text>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  testID="notification_sync_button"
+                  accessibilityLabel="notification_sync_button"
+                  style={styles.notificationPrimaryButton}
+                  onPress={async () => {
+                    setIsSyncingNotification(true);
+                    try {
+                      if (registerDeviceToken) await registerDeviceToken();
+                      Alert.alert(
+                        "Başarılı",
+                        "Bildirim senkronizasyonu güncellendi.",
+                      );
+                    } finally {
+                      setIsSyncingNotification(false);
+                    }
+                  }}
+                  activeOpacity={0.7}
+                  disabled={isSyncingNotification}
+                >
+                  <LinearGradient
+                    colors={["#6781F5", "#54A2FE"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.notificationPrimaryGradient}
+                  >
+                    {isSyncingNotification ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.notificationPrimaryText}>
+                        Bildirimleri Senkronize Et
+                      </Text>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                testID="notification_open_settings_button"
+                accessibilityLabel="notification_open_settings_button"
+                style={styles.notificationSecondaryButton}
+                onPress={handleDirectOpenSettings}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.notificationSecondaryText}>
+                  Cihaz Ayarlarını Aç
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                testID="notification_close_button"
+                accessibilityLabel="notification_close_button"
+                style={styles.notificationCloseButton}
+                onPress={() => setShowNotificationModal(false)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.notificationCloseText}>Kapat</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -674,5 +917,126 @@ const styles = StyleSheet.create({
   cancelButtonFilledText: {
     ...TextStyles.bodyMediumMedium,
     color: palette.white,
+  },
+  notificationModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  notificationModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: scale(20),
+    width: "90%",
+    alignItems: "center",
+  },
+  notificationIconContainer: {
+    marginBottom: VerticalSpacing.md,
+  },
+  notificationIconCircle: {
+    width: scale(64),
+    height: scale(64),
+    borderRadius: scale(32),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  notificationModalTitle: {
+    ...TextStyles.bodyLargeMedium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  notificationModalSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+  },
+  notificationCard: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F9FAFB",
+    borderRadius: scale(16),
+    padding: scale(14),
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    marginBottom: VerticalSpacing.lg,
+  },
+  notificationCardLeft: {
+    flex: 1,
+    marginRight: scale(10),
+  },
+  notificationCardTitle: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.gray500,
+    marginBottom: scale(2),
+  },
+  notificationCardDesc: {
+    ...TextStyles.captionRegular,
+    color: palette.gray400,
+  },
+  notificationBadge: {
+    paddingHorizontal: scale(10),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+  },
+  notificationBadgeActive: {
+    backgroundColor: "#EAFBF3",
+  },
+  notificationBadgeInactive: {
+    backgroundColor: "#FEE2E2",
+  },
+  notificationBadgeText: {
+    ...TextStyles.captionMedium,
+  },
+  notificationBadgeTextActive: {
+    color: "#059669",
+  },
+  notificationBadgeTextInactive: {
+    color: "#DC2626",
+  },
+  notificationModalButtons: {
+    width: "100%",
+    gap: scale(10),
+  },
+  notificationPrimaryButton: {
+    width: "100%",
+    height: verticalScale(44),
+  },
+  notificationPrimaryGradient: {
+    flex: 1,
+    borderRadius: scale(12),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationPrimaryText: {
+    ...TextStyles.bodyMediumMedium,
+    color: palette.white,
+  },
+  notificationSecondaryButton: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: "rgb(87, 158, 252)",
+    borderRadius: scale(12),
+    height: verticalScale(44),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationSecondaryText: {
+    ...TextStyles.bodyMediumMedium,
+    color: "rgb(87, 158, 252)",
+  },
+  notificationCloseButton: {
+    width: "100%",
+    height: verticalScale(36),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationCloseText: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
   },
 });
