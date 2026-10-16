@@ -43,7 +43,10 @@ import {
   validateTrackingDate,
   getLocalDateString,
 } from "../utils/dateValidation";
-import { sortGrowthRecordsByDateDesc } from "../utils/growthValidation";
+import {
+  sortGrowthRecordsByDateDesc,
+  validateGrowthMeasurement,
+} from "../utils/growthValidation";
 import BabySelectorBar from "../components/BabySelectorBar";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
@@ -142,6 +145,17 @@ const MyBabyGrowthTrackingScreen = () => {
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Tasarıma uygun alert popup state'leri
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
+
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
   const [tempYear, setTempYear] = useState(new Date().getFullYear());
@@ -168,23 +182,25 @@ const MyBabyGrowthTrackingScreen = () => {
 
   const handleSave = async () => {
     if (!selectedBabyId) {
-      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      showAlert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
     if (!selectedDate) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
+      showAlert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
     }
-    if (!valueInput) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir değer girin.");
+    if (!valueInput || !valueInput.trim()) {
+      showAlert("Eksik Bilgi", "Lütfen bir değer girin.");
+      return;
+    }
+
+    const measurementError = validateGrowthMeasurement(activeTab, valueInput);
+    if (measurementError) {
+      showAlert("Geçersiz Ölçüm Değeri", measurementError);
       return;
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
-    if (isNaN(numericValue) || numericValue <= 0) {
-      Alert.alert("Geçersiz Değer", "Lütfen geçerli bir sayı girin.");
-      return;
-    }
 
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
@@ -200,14 +216,14 @@ const MyBabyGrowthTrackingScreen = () => {
       today.getDate(),
     );
     if (localDate > todayDate) {
-      Alert.alert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      showAlert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
       return;
     }
 
     const baby = babies.find((b) => b.id === selectedBabyId) ?? babies[0];
     const dateError = validateTrackingDate(dateStr, baby?.birthDate);
     if (dateError) {
-      Alert.alert("Geçersiz Tarih", dateError);
+      showAlert("Geçersiz Tarih", dateError);
       return;
     }
 
@@ -247,7 +263,7 @@ const MyBabyGrowthTrackingScreen = () => {
       await fetchRecordsForActiveTab();
       Keyboard.dismiss();
     } else {
-      Alert.alert(
+      showAlert(
         "Kayıt Başarısız",
         result?.error ||
           "Ölçüm kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -768,6 +784,50 @@ const MyBabyGrowthTrackingScreen = () => {
     </Modal>
   );
 
+  const AlertModal = () => (
+    <Modal
+      isVisible={alertModalVisible}
+      statusBarTranslucent
+      onBackdropPress={() => setAlertModalVisible(false)}
+      onBackButtonPress={() => setAlertModalVisible(false)}
+      style={styles.centerModal}
+      backdropOpacity={0.56}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      useNativeDriver
+    >
+      <View style={styles.deleteModalContent}>
+        <WarningIcon size={scale(48)} />
+        <Text
+          testID="growth_tracking_alert_title"
+          accessibilityLabel="growth_tracking_alert_title"
+          style={styles.deleteModalTitle}
+        >
+          {alertModalTitle}
+        </Text>
+        <Text style={styles.deleteModalSubtitle}>{alertModalMessage}</Text>
+        <View style={{ width: "100%", marginTop: VerticalSpacing.md }}>
+          <TouchableOpacity
+            testID="growth_tracking_alert_confirm_button"
+            accessibilityLabel="growth_tracking_alert_confirm_button"
+            style={{ width: "100%", height: verticalScale(44) }}
+            onPress={() => setAlertModalVisible(false)}
+            activeOpacity={0.7}
+          >
+            <LinearGradient
+              colors={palette.gradients.gradient1}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.deleteModalButtonGradient}
+            >
+              <Text style={styles.deleteModalButtonFilledText}>Tamam</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
   const lastValueText = getLastValue();
   const isFormValid =
     selectedDate.trim() !== "" &&
@@ -999,6 +1059,7 @@ const MyBabyGrowthTrackingScreen = () => {
 
         {renderDateModal()}
         <DeleteConfirmationModal />
+        <AlertModal />
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
             <Text style={styles.devModeBadgeText}>DEV MODE</Text>

@@ -419,6 +419,17 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
   const [editEndTime, setEditEndTime] = useState(null);
   const [editAmount, setEditAmount] = useState(null);
 
+  // Edit modal içi tasarıma uygun uyarı popup state'leri
+  const [editAlertVisible, setEditAlertVisible] = useState(false);
+  const [editAlertTitle, setEditAlertTitle] = useState("");
+  const [editAlertMessage, setEditAlertMessage] = useState("");
+
+  const showEditAlert = (title, message) => {
+    setEditAlertTitle(title);
+    setEditAlertMessage(message);
+    setEditAlertVisible(true);
+  };
+
   // Edit geçici picker state'leri
   const [editTempDay, setEditTempDay] = useState(new Date().getDate());
   const [editTempMonth, setEditTempMonth] = useState(new Date().getMonth());
@@ -806,7 +817,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
     if (editingRecord.type === "BREAST") {
       if (!editEndTime) {
-        showAlert("Eksik Bilgi", "Lütfen bitiş saatini seçin.");
+        showEditAlert("Eksik Bilgi", "Lütfen bitiş saatini seçin.");
         return;
       }
       const startDateTime = new Date(
@@ -826,18 +837,18 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
       const startFutureError = validateNotFutureDatetime(startDateTime);
       if (startFutureError) {
-        showAlert("Geçersiz Tarih", startFutureError);
+        showEditAlert("Geçersiz Tarih", startFutureError);
         return;
       }
 
       const futureError = validateNotFutureDatetime(endDateTime);
       if (futureError) {
-        showAlert("Geçersiz Tarih", futureError);
+        showEditAlert("Geçersiz Tarih", futureError);
         return;
       }
 
       if (endDateTime <= startDateTime) {
-        showAlert(
+        showEditAlert(
           "Geçersiz Saat",
           "Bitiş saati başlangıç saatinden sonra olmalıdır.",
         );
@@ -875,7 +886,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
     } else {
       // BOTTLE
       if (!editAmount || editAmount <= 0) {
-        showAlert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
+        showEditAlert("Eksik Bilgi", "Lütfen beslenme miktarını girin.");
         return;
       }
       const dateTime = new Date(
@@ -888,7 +899,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
 
       const futureError = validateNotFutureDatetime(dateTime);
       if (futureError) {
-        showAlert("Geçersiz Tarih", futureError);
+        showEditAlert("Geçersiz Tarih", futureError);
         return;
       }
 
@@ -2114,7 +2125,7 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                         editTempDay,
                       );
                       if (chosenDate > today) {
-                        showAlert(
+                        showEditAlert(
                           "Geçersiz Tarih",
                           "Gelecek tarihli kayıt eklenemez.",
                         );
@@ -2178,6 +2189,31 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     accessibilityLabel="nutrition_tracking_edit_start_time_save_button"
                     style={styles.editModalButtonFilled}
                     onPress={() => {
+                      if (editingRecord?.type === "BREAST" && editEndTime) {
+                        const startMin = editTempStartHour * 60 + editTempStartMinute;
+                        const endMin = editEndTime.hour * 60 + editEndTime.minute;
+                        if (startMin >= endMin) {
+                          showEditAlert(
+                            "Geçersiz Saat",
+                            "Başlangıç saati bitiş saatinden önce olmalıdır.",
+                          );
+                          return;
+                        }
+                      }
+                      if (editDate) {
+                        const startDateTime = new Date(
+                          editDate.year,
+                          editDate.month,
+                          editDate.day,
+                          editTempStartHour,
+                          editTempStartMinute,
+                        );
+                        const futureError = validateNotFutureDatetime(startDateTime);
+                        if (futureError) {
+                          showEditAlert("Geçersiz Tarih", futureError);
+                          return;
+                        }
+                      }
                       setEditStartTime({ hour: editTempStartHour, minute: editTempStartMinute });
                       setEditSubView("main");
                     }}
@@ -2230,6 +2266,31 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                     accessibilityLabel="nutrition_tracking_edit_end_time_save_button"
                     style={styles.editModalButtonFilled}
                     onPress={() => {
+                      if (editStartTime) {
+                        const startMin = editStartTime.hour * 60 + editStartTime.minute;
+                        const endMin = editTempEndHour * 60 + editTempEndMinute;
+                        if (endMin <= startMin) {
+                          showEditAlert(
+                            "Geçersiz Saat",
+                            "Bitiş saati başlangıç saatinden sonra olmalıdır.",
+                          );
+                          return;
+                        }
+                      }
+                      if (editDate) {
+                        const endDateTime = new Date(
+                          editDate.year,
+                          editDate.month,
+                          editDate.day,
+                          editTempEndHour,
+                          editTempEndMinute,
+                        );
+                        const futureError = validateNotFutureDatetime(endDateTime);
+                        if (futureError) {
+                          showEditAlert("Geçersiz Tarih", futureError);
+                          return;
+                        }
+                      }
                       setEditEndTime({ hour: editTempEndHour, minute: editTempEndMinute });
                       setEditSubView("main");
                     }}
@@ -2302,6 +2363,42 @@ const MyBabyNutritionTrackingBreastfeedingLoginScreen = () => {
                   </TouchableOpacity>
                 </View>
               </>
+            )}
+            {/* Modal İçi Tasarıma Uygun Popup / Alert Overlay */}
+            {editAlertVisible && (
+              <View style={styles.modalAlertOverlay}>
+                <View style={styles.deleteModalContent}>
+                  <WarningIcon size={scale(48)} />
+                  <Text
+                    testID="nutrition_tracking_edit_alert_title"
+                    accessibilityLabel="nutrition_tracking_edit_alert_title"
+                    style={styles.deleteModalTitle}
+                  >
+                    {editAlertTitle}
+                  </Text>
+                  <Text style={styles.deleteModalSubtitle}>
+                    {editAlertMessage}
+                  </Text>
+                  <View style={{ width: "100%", marginTop: VerticalSpacing.md }}>
+                    <TouchableOpacity
+                      testID="nutrition_tracking_edit_alert_confirm_button"
+                      accessibilityLabel="nutrition_tracking_edit_alert_confirm_button"
+                      style={{ width: "100%", height: verticalScale(44) }}
+                      onPress={() => setEditAlertVisible(false)}
+                      activeOpacity={0.7}
+                    >
+                      <LinearGradient
+                        colors={palette.gradients.gradient1}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.deleteModalButtonGradient}
+                      >
+                        <Text style={styles.deleteModalButtonFilledText}>Tamam</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
             )}
           </View>
         </Modal>
@@ -2642,6 +2739,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   editModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+  editInlineErrorText: {
+    ...TextStyles.labelSmallRegular,
+    color: palette.red || "#D03E3E",
+    marginTop: verticalScale(6),
+  },
+  modalAlertOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0, 0, 0, 0.56)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: HorizontalSpacing.xl,
+    zIndex: 9999,
+    elevation: 9999,
+    borderTopLeftRadius: scale(24),
+    borderTopRightRadius: scale(24),
+  },
   emptyState: {
     alignItems: "center",
     paddingVertical: ComponentSpacing.emptyState.paddingVertical,
