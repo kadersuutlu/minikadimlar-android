@@ -44,12 +44,8 @@ import {
 } from "../utils/dateValidation";
 import {
   sortGrowthRecordsByDateDesc,
-<<<<<<< Updated upstream
-  validateGrowthMeasurement,
-=======
   parseGrowthValue,
   GROWTH_VALUE_MAX_LENGTH,
->>>>>>> Stashed changes
 } from "../utils/growthValidation";
 import BabySelectorBar from "../components/BabySelectorBar";
 import AppAlertModal from "../components/AppAlertModal";
@@ -150,18 +146,6 @@ const MyBabyGrowthTrackingScreen = () => {
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-<<<<<<< Updated upstream
-  // Tasarıma uygun alert popup state'leri
-  const [alertModalVisible, setAlertModalVisible] = useState(false);
-  const [alertModalTitle, setAlertModalTitle] = useState("");
-  const [alertModalMessage, setAlertModalMessage] = useState("");
-
-  const showAlert = (title, message) => {
-    setAlertModalTitle(title);
-    setAlertModalMessage(message);
-    setAlertModalVisible(true);
-  };
-=======
   // Uygulama içi uyarı popup'ı (native Alert yerine — GROWTH-018/019)
   const [alertState, setAlertState] = useState({
     visible: false,
@@ -171,7 +155,6 @@ const MyBabyGrowthTrackingScreen = () => {
   const showAlert = (title, message) =>
     setAlertState({ visible: true, title, message });
   const hideAlert = () => setAlertState((s) => ({ ...s, visible: false }));
->>>>>>> Stashed changes
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
@@ -206,20 +189,6 @@ const MyBabyGrowthTrackingScreen = () => {
       showAlert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
     }
-<<<<<<< Updated upstream
-    if (!valueInput || !valueInput.trim()) {
-      showAlert("Eksik Bilgi", "Lütfen bir değer girin.");
-      return;
-    }
-
-    const measurementError = validateGrowthMeasurement(activeTab, valueInput);
-    if (measurementError) {
-      showAlert("Geçersiz Ölçüm Değeri", measurementError);
-      return;
-    }
-
-    const numericValue = parseFloat(valueInput.replace(",", "."));
-=======
     if (!valueInput) {
       showAlert("Eksik Bilgi", "Lütfen bir değer girin.");
       return;
@@ -233,7 +202,6 @@ const MyBabyGrowthTrackingScreen = () => {
       showAlert("Geçersiz Değer", valueError);
       return;
     }
->>>>>>> Stashed changes
 
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
@@ -817,50 +785,6 @@ const MyBabyGrowthTrackingScreen = () => {
     </Modal>
   );
 
-  const AlertModal = () => (
-    <Modal
-      isVisible={alertModalVisible}
-      statusBarTranslucent
-      onBackdropPress={() => setAlertModalVisible(false)}
-      onBackButtonPress={() => setAlertModalVisible(false)}
-      style={styles.centerModal}
-      backdropOpacity={0.56}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      useNativeDriver
-    >
-      <View style={styles.deleteModalContent}>
-        <WarningIcon size={scale(48)} />
-        <Text
-          testID="growth_tracking_alert_title"
-          accessibilityLabel="growth_tracking_alert_title"
-          style={styles.deleteModalTitle}
-        >
-          {alertModalTitle}
-        </Text>
-        <Text style={styles.deleteModalSubtitle}>{alertModalMessage}</Text>
-        <View style={{ width: "100%", marginTop: VerticalSpacing.md }}>
-          <TouchableOpacity
-            testID="growth_tracking_alert_confirm_button"
-            accessibilityLabel="growth_tracking_alert_confirm_button"
-            style={{ width: "100%", height: verticalScale(44) }}
-            onPress={() => setAlertModalVisible(false)}
-            activeOpacity={0.7}
-          >
-            <LinearGradient
-              colors={palette.gradients.gradient1}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.deleteModalButtonGradient}
-            >
-              <Text style={styles.deleteModalButtonFilledText}>Tamam</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-
   const lastValueText = getLastValue();
   const isFormValid =
     selectedDate.trim() !== "" &&
@@ -1093,9 +1017,6 @@ const MyBabyGrowthTrackingScreen = () => {
 
         {renderDateModal()}
         <DeleteConfirmationModal />
-<<<<<<< Updated upstream
-        <AlertModal />
-=======
         <AppAlertModal
           visible={alertState.visible}
           title={alertState.title}
@@ -1103,7 +1024,6 @@ const MyBabyGrowthTrackingScreen = () => {
           onClose={hideAlert}
           testIDPrefix="growth_tracking"
         />
->>>>>>> Stashed changes
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
             <Text style={styles.devModeBadgeText}>DEV MODE</Text>
