@@ -391,7 +391,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
             type === "medicine"
               ? notes.trim()
                 ? `İlaç: ${notes.trim()}`
-                : "Bebeğim ilacını aldı"
+                : "Bebeğim ilaca başladı"
               : notes.trim()
                 ? `Aşı: ${notes.trim()}`
                 : "Bebeğim aşı oldu";

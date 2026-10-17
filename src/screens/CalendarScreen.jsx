@@ -87,12 +87,12 @@ const HEALTH_TEXT_MAP = {
   tooth: "Bebeğimin dişi çıktı",
   fever: "Bebeğimin ateşi çıktı",
   vaccine: "Bebeğim aşı oldu",
-  medicine: "Bebeğim ilacını aldı",
+  medicine: "Bebeğim ilaca başladı",
   aşı: "Bebeğim aşı oldu",
   ateş: "Bebeğimin ateşi çıktı",
   diş: "Bebeğimin dişi çıktı",
-  ilaç: "Bebeğim ilacını aldı",
-  "bebeğim ilaca başladı": "Bebeğim ilacını aldı",
+  ilaç: "Bebeğim ilaca başladı",
+  "bebeğim ilacını aldı": "Bebeğim ilaca başladı",
 };
 
 const isHealthCategory = (category) => {

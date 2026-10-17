@@ -297,7 +297,7 @@ const MyBabyHealthTrackingMainPageScreen = () => {
       case "vaccine":
         return "Bebeğim aşı oldu";
       case "medicine":
-        return "Bebeğim ilacını aldı";
+        return "Bebeğim ilaca başladı";
       default:
         return "Sağlık Kaydı";
     }

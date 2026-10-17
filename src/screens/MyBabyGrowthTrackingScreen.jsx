@@ -45,6 +45,7 @@ import {
 import {
   sortGrowthRecordsByDateDesc,
   parseGrowthValue,
+  validateGrowthRange,
   GROWTH_VALUE_MAX_LENGTH,
 } from "../utils/growthValidation";
 import BabySelectorBar from "../components/BabySelectorBar";
@@ -200,6 +201,13 @@ const MyBabyGrowthTrackingScreen = () => {
       parseGrowthValue(valueInput);
     if (valueError) {
       showAlert("Geçersiz Değer", valueError);
+      return;
+    }
+
+    // GROWTH-005/010: ölçüm türüne göre alt/üst sınır
+    const rangeError = validateGrowthRange(activeTab, numericValue);
+    if (rangeError) {
+      showAlert("Geçersiz Ölçüm Değeri", rangeError);
       return;
     }
 

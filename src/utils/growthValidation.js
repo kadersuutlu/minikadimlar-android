@@ -2,12 +2,20 @@
 // ============================================================
 // Büyüme takibi (boy / kilo / baş çevresi) yardımcıları.
 //
-// NOT: Bu dosyada KLİNİK ölçüm aralığı (min/max cm/kg, yaşa göre uyarı) YOKTUR.
-//   Ürün tarafından onaylanmış resmi bir tanım bulunmadığı için
-//   (GROWTH-005/010/020) bu kurallar bilinçli olarak eklenmemiştir.
-//   parseGrowthValue yalnızca SAYI BİÇİMİNİ ve giriş uzunluğunu doğrular
-//   (GROWTH-013); bir değerin bebek için gerçekçi olup olmadığına bakmaz.
+// parseGrowthValue      → sayı BİÇİMİ ve giriş uzunluğu (GROWTH-013)
+// validateGrowthRange   → ölçüm türüne göre alt/üst sınır (GROWTH-005/010)
+//
+// NOT: Yaşa göre "emin misiniz?" uyarısı (GROWTH-020) için onaylı bir
+//   referans olmadığından bu dosyada yaşa bağlı kural YOKTUR.
 // ============================================================
+
+// GROWTH-005/010: Test dokümanındaki aralıklar ürün tarafından onaylandı.
+// Sınırlar dahildir (30 cm ve 130 cm geçerli). Kilo girişi kg cinsindendir.
+export const GROWTH_MEASUREMENT_LIMITS = {
+  boy: { min: 30, max: 130, label: "Boy", range: "30–130 cm" },
+  kilo: { min: 0.5, max: 30, label: "Kilo", range: "500 g–30 kg (0,5–30 kg)" },
+  bas: { min: 25, max: 60, label: "Baş çevresi", range: "25–60 cm" },
+};
 
 // Giriş biçimi sınırı (klinik değil): en fazla 3 tam + 3 ondalık basamak.
 // "999.999" → 7 karakter. 20 haneli girişler (GROWTH-013) alana sığmaz.
@@ -45,6 +53,22 @@ export const parseGrowthValue = (input) => {
   }
 
   return { value, error: null };
+};
+
+/**
+ * Ölçüm değerinin ilgili tür için izin verilen aralıkta olup olmadığını kontrol eder.
+ *
+ * @param {"boy"|"kilo"|"bas"} type
+ * @param {number} value - boy/baş çevresi cm, kilo kg cinsinden
+ * @returns {string|null} - Hata mesajı veya null (geçerliyse)
+ */
+export const validateGrowthRange = (type, value) => {
+  const limits = GROWTH_MEASUREMENT_LIMITS[type];
+  if (!limits) return null;
+  if (!Number.isFinite(value) || value < limits.min || value > limits.max) {
+    return `${limits.label} ${limits.range} arasında olmalıdır.`;
+  }
+  return null;
 };
 
 /**
