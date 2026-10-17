@@ -22,6 +22,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
 import { calendarAPI, eventsAPI } from "../services/api";
 import { toLocalISOString } from "../utils/dateValidation";
+import { buildHealthLinesFromRecords } from "../utils/calendarHealthLines";
 import {
   checkNotificationPermission,
   requestNotificationPermission,
@@ -608,44 +609,26 @@ const CalendarScreen = ({ navigation }) => {
         }
       }
 
-      const extraLines = localHealthRecords.map((r) => {
-        const catLower = (r.category || "").toLowerCase();
-        const baseTitle = HEALTH_TEXT_MAP[catLower] || "Sağlık Kaydı";
-        return r.notes?.trim() ? `${baseTitle} - ${r.notes.trim()}` : baseTitle;
-      });
+      // DAYDETAIL-012..015: Kayıt bazlı (ID'li) liste varsa sağlık satırları
+      // YALNIZCA ondan üretilir; takvim özet API'sinin aynı kayıtlar için
+      // döndüğü satırlar eklenmez (aksi halde tek kayıt iki satır oluyordu).
+      // Metin, kullanıcı notu değil kategorinin sabit log metnidir.
+      const recordLines = buildHealthLinesFromRecords(
+        localHealthRecords,
+        (category) =>
+          HEALTH_TEXT_MAP[String(category || "").toLowerCase()] ||
+          "Sağlık Kaydı",
+      );
 
       const existingHealthIndex = items.findIndex(
         (i) => i.category === "HEALTH",
       );
       if (existingHealthIndex !== -1) {
         const existing = items[existingHealthIndex];
-        // Backend'den gelen ham başlıkları parseHealthLine ile temizle (örn. "Bebeğim ilaca başladı" -> "Bebeğim ilacını aldı")
-        const cleanedExisting = (existing.subtitleLines || []).map(parseHealthLine);
-        // extraLines (detaylı kayıtlar) önceliklidir
-        const allCandidates = [...extraLines, ...cleanedExisting];
-        const filteredLines = allCandidates.filter((line, idx, self) => {
-          if (!line) return false;
-          if (self.indexOf(line) !== idx) return false;
-          // Eğer genel "Bebeğim ilacını aldı" varsa ve listede detaylı "Bebeğim ilacını aldı - ..." varsa genel olanı filtrele
-          if (
-            line === "Bebeğim ilacını aldı" &&
-            self.some((other) => other.startsWith("Bebeğim ilacını aldı - "))
-          ) {
-            return false;
-          }
-          if (
-            line === "Bebeğim aşı oldu" &&
-            self.some((other) => other.startsWith("Bebeğim aşı oldu - "))
-          ) {
-            return false;
-          }
-          return true;
-        });
-
         items[existingHealthIndex] = {
           ...existing,
           time: existing.time || localTime,
-          subtitleLines: filteredLines,
+          subtitleLines: recordLines,
         };
       } else {
         items.push({
@@ -653,7 +636,7 @@ const CalendarScreen = ({ navigation }) => {
           category: "HEALTH",
           title: CATEGORY_LABELS.HEALTH,
           time: localTime,
-          subtitleLines: extraLines,
+          subtitleLines: recordLines,
           color: CATEGORY_COLORS.HEALTH,
         });
       }

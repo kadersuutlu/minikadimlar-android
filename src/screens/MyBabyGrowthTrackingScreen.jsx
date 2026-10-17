@@ -11,7 +11,6 @@ import {
   FlatList,
   StatusBar,
   Keyboard,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,9 +44,15 @@ import {
 } from "../utils/dateValidation";
 import {
   sortGrowthRecordsByDateDesc,
+<<<<<<< Updated upstream
   validateGrowthMeasurement,
+=======
+  parseGrowthValue,
+  GROWTH_VALUE_MAX_LENGTH,
+>>>>>>> Stashed changes
 } from "../utils/growthValidation";
 import BabySelectorBar from "../components/BabySelectorBar";
+import AppAlertModal from "../components/AppAlertModal";
 
 import ArrowLeft from "../../assets/icons/ArrowLeft.svg";
 import Notification from "../../assets/icons/Notification.svg";
@@ -145,6 +150,7 @@ const MyBabyGrowthTrackingScreen = () => {
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+<<<<<<< Updated upstream
   // Tasarıma uygun alert popup state'leri
   const [alertModalVisible, setAlertModalVisible] = useState(false);
   const [alertModalTitle, setAlertModalTitle] = useState("");
@@ -155,6 +161,17 @@ const MyBabyGrowthTrackingScreen = () => {
     setAlertModalMessage(message);
     setAlertModalVisible(true);
   };
+=======
+  // Uygulama içi uyarı popup'ı (native Alert yerine — GROWTH-018/019)
+  const [alertState, setAlertState] = useState({
+    visible: false,
+    title: "",
+    message: "",
+  });
+  const showAlert = (title, message) =>
+    setAlertState({ visible: true, title, message });
+  const hideAlert = () => setAlertState((s) => ({ ...s, visible: false }));
+>>>>>>> Stashed changes
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
   const [tempMonth, setTempMonth] = useState(new Date().getMonth());
@@ -189,6 +206,7 @@ const MyBabyGrowthTrackingScreen = () => {
       showAlert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
     }
+<<<<<<< Updated upstream
     if (!valueInput || !valueInput.trim()) {
       showAlert("Eksik Bilgi", "Lütfen bir değer girin.");
       return;
@@ -201,6 +219,21 @@ const MyBabyGrowthTrackingScreen = () => {
     }
 
     const numericValue = parseFloat(valueInput.replace(",", "."));
+=======
+    if (!valueInput) {
+      showAlert("Eksik Bilgi", "Lütfen bir değer girin.");
+      return;
+    }
+
+    // GROWTH-013: biçim + uzunluk kontrolü kayıttan önce de yapılır
+    // (yapıştırma vb. ile maxLength aşılsa bile API'ye gönderilmez).
+    const { value: numericValue, error: valueError } =
+      parseGrowthValue(valueInput);
+    if (valueError) {
+      showAlert("Geçersiz Değer", valueError);
+      return;
+    }
+>>>>>>> Stashed changes
 
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
@@ -353,7 +386,7 @@ const MyBabyGrowthTrackingScreen = () => {
       // yenileniyor) burada listeyi geri almak gerekmiyor; kullanıcıya sadece
       // neden silinmediğini bildiriyoruz (BabiesScreen'deki silme hatası
       // mesajıyla aynı üslup).
-      Alert.alert(
+      showAlert(
         "Silme Başarısız",
         result?.error || "Ölçüm silinirken bir hata oluştu. Lütfen tekrar deneyin.",
       );
@@ -984,6 +1017,7 @@ const MyBabyGrowthTrackingScreen = () => {
                   }
                   placeholderTextColor={palette.gray300}
                   keyboardType="decimal-pad"
+                  maxLength={GROWTH_VALUE_MAX_LENGTH}
                   returnKeyType="done"
                   onSubmitEditing={handleSave}
                 />
@@ -1059,7 +1093,17 @@ const MyBabyGrowthTrackingScreen = () => {
 
         {renderDateModal()}
         <DeleteConfirmationModal />
+<<<<<<< Updated upstream
         <AlertModal />
+=======
+        <AppAlertModal
+          visible={alertState.visible}
+          title={alertState.title}
+          message={alertState.message}
+          onClose={hideAlert}
+          testIDPrefix="growth_tracking"
+        />
+>>>>>>> Stashed changes
         {DEVELOPER_MODE && (
           <View style={styles.devModeBadge}>
             <Text style={styles.devModeBadgeText}>DEV MODE</Text>

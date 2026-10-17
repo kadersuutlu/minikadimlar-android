@@ -15,7 +15,6 @@ import {
   Platform,
   Keyboard,
   StatusBar,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,6 +28,7 @@ import { HorizontalSpacing, VerticalSpacing, Gap } from "../constants/Spacing";
 import { scale, verticalScale } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
 import BabySelectorBar from "../components/BabySelectorBar";
+import AppAlertModal from "../components/AppAlertModal";
 
 import {
   toLocalISOString,
@@ -240,6 +240,30 @@ const MyBabyHealthTrackingDetailScreen = () => {
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Uygulama içi uyarı popup'ı (native Alert yerine — HEALTH-013).
+  // afterHide: popup tamamen kapandıktan sonra çalışır (ör. başarıda geri dön).
+  const [alertState, setAlertState] = useState({
+    visible: false,
+    title: "",
+    message: "",
+    variant: "warning",
+    afterHide: null,
+  });
+  const showAlert = (title, message, options = {}) =>
+    setAlertState({
+      visible: true,
+      title,
+      message,
+      variant: options.variant || "warning",
+      afterHide: options.afterHide || null,
+    });
+  const hideAlert = () => setAlertState((s) => ({ ...s, visible: false }));
+  const handleAlertHidden = () => {
+    const action = alertState.afterHide;
+    setAlertState((s) => ({ ...s, afterHide: null }));
+    action?.();
+  };
+
   const notesInputRef = useRef(null);
 
   const [tempDay, setTempDay] = useState(new Date().getDate());
@@ -316,7 +340,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
 
   const handleSave = async () => {
     if (!isFormValid()) {
-      Alert.alert("Eksik Bilgi", "Lütfen gerekli alanları doldurun.");
+      showAlert("Eksik Bilgi", "Lütfen gerekli alanları doldurun.");
       return;
     }
 
@@ -330,7 +354,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
       currentBaby?.birthDate,
     );
     if (validationError) {
-      Alert.alert("Geçersiz Tarih", validationError);
+      showAlert("Geçersiz Tarih", validationError);
       return;
     }
 
@@ -345,7 +369,7 @@ const MyBabyHealthTrackingDetailScreen = () => {
     // İlaç kaydında saat de seçilir: bugün + gelecek saat de engellenir
     const futureError = validateNotFutureDatetime(dateObj);
     if (futureError) {
-      Alert.alert("Geçersiz Tarih", futureError);
+      showAlert("Geçersiz Tarih", futureError);
       return;
     }
 
@@ -384,15 +408,13 @@ const MyBabyHealthTrackingDetailScreen = () => {
       }
 
       setIsSaving(false);
-      Alert.alert("Başarılı", "Sağlık kaydı başarıyla kaydedildi.", [
-        {
-          text: "Tamam",
-          onPress: () => navigation.goBack(),
-        },
-      ]);
+      showAlert("Başarılı", "Sağlık kaydı başarıyla kaydedildi.", {
+        variant: "success",
+        afterHide: () => navigation.goBack(),
+      });
     } else {
       setIsSaving(false);
-      Alert.alert(
+      showAlert(
         "Kayıt Başarısız",
         result?.error ||
           "Sağlık kaydı eklenirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -791,6 +813,16 @@ const MyBabyHealthTrackingDetailScreen = () => {
           </View>
         </Modal>
       )}
+
+      <AppAlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        variant={alertState.variant}
+        onClose={hideAlert}
+        onModalHide={handleAlertHidden}
+        testIDPrefix={screenPrefix}
+      />
     </View>
   );
 };

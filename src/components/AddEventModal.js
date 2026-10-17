@@ -12,7 +12,6 @@ import {
   TextInput,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
-  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -31,6 +30,7 @@ import CustomInput from "./CustomInput";
 import CustomButton from "./CustomButton";
 import CustomDatePicker from "./CustomDatePicker";
 import CustomTimePicker from "./CustomTimePicker";
+import AppAlertModal from "./AppAlertModal";
 
 const CalendarIcon = ({ size = 20, color = "#6B7280" }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -131,6 +131,21 @@ const AddEventModal = ({
   const [dateDisplayed, setDateDisplayed] = useState(() => !!editData || !!initialDate);
   const [timeDisplayed, setTimeDisplayed] = useState(() => !!editData);
 
+  // APPT-005: Uyarılar native Alert yerine uygulama içi popup ile gösterilir.
+  const [alertState, setAlertState] = useState({
+    visible: false,
+    title: "",
+    message: "",
+  });
+  const showAlert = (title, message) =>
+    setAlertState({ visible: true, title, message });
+  const hideAlert = () => setAlertState((s) => ({ ...s, visible: false }));
+
+  // APPT-005: Geçersiz (geçmiş) bir seçim reddedildiğinde çark kendi iç
+  // state'inde reddedilen değerde kalıyordu; seçili tarih ile görünen çark
+  // ayrışıyordu. Key artırılarak picker son GEÇERLİ değerle yeniden kurulur.
+  const [pickerResetKey, setPickerResetKey] = useState(0);
+
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
@@ -190,7 +205,8 @@ const AddEventModal = ({
         date.getDate(),
       );
       if (selectedStart < todayStart) {
-        Alert.alert("Geçersiz Tarih", "Geçmiş bir tarih seçilemez.");
+        showAlert("Geçersiz Tarih", "Geçmiş bir tarih seçilemez.");
+        setPickerResetKey((k) => k + 1);
         return;
       }
     }
@@ -220,7 +236,8 @@ const AddEventModal = ({
           time.getMinutes(),
         );
         if (selectedDateTime < now) {
-          Alert.alert("Geçersiz Saat", "Geçmiş bir saat seçilemez.");
+          showAlert("Geçersiz Saat", "Geçmiş bir saat seçilemez.");
+          setPickerResetKey((k) => k + 1);
           return;
         }
       }
@@ -252,19 +269,19 @@ const AddEventModal = ({
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir başlık girin.");
+      showAlert("Eksik Bilgi", "Lütfen bir başlık girin.");
       return;
     }
 
     // ✅ FIX 6: Tarih seçilmeden kayıt engeli
     if (!dateDisplayed) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
+      showAlert("Eksik Bilgi", "Lütfen bir tarih seçin.");
       return;
     }
 
     // ✅ FIX 6: Saat seçilmeden kayıt engeli — modal kapanmaz, uyarı verilir
     if (!timeDisplayed) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir saat seçin.");
+      showAlert("Eksik Bilgi", "Lütfen bir saat seçin.");
       return;
     }
 
@@ -283,7 +300,7 @@ const AddEventModal = ({
       );
 
       if (selected < todayStart) {
-        Alert.alert("Geçersiz Tarih", "Geçmiş bir tarihe etkinlik eklenemez.");
+        showAlert("Geçersiz Tarih", "Geçmiş bir tarihe etkinlik eklenemez.");
         return;
       }
       if (selected.getTime() === todayStart.getTime() && selectedTime) {
@@ -295,7 +312,7 @@ const AddEventModal = ({
           selectedTime.getMinutes(),
         );
         if (selectedDateTime < now) {
-          Alert.alert(
+          showAlert(
             "Geçersiz Saat",
             "Geçmiş bir saate hatırlatıcı eklenemez.",
           );
@@ -324,7 +341,7 @@ const AddEventModal = ({
       handleClose(); // ✅ Sadece başarılı olunca kapat
     } catch (error) {
       console.error("❌ Etkinlik kaydedilemedi:", error);
-      Alert.alert(
+      showAlert(
         "Kayıt Başarısız",
         "Etkinlik kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
       );
@@ -579,6 +596,7 @@ const AddEventModal = ({
                 style={styles.pickerContainer}
               >
                 <CustomDatePicker
+                  key={`date-${pickerResetKey}`}
                   value={selectedDate}
                   onChange={handleDateChange}
                 />
@@ -592,6 +610,7 @@ const AddEventModal = ({
                 style={styles.pickerContainer}
               >
                 <CustomTimePicker
+                  key={`time-${pickerResetKey}`}
                   value={selectedTime}
                   onChange={handleTimeChange}
                 />
@@ -620,6 +639,14 @@ const AddEventModal = ({
           </View>
         </KeyboardAvoidingView>
       </View>
+
+      <AppAlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        onClose={hideAlert}
+        testIDPrefix={screenPrefix}
+      />
     </Modal>
   );
 };
