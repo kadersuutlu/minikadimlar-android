@@ -88,6 +88,8 @@ const linking = {
   prefixes: [
     "minikadimlar://",
     "https://minik-adimlar-backend-1096648943554.europe-west1.run.app",
+    "https://minikadimlar.site",
+    "https://www.minikadimlar.site",
   ],
   config: {
     screens: {
