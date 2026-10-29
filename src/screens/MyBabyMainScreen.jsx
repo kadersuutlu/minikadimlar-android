@@ -48,7 +48,6 @@ import GrowthTracking from "../../assets/icons/GrowthTracking.svg";
 import HealthTracking from "../../assets/icons/HealthTracking.svg";
 import ArrowRightSmall from "../../assets/icons/ArrowRightSmall.svg";
 import TrackingFirsts from "../../assets/icons/TrackingFirsts.svg";
-import Edit from "../../assets/icons/Edit.svg";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isCompact = deviceSize === "xs" || deviceSize === "small";
@@ -347,9 +346,6 @@ const MyBabyMainScreen = () => {
                     height={scale(isCompact ? 50 : 60)}
                   />
                 )}
-                <View style={styles.babyAvatarEditBadge}>
-                  <Edit width={scale(12)} height={scale(12)} />
-                </View>
               </TouchableOpacity>
               <View style={styles.babyDetails}>
                 <Text style={styles.babyName}>{baby.name}</Text>
@@ -739,19 +735,6 @@ const styles = StyleSheet.create({
   babyAvatar: {
     marginTop: 0,
     position: "relative",
-  },
-  babyAvatarEditBadge: {
-    position: "absolute",
-    bottom: -scale(2),
-    right: -scale(2),
-    width: scale(20),
-    height: scale(20),
-    borderRadius: scale(10),
-    backgroundColor: palette.white,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.6)",
   },
   babyDetails: {
     flex: 1,
