@@ -249,6 +249,17 @@ const BabySleepTrackingStartSleepScreen = () => {
     const endTime = toLocalISOString(new Date());
     const result = await endSleepTracking(sleepIdToSend, endTime);
     if (result.success) {
+      if (result.data) {
+        setSleepRecords((prev) => {
+          const exists = prev.some((r) => String(r.id) === String(result.data.id));
+          if (exists) {
+            return prev.map((r) =>
+              String(r.id) === String(result.data.id) ? { ...r, ...result.data } : r
+            );
+          }
+          return [...prev, result.data];
+        });
+      }
       // Sunucudan o bebeğe ait güncel kayıtları çek
       await fetchSleepRecords();
     } else {
@@ -733,12 +744,18 @@ const BabySleepTrackingStartSleepScreen = () => {
                       .toString()
                       .padStart(2, "0")}`
                   : "--:--";
+                const isRunning =
+                  (isTimerRunning && String(record.id) === String(currentSleepId)) ||
+                  (!end && !isTimerRunning);
+
                 const endTimeStr = end
                   ? `${end.getHours().toString().padStart(2, "0")}:${end
                       .getMinutes()
                       .toString()
                       .padStart(2, "0")}`
-                  : "Devam ediyor";
+                  : isTimerRunning && String(record.id) === String(currentSleepId)
+                  ? "Devam ediyor"
+                  : "--:--";
                 return (
                   <Swipeable
                     key={record.id}
