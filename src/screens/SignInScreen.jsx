@@ -12,7 +12,9 @@ import {
   useWindowDimensions,
   KeyboardAvoidingView,
   Dimensions,
+  Modal,
 } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
@@ -21,7 +23,7 @@ import { useNavigation } from "@react-navigation/native";
 
 // Constants
 import { palette } from "../constants/Colors";
-import { TextStyles } from "../constants/Typography";
+import { TextStyles, FontFamily } from "../constants/Typography";
 import {
   HorizontalSpacing,
   VerticalSpacing,
@@ -70,6 +72,7 @@ const SignInScreen = () => {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [showLockoutModal, setShowLockoutModal] = useState(false);
   const timerRef = useRef(null);
 
   // StatusBar yüksekliği
@@ -192,12 +195,7 @@ const SignInScreen = () => {
     // Kilit kontrolü
     const remainingTime = await checkLockout(email);
     if (remainingTime > 0 || lockoutSeconds > 0) {
-      Alert.alert(
-        "Hesap Geçici Olarak Kilitlendi",
-        `Çok fazla hatalı şifre denemesi yapıldı. Güvenliğiniz için lütfen ${
-          remainingTime || lockoutSeconds
-        } saniye sonra tekrar deneyin veya 'Şifremi Unuttum' seçeneğini kullanın.`
-      );
+      setShowLockoutModal(true);
       return;
     }
 
@@ -285,11 +283,7 @@ const SignInScreen = () => {
             setPasswordError(
               `Çok fazla hatalı giriş yapıldı. Lütfen ${LOCKOUT_DURATION_SECONDS} sn bekleyin.`
             );
-            Alert.alert(
-              "Hesap Geçici Olarak Kilitlendi",
-              `Art arda ${MAX_FAILED_ATTEMPTS} kez hatalı şifre girdiniz. Güvenliğiniz için hesabınız 1 dakika süreyle kilitlenmiştir. Lütfen süre bitiminde tekrar deneyin veya 'Şifremi Unuttum' adımını kullanarak şifrenizi sıfırlayın.`,
-              [{ text: "Tamam" }]
-            );
+            setShowLockoutModal(true);
           } else {
             await AsyncStorage.setItem(
               key,
@@ -508,6 +502,64 @@ const SignInScreen = () => {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
+
+      {/* Hesap Geçici Olarak Kilitlendi Modalı */}
+      <Modal
+        visible={showLockoutModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowLockoutModal(false)}
+        statusBarTranslucent={true}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {/* Kırmızı Daire Üzerinde Beyaz Ünlem İkonu */}
+            <View style={styles.warningIconContainer}>
+              <Svg width={scale(56)} height={scale(56)} viewBox="0 0 56 56" fill="none">
+                <Circle cx="28" cy="28" r="28" fill="#FF4D4F" />
+                {/* Ünlemin dikey çubuğu */}
+                <Path
+                  d="M28 16V30"
+                  stroke="#FFFFFF"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                {/* Ünlemin alt noktası */}
+                <Circle cx="28" cy="38" r="2.2" fill="#FFFFFF" />
+              </Svg>
+            </View>
+
+            {/* Başlık */}
+            <Text
+              testID="signin_lockout_modal_title"
+              accessibilityLabel="signin_lockout_modal_title"
+              style={styles.modalTitle}
+            >
+              Hesap Geçici Olarak Kilitlendi
+            </Text>
+
+            {/* Açıklama Metni */}
+            <Text
+              testID="signin_lockout_modal_message"
+              accessibilityLabel="signin_lockout_modal_message"
+              style={styles.modalSubtitle}
+            >
+              Art arda 5 kez hatalı şifre girdiniz. Güvenliğiniz için hesabınız 1 dakika süreyle kilitlenmiştir. Lütfen süre bitiminde tekrar deneyin veya ‘Şifremi Unuttum’ adımını kullanarak şifrenizi sıfırlayın.
+            </Text>
+
+            {/* Tamam Butonu */}
+            <TouchableOpacity
+              testID="signin_lockout_modal_confirm_button"
+              accessibilityLabel="signin_lockout_modal_confirm_button"
+              style={styles.modalButton}
+              onPress={() => setShowLockoutModal(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.modalButtonText}>Tamam</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -623,6 +675,69 @@ const styles = StyleSheet.create({
     ...TextStyles.bodyLargeSemiBold,
     textDecorationLine: "underline",
     marginLeft: HorizontalSpacing.xs,
+  },
+
+  // ==================== Lockout Modal Styles ====================
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: HorizontalSpacing.xl,
+  },
+  modalContent: {
+    width: "100%",
+    backgroundColor: palette.white,
+    borderRadius: scale(28),
+    paddingTop: scale(28),
+    paddingBottom: scale(24),
+    paddingHorizontal: scale(24),
+    alignItems: "center",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.15,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  warningIconContainer: {
+    marginBottom: scale(18),
+  },
+  modalTitle: {
+    fontSize: scale(18),
+    fontFamily: FontFamily?.semiBold || "Montserrat-SemiBold",
+    fontWeight: "600",
+    color: "#2D3142",
+    textAlign: "center",
+    marginBottom: scale(12),
+  },
+  modalSubtitle: {
+    fontSize: scale(13.5),
+    fontFamily: FontFamily?.regular || "Montserrat-Regular",
+    color: "#7E8597",
+    textAlign: "center",
+    lineHeight: scale(20),
+    marginBottom: scale(26),
+    paddingHorizontal: scale(4),
+  },
+  modalButton: {
+    width: "100%",
+    height: scale(48),
+    backgroundColor: "#5488FE",
+    borderRadius: scale(14),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalButtonText: {
+    fontSize: scale(15),
+    fontFamily: FontFamily?.medium || "Montserrat-Medium",
+    fontWeight: "500",
+    color: palette.white,
   },
 });
 
