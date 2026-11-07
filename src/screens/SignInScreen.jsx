@@ -61,7 +61,7 @@ const getLockoutKey = (emailStr) =>
 
 const SignInScreen = () => {
   const navigation = useNavigation();
-  const { login, checkHasBabies } = useAuth();
+  const { login, checkHasBabies, resendVerificationCode } = useAuth();
   const { width, height } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -239,6 +239,21 @@ const SignInScreen = () => {
       } else {
         const errorStr = (result.error || "").toLowerCase();
         console.log("🔴 Login error:", result.error);
+
+        if (
+          errorStr.includes("doğrulanmamış") ||
+          errorStr.includes("not verified") ||
+          errorStr.includes("doğrulayın") ||
+          errorStr.includes("verify")
+        ) {
+          await resendVerificationCode(email.trim());
+          navigation.navigate("EmailVerification", {
+            email: email.trim(),
+            password,
+            fromSignIn: true,
+          });
+          return;
+        }
 
         if (
           errorStr.includes("email_not_registered") ||

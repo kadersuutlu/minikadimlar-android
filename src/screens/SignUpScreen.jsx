@@ -108,8 +108,8 @@ const SignUpScreen = () => {
   const bottomPadding =
     Platform.OS === "android" ? verticalScale(24) : VerticalSpacing.lg;
 
-  // Email validation regex - 2 veya daha fazla karakterli TLD (.co, .tr, .com vb.)
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+  // Email validation regex - Backend Swagger (RegisterRequest) pattern'i ile birebir uyumlu
+  const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|net|org|edu|gov|tr)$/i;
 
   // Telefon numarası formatla
   const formatPhoneNumber = (value) => {
@@ -162,7 +162,7 @@ const SignUpScreen = () => {
     switch (field) {
       case "name":
         if (!value || !value.trim()) return "Ad Soyad zorunludur.";
-        if (value.trim().length < 2) return "Ad Soyad en az 2 karakter olmalıdır.";
+        if (value.trim().length < 3) return "Ad Soyad en az 3 karakter olmalıdır.";
         if (value.trim().length > 50) return "Ad Soyad en fazla 50 karakter olabilir.";
         return undefined;
 
@@ -302,9 +302,15 @@ const SignUpScreen = () => {
       });
 
       if (result.success) {
-        console.log("Kayıt başarılı");
+        console.log("Kayıt isteği başarılı, doğrulama ekranına yönlendiriliyor...");
         setIsLoading(false);
-        setShowSuccessModal(true);
+        navigation.navigate("EmailVerification", {
+          email: email.trim(),
+          name: name.trim(),
+          phone: cleanPhone ? cleanPhone : null,
+          password,
+          pendingAuthData: result.pendingAuthData || null,
+        });
       } else {
         setIsLoading(false);
         let errStr = result.error || "Bir hata oluştu. Lütfen tekrar deneyin.";
@@ -676,17 +682,15 @@ const SignUpScreen = () => {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Loading Overlay */}
+      {/* Loading Overlay (Non-Modal View to prevent iOS touch freeze) */}
       {isLoading && (
-        <Modal transparent={true} animationType="fade" visible={isLoading}>
-          <View style={styles.loadingOverlay}>
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={palette.blue500 || "#54A2FE"} />
-              <Text style={styles.loadingText}>Kayıt oluşturuluyor...</Text>
-              <Text style={styles.loadingSubtext}>Lütfen bekleyiniz</Text>
-            </View>
+        <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={palette.blue500 || "#54A2FE"} />
+            <Text style={styles.loadingText}>Kayıt oluşturuluyor...</Text>
+            <Text style={styles.loadingSubtext}>Lütfen bekleyiniz</Text>
           </View>
-        </Modal>
+        </View>
       )}
 
       {/* Success Modal */}

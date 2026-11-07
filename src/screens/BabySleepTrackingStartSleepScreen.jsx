@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   Alert,
   Modal as RNModal,
+  AppState,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -176,7 +177,22 @@ const BabySleepTrackingStartSleepScreen = () => {
 
     const startTime = toLocalISOString(new Date());
     const startMs = Date.now();
-    const result = await startSleepTracking(babyId, startTime);
+    let result = await startSleepTracking(babyId, startTime);
+
+    // Eğer backend'de önceki oturumdan açık kalmış bir uyku kaydı varsa önce onu senkronize et / sonlandır ve tekrar dene
+    if (
+      !result.success &&
+      typeof result?.error === "string" &&
+      result.error.toLowerCase().includes("aktif bir uyku")
+    ) {
+      await fetchSleepRecords();
+      if (!isTimerRunningRef.current) {
+        result = await startSleepTracking(babyId, toLocalISOString(new Date()));
+      } else {
+        return;
+      }
+    }
+
     if (result.success && result.data && result.data.id) {
       const newId = String(result.data.id);
       currentSleepIdRef.current = newId;
@@ -271,48 +287,130 @@ const BabySleepTrackingStartSleepScreen = () => {
     }
   };
 
+  const extractSleepRecordsList = (raw) => {
+    if (!raw) return [];
+    if (Array.isArray(raw)) {
+      if (raw.length > 0 && Array.isArray(raw[0]?.data)) {
+        return raw[0].data;
+      }
+      if (raw.length > 0 && raw[0] && "babyId" in raw[0] && "data" in raw[0]) {
+        return Array.isArray(raw[0].data) ? raw[0].data : [];
+      }
+      return raw;
+    }
+    if (Array.isArray(raw.data)) return raw.data;
+    if (Array.isArray(raw.records)) return extractSleepRecordsList(raw.records);
+    return [];
+  };
+
   const fetchSleepRecords = async () => {
     if (!babyId) return;
     setLoading(true);
     const d = selectedDate;
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    
+
     try {
       let rawList = [];
-      // Gece yarısını aşan kayıtların orijinal saat ve tarihlerini korumak için
+      let fetchedFromAll = false;
+      // Gece yarısını aşan kayıtların ve aktif (endedAt: null) kayıtların gerçek durumunu korumak için
       if (typeof getSleepTracking === "function") {
         const allResult = await getSleepTracking(babyId);
-        if (allResult.success && Array.isArray(allResult.records) && allResult.records.length > 0) {
-          rawList = (allResult.records[0]?.data && Array.isArray(allResult.records[0].data))
-            ? allResult.records[0].data
-            : allResult.records;
+        if (allResult.success) {
+          fetchedFromAll = true;
+          rawList = extractSleepRecordsList(allResult.records);
         }
       }
 
-      if (!rawList || rawList.length === 0) {
+      if (!fetchedFromAll) {
         const byDateResult = await getSleepTrackingByDate(babyId, dateStr);
-        if (byDateResult.success && Array.isArray(byDateResult.records)) {
-          rawList = (byDateResult.records[0]?.data && Array.isArray(byDateResult.records[0].data))
-            ? byDateResult.records[0].data
-            : byDateResult.records;
+        if (byDateResult.success) {
+          rawList = extractSleepRecordsList(byDateResult.records);
         }
       }
 
-      const filteredRecords = (rawList || []).filter((record) => {
-        if (!record.startedAt) return false;
+      const savedTimer = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+      const activeTimerId =
+        currentSleepIdRef.current ||
+        (savedTimer?.id ? String(savedTimer.id) : null);
+
+      const completedList = [];
+      for (const record of rawList || []) {
+        if (!record || !record.startedAt) continue;
+
+        if (!record.endedAt) {
+          // Backend'de hala açık (endedAt === null) olan kayıt
+          if (activeTimerId && String(record.id) === String(activeTimerId)) {
+            // Bu kayıt şu anda aktif çalışan sayacımız; henüz UI'da başlatılmadıysa senkronize et
+            if (!isTimerRunningRef.current) {
+              const startDt = parseLocalDateTime(record.startedAt);
+              const startMs = startDt ? startDt.getTime() : Date.now();
+              isTimerRunningRef.current = true;
+              currentSleepIdRef.current = String(record.id);
+              timerStartTimeRef.current = startMs;
+              setCurrentSleepId(String(record.id));
+              setTimerStartTime(startMs);
+              setElapsedTime(Math.max(0, Date.now() - startMs));
+              setIsTimerRunning(true);
+            }
+            // Aktif devam eden kaydı tamamlanmış geçmiş listesine ekleme
+            continue;
+          } else {
+            // Lokal aktif sayaç yok ama backend'de açık kalmış (ör. önceki çıkıştan kalan) kayıt:
+            // Hemen backend'de sonlandır ki süresi artmaya devam etmesin ve sabit kayıt olarak görünsün
+            const orphanId = isNaN(Number(record.id))
+              ? record.id
+              : Number(record.id);
+            const startDt = parseLocalDateTime(record.startedAt);
+            const durationMs = startDt ? Date.now() - startDt.getTime() : 1000;
+            if (durationMs < 1000) {
+              try {
+                await deleteSleepTracking(orphanId);
+              } catch (e) {}
+              continue;
+            } else {
+              const endedAtIso = toLocalISOString(new Date());
+              try {
+                const endRes = await endSleepTracking(orphanId, endedAtIso);
+                if (endRes?.success && endRes.data?.endedAt) {
+                  completedList.push(endRes.data);
+                  continue;
+                }
+              } catch (e) {}
+              continue;
+            }
+          }
+        } else {
+          // Tamamlanmış kayıt (endedAt mevcut)
+          if (
+            activeTimerId &&
+            String(record.id) === String(activeTimerId) &&
+            !timerBusyRef.current
+          ) {
+            await clearActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
+            isTimerRunningRef.current = false;
+            currentSleepIdRef.current = null;
+            timerStartTimeRef.current = null;
+            setIsTimerRunning(false);
+            setCurrentSleepId(null);
+            setTimerStartTime(null);
+            setElapsedTime(0);
+          }
+          completedList.push(record);
+        }
+      }
+
+      const filteredRecords = completedList.filter((record) => {
+        if (!record.startedAt || !record.endedAt) return false;
         const start = parseLocalDateTime(record.startedAt);
-        if (!start) return false;
+        const end = parseLocalDateTime(record.endedAt);
+        if (!start || !end) return false;
 
         const startDateStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
         if (startDateStr === dateStr) return true;
 
-        if (record.endedAt) {
-          const end = parseLocalDateTime(record.endedAt);
-          if (end) {
-            const endDateStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
-            if (endDateStr === dateStr) return true;
-          }
-        }
+        const endDateStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+        if (endDateStr === dateStr) return true;
+
         return false;
       });
 
@@ -462,13 +560,16 @@ const BabySleepTrackingStartSleepScreen = () => {
     const saved = await loadActiveTimer(ACTIVE_TIMER_TYPES.SLEEP, babyId);
     if (saved?.id && saved?.startedAt) {
       const savedId = String(saved.id);
-      const startMs = new Date(saved.startedAt).getTime();
+      const parsedStart = parseLocalDateTime(saved.startedAt);
+      const startMs = parsedStart
+        ? parsedStart.getTime()
+        : new Date(saved.startedAt).getTime();
       isTimerRunningRef.current = true;
       currentSleepIdRef.current = savedId;
       timerStartTimeRef.current = startMs;
       setCurrentSleepId(savedId);
       setTimerStartTime(startMs);
-      setElapsedTime(Date.now() - startMs);
+      setElapsedTime(Math.max(0, Date.now() - startMs));
       setIsTimerRunning(true);
     } else {
       isTimerRunningRef.current = false;
@@ -482,8 +583,6 @@ const BabySleepTrackingStartSleepScreen = () => {
   };
 
   useEffect(() => {
-    let cancelled = false;
-
     setSleepRecords([]);
     isTimerRunningRef.current = false;
     currentSleepIdRef.current = null;
@@ -492,25 +591,13 @@ const BabySleepTrackingStartSleepScreen = () => {
     setCurrentSleepId(null);
     setTimerStartTime(null);
     setElapsedTime(0);
-
-    const init = async () => {
-      await restoreTimer();
-      if (!cancelled && babyId) {
-        await fetchSleepRecords();
-      }
-    };
-    init();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [babyId, selectedDate]);
+  }, [babyId]);
 
   useEffect(() => {
     if (isTimerRunning && timerStartTime) {
-      setElapsedTime(Date.now() - timerStartTime);
+      setElapsedTime(Math.max(0, Date.now() - timerStartTime));
       intervalRef.current = setInterval(
-        () => setElapsedTime(Date.now() - timerStartTime),
+        () => setElapsedTime(Math.max(0, Date.now() - timerStartTime)),
         1000,
       );
     } else {
@@ -521,11 +608,37 @@ const BabySleepTrackingStartSleepScreen = () => {
     };
   }, [isTimerRunning, timerStartTime]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      if (
+        nextAppState === "active" &&
+        isTimerRunningRef.current &&
+        timerStartTimeRef.current
+      ) {
+        setElapsedTime(Math.max(0, Date.now() - timerStartTimeRef.current));
+      }
+    });
+    return () => {
+      subscription?.remove();
+    };
+  }, []);
+
   useFocusEffect(
     React.useCallback(() => {
-      restoreTimer();
-      if (babyId) fetchSleepRecords();
-      setRefreshKey((prev) => prev + 1);
+      let cancelled = false;
+      const syncOnFocus = async () => {
+        await restoreTimer();
+        if (!cancelled && babyId) {
+          await fetchSleepRecords();
+        }
+        if (!cancelled) {
+          setRefreshKey((prev) => prev + 1);
+        }
+      };
+      syncOnFocus();
+      return () => {
+        cancelled = true;
+      };
     }, [babyId, selectedDate]),
   );
 
@@ -727,34 +840,31 @@ const BabySleepTrackingStartSleepScreen = () => {
               showsVerticalScrollIndicator={false}
             >
               {[...sleepRecords]
-                .filter(record => !(isTimerRunning && String(record.id) === String(currentSleepId)))
+                .filter(
+                  (record) =>
+                    Boolean(record.startedAt && record.endedAt) &&
+                    !(
+                      isTimerRunning &&
+                      String(record.id) === String(currentSleepId)
+                    ),
+                )
                 .reverse()
                 .map((record, index) => {
                 const start = parseLocalDateTime(record.startedAt);
                 const end = parseLocalDateTime(record.endedAt);
                 const durationMs =
-                  end && start
-                    ? Math.max(0, end - start)
-                    : start
-                    ? Math.max(0, Date.now() - start)
-                    : 0;
+                  end && start ? Math.max(0, end - start) : 0;
                 const startTimeStr = start
                   ? `${start.getHours().toString().padStart(2, "0")}:${start
                       .getMinutes()
                       .toString()
                       .padStart(2, "0")}`
                   : "--:--";
-                const isRunning =
-                  (isTimerRunning && String(record.id) === String(currentSleepId)) ||
-                  (!end && !isTimerRunning);
-
                 const endTimeStr = end
                   ? `${end.getHours().toString().padStart(2, "0")}:${end
                       .getMinutes()
                       .toString()
                       .padStart(2, "0")}`
-                  : isTimerRunning && String(record.id) === String(currentSleepId)
-                  ? "Devam ediyor"
                   : "--:--";
                 return (
                   <Swipeable

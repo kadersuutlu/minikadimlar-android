@@ -320,11 +320,14 @@ const MyBabySleepTrackingLoginSleepScreen = () => {
     if (!raw) return [];
     if (Array.isArray(raw)) {
       if (raw.length > 0 && Array.isArray(raw[0]?.data)) return raw[0].data;
+      if (raw.length > 0 && raw[0] && "babyId" in raw[0] && "data" in raw[0]) {
+        return Array.isArray(raw[0].data) ? raw[0].data : [];
+      }
       return raw;
     }
     if (Array.isArray(raw.data)) return raw.data;
     if (Array.isArray(raw.content)) return raw.content;
-    if (Array.isArray(raw.records)) return raw.records;
+    if (Array.isArray(raw.records)) return normalizeSleepRecords(raw.records);
     return [];
   };
 

@@ -23,7 +23,14 @@ import {
   isSmallDevice,
 } from "../utils/responsive";
 
-const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
+const EventDetailModal = ({
+  visible,
+  onClose,
+  event,
+  onEdit,
+  onDelete,
+  initialConfirmDelete = false,
+}) => {
   const { width } = useWindowDimensions();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -33,9 +40,9 @@ const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
 
   // Modal kapanınca / başka etkinlik açılınca onay adımı sıfırlanır
   useEffect(() => {
-    setConfirmingDelete(false);
+    setConfirmingDelete(visible ? !!initialConfirmDelete : false);
     setIsDeleting(false);
-  }, [visible, event?.id]);
+  }, [visible, event?.id, initialConfirmDelete]);
 
   if (!event) return null;
 
@@ -219,38 +226,6 @@ const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
               </View>
             </View>
 
-            {isReminderOrAppointment && !confirmingDelete && (
-              <>
-                <TouchableOpacity
-                  testID={`${detailPrefix}_edit_button`}
-                  accessibilityLabel={`${detailPrefix}_edit_button`}
-                  style={styles.editButtonFull}
-                  onPress={handleEdit}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={["#6781F5", "#54A2FE"]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.editButtonGradient}
-                  >
-                    <Text style={styles.editButtonText}>Düzenle</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-                {onDelete && (
-                  <TouchableOpacity
-                    testID={`${detailPrefix}_delete_button`}
-                    accessibilityLabel={`${detailPrefix}_delete_button`}
-                    style={styles.deleteButtonFull}
-                    onPress={() => setConfirmingDelete(true)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.deleteButtonText}>Sil</Text>
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
-
             {isReminderOrAppointment && confirmingDelete && (
               <View style={styles.confirmContainer}>
                 <Text
@@ -278,7 +253,10 @@ const EventDetailModal = ({ visible, onClose, event, onEdit, onDelete }) => {
                     testID={`${detailPrefix}_delete_cancel_button`}
                     accessibilityLabel={`${detailPrefix}_delete_cancel_button`}
                     style={styles.confirmButtonFilled}
-                    onPress={() => setConfirmingDelete(false)}
+                    onPress={() => {
+                      setConfirmingDelete(false);
+                      onClose?.();
+                    }}
                     disabled={isDeleting}
                     activeOpacity={0.8}
                   >

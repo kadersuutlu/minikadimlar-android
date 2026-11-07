@@ -4,6 +4,7 @@ import {
   Text,
   View,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   ScrollView,
   TextInput,
   KeyboardAvoidingView,
@@ -11,6 +12,7 @@ import {
   FlatList,
   StatusBar,
   Keyboard,
+  Modal as RNModal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -79,6 +81,18 @@ const DeleteIcon = ({ size = 24, color = "#FFFFFF" }) => (
   </Svg>
 );
 
+const EditIcon = ({ size = 24, color = "#FFFFFF" }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M11.11 4.2H9.53C5.58 4.2 4 5.78 4 9.73v4.74C4 18.42 5.58 20 9.53 20h4.74c3.95 0 5.53-1.58 5.53-5.53v-1.58M15.09 5L8.87 11.23c-.24.24-.48.7-.52 1.04l-.34 2.38c-.13.86.48 1.46 1.34 1.34l2.38-.34c.33-.05.8-.28 1.04-.52L19 8.91c1.07-1.07 1.58-2.32 0-3.9-1.58-1.58-2.83-1.08-3.91 0zM14.2 5.9c.53 1.89 2.01 3.36 3.9 3.9"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
 const WarningIcon = ({ size = 48 }) => (
   <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <Circle cx="24" cy="24" r="24" fill="#6781F520" />
@@ -112,6 +126,9 @@ const MyBabyGrowthTrackingScreen = () => {
     deleteHeightMeasurement,
     deleteWeightMeasurement,
     deleteHeadCircumferenceMeasurement,
+    updateHeightMeasurement,
+    updateWeightMeasurement,
+    updateHeadCircumferenceMeasurement,
     getUnreadNotificationCount,
   } = useAuth();
 
@@ -135,6 +152,18 @@ const MyBabyGrowthTrackingScreen = () => {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
+
+  // Düzenleme (Edit) modalı stateleri
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [editValueInput, setEditValueInput] = useState("");
+  const [editSelectedDate, setEditSelectedDate] = useState("");
+  const [editDateModalVisible, setEditDateModalVisible] = useState(false);
+  const [editTempDay, setEditTempDay] = useState(new Date().getDate());
+  const [editTempMonth, setEditTempMonth] = useState(new Date().getMonth());
+  const [editTempYear, setEditTempYear] = useState(new Date().getFullYear());
+  const [isEditSaving, setIsEditSaving] = useState(false);
+
   const swipeableRefs = useRef({});
   // Test 80: confirmDelete'in hızlı çift dokunmayla iki kez tetiklenmesini engeller
   const deleteInFlightRef = useRef(false);
@@ -375,6 +404,152 @@ const MyBabyGrowthTrackingScreen = () => {
     setRecordToDelete(null);
   };
 
+  const handleEditPress = (record) => {
+    Object.values(swipeableRefs.current).forEach((ref) => ref?.close());
+    setEditingRecord({ ...record, type: activeTab });
+
+    let rawVal = "";
+    let rawDateStr = "";
+    if (activeTab === "boy") {
+      rawVal = record.height != null ? String(record.height) : "";
+      rawDateStr = record.heightDate;
+    } else if (activeTab === "kilo") {
+      rawVal = record.weightKg != null ? String(record.weightKg) : record.weight != null ? String((record.weight / 1000).toFixed(1)) : "";
+      rawDateStr = record.weightDate;
+    } else {
+      rawVal = record.headCircumference != null ? String(record.headCircumference) : "";
+      rawDateStr = record.headCircumferenceDate;
+    }
+
+    setEditValueInput(rawVal);
+
+    if (rawDateStr) {
+      const d = new Date(rawDateStr);
+      if (!isNaN(d.getTime())) {
+        const day = d.getDate();
+        const month = d.getMonth();
+        const year = d.getFullYear();
+        setEditTempDay(day);
+        setEditTempMonth(month);
+        setEditTempYear(year);
+        setEditSelectedDate(`${day} ${months[month]} ${year}`);
+      } else {
+        const now = new Date();
+        setEditTempDay(now.getDate());
+        setEditTempMonth(now.getMonth());
+        setEditTempYear(now.getFullYear());
+        setEditSelectedDate(`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`);
+      }
+    } else {
+      const now = new Date();
+      setEditTempDay(now.getDate());
+      setEditTempMonth(now.getMonth());
+      setEditTempYear(now.getFullYear());
+      setEditSelectedDate(`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`);
+    }
+
+    setIsEditModalVisible(true);
+  };
+
+  const handleEditSave = async () => {
+    if (!editingRecord || isEditSaving) return;
+
+    if (!editSelectedDate) {
+      showAlert("Tarih Eksik", "Lütfen bir ölçüm tarihi seçin.");
+      return;
+    }
+
+    const { value: numericValue, error: valueError } = parseGrowthValue(editValueInput);
+    if (valueError) {
+      showAlert("Geçersiz Değer", valueError);
+      return;
+    }
+
+    const rangeError = validateGrowthRange(editingRecord.type || activeTab, numericValue);
+    if (rangeError) {
+      showAlert("Geçersiz Ölçüm Değeri", rangeError);
+      return;
+    }
+
+    const parts = editSelectedDate.split(" ");
+    const day = parseInt(parts[0], 10);
+    const monthIndex = months.indexOf(parts[1]);
+    const year = parseInt(parts[2], 10);
+
+    const localDate = new Date(year, monthIndex, day);
+    const dateStr = getLocalDateString(localDate);
+    const today = new Date();
+    const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (localDate > todayDate) {
+      showAlert("Geçersiz Tarih", "Gelecek tarihli kayıt eklenemez.");
+      return;
+    }
+
+    const baby = babies.find((b) => b.id === selectedBabyId) ?? babies[0];
+    const dateError = validateTrackingDate(dateStr, baby?.birthDate);
+    if (dateError) {
+      showAlert("Geçersiz Tarih", dateError);
+      return;
+    }
+
+    setIsEditSaving(true);
+
+    const mm = String(monthIndex + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    const dateISO = `${year}-${mm}-${dd}T00:00:00.000Z`;
+
+    let result;
+    const recType = editingRecord.type || activeTab;
+    if (recType === "boy") {
+      result = await updateHeightMeasurement(
+        editingRecord.id,
+        numericValue,
+        dateISO,
+        selectedBabyId,
+        editingRecord,
+      );
+    } else if (recType === "kilo") {
+      const weightInGrams = Math.round(numericValue * 1000);
+      result = await updateWeightMeasurement(
+        editingRecord.id,
+        weightInGrams,
+        dateISO,
+        selectedBabyId,
+        editingRecord,
+      );
+    } else {
+      result = await updateHeadCircumferenceMeasurement(
+        editingRecord.id,
+        numericValue,
+        dateISO,
+        selectedBabyId,
+        editingRecord,
+      );
+    }
+
+    setIsEditSaving(false);
+
+    if (result.success) {
+      setIsEditModalVisible(false);
+      setEditingRecord(null);
+      setEditValueInput("");
+      setEditSelectedDate("");
+      await fetchRecordsForActiveTab();
+    } else {
+      showAlert(
+        "Güncelleme Başarısız",
+        result?.error || "Ölçüm güncellenirken bir hata oluştu. Lütfen tekrar deneyin.",
+      );
+    }
+  };
+
+  const cancelEdit = () => {
+    setIsEditModalVisible(false);
+    setEditingRecord(null);
+    setEditValueInput("");
+    setEditSelectedDate("");
+  };
+
   // ====================================
   // HELPERS
   // ====================================
@@ -581,16 +756,28 @@ const MyBabyGrowthTrackingScreen = () => {
   };
 
   const renderRightActions = (record, index) => (
-    <TouchableOpacity
-      testID={`growth_tracking_delete_button_${index}`}
-      accessibilityLabel={`growth_tracking_delete_button_${index}`}
-      style={styles.deleteAction}
-      onPress={() => handleDeletePress(record)}
-      activeOpacity={0.8}
-    >
-      <DeleteIcon size={scale(24)} color={palette.white} />
-      <Text style={styles.deleteActionText}>Sil</Text>
-    </TouchableOpacity>
+    <View style={styles.rightActionsContainer}>
+      <TouchableOpacity
+        testID={`growth_tracking_edit_button_${index}`}
+        accessibilityLabel={`growth_tracking_edit_button_${index}`}
+        style={styles.editAction}
+        onPress={() => handleEditPress(record)}
+        activeOpacity={0.8}
+      >
+        <EditIcon size={scale(22)} color={palette.white} />
+        <Text style={styles.editActionText}>Düzenle</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        testID={`growth_tracking_delete_button_${index}`}
+        accessibilityLabel={`growth_tracking_delete_button_${index}`}
+        style={styles.deleteAction}
+        onPress={() => handleDeletePress(record)}
+        activeOpacity={0.8}
+      >
+        <DeleteIcon size={scale(22)} color={palette.white} />
+        <Text style={styles.deleteActionText}>Sil</Text>
+      </TouchableOpacity>
+    </View>
   );
 
   const renderRecordItem = ({ item, index }) => {
@@ -741,6 +928,196 @@ const MyBabyGrowthTrackingScreen = () => {
       </View>
     </Modal>
   );
+
+  const editDays = generateArray(1, new Date(editTempYear, editTempMonth + 1, 0).getDate());
+
+  const renderEditDateModal = () => (
+    <Modal
+      isVisible={editDateModalVisible}
+      onBackdropPress={() => setEditDateModalVisible(false)}
+      style={styles.modalOverlay}
+      backdropOpacity={0.56}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      useNativeDriver
+      statusBarTranslucent
+    >
+      <View style={styles.dateModalWrapper}>
+        <View style={styles.modalHandle} />
+        <Text
+          testID="growth_tracking_edit_date_picker_title"
+          accessibilityLabel="growth_tracking_edit_date_picker_title"
+          style={styles.datePickerTitle}
+        >
+          Tarih Seç
+        </Text>
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerSelector} />
+          <View style={styles.pickersRow}>
+            <DatePickerColumn
+              data={editDays}
+              selectedValue={editTempDay}
+              onValueChange={setEditTempDay}
+              format={(v) => v.toString().padStart(2, "0")}
+              colType="day"
+            />
+            <DatePickerColumn
+              data={generateArray(0, 11)}
+              selectedValue={editTempMonth}
+              onValueChange={setEditTempMonth}
+              format={(v) => months[v]}
+              colType="month"
+            />
+            <DatePickerColumn
+              data={years}
+              selectedValue={editTempYear}
+              onValueChange={setEditTempYear}
+              format={(v) => v.toString()}
+              colType="year"
+            />
+          </View>
+        </View>
+        <TouchableOpacity
+          testID="growth_tracking_edit_date_picker_save_button"
+          accessibilityLabel="growth_tracking_edit_date_picker_save_button"
+          style={styles.saveButton}
+          onPress={() => {
+            setEditSelectedDate(`${editTempDay} ${months[editTempMonth]} ${editTempYear}`);
+            setEditDateModalVisible(false);
+          }}
+        >
+          <LinearGradient
+            colors={palette.gradients.gradient1 || ["#6781F5", "#54A2FE"]}
+            style={styles.saveButtonGradient}
+          >
+            <Text style={styles.saveButtonText}>Kaydet</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+    </Modal>
+  );
+
+  const renderEditRecordModal = () => {
+    if (!editingRecord) return null;
+    const type = editingRecord.type || activeTab;
+    const isEditFormValid =
+      editSelectedDate.trim() !== "" &&
+      editValueInput.trim() !== "" &&
+      !isEditSaving;
+
+    return (
+      <RNModal
+        visible={isEditModalVisible && !editDateModalVisible && !alertState.visible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={cancelEdit}
+        statusBarTranslucent={true}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.rnModalOverlay}
+        >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View style={styles.rnModalBackdrop}>
+              <TouchableWithoutFeedback onPress={(e) => e.stopPropagation?.()}>
+                <View style={styles.editModalContent}>
+                  <Text
+                    testID="growth_tracking_edit_modal_title"
+                    accessibilityLabel="growth_tracking_edit_modal_title"
+                    style={styles.editModalTitle}
+                  >
+                    {type === "boy"
+                      ? "Boy Ölçümünü Düzenle"
+                      : type === "kilo"
+                        ? "Kilo Ölçümünü Düzenle"
+                        : "Baş Çevresini Düzenle"}
+                  </Text>
+
+                  <TouchableOpacity
+                    testID="growth_tracking_edit_date_input"
+                    accessibilityLabel="growth_tracking_edit_date_input"
+                    style={styles.editInputWrapper}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setEditDateModalVisible(true);
+                    }}
+                  >
+                    <Text style={styles.inputLabel}>Ölçüm Tarihi</Text>
+                    <View style={styles.inputField}>
+                      <Text
+                        style={[
+                          styles.inputText,
+                          !editSelectedDate && styles.placeholderText,
+                        ]}
+                      >
+                        {editSelectedDate || "Tarih Seçin"}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View style={styles.editInputWrapper}>
+                    <Text style={styles.inputLabel}>
+                      {type === "boy"
+                        ? "Boy (cm)"
+                        : type === "kilo"
+                          ? "Kilo (kg)"
+                          : "Baş Çevresi (cm)"}
+                    </Text>
+                    <TextInput
+                      testID="growth_tracking_edit_value_input"
+                      accessibilityLabel="growth_tracking_edit_value_input"
+                      style={[styles.inputField, styles.inputText]}
+                      value={editValueInput}
+                      onChangeText={setEditValueInput}
+                      placeholder={type === "kilo" ? "Örn: 9.5" : "Örn: 74"}
+                      placeholderTextColor={palette.gray300}
+                      keyboardType="decimal-pad"
+                      maxLength={GROWTH_VALUE_MAX_LENGTH}
+                      returnKeyType="done"
+                    />
+                  </View>
+
+                  <View style={styles.editModalButtons}>
+                    <TouchableOpacity
+                      testID="growth_tracking_edit_cancel_button"
+                      accessibilityLabel="growth_tracking_edit_cancel_button"
+                      style={styles.editModalButtonOutline}
+                      onPress={cancelEdit}
+                    >
+                      <Text style={styles.editModalButtonOutlineText}>Vazgeç</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      testID="growth_tracking_edit_save_button"
+                      accessibilityLabel="growth_tracking_edit_save_button"
+                      style={styles.editModalButtonFilled}
+                      onPress={handleEditSave}
+                      disabled={!isEditFormValid}
+                      activeOpacity={isEditFormValid ? 0.8 : 1}
+                    >
+                      <LinearGradient
+                        colors={
+                          isEditFormValid
+                            ? palette.gradients.gradient1
+                            : ["#A3B2F5", "#A3C9F5"]
+                        }
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.editModalButtonGradient}
+                      >
+                        <Text style={styles.editModalButtonFilledText}>
+                          {isEditSaving ? "Kaydediliyor..." : "Güncelle"}
+                        </Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </RNModal>
+    );
+  };
 
   const DeleteConfirmationModal = () => (
     <Modal
@@ -1024,6 +1401,8 @@ const MyBabyGrowthTrackingScreen = () => {
         </KeyboardAvoidingView>
 
         {renderDateModal()}
+        {renderEditDateModal()}
+        {renderEditRecordModal()}
         <DeleteConfirmationModal />
         <AppAlertModal
           visible={alertState.visible}
@@ -1212,11 +1591,29 @@ const styles = StyleSheet.create({
   recordType: { ...TextStyles.bodyMediumMedium, color: palette.gray500 },
   recordValue: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
   recordDate: { ...TextStyles.bodyMediumRegular, color: palette.gray400 },
+  rightActionsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  editAction: {
+    backgroundColor: "#6781F5",
+    justifyContent: "center",
+    alignItems: "center",
+    width: scale(72),
+    borderRadius: scale(12),
+    marginVertical: VerticalSpacing["2xs"],
+    marginRight: scale(6),
+  },
+  editActionText: {
+    ...TextStyles.bodySmallMedium,
+    color: palette.white,
+    marginTop: VerticalSpacing["2xs"],
+  },
   deleteAction: {
     backgroundColor: "#FF4444",
     justifyContent: "center",
     alignItems: "center",
-    width: scale(80),
+    width: scale(72),
     borderRadius: scale(12),
     marginVertical: VerticalSpacing["2xs"],
   },
@@ -1357,6 +1754,61 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+
+  // Edit Modal Styles
+  rnModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.56)",
+  },
+  rnModalBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: HorizontalSpacing.lg,
+  },
+  editModalContent: {
+    backgroundColor: palette.white,
+    borderRadius: scale(24),
+    padding: HorizontalSpacing.xl,
+    width: "100%",
+  },
+  editModalTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    marginBottom: VerticalSpacing.lg,
+    textAlign: "center",
+  },
+  editInputWrapper: {
+    marginBottom: VerticalSpacing.md,
+  },
+  editModalButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.lg,
+    gap: Gap.md,
+    width: "100%",
+  },
+  editModalButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editModalButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  editModalButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  editModalButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),

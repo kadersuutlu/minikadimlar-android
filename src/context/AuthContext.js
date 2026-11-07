@@ -33,7 +33,11 @@ import {
   clearExternalUserId,
 } from "../services/oneSignalService";
 import { toLocalISOString } from "../utils/dateValidation";
-import { clearAllActiveTimers } from "../utils/activeTimerStorage";
+import {
+  ACTIVE_TIMER_TYPES,
+  getAllActiveTimers,
+  clearAllActiveTimers,
+} from "../utils/activeTimerStorage";
 
 const initialState = {
   user: null,
@@ -629,6 +633,58 @@ export const AuthProvider = ({ children }) => {
   // AUTH FUNCTIONS
   // ============================================
 
+  const completeAuthSession = async (authData, userData = {}) => {
+    const { accessToken, refreshToken } = authData || {};
+    if (!accessToken) {
+      return { success: false, error: "Oturum bilgisi alınamadı." };
+    }
+    await tokenManager.saveTokens(accessToken, refreshToken);
+
+    try {
+      const base64Url = accessToken.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join(""),
+      );
+      const decoded = JSON.parse(jsonPayload);
+
+      const user = {
+        id: decoded.userId || decoded.id || decoded.sub,
+        email: userData.email || decoded.email || "",
+        name: decoded.userName || decoded.name || userData.name || "",
+        phone: userData.phone || "",
+        createdAt: new Date().toISOString(),
+      };
+
+      await AsyncStorage.setItem("userData", JSON.stringify(user));
+      dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
+
+      setTimeout(async () => {
+        await fetchUserProfile();
+        await registerDeviceToken();
+        await fetchReadingList("baby");
+        await fetchReadingList("parent");
+      }, 1000);
+
+      console.log("✅ Oturum başlatıldı:", user.email);
+      return { success: true, user };
+    } catch (decodeError) {
+      console.error("❌ Token decode hatası:", decodeError);
+      const user = {
+        email: userData.email || "",
+        name: userData.name || "",
+        phone: userData.phone || "",
+        createdAt: new Date().toISOString(),
+      };
+      await AsyncStorage.setItem("userData", JSON.stringify(user));
+      dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
+      return { success: true, user };
+    }
+  };
+
   const register = async (userData) => {
     try {
       console.log("🚀 Register başlıyor...");
@@ -645,72 +701,48 @@ export const AuthProvider = ({ children }) => {
       });
 
       if (result.success) {
-        const { accessToken, refreshToken } = result.data;
-        await tokenManager.saveTokens(accessToken, refreshToken);
-
-        try {
-          const base64Url = accessToken.split(".")[1];
-          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-          const jsonPayload = decodeURIComponent(
-            atob(base64)
-              .split("")
-              .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-              .join(""),
-          );
-          const decoded = JSON.parse(jsonPayload);
-
-          const user = {
-            id: decoded.userId || decoded.id || decoded.sub,
-            email: userData.email,
-            name: decoded.userName || decoded.name || userData.name || "",
-            phone: userData.phone || "",
-            createdAt: new Date().toISOString(),
-          };
-
-          await AsyncStorage.setItem("userData", JSON.stringify(user));
-          dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
-
-          setTimeout(async () => {
-            await fetchUserProfile();
-            await registerDeviceToken();
-            await fetchReadingList("baby");
-            await fetchReadingList("parent");
-          }, 1000);
-
-          console.log("✅ Kayıt başarılı:", user.email);
-          return { success: true, user };
-        } catch (decodeError) {
-          console.error("❌ Token decode hatası:", decodeError);
-          const user = {
-            email: userData.email,
-            name: userData.name,
-            phone: userData.phone || "",
-            createdAt: new Date().toISOString(),
-          };
-          await AsyncStorage.setItem("userData", JSON.stringify(user));
-          dispatch({ type: AUTH_ACTIONS.REGISTER_SUCCESS, payload: { user } });
-          return { success: true, user };
-        }
+        // Doğrulama kodu girilene kadar kullanıcıyı henüz oturum açmış (isAuthenticated = true)
+        // olarak işaretlemiyoruz. Böylece kullanıcı geri dönüp bilgilerini düzeltebilir
+        // veya uygulamayı kapatsa bile bebek ekleme ekranında mahsur kalmaz.
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        console.log("✅ Kayıt isteği başarılı, e-posta doğrulaması bekleniyor:", userData.email);
+        return {
+          success: true,
+          requiresVerification: true,
+          email: userData.email,
+          pendingAuthData: result.data || null,
+        };
       } else {
         let err = result.error || "Kayıt işlemi başarısız oldu.";
         let errs = result.errors ? { ...result.errors } : {};
         const lower = typeof err === "string" ? err.toLowerCase() : "";
-        if (
-          lower.includes("telefon") ||
-          lower.includes("phone")
-        ) {
-          err = "Bu telefon numarası zaten kullanımda.";
-          errs.number = "Bu telefon numarası zaten kullanımda.";
-        } else if (
-          lower.includes("email") ||
-          lower.includes("posta") ||
-          lower.includes("mail") ||
+        const isDuplicateError =
           lower.includes("zaten mevcut") ||
           lower.includes("already exists") ||
-          lower.includes("kullanımda")
+          lower.includes("kullanımda") ||
+          lower.includes("kayıtlı") ||
+          lower.includes("mevcut");
+
+        if (
+          lower.includes("telefon") ||
+          lower.includes("phone") ||
+          (lower.includes("numara") && !lower.includes("posta"))
         ) {
-          err = "Bu e-mail adresi zaten kullanımda.";
-          errs.email = "Bu e-mail adresi zaten kullanımda.";
+          if (isDuplicateError) {
+            err = "Bu telefon numarası zaten kullanımda.";
+          }
+          errs.number = err;
+        } else if (
+          lower.includes("email") ||
+          lower.includes("e-posta") ||
+          lower.includes("posta") ||
+          lower.includes("mail") ||
+          isDuplicateError
+        ) {
+          if (isDuplicateError) {
+            err = "Bu e-mail adresi zaten kullanımda.";
+          }
+          errs.email = err;
         }
         dispatch({
           type: AUTH_ACTIONS.REGISTER_FAILURE,
@@ -724,6 +756,72 @@ export const AuthProvider = ({ children }) => {
         payload: "Kayıt sırasında bir hata oluştu.",
       });
       return { success: false, error: error.message };
+    }
+  };
+
+  const verifyEmail = async (email, code, userData = {}, pendingAuthData = null) => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
+      const result = await authAPI.verifyEmail(email, code);
+
+      if (result.success) {
+        const authData =
+          result.data && result.data.accessToken ? result.data : pendingAuthData;
+        if (authData && authData.accessToken) {
+          return await completeAuthSession(authData, {
+            ...userData,
+            email,
+          });
+        }
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: true };
+      } else {
+        const err = result.error || "Doğrulama kodu geçersiz veya süresi dolmuş.";
+        const lower = typeof err === "string" ? err.toLowerCase() : "";
+        // Eğer backend'de doğrulama henüz kapalıysa ve "zaten doğrulanmış" dönüyorsa,
+        // elimizdeki pendingAuthData ile oturumu tamamlayabiliriz:
+        if (
+          (lower.includes("zaten doğrulanmış") ||
+            lower.includes("already verified")) &&
+          pendingAuthData &&
+          pendingAuthData.accessToken
+        ) {
+          return await completeAuthSession(pendingAuthData, {
+            ...userData,
+            email,
+          });
+        }
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        return { success: false, error: err, errors: result.errors || null };
+      }
+    } catch (error) {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+      return {
+        success: false,
+        error: error.message || "Doğrulama sırasında bir hata oluştu.",
+      };
+    }
+  };
+
+  const resendVerificationCode = async (email) => {
+    try {
+      const result = await authAPI.resendVerificationCode(email);
+      if (result.success) {
+        return {
+          success: true,
+          message:
+            result.data?.message || "Doğrulama kodu tekrar gönderildi.",
+        };
+      }
+      return {
+        success: false,
+        error: result.error || "Doğrulama kodu gönderilemedi.",
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Kod gönderilirken bir hata oluştu.",
+      };
     }
   };
 
@@ -853,6 +951,31 @@ export const AuthProvider = ({ children }) => {
         // OneSignal hatası logout'u durdurmasın
       }
 
+      // ✅ Aktif uyku / emzirme sayaçları varsa token silinmeden önce backend'de sonlandır
+      try {
+        const activeTimers = await getAllActiveTimers();
+        const endedAtIso = toLocalISOString(new Date());
+        for (const timer of activeTimers) {
+          if (!timer?.id) continue;
+          const timerId = isNaN(Number(timer.id)) ? timer.id : Number(timer.id);
+          if (timer.type === ACTIVE_TIMER_TYPES.SLEEP) {
+            const startMs = timer.startedAt
+              ? new Date(timer.startedAt).getTime()
+              : 0;
+            const durationMs = startMs ? Date.now() - startMs : 1000;
+            if (durationMs < 1000) {
+              await trackingAPI.deleteSleepTracking(timerId);
+            } else {
+              await trackingAPI.endSleep(timerId, endedAtIso);
+            }
+          } else if (timer.type === ACTIVE_TIMER_TYPES.NUTRITION) {
+            await trackingAPI.endBreastFeeding(timerId, endedAtIso);
+          }
+        }
+      } catch (timerEndError) {
+        console.warn("⚠️ Logout sırasında aktif sayaç sonlandırma hatası:", timerEndError?.message);
+      }
+
       await tokenManager.clearTokens();
       await AsyncStorage.removeItem("userData");
       await AsyncStorage.removeItem("babies");
@@ -893,6 +1016,31 @@ export const AuthProvider = ({ children }) => {
       }
 
       // Tüm local verileri temizle
+      // ✅ Aktif uyku / emzirme sayaçları varsa token silinmeden önce backend'de sonlandır
+      try {
+        const activeTimers = await getAllActiveTimers();
+        const endedAtIso = toLocalISOString(new Date());
+        for (const timer of activeTimers) {
+          if (!timer?.id) continue;
+          const timerId = isNaN(Number(timer.id)) ? timer.id : Number(timer.id);
+          if (timer.type === ACTIVE_TIMER_TYPES.SLEEP) {
+            const startMs = timer.startedAt
+              ? new Date(timer.startedAt).getTime()
+              : 0;
+            const durationMs = startMs ? Date.now() - startMs : 1000;
+            if (durationMs < 1000) {
+              await trackingAPI.deleteSleepTracking(timerId);
+            } else {
+              await trackingAPI.endSleep(timerId, endedAtIso);
+            }
+          } else if (timer.type === ACTIVE_TIMER_TYPES.NUTRITION) {
+            await trackingAPI.endBreastFeeding(timerId, endedAtIso);
+          }
+        }
+      } catch (timerEndError) {
+        console.warn("⚠️ Logout sırasında aktif sayaç sonlandırma hatası:", timerEndError?.message);
+      }
+
       await tokenManager.clearTokens();
       await AsyncStorage.multiRemove([
         "userData",
@@ -2285,6 +2433,75 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateHeightMeasurement = async (
+    heightId,
+    height,
+    heightDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    try {
+      return await trackingAPI.updateHeight(
+        heightId,
+        height,
+        heightDate,
+        babyId,
+        originalRecord,
+      );
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Boy ölçümü güncellenemedi",
+      };
+    }
+  };
+
+  const updateWeightMeasurement = async (
+    weightId,
+    weight,
+    weightDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    try {
+      return await trackingAPI.updateWeight(
+        weightId,
+        weight,
+        weightDate,
+        babyId,
+        originalRecord,
+      );
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Kilo ölçümü güncellenemedi",
+      };
+    }
+  };
+
+  const updateHeadCircumferenceMeasurement = async (
+    headId,
+    headCircumference,
+    headCircumferenceDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    try {
+      return await trackingAPI.updateHeadCircumference(
+        headId,
+        headCircumference,
+        headCircumferenceDate,
+        babyId,
+        originalRecord,
+      );
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message || "Baş çevresi ölçümü güncellenemedi",
+      };
+    }
+  };
+
   const fetchGrowthRecords = async (babyId) => {
     try {
       const [heightResult, weightResult, headResult] = await Promise.all([
@@ -2946,6 +3163,8 @@ export const AuthProvider = ({ children }) => {
     setActiveBabyId: selectBaby,
     login,
     register,
+    verifyEmail,
+    resendVerificationCode,
     updateUser,
     changePassword,
     forgotPassword,
@@ -3005,6 +3224,9 @@ export const AuthProvider = ({ children }) => {
     deleteHeightMeasurement,
     deleteWeightMeasurement,
     deleteHeadCircumferenceMeasurement,
+    updateHeightMeasurement,
+    updateWeightMeasurement,
+    updateHeadCircumferenceMeasurement,
     addHealthRecord,
     getHealthRecordsByBaby,
     getHealthRecordsByCategory,

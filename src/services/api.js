@@ -60,7 +60,7 @@ export const tokenManager = {
         body: JSON.stringify({ refreshToken }),
       });
       if (response.status === 401) {
-        console.error("Refresh token gecersiz (401)");
+        console.warn("Refresh token gecersiz (401)");
         await AsyncStorage.removeItem("accessToken");
         await AsyncStorage.removeItem("refreshToken");
         return { success: false, error: "Refresh token gecersiz" };
@@ -199,6 +199,12 @@ const apiRequest = async (endpoint, options = {}, requiresAuth = false) => {
         console.warn("Login 401 - Kullanıcı bulunamadı");
         return { success: false, error: "user_not_found" };
       }
+      if (!requiresAuth) {
+        return {
+          success: false,
+          error: data?.detail || data?.message || "Yetkisiz işlem",
+        };
+      }
       console.log("401 Unauthorized - Token yenileniyor...");
       if (!isRefreshing || !refreshPromise) {
         isRefreshing = true;
@@ -295,6 +301,16 @@ export const authAPI = {
     apiRequest("/api/auth/reset-password", {
       method: "POST",
       body: JSON.stringify({ token, newPassword, confirmPassword }),
+    }),
+  verifyEmail: async (email, code) =>
+    apiRequest("/api/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    }),
+  resendVerificationCode: async (email) =>
+    apiRequest("/api/auth/resend-verification-code", {
+      method: "POST",
+      body: JSON.stringify({ email }),
     }),
 };
 
@@ -789,6 +805,106 @@ export const trackingAPI = {
       { method: "DELETE" },
       true,
     ),
+  updateHeight: async (
+    id,
+    height,
+    heightDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    const putResult = await apiRequest(
+      `/api/growth-tracking/height/${id}`,
+      { method: "PUT", body: JSON.stringify({ height, heightDate }) },
+      true,
+    );
+    if (
+      !putResult.success &&
+      babyId &&
+      putResult.error?.includes("Unexpected application error")
+    ) {
+      const delResult = await trackingAPI.deleteHeight(id);
+      if (!delResult.success) return delResult;
+      const addResult = await trackingAPI.addHeight(babyId, height, heightDate);
+      if (!addResult.success && originalRecord) {
+        await trackingAPI.addHeight(
+          babyId,
+          originalRecord.height,
+          originalRecord.heightDate,
+        );
+      }
+      return addResult;
+    }
+    return putResult;
+  },
+  updateWeight: async (
+    id,
+    weight,
+    weightDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    const putResult = await apiRequest(
+      `/api/growth-tracking/weight/${id}`,
+      { method: "PUT", body: JSON.stringify({ weight, weightDate }) },
+      true,
+    );
+    if (
+      !putResult.success &&
+      babyId &&
+      putResult.error?.includes("Unexpected application error")
+    ) {
+      const delResult = await trackingAPI.deleteWeight(id);
+      if (!delResult.success) return delResult;
+      const addResult = await trackingAPI.addWeight(babyId, weight, weightDate);
+      if (!addResult.success && originalRecord) {
+        await trackingAPI.addWeight(
+          babyId,
+          originalRecord.weight,
+          originalRecord.weightDate,
+        );
+      }
+      return addResult;
+    }
+    return putResult;
+  },
+  updateHeadCircumference: async (
+    id,
+    headCircumference,
+    headCircumferenceDate,
+    babyId = null,
+    originalRecord = null,
+  ) => {
+    const putResult = await apiRequest(
+      `/api/growth-tracking/head-circumference/${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ headCircumference, headCircumferenceDate }),
+      },
+      true,
+    );
+    if (
+      !putResult.success &&
+      babyId &&
+      putResult.error?.includes("Unexpected application error")
+    ) {
+      const delResult = await trackingAPI.deleteHeadCircumference(id);
+      if (!delResult.success) return delResult;
+      const addResult = await trackingAPI.addHeadCircumference(
+        babyId,
+        headCircumference,
+        headCircumferenceDate,
+      );
+      if (!addResult.success && originalRecord) {
+        await trackingAPI.addHeadCircumference(
+          babyId,
+          originalRecord.headCircumference,
+          originalRecord.headCircumferenceDate,
+        );
+      }
+      return addResult;
+    }
+    return putResult;
+  },
 };
 
 export const healthAPI = {

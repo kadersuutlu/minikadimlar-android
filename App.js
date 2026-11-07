@@ -39,6 +39,7 @@ import SplashScreen from "./src/screens/SplashScreen";
 import OnboardingScreen from "./src/screens/OnboardingScreen";
 import SignUpSignInScreen from "./src/screens/SignUpSignInScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
+import EmailVerificationScreen from "./src/screens/EmailVerificationScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 import EmailSentSuccessMessage from "./src/screens/EmailSentSuccessMessage";
@@ -380,6 +381,10 @@ function InitialRouteChecker() {
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="SignUpSignIn" component={SignUpSignInScreen} />
       <Stack.Screen name="SignUp" component={SignUpScreen} />
+      <Stack.Screen
+        name="EmailVerification"
+        component={EmailVerificationScreen}
+      />
       <Stack.Screen name="SignIn" component={SignInScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
       <Stack.Screen

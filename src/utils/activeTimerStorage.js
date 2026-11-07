@@ -57,6 +57,38 @@ export const clearActiveTimer = async (type, babyId) => {
   await AsyncStorage.removeItem(keyFor(type, babyId));
 };
 
+/** Tüm bebeklerin aktif sayaçlarını listeler (logout sırasında sonlandırmak için). */
+export const getAllActiveTimers = async () => {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const timerKeys = keys.filter((k) => k.startsWith(`${PREFIX}:`));
+    if (timerKeys.length === 0) return [];
+    const pairs = await AsyncStorage.multiGet(timerKeys);
+    const timers = [];
+    for (const [key, raw] of pairs) {
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const parts = key.split(":");
+        const type = parts[1];
+        const babyId = parts[2];
+        timers.push({
+          key,
+          type,
+          babyId: parsed?.babyId || babyId,
+          ...parsed,
+        });
+      } catch (e) {
+        // ignore malformed entry
+      }
+    }
+    return timers;
+  } catch (error) {
+    console.warn("Aktif sayaçlar okunamadı:", error);
+    return [];
+  }
+};
+
 /** Logout / hesap silme sırasında tüm bebeklerin sayaçlarını temizler. */
 export const clearAllActiveTimers = async () => {
   try {

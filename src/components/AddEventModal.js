@@ -14,6 +14,7 @@ import {
   TouchableWithoutFeedback,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import Svg, { Path } from "react-native-svg";
 
@@ -105,6 +106,7 @@ const AddEventModal = ({
   visible,
   onClose,
   onSave,
+  onDelete,
   eventType = "randevu",
   editData = null,
   initialDate = null,
@@ -128,6 +130,9 @@ const AddEventModal = ({
   const [isNotesFocused, setIsNotesFocused] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const deleteInFlightRef = useRef(false);
   const [dateDisplayed, setDateDisplayed] = useState(() => !!editData || !!initialDate);
   const [timeDisplayed, setTimeDisplayed] = useState(() => !!editData);
 
@@ -193,6 +198,28 @@ const AddEventModal = ({
     setTimeDisplayed(false);
     setIsEditMode(false);
     setIsNotesFocused(false);
+    setConfirmingDelete(false);
+    setIsDeleting(false);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleteInFlightRef.current || isDeleting || !onDelete || !editData) return;
+    deleteInFlightRef.current = true;
+    setIsDeleting(true);
+    let deleted = false;
+    try {
+      deleted = await onDelete({
+        ...editData,
+        type: editData.type || eventType,
+      });
+    } finally {
+      deleteInFlightRef.current = false;
+      setIsDeleting(false);
+      setConfirmingDelete(false);
+    }
+    if (deleted) {
+      handleClose();
+    }
   };
 
   const handleDateChange = (date) => {
@@ -780,6 +807,64 @@ const styles = StyleSheet.create({
     color: palette.white,
     textAlign: "center",
   },
+  deleteButtonFull: {
+    width: "100%",
+    borderRadius: scale(100),
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    paddingVertical: VerticalSpacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: VerticalSpacing.sm,
+  },
+  deleteButtonText: {
+    ...TextStyles.h6Medium,
+    color: "#6781F5",
+    textAlign: "center",
+  },
+  confirmContainer: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: VerticalSpacing.xs,
+  },
+  confirmTitle: {
+    ...TextStyles.h6Medium,
+    color: palette.gray500,
+    textAlign: "center",
+  },
+  confirmSubtitle: {
+    ...TextStyles.bodyMediumRegular,
+    color: palette.gray400,
+    marginTop: VerticalSpacing.xs,
+    textAlign: "center",
+  },
+  confirmButtons: {
+    flexDirection: "row",
+    marginTop: VerticalSpacing.md,
+    gap: HorizontalSpacing.sm,
+    width: "100%",
+  },
+  confirmButtonOutline: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#6781F5",
+    borderRadius: scale(100),
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmButtonOutlineText: { ...TextStyles.h7Medium, color: "#6781F5" },
+  confirmButtonFilled: {
+    flex: 1,
+    borderRadius: scale(100),
+    overflow: "hidden",
+  },
+  confirmButtonGradient: {
+    paddingVertical: VerticalSpacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
 });
 
 export default AddEventModal;
