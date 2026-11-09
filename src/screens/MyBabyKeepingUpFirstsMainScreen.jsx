@@ -1,6 +1,6 @@
 // screens/MyBabyKeepingUpFirstsMainScreen.js
 // FIX: handleSave → İleri tarihli ilk an kaydı engellendi
-// FIX: Alert'ler kaldırıldı — validasyon hataları sessizce engellenir
+// FIX: Native Alert'ler yerine Beslenme Takibi ekranındaki özel uyarı modalı kullanılıyor
 
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -14,7 +14,6 @@ import {
   Platform,
   Image,
   StatusBar,
-  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -200,6 +199,17 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Özel uyarı modalı (Beslenme Takibi ekranındaki "Eksik Bilgi" modalıyla aynı tasarım)
+  const [alertModalVisible, setAlertModalVisible] = useState(false);
+  const [alertModalTitle, setAlertModalTitle] = useState("");
+  const [alertModalMessage, setAlertModalMessage] = useState("");
+
+  const showAlert = (title, message) => {
+    setAlertModalTitle(title);
+    setAlertModalMessage(message);
+    setAlertModalVisible(true);
+  };
   const swipeableRefs = useRef({});
   // Test 80: confirmDelete'in hızlı çift dokunmayla iki kez tetiklenmesini engeller
   const deleteInFlightRef = useRef(false);
@@ -266,18 +276,13 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
     if (!babyId) {
-      Alert.alert("Hata", "Bebek bilgisi bulunamadı.");
+      showAlert("Hata", "Bebek bilgisi bulunamadı.");
       return;
     }
-    if (!momentTitle.trim()) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir başlık girin.");
-      return;
-    }
-    if (!selectedDate) {
-      Alert.alert("Eksik Bilgi", "Lütfen bir tarih seçin.");
-      return;
-    }
+    // Eksik alan varken Kaydet butonu pasif (basılamaz); burası yalnızca güvenlik kontrolü
+    if (!momentTitle.trim() || !selectedDate) return;
 
     const parts = selectedDate.split(" ");
     const day = parseInt(parts[0]);
@@ -290,7 +295,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
       new Date().getDate(),
     );
     if (selectedDateObj > todayDateOnly) {
-      Alert.alert("Geçersiz Tarih", "İleri tarihli kayıt eklenemez.");
+      showAlert("Geçersiz Tarih", "İleri tarihli kayıt eklenemez.");
       return;
     }
 
@@ -317,7 +322,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         navigation.setParams({ editingMoment: undefined });
         fetchFirstMoments();
       } else {
-        Alert.alert(
+        showAlert(
           "Kayıt Başarısız",
           result?.error ||
             "Kayıt güncellenirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -339,7 +344,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         setSelectedPhoto(null);
         await fetchFirstMoments();
       } else {
-        Alert.alert(
+        showAlert(
           "Kayıt Başarısız",
           result?.error ||
             "Kayıt eklenirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -371,7 +376,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
     // kullanıcıya sadece neden silinmediğini bildiriyoruz (BabiesScreen'deki
     // silme hatası mesajıyla aynı üslup).
     if (!result?.success) {
-      Alert.alert(
+      showAlert(
         "Silme Başarısız",
         result?.error || "Kayıt silinirken bir hata oluştu. Lütfen tekrar deneyin.",
       );
@@ -776,6 +781,7 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
                 onPress={handleSave}
                 accessibilityLabel="firsts_main_save_button"
                 variant={isFormValid ? "active" : "disabled"}
+                disabled={!isFormValid}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
               />
@@ -961,6 +967,51 @@ const MyBabyKeepingUpFirstsMainScreen = () => {
         </Modal>
 
         <DeleteConfirmationModal />
+
+        {/* ==================================== */}
+        {/* ÖZEL UYARI / POPUP MODALI           */}
+        {/* ==================================== */}
+        <Modal
+          isVisible={alertModalVisible}
+          statusBarTranslucent
+          onBackdropPress={() => setAlertModalVisible(false)}
+          onBackButtonPress={() => setAlertModalVisible(false)}
+          style={styles.centerModal}
+          backdropOpacity={0.56}
+          animationIn="fadeIn"
+          animationOut="fadeOut"
+          useNativeDriver
+        >
+          <View style={styles.deleteModalContent}>
+            <WarningIcon size={scale(48)} />
+            <Text
+              testID="firsts_main_alert_title"
+              accessibilityLabel="firsts_main_alert_title"
+              style={styles.deleteModalTitle}
+            >
+              {alertModalTitle}
+            </Text>
+            <Text style={styles.deleteModalSubtitle}>{alertModalMessage}</Text>
+            <View style={styles.alertModalButtonWrapper}>
+              <TouchableOpacity
+                testID="firsts_main_alert_confirm_button"
+                accessibilityLabel="firsts_main_alert_confirm_button"
+                style={styles.deleteModalButtonFilled}
+                onPress={() => setAlertModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <LinearGradient
+                  colors={palette.gradients.gradient1}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.deleteModalButtonGradient}
+                >
+                  <Text style={styles.deleteModalButtonFilledText}>Tamam</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
 
         <PermissionModal
           visible={permissionModalVisible}
@@ -1374,6 +1425,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   deleteModalButtonFilledText: { ...TextStyles.h7Medium, color: palette.white },
+  alertModalButtonWrapper: {
+    flexDirection: "row",
+    width: "100%",
+    marginTop: VerticalSpacing.xl,
+  },
   devModeBadge: {
     position: "absolute",
     top: verticalScale(100),
