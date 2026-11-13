@@ -33,6 +33,7 @@ import {
   deviceSize,
 } from "../utils/responsive";
 import { useAuth } from "../context/AuthContext";
+import { sortGrowthRecordsByDateDesc } from "../utils/growthValidation";
 import BabyModal from "./BabyModal";
 import Notification from "../../assets/icons/Notification.svg";
 import SmallHeart from "../../assets/icons/SmallHeart.svg";
@@ -89,42 +90,60 @@ const MyBabyMainScreen = () => {
 
   const babyScrollRef = useRef(null);
   const cardWidth = width - HORIZONTAL_PADDING * 2;
+  const fetchingIds = useRef(new Set());
 
   const fetchBabyGrowthData = async (babyId) => {
     if (!babyId) return;
-    const heightResult = await getHeightMeasurements(babyId);
-    let lastHeight;
-    if (heightResult.success && heightResult.records?.length > 0) {
-      let records =
-        heightResult.records[0]?.data &&
-        Array.isArray(heightResult.records[0].data)
-          ? heightResult.records[0].data
-          : heightResult.records;
-      if (records.length > 0 && records[records.length - 1].height != null)
-        lastHeight = records[records.length - 1].height;
+    if (fetchingIds.current.has(babyId)) return;
+    fetchingIds.current.add(babyId);
+    try {
+      const heightResult = await getHeightMeasurements(babyId);
+      let lastHeight;
+      if (heightResult.success && heightResult.records?.length > 0) {
+        let records =
+          heightResult.records[0]?.data &&
+          Array.isArray(heightResult.records[0].data)
+            ? heightResult.records[0].data
+            : heightResult.records;
+        const validHeights = records.filter((r) => r && r.height != null);
+        if (validHeights.length > 0) {
+          // Ölçüm tarihine göre azalan sırala: en yeni (en geç) tarihli kayıt ilk sırada
+          const sorted = sortGrowthRecordsByDateDesc(validHeights, "heightDate");
+          lastHeight = sorted[0]?.height;
+        }
+      }
+      const weightResult = await getWeightMeasurements(babyId);
+      let lastWeightKg;
+      if (weightResult.success && weightResult.records?.length > 0) {
+        let records =
+          weightResult.records[0]?.data &&
+          Array.isArray(weightResult.records[0].data)
+            ? weightResult.records[0].data
+            : weightResult.records;
+        const validWeights = records.filter((r) => r && r.weight != null);
+        if (validWeights.length > 0) {
+          // Ölçüm tarihine göre azalan sırala: en yeni (en geç) tarihli kayıt ilk sırada
+          const sorted = sortGrowthRecordsByDateDesc(validWeights, "weightDate");
+          lastWeightKg = (sorted[0]?.weight / 1000).toFixed(1);
+        }
+      }
+      setGrowthData((prev) => ({
+        ...prev,
+        [babyId]: { height: lastHeight, weight: lastWeightKg },
+      }));
+    } catch (e) {
+      // sessiz geç
+    } finally {
+      fetchingIds.current.delete(babyId);
     }
-    const weightResult = await getWeightMeasurements(babyId);
-    let lastWeightKg;
-    if (weightResult.success && weightResult.records?.length > 0) {
-      let records =
-        weightResult.records[0]?.data &&
-        Array.isArray(weightResult.records[0].data)
-          ? weightResult.records[0].data
-          : weightResult.records;
-      const valid = records.filter((r) => r.weight != null);
-      if (valid.length > 0)
-        lastWeightKg = (valid[valid.length - 1].weight / 1000).toFixed(1);
-    }
-    setGrowthData((prev) => ({
-      ...prev,
-      [babyId]: { height: lastHeight, weight: lastWeightKg },
-    }));
   };
 
   useFocusEffect(
     useCallback(() => {
+      let isMounted = true;
       if (user) {
         fetchBabies().then((res) => {
+          if (!isMounted) return;
           if (
             res?.success &&
             Array.isArray(res.babies) &&
@@ -134,13 +153,30 @@ const MyBabyMainScreen = () => {
               index: 0,
               routes: [{ name: "AddYourFirstBaby" }],
             });
+          } else if (res?.success && Array.isArray(res.babies)) {
+            res.babies.forEach((b) => {
+              if (b?.id) fetchBabyGrowthData(b.id);
+            });
           }
         });
       }
+      return () => {
+        isMounted = false;
+      };
     }, [user, navigation])
   );
+
+  const lastFetchedBabyIds = useRef("");
   useEffect(() => {
-    if (babies.length > 0) babies.forEach((b) => fetchBabyGrowthData(b.id));
+    if (babies.length > 0) {
+      const ids = babies.map((b) => b.id).join(",");
+      if (ids !== lastFetchedBabyIds.current) {
+        lastFetchedBabyIds.current = ids;
+        babies.forEach((b) => {
+          if (b?.id) fetchBabyGrowthData(b.id);
+        });
+      }
+    }
   }, [babies]);
 
   useEffect(() => {

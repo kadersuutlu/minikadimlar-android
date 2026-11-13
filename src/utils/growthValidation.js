@@ -82,7 +82,10 @@ export const validateGrowthRange = (type, value) => {
  * @returns {Array}
  */
 export const sortGrowthRecordsByDateDesc = (records, dateField) => {
-  const datePart = (record) => String(record?.[dateField] ?? "").split("T")[0];
+  const datePart = (record) => {
+    const raw = record?.[dateField] ?? record?.date ?? "";
+    return String(raw).split("T")[0];
+  };
   const idNumber = (record) => {
     const n = Number(record?.id);
     return isNaN(n) ? 0 : n;

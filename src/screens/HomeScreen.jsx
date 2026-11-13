@@ -36,6 +36,7 @@ import OnboardingTooltip, {
 } from "../components/OnboardingTooltip";
 import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
+import { sortGrowthRecordsByDateDesc } from "../utils/growthValidation";
 import Profil from "../../assets/icons/Profil.svg";
 import Notification from "../../assets/icons/Notification.svg";
 import Story1 from "../../assets/icons/Story1.png";
@@ -228,8 +229,12 @@ const HomeScreen = () => {
             rec0?.data && Array.isArray(rec0.data)
               ? rec0.data
               : heightResult.records;
-          const lastRec = records[records.length - 1];
-          if (lastRec?.height != null) lastHeight = lastRec.height;
+          const validHeights = records.filter((r) => r && r.height != null);
+          if (validHeights.length > 0) {
+            // Ölçüm tarihine göre azalan sırala: en yeni (en geç) tarihli kayıt ilk sırada
+            const sorted = sortGrowthRecordsByDateDesc(validHeights, "heightDate");
+            lastHeight = sorted[0]?.height;
+          }
         }
         const weightResult = await getWeightMeasurements(babyId);
         let lastWeightKg;
@@ -239,9 +244,12 @@ const HomeScreen = () => {
             rec0?.data && Array.isArray(rec0.data)
               ? rec0.data
               : weightResult.records;
-          const valid = records.filter((r) => r.weight != null);
-          if (valid.length > 0)
-            lastWeightKg = (valid[valid.length - 1].weight / 1000).toFixed(1);
+          const validWeights = records.filter((r) => r && r.weight != null);
+          if (validWeights.length > 0) {
+            // Ölçüm tarihine göre azalan sırala: en yeni (en geç) tarihli kayıt ilk sırada
+            const sorted = sortGrowthRecordsByDateDesc(validWeights, "weightDate");
+            lastWeightKg = (sorted[0]?.weight / 1000).toFixed(1);
+          }
         }
         setGrowthData((prev) => ({
           ...prev,
@@ -284,15 +292,18 @@ const HomeScreen = () => {
     loadContents();
   }, []);
 
+  const lastFetchedBabyIds = React.useRef("");
   React.useEffect(() => {
     if (babies.length > 0) {
-      babies.forEach((b) => {
-        if (!growthData[b.id]) {
-          fetchBabyGrowthData(b.id);
-        }
-      });
+      const ids = babies.map((b) => b.id).join(",");
+      if (ids !== lastFetchedBabyIds.current) {
+        lastFetchedBabyIds.current = ids;
+        babies.forEach((b) => {
+          if (b?.id) fetchBabyGrowthData(b.id);
+        });
+      }
     }
-  }, [babies]);
+  }, [babies, fetchBabyGrowthData]);
 
   const getImageSource = (imageUrl) => {
     if (imageUrl && imageUrl.startsWith("http")) return { uri: imageUrl };
@@ -302,8 +313,10 @@ const HomeScreen = () => {
 
   useFocusEffect(
     React.useCallback(() => {
+      let isMounted = true;
       if (user) {
         fetchBabies().then((res) => {
+          if (!isMounted) return;
           if (
             res?.success &&
             Array.isArray(res.babies) &&
@@ -312,6 +325,10 @@ const HomeScreen = () => {
             navigation.reset({
               index: 0,
               routes: [{ name: "AddYourFirstBaby" }],
+            });
+          } else if (res?.success && Array.isArray(res.babies)) {
+            res.babies.forEach((b) => {
+              if (b?.id) fetchBabyGrowthData(b.id);
             });
           }
         });
@@ -323,6 +340,9 @@ const HomeScreen = () => {
       (babiesRef.current || []).forEach((b) =>
         fetchBabyGrowthDataRef.current?.(b.id),
       );
+      return () => {
+        isMounted = false;
+      };
     }, [user, navigation]),
   );
 
