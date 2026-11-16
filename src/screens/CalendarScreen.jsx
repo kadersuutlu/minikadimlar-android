@@ -25,7 +25,10 @@ import { useAuth } from "../context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
 import { calendarAPI, eventsAPI } from "../services/api";
-import { toLocalISOString } from "../utils/dateValidation";
+import {
+  toLocalISOString,
+  getLocalDayFromBackend,
+} from "../utils/dateValidation";
 import { buildHealthLinesFromRecords } from "../utils/calendarHealthLines";
 import {
   checkNotificationPermission,
@@ -404,7 +407,9 @@ const CalendarScreen = ({ navigation }) => {
         const map = {};
         list.forEach((rec) => {
           if (!rec?.trackingDate) return;
-          const ds = String(rec.trackingDate).split("T")[0];
+          // UTC gününü değil lokal günü al (9 Ekim kaydı 8 Ekim'e düşmesin)
+          const ds = getLocalDayFromBackend(String(rec.trackingDate));
+          if (!ds) return;
           if (!map[ds]) map[ds] = [];
           map[ds].push(rec);
         });

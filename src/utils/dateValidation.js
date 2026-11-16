@@ -146,3 +146,38 @@ export const validateTrackingDatetime = (datetime, birthDate) => {
 
   return null; // geçerli
 };
+
+/**
+ * Backend'den gelen tarih/saat string'ini LOCAL Date nesnesine çevirir.
+ *
+ * Neden gerekli?
+ *   Kayıtlar "2026-10-09T00:00:00+03:00" olarak gönderiliyor; backend bunu
+ *   UTC Instant olarak saklayıp "2026-10-08T21:00:00Z" döndürüyor.
+ *   split("T")[0] ile tarih kısmını almak → "2026-10-08" → 1 gün geri kayma.
+ *   new Date(...) ile parse edip lokal getDate() kullanmak doğru günü verir.
+ *
+ *   Sadece tarih ("YYYY-MM-DD") gelirse UTC değil LOCAL gün olarak yorumlanır.
+ *
+ * @param {string} value
+ * @returns {Date|null}
+ */
+export const parseBackendDateTime = (value) => {
+  if (!value || typeof value !== "string") return null;
+  if (!value.includes("T")) {
+    const [y, m, d] = value.split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  }
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? null : date;
+};
+
+/**
+ * Backend tarih/saat string'inin LOCAL gününü "YYYY-MM-DD" olarak döndürür.
+ * @param {string} value
+ * @returns {string} - parse edilemezse ""
+ */
+export const getLocalDayFromBackend = (value) => {
+  const date = parseBackendDateTime(value);
+  return date ? getLocalDateString(date) : "";
+};

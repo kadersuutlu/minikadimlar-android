@@ -1,11 +1,9 @@
 // screens/MyBabyHealthTrackingMainPageScreen.js
-// FIX 1: formatDate → parseLocalDate kullanıyor (UTC kaymasından kaynaklanan 1 gün kayması düzeltildi)
+// FIX 1: formatDate → parseBackendDateTime kullanıyor. Backend trackingDate'i UTC
+//        döndürür ("2026-10-08T21:00:00Z" = TR 9 Ekim 00:00); tarih kısmını string'ten
+//        kesmek 1 gün geri kaydırıyordu. Lokal Date'e çevrilip gün oradan alınıyor.
 // FIX 2: confirmDelete → optimistic delete eklendi
-// Örnek: "2026-02-16" backend'den gelir → new Date("2026-02-16") UTC parse eder
-//        → Türkiye'de (UTC+3) bu "2026-02-15T21:00:00" anlamına gelir
-//        → getDate() → 15 değil 16'yı döndürür — YANLIŞ
-//        parseLocalDate: split ile parse eder → new Date(2026, 1, 16) → LOCAL → DOĞRU
-
+// FIX 3: Geçmiş listesi trackingDate'e göre yeniden eskiye sıralanıyor
 import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -29,6 +27,7 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import Svg, { Path, Circle } from "react-native-svg";
+import { parseBackendDateTime } from "../utils/dateValidation";
 
 import { palette } from "../constants/Colors";
 import { TextStyles } from "../constants/Typography";
@@ -84,16 +83,19 @@ const WarningIcon = ({ size = 48 }) => (
 
 const DEVELOPER_MODE = false;
 
-// FIX 1: UTC kaymasından kaynaklanan 1 gün kaymasını önler
-// "2026-02-16" veya "2026-02-16T00:00:00" string'ini lokal zaman olarak parse eder.
-// new Date("2026-02-16") → UTC gece yarısı → TR'de (UTC+3) getDate() → 15 döner (YANLIŞ)
-// new Date(2026, 1, 16) → lokal constructor → getDate() → 16 döner (DOĞRU)
-const parseLocalDate = (dateString) => {
-  if (!dateString) return new Date();
-  const [datePart] = dateString.split("T");
-  const [year, month, day] = datePart.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+// Sağlık geçmişi: en yeni kayıt en üstte.
+// Önce trackingDate (yeniden eskiye), aynı anda ise id (büyük = sonra eklenen).
+// Eski kod backend sırasını .reverse() ediyordu; geçmiş tarihli eklenen kayıt
+// tarihine bakılmadan en üste çıkıyordu.
+const getRecordTime = (record) =>
+  parseBackendDateTime(record?.trackingDate)?.getTime() ?? 0;
+
+const sortRecordsNewestFirst = (records) =>
+  records.slice().sort((a, b) => {
+    const diff = getRecordTime(b) - getRecordTime(a);
+    if (diff !== 0) return diff;
+    return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+  });
 
 const MyBabyHealthTrackingMainPageScreen = () => {
   const navigation = useNavigation();
@@ -303,12 +305,12 @@ const MyBabyHealthTrackingMainPageScreen = () => {
     }
   };
 
-  // FIX 1: parseLocalDate kullanıyor — UTC yorumlamasından kaynaklanan 1 gün kayması giderildi
-  // Eski: new Date(dateString).getDate() → UTC parse → TR'de 1 gün geri kayabilir
-  // Yeni: parseLocalDate(dateString) → lokal constructor → doğru gün
+  // Backend trackingDate'i UTC döndürür ("2026-10-08T21:00:00Z" = TR 9 Ekim 00:00).
+  // Eski kod split("T")[0] ile UTC gününü alıp 1 gün geri gösteriyordu (9 Ekim → 8 Ekim).
+  // parseBackendDateTime → lokal Date → getDate() doğru günü verir (formatTime ile tutarlı).
   const formatDate = (dateString) => {
-    if (!dateString) return "";
-    const date = parseLocalDate(dateString);
+    const date = parseBackendDateTime(dateString);
+    if (!date) return "";
     const months = [
       "Ocak",
       "Şubat",
@@ -575,10 +577,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                 )}
               </View>
             ) : (
-              healthRecords
-                .slice()
-                .reverse()
-                .map((record, index, arr) => (
+              sortRecordsNewestFirst(healthRecords).map(
+                (record, index, arr) => (
                   <Swipeable
                     key={record.id || index}
                     ref={(ref) => (swipeableRefs.current[record.id] = ref)}
@@ -631,7 +631,8 @@ const MyBabyHealthTrackingMainPageScreen = () => {
                       )}
                     </View>
                   </Swipeable>
-                ))
+                ),
+              )
             )}
           </View>
         </ScrollView>
