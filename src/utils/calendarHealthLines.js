@@ -14,14 +14,25 @@
 //   Tekilleştirme yalnızca AYNI KAYIT ID'si için yapılır; aynı gün aynı türde
 //   gerçekten iki ayrı kayıt varsa ikisi de gösterilir (birleştirme politikası
 //   ürün kararıdır — bkz. HEALTH-020 notu).
+//
+// İlaç saati: Kart başlığının altındaki tek saat hangi kayda ait olduğu
+//   belli olmadığı için kaldırıldı. Saat, ait olduğu kaydın satırının hemen
+//   altında etiketli ayrı bir satır olarak gösterilir ("İlaç saati: 14:30").
+//   Kayıt metni değişmez ('Bebeğim ilaca başladı' — DAYDETAIL-015).
 // ============================================================
 
 /**
- * @param {Array}    records        - Sağlık kayıtları (aynı güne ait)
- * @param {Function} getCategoryText - (category) => sabit log metni
+ * @param {Array}    records          - Sağlık kayıtları (aynı güne ait)
+ * @param {Function} getCategoryText  - (category) => sabit log metni
+ * @param {Function} [getDetailLine]  - (record) => kaydın altına eklenecek
+ *                                      satır (ör. "İlaç saati: 14:30") veya null
  * @returns {string[]}
  */
-export const buildHealthLinesFromRecords = (records, getCategoryText) => {
+export const buildHealthLinesFromRecords = (
+  records,
+  getCategoryText,
+  getDetailLine,
+) => {
   if (!Array.isArray(records)) return [];
 
   const seenIds = new Set();
@@ -38,6 +49,8 @@ export const buildHealthLinesFromRecords = (records, getCategoryText) => {
       seenIds.add(key);
     }
     lines.push(getCategoryText(record.category));
+    const detail = getDetailLine ? getDetailLine(record) : null;
+    if (detail) lines.push(detail);
   });
 
   return lines;

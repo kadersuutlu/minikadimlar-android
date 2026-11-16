@@ -646,22 +646,21 @@ const CalendarScreen = ({ navigation }) => {
         } else if (lines.length === 1) {
           subtitleLines = lines.filter(Boolean).map(parseHealthLine);
         }
-        let healthTime = "";
+        // Saat kart başlığında değil, ait olduğu satırın altında gösterilir
+        // (tek bir kart saati hangi kayda ait olduğu belli olmuyordu).
         if (events.length > 0) {
           events.forEach((ev) => {
             const text = ev.title || ev.note || ev.notes || ev.category;
             if (text) subtitleLines.push(parseHealthLine(text));
-            if (!healthTime) {
-              const t = ev.time || formatTimeFromISO(ev.date);
-              if (t && t !== "00:00") healthTime = t;
-            }
+            const t = ev.time || formatTimeFromISO(ev.date);
+            if (t && t !== "00:00") subtitleLines.push(`Saat: ${t}`);
           });
         }
         items.push({
           id: `HEALTH_${selectedDate}`,
           category: "HEALTH",
           title: CATEGORY_LABELS.HEALTH,
-          time: healthTime,
+          time: "",
           subtitleLines: Array.from(new Set(subtitleLines.filter(Boolean))),
           color: CATEGORY_COLORS.HEALTH,
         });
@@ -678,16 +677,6 @@ const CalendarScreen = ({ navigation }) => {
 
     // Sağlık takibi kayıtları (Aşı, İlaç vb.) ile takvim verilerini zenginleştir
     if (localHealthRecords.length > 0) {
-      let localTime = "";
-      for (const r of localHealthRecords) {
-        if (r.trackingDate) {
-          const t = formatTimeFromISO(r.trackingDate);
-          if (t && t !== "00:00") {
-            localTime = t;
-            break;
-          }
-        }
-      }
 
       // DAYDETAIL-012..015: Kayıt bazlı (ID'li) liste varsa sağlık satırları
       // YALNIZCA ondan üretilir; takvim özet API'sinin aynı kayıtlar için
@@ -698,6 +687,14 @@ const CalendarScreen = ({ navigation }) => {
         (category) =>
           HEALTH_TEXT_MAP[String(category || "").toLowerCase()] ||
           "Sağlık Kaydı",
+        // Saat yalnızca ilaç kaydında seçiliyor; diğer kategoriler 00:00 kaydedilir
+        (record) => {
+          if (String(record.category || "").toLowerCase() !== "medicine") {
+            return null;
+          }
+          const t = formatTimeFromISO(record.trackingDate);
+          return t ? `İlaç saati: ${t}` : null;
+        },
       );
 
       const existingHealthIndex = items.findIndex(
@@ -707,7 +704,7 @@ const CalendarScreen = ({ navigation }) => {
         const existing = items[existingHealthIndex];
         items[existingHealthIndex] = {
           ...existing,
-          time: existing.time || localTime,
+          time: "",
           subtitleLines: recordLines,
         };
       } else {
@@ -715,7 +712,7 @@ const CalendarScreen = ({ navigation }) => {
           id: `HEALTH_${selectedDate}`,
           category: "HEALTH",
           title: CATEGORY_LABELS.HEALTH,
-          time: localTime,
+          time: "",
           subtitleLines: recordLines,
           color: CATEGORY_COLORS.HEALTH,
         });
