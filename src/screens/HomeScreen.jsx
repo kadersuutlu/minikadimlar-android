@@ -120,6 +120,9 @@ const HomeScreen = () => {
   const [contentsLoading, setContentsLoading] = React.useState(true);
   const [growthData, setGrowthData] = React.useState({});
   const fetchingIds = React.useRef(new Set());
+  // Odak dönüşünde güncel bebek listesine erişmek için (useFocusEffect closure'ı eski kalmasın)
+  const babiesRef = React.useRef(babies);
+  babiesRef.current = babies;
 
   // ── measureAll ───────────────────────────────────────────────────────────
   const measureAll = React.useCallback(async () => {
@@ -252,6 +255,10 @@ const HomeScreen = () => {
     },
     [getHeightMeasurements, getWeightMeasurements],
   );
+  // Context fonksiyonları her render'da değişebilir; odak efekti ref üzerinden
+  // çağırır ki bağımlılık değişince efekt tekrar tetiklenip döngüye girmesin.
+  const fetchBabyGrowthDataRef = React.useRef(fetchBabyGrowthData);
+  fetchBabyGrowthDataRef.current = fetchBabyGrowthData;
 
   React.useEffect(() => {
     const loadContents = async () => {
@@ -310,6 +317,12 @@ const HomeScreen = () => {
         });
       }
       fetchNotifications();
+      // Büyüme ölçümü eklenip/düzenlenip ana sayfaya dönüldüğünde kartlardaki
+      // boy/kilo yenilensin. Önceden yalnızca ilk açılışta (growthData[b.id] yokken)
+      // çekiliyordu; Bebeğim ekranı güncellenirken ana sayfa eski değeri gösteriyordu.
+      (babiesRef.current || []).forEach((b) =>
+        fetchBabyGrowthDataRef.current?.(b.id),
+      );
     }, [user, navigation]),
   );
 
