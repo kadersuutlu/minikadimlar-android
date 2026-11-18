@@ -1305,23 +1305,25 @@ const CalendarScreen = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Calendar
-          key={currentBabyId || "calendar"}
-          current={selectedDate}
-          onDayPress={handleDayPress}
-          onMonthChange={(month) =>
-            prefetchMonth(new Date(month.year, month.month - 1, 1))
-          }
-          markedDates={markedDates}
-          markingType="multi-dot"
-          firstDay={1}
-          enableSwipeMonths={true}
-          renderArrow={(dir) =>
-            dir === "left" ? <LeftArrow /> : <RightArrow />
-          }
-          theme={CALENDAR_THEME}
-          style={styles.calendar}
-        />
+        <View style={styles.calendarCard}>
+          <Calendar
+            key={currentBabyId || "calendar"}
+            current={selectedDate}
+            onDayPress={handleDayPress}
+            onMonthChange={(month) =>
+              prefetchMonth(new Date(month.year, month.month - 1, 1))
+            }
+            markedDates={markedDates}
+            markingType="multi-dot"
+            firstDay={1}
+            enableSwipeMonths={true}
+            renderArrow={(dir) =>
+              dir === "left" ? <LeftArrow /> : <RightArrow />
+            }
+            theme={CALENDAR_THEME}
+            style={styles.calendar}
+          />
+        </View>
 
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionDay}>
@@ -1388,7 +1390,7 @@ const CalendarScreen = ({ navigation }) => {
           setShowEventTypeModal(true);
         }}
       >
-        <PlusIcon width={scale(51)} height={scale(51)} />
+        <PlusIcon width={scale(56)} height={scale(56)} />
       </TouchableOpacity>
 
       <EventTypeModal
@@ -1513,17 +1515,27 @@ const styles = StyleSheet.create({
   },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 100 },
-  calendar: {
+  // Kart görünümü dış View'da: Calendar'ın iç container'ı köşeleri/gölgeyi
+  // kırpıp alt kenarı kesik gösteriyordu.
+  calendarCard: {
     backgroundColor: palette.white,
     borderRadius: scale(16),
     marginHorizontal: HorizontalSpacing.sm,
     marginTop: VerticalSpacing.xs,
-    paddingBottom: VerticalSpacing.xs,
+    marginBottom: VerticalSpacing.xs,
+    borderWidth: 1,
+    borderColor: "#EEF0F4",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  calendar: {
+    backgroundColor: "transparent",
+    borderRadius: scale(16),
+    overflow: "hidden",
+    paddingBottom: VerticalSpacing.sm,
   },
   calendarHeader: {
     flexDirection: "row",
@@ -1628,7 +1640,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(28),
     justifyContent: "center",
     alignItems: "center",
+    // Opak arka plan: Android elevation gölgesi şeffaf view'da kenarda tırtıklı halka çiziyordu
+    backgroundColor: "#5E92FA",
     elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
   },
   notificationBadge: {
     position: "absolute",

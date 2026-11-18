@@ -778,7 +778,9 @@ const HomeScreen = () => {
                           : styles.blueTextArea,
                     ]}
                   >
-                    <Text style={styles.contentTitle}>{content.title}</Text>
+                    <Text style={styles.contentTitle} numberOfLines={2}>
+                      {content.title}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -1110,7 +1112,6 @@ const styles = StyleSheet.create({
   horizontalScrollContent: { paddingRight: HorizontalSpacing.md, gap: Gap.md },
   storyCard: {
     width: scale(180),
-    height: verticalScale(160),
     borderRadius: HorizontalSpacing.sm,
     backgroundColor: palette.white,
     overflow: "hidden",
@@ -1130,6 +1131,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   redTextArea: {
+    flex: 1,
     backgroundColor: "#E6E0DE",
     paddingHorizontal: HorizontalSpacing.sm,
     paddingVertical: VerticalSpacing.sm,
@@ -1137,6 +1139,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HorizontalSpacing.sm,
   },
   purpleTextArea: {
+    flex: 1,
     backgroundColor: "#ECDCEF",
     paddingHorizontal: HorizontalSpacing.sm,
     paddingVertical: VerticalSpacing.sm,
@@ -1144,6 +1147,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HorizontalSpacing.sm,
   },
   blueTextArea: {
+    flex: 1,
     backgroundColor: "#E0F2FE",
     paddingHorizontal: HorizontalSpacing.sm,
     paddingVertical: VerticalSpacing.sm,
