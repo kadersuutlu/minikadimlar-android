@@ -43,11 +43,15 @@ export const checkAndRequestCameraPermission = async () => {
  */
 export const checkAndRequestMediaPermission = async () => {
   if (Platform.OS === "android") {
+    // Android 13+ (API 33+) cihazlarda expo-image-picker yerleşik
+    // Android Photo Picker (PickVisualMedia) kullandığı için
+    // READ_MEDIA_IMAGES iznine gerek yoktur (Google Play politikası).
+    if (Platform.Version >= 33) {
+      return true;
+    }
+
     try {
-      const permission =
-        Platform.Version >= 33
-          ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
-          : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
+      const permission = PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
 
       const hasPermission = await PermissionsAndroid.check(permission);
       if (hasPermission) return true;

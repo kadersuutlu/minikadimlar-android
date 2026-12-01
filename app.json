@@ -3,7 +3,7 @@
     "name": "Minik Adımlar",
     "slug": "minik-adimlar",
     "owner": "centerjuniors",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -36,16 +36,18 @@
       "appleTeamId": "2VUGQ9CD3Y"
     },
     "android": {
-      "versionCode": 8,
+      "versionCode": 10,
       "googleServicesFile": "./google-services.json",
       "package": "com.juniors.minikadimlar",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
-        "POST_NOTIFICATIONS",
-        "READ_EXTERNAL_STORAGE",
-        "READ_MEDIA_IMAGES"
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
       ],
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
